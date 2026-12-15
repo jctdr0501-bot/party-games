@@ -319,6 +319,29 @@
   body.display .podium .podScore { font-size: 34px; }
   body.display #toast { font-size: 22px; }
 
+  /* display mode on narrow / portrait screens (phone preview, portrait projector):
+     stack title on top, QR card centered, no fixed 330px side padding */
+  @media (max-width: 900px) {
+    body.display #lobby { padding: calc(84px + env(safe-area-inset-top, 0px)) 18px 150px; }
+    body.display #lobby h1 { font-size: 34px; text-align: center; }
+    body.display #lobby .lede { display: none; }
+    body.display #grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 430px; }
+    body.display .card { min-height: 150px; padding: 16px 14px 12px; }
+    body.display .card .emoji { font-size: 38px; }
+    body.display .card .name { font-size: 21px; }
+    body.display .card .desc { font-size: 14px; min-height: 40px; }
+    body.display #qrCard { right: auto; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px));
+      transform: translateX(-50%); width: min(84vw, 320px); padding: 16px 16px 12px; }
+    body.display #qrCard .qrTitle { font-size: 19px; }
+    body.display #qrBox { width: min(62vw, 220px); height: min(62vw, 220px); }
+    body.display #qrCard.mini { left: auto; right: 12px; top: auto; transform: none; width: 132px; }
+    body.display #qrCard.mini #qrBox { width: 104px; height: 104px; }
+    body.display #musicHint { font-size: 16px; padding: 12px 20px; width: max-content; max-width: 92vw; text-align: center; }
+    body.display #panel { padding: 24px 20px 20px; }
+    body.display #panel .pBtn { min-height: 64px; font-size: 22px; }
+    body.display #scoreboard { font-size: 16px; padding: 9px 16px; }
+  }
+
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)); color: rgba(200,214,250,.5); font-size: 11px; letter-spacing: .08em; }
   #confetti { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
@@ -398,7 +421,7 @@
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v4 · 2026-12-15</div>
+<div id="version">v5 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
