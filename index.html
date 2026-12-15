@@ -225,6 +225,100 @@
   .toolBtn { padding: 8px 16px; border-radius: 999px; cursor: pointer; color: #eef4ff; font-size: 14px;
     background: rgba(38,52,118,.8); border: 1px solid rgba(120,180,255,.45); }
 
+  .lobbyTools { display: flex; gap: 10px; flex-wrap: wrap; margin: -8px 0 20px; }
+  .toolPill { padding: 9px 16px; border-radius: 999px; cursor: pointer; color: #eef4ff; font-size: 14px;
+    background: rgba(16,12,44,.72); border: 1px solid rgba(0,209,255,.45); }
+  .countBar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; margin: 4px 0 16px; }
+  .countFill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(92deg,#00d1ff,#4dff9d); transition: width .12s linear; }
+  .countFill.urgent { background: linear-gradient(92deg,#ff4d5e,#ffb84d); }
+  .countText { font-size: 15px; color: rgba(224,234,255,.92); margin-bottom: 8px; }
+  .countText b { color: #ffd76a; font-size: 19px; }
+  #panel .pBtn.sel { background: rgba(124,58,237,.9); border-color: #c49aff; }
+  .rankList { text-align: left; margin: 0 auto 10px; max-width: 460px; font-size: 17px; line-height: 1.95;
+    max-height: 42vh; overflow-y: auto; }
+  .rankList .rScore { float: right; font-weight: 900; color: #ffd76a; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 10px 0 16px; }
+  .podium .pod { flex: 1 1 0; max-width: 190px; padding: 14px 8px 12px; border-radius: 16px;
+    background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,215,106,.45); }
+  .podium .pod.first { padding-top: 26px; background: rgba(255,200,80,.16); border-color: #ffd76a; }
+  .podium .medal { font-size: 42px; line-height: 1.1; }
+  .podium .podName { font-size: 19px; font-weight: 900; margin: 4px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .podium .podScore { font-size: 22px; font-weight: 900; color: #ffd76a; }
+
+  #qrCard { display: none; }
+  body.display #qrCard { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 36;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 272px; padding: 18px 18px 14px;
+    border-radius: 24px; text-align: center; color: #16233c; background: #ffffff;
+    box-shadow: 0 22px 64px rgba(0,0,0,.6), 0 0 38px rgba(0,209,255,.35); pointer-events: none;
+    transition: width .4s ease, padding .4s ease; }
+  body.display #qrCard .qrTitle { font-size: 21px; font-weight: 900; }
+  body.display #qrBox { width: 232px; height: 232px; display: flex; align-items: center; justify-content: center; }
+  body.display #qrBox svg { width: 100%; height: 100%; display: block; }
+  body.display #qrCount { font-size: 18px; font-weight: 800; color: #7c1d5e; }
+  body.display #qrUrl { font-size: 11.5px; color: #5a6a86; word-break: break-all; }
+  body.display #qrCard.mini { top: auto; bottom: 18px; transform: none; width: 146px; padding: 10px 10px 8px; border-radius: 18px; }
+  body.display #qrCard.mini .qrTitle { font-size: 13.5px; }
+  body.display #qrCard.mini #qrBox { width: 118px; height: 118px; }
+  body.display #qrCard.mini #qrCount { font-size: 13px; }
+  body.display #qrCard.mini #qrUrl { display: none; }
+
+  #musicHint { display: none; }
+  body.display #musicHint { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: block; cursor: pointer;
+    padding: 14px 26px; border-radius: 999px; border: none; font-size: 19px; font-weight: 900; color: #20082e;
+    background: linear-gradient(92deg,#ff6ec7,#ffd76a); box-shadow: 0 10px 34px rgba(255,110,199,.55); }
+  body.display #musicHint.done { display: none; }
+
+  #nameWrap { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(5,3,20,.68); backdrop-filter: blur(5px); }
+  #nameWrap.show { display: flex; }
+  #nameCard { width: min(92vw, 400px); text-align: center; padding: 26px 22px 20px; border-radius: 24px; color: #f2f5ff;
+    background: linear-gradient(165deg,rgba(34,20,84,.97),rgba(10,14,48,.97)); border: 1.5px solid rgba(255,110,199,.6);
+    box-shadow: 0 22px 64px rgba(0,0,0,.7); }
+  #nameCard .nTitle { font-size: 24px; font-weight: 900; margin-bottom: 6px; }
+  #nameCard .nSub { font-size: 14px; color: rgba(208,224,255,.88); margin-bottom: 16px; line-height: 1.6; }
+  #nameInput { width: 100%; padding: 14px; border-radius: 14px; text-align: center; font-size: 20px; font-weight: 800;
+    color: #fff; background: rgba(10,14,48,.85); border: 1.5px solid rgba(0,209,255,.55); outline: none; margin-bottom: 14px; }
+  #nameCard .nRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #nameCard .nBtn { min-height: 52px; border-radius: 15px; font-size: 16px; cursor: pointer; color: #eef4ff;
+    background: rgba(38,52,118,.8); border: 1.5px solid rgba(120,180,255,.45); }
+  #nameCard .nBtn.primary { background: linear-gradient(92deg,#ff6ec7,#ffd76a); color: #20082e; font-weight: 900; border: none; }
+
+  /* ---------- display (projector) mode ---------- */
+  body.display #avBtns, body.display #reactions, body.display #settleBtn,
+  body.display #pauseBtn, body.display .lobbyTools { display: none !important; }
+  body.display #grid, body.display #voteBar, body.display #panelWrap, body.display #roomPill { pointer-events: none; }
+  body.display #tiles { right: auto; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px));
+    max-width: 42vw; flex-direction: row; }
+  body.display .tile { width: min(var(--tile-w, 170px), 170px); }
+  body.display #scoreboard { left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px));
+    font-size: 20px; padding: 12px 22px; max-width: 94vw; }
+  body.display #scoreboard .sbScore { font-size: 23px; }
+  body.display #lobby { max-width: none; padding: calc(92px + env(safe-area-inset-top, 0px)) 330px 120px 42px; }
+  body.display #lobby h1 { font-size: clamp(44px, 5.5vw, 72px); }
+  body.display #lobby .lede { font-size: 21px; max-width: 900px; }
+  body.display #grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+  body.display .card { min-height: 190px; padding: 22px 20px 16px; cursor: default; }
+  body.display .card .emoji { font-size: 52px; }
+  body.display .card .name { font-size: 27px; }
+  body.display .card .desc { font-size: 17px; min-height: 48px; }
+  body.display .card .voteCount { font-size: 18px; }
+  body.display #voteBar { padding: 14px 30px; }
+  body.display #voteInfo { font-size: 21px; }
+  body.display #panel { width: min(90vw, 920px); padding: 34px 40px 26px; }
+  body.display #panel .pTitle { font-size: 22px; }
+  body.display #panel .pBody { font-size: clamp(34px, 5vw, 56px); }
+  body.display #panel .pSub { font-size: 24px; }
+  body.display #panel .pBtn { min-height: 78px; font-size: 27px; }
+  body.display #panel .bigWord { font-size: clamp(58px, 9vw, 100px); }
+  body.display #panel .revealList, body.display .rankList { font-size: 26px; max-width: 660px; }
+  body.display .countText { font-size: 22px; } body.display .countText b { font-size: 30px; }
+  body.display .countBar { height: 18px; }
+  body.display .podium .medal { font-size: 64px; }
+  body.display .podium .podName { font-size: 28px; }
+  body.display .podium .podScore { font-size: 34px; }
+  body.display #toast { font-size: 22px; }
+
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)); color: rgba(200,214,250,.5); font-size: 11px; letter-spacing: .08em; }
   #confetti { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
@@ -243,13 +337,38 @@
 
 <main id="lobby">
   <h1>🎉 派對遊戲大廳</h1>
-  <p class="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後 30 秒倒數結算，全員投完提前結算；票數最高勝出，平票就隨機抽。也可以直接按下方按鈕立刻結算開局。</p>
+  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後 30 秒倒數結算，全員投完提前結算；票數最高勝出，平票就隨機抽。也可以直接按下方按鈕立刻結算開局。</p>
+  <div class="lobbyTools">
+    <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
+    <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
+  </div>
   <div id="grid"></div>
 </main>
 
 <div id="voteBar">
   <span id="voteInfo">還沒人投票</span>
   <button id="settleBtn" type="button">🎲 結算開局</button>
+</div>
+
+<div id="qrCard" aria-label="掃 QR 加入房間">
+  <div class="qrTitle">📱 手機掃 QR 加入一起玩</div>
+  <div id="qrBox"></div>
+  <div id="qrCount">已加入 0 人</div>
+  <div id="qrUrl"></div>
+</div>
+
+<button id="musicHint" type="button">🔊 點一下畫面開啟音樂音效</button>
+
+<div id="nameWrap">
+  <div id="nameCard">
+    <div class="nTitle">🎉 你叫什麼名字？</div>
+    <div class="nSub">排行榜和輪到誰都會顯示這個名字<br>最多 8 個字，之後可以再改</div>
+    <input id="nameInput" type="text" maxlength="16" placeholder="輸入暱稱" autocomplete="off" />
+    <div class="nRow">
+      <button class="nBtn" id="nameSkip" type="button">跳過</button>
+      <button class="nBtn primary" id="nameSave" type="button">就用這個</button>
+    </div>
+  </div>
 </div>
 
 <div id="panelWrap"><div id="panel"></div></div>
@@ -279,9 +398,10 @@
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v2 · 2026-12-15</div>
+<div id="version">v3 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 (function () {
 'use strict';
@@ -296,9 +416,19 @@ var game = null;       // {kind, hostId, players, finished}
 var settling = false;
 var myScore = 0, peerScores = {};
 var timers = [];
+var urlParams = null;
+try { urlParams = new URLSearchParams(window.location.search); } catch (e) { urlParams = null; }
+var isDisplay = !!(urlParams && urlParams.get('display') === '1');
+function sanitizeName(t) {
+  var clean = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return Array.from(clean).slice(0, 8).join('');
+}
+var myName = '';
+try { myName = sanitizeName(localStorage.getItem('partyName') || ''); } catch (e) {}
+if (isDisplay) myName = '';
 
 var GAMES = [
-  { id: 'quiz',     emoji: '🧠', name: '搶答王',       desc: '8 題大人話題，最快答對得 3 分，答錯不能再答' },
+  { id: 'quiz',     emoji: '🧠', name: '搶答王',       desc: '8 題，答對依速度得分，越快越高，最高 1000 分' },
   { id: 'tod',      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，換題要罰深蹲' },
   { id: 'cards',    emoji: '🃏', name: '撲克比大小',   desc: '10 回合同時翻牌，最大的人得分，A 最大' },
   { id: 'rps',      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，10 回合' },
@@ -306,7 +436,7 @@ var GAMES = [
   { id: 'password', emoji: '🔢', name: '終極密碼',     desc: '1–100 輪流猜，範圍越縮越小，猜中者受罰' },
   { id: 'dice',     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，8 回合' },
   { id: 'undercover', emoji: '🕵️', name: '誰是臥底',   desc: '一人拿到不同的詞，描述完投票抓臥底（至少 3 人）' },
-  { id: 'draw',     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一搶答' },
+  { id: 'draw',     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，越快猜對分越高' },
   { id: 'king',     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，國王抽指令卡指定號碼執行' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
@@ -359,11 +489,22 @@ function shuffled(arr, rnd) {
   return a;
 }
 function allPlayerIds() {
-  var ids = [myId];
-  peers.forEach(function (peer, id) { ids.push(id); });
+  var ids = isDisplay ? [] : [myId];
+  peers.forEach(function (peer, id) { if (!peer.display) ids.push(id); });
   return ids;
 }
-function playerLabel(id) { return id === myId ? '你' : '玩家·' + String(id).slice(0, 3).toUpperCase(); }
+function playerCount() { return allPlayerIds().length; }
+function displayOnline() {
+  var found = false;
+  peers.forEach(function (peer) { if (peer.display) found = true; });
+  return found;
+}
+function playerLabel(id) {
+  if (id === myId) return myName ? myName + '（你）' : '你';
+  var p = peers.get(id);
+  if (p && p.name) return p.name;
+  return '玩家·' + String(id).slice(0, 3).toUpperCase();
+}
 function playerColor(id) {
   if (id === myId) return myColor;
   var p = peers.get(id);
@@ -424,7 +565,12 @@ function panelBtn(id, fn) { var b = $(id); if (b) b.addEventListener('click', fn
 /* ================= scoreboard ================= */
 function scoreEntries() {
   var ids = game && game.players ? game.players.slice() : allPlayerIds();
-  if (ids.indexOf(myId) < 0) ids.push(myId);
+  ids = ids.filter(function (id) {
+    if (isDisplay && id === myId) return false;
+    var p = peers.get(id);
+    return !(p && p.display);
+  });
+  if (!isDisplay && ids.indexOf(myId) < 0) ids.push(myId);
   var list = ids.map(function (id) { return { id: id, score: id === myId ? myScore : (peerScores[id] || 0) }; });
   list.sort(function (a, b) { return b.score - a.score; });
   return list;
@@ -443,8 +589,8 @@ function updateScoreboard() {
   sb.innerHTML = html;
   sb.classList.add('show');
 }
-function broadcastScore() { broadcast({ type: 'score', score: myScore, color: myColor }); }
-function addScore(n) { myScore = Math.max(0, myScore + n); broadcastScore(); updateScoreboard(); }
+function broadcastScore() { if (isDisplay) return; broadcast({ type: 'score', score: myScore, color: myColor }); }
+function addScore(n) { if (isDisplay) return; myScore = Math.max(0, myScore + n); broadcastScore(); updateScoreboard(); }
 function resetScores() { myScore = 0; peerScores = {}; broadcastScore(); }
 
 function finishGame() {
@@ -464,12 +610,22 @@ function finishGame() {
     else if (tied) { head = '🤝 平手！'; sub = '最高分 ' + top.score + ' 分，再來一局分勝負'; }
     else if (top.id === myId) { head = '👑 你贏了！'; sub = top.score + ' 分，冠軍就是你'; }
     else { head = '🏆 ' + playerLabel(top.id) + ' 獲勝'; sub = top.score + ' 分，下局討回來'; }
+    var medals = ['🥇', '🥈', '🥉'];
+    var podOrder = entries.length >= 3 ? [entries[1], entries[0], entries[2]] : entries.slice(0, 3);
+    var podRank = entries.length >= 3 ? [1, 0, 2] : [0, 1, 2].slice(0, entries.length);
+    var podium = '<div class="podium">' + podOrder.map(function (e, i) {
+      var r = podRank[i];
+      return '<div class="pod' + (r === 0 ? ' first' : '') + '"><div class="medal">' + medals[r] + '</div>' +
+        '<div class="podName">' + dotHtml(e.id) + esc(playerLabel(e.id)) + '</div>' +
+        '<div class="podScore">' + e.score + ' 分</div></div>';
+    }).join('') + '</div>';
     var rows = entries.map(function (e, idx) {
-      return '<div>' + (idx === 0 && e.score > 0 ? '👑 ' : '') + dotHtml(e.id) + esc(playerLabel(e.id)) + ' — <b>' + e.score + ' 分</b></div>';
+      return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(e.id) + esc(playerLabel(e.id)) +
+        '<span class="rScore">' + e.score + ' 分</span></div>';
     }).join('');
     showPanel('<div class="pTitle">' + (meta ? meta.emoji + ' ' + meta.name : '') + ' · 最終排名</div>' +
       '<div class="pBody">' + esc(head) + '</div><div class="pSub">' + esc(sub) + '</div>' +
-      '<div class="revealList">' + rows + '</div>' +
+      podium + '<div class="rankList">' + rows + '</div>' +
       '<div class="pRow"><button class="pBtn primary" id="againBtn" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
     bindLobbyBtn();
     panelBtn('againBtn', function () { startGameBroadcast(kind); });
@@ -506,9 +662,14 @@ function renderLobby() {
 }
 function updateVoteInfo() {
   var info = $('voteInfo');
-  var total = peers.size + 1;
+  var total = playerCount();
   if (game) { info.innerHTML = '遊戲進行中'; return; }
-  if (!votes.size) { info.innerHTML = '還沒人投票 · 點卡片投票'; return; }
+  if (!votes.size) {
+    info.innerHTML = isDisplay
+      ? '📽️ 等待大家用手機投票 · 已加入 <b>' + total + '</b> 人'
+      : '還沒人投票 · 點卡片投票';
+    return;
+  }
   var secs = voteEndsAt ? Math.max(0, Math.ceil((voteEndsAt - Date.now()) / 1000)) : null;
   info.innerHTML = '已投 <b>' + votes.size + ' / ' + total + '</b> 人' + (secs !== null ? ' · <b>' + secs + ' 秒</b>後結算' : '');
 }
@@ -527,6 +688,7 @@ function ensureVoteClock(deadline) {
   }, 250);
 }
 function castVote(gameId) {
+  if (isDisplay) return;
   if (game || settling) { showToast('遊戲進行中<span class="sub">這一局結束回大廳才能再投票</span>', 2000); return; }
   var first = votes.size === 0;
   myVote = gameId;
@@ -548,7 +710,7 @@ function checkAllVoted() {
   }
 }
 function settleVote(reason) {
-  if (game || settling) return;
+  if (isDisplay || game || settling) return;
   settling = true;
   clearInterval(voteTick);
   var counts = {};
@@ -577,6 +739,7 @@ function showSettleReveal(winner, counts, tie, noVotes) {
   var note = noVotes ? '沒人投票，電腦隨機抽一個！'
     : tie ? '平票！隨機抽中 ' + meta.emoji + ' ' + meta.name
     : '票數最高，勝出！';
+  updateQrCard();
   showPanel('<div class="pTitle">🗳️ 投票結算</div>' +
     (rows ? '<div class="revealList">' + rows + '</div>' : '') +
     '<div class="pSub">' + esc(note) + '</div>' +
@@ -586,20 +749,28 @@ function showSettleReveal(winner, counts, tie, noVotes) {
   confetti();
 }
 $('settleBtn').addEventListener('click', function () {
+  if (isDisplay) return;
   if (game || settling) { showToast('遊戲進行中<span class="sub">等這一局結束</span>', 2000); return; }
   settleVote('manual');
 });
 
 function startGameBroadcast(kind) {
+  if (isDisplay) return;
   var seed = (Math.random() * 1e9) | 0;
-  var players = allPlayerIds();
+  var players = allPlayerIds().slice(0, 40);
   broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId });
   initGame(kind, myId, seed, players);
 }
 function initGame(kind, hostId, seed, players) {
   clearTimers();
   settling = false;
+  players = players.filter(function (id) {
+    if (isDisplay && id === myId) return false;
+    var p = peers.get(id);
+    return !(p && p.display);
+  }).slice(0, 40);
   game = { kind: kind, hostId: hostId, players: players.slice(), seed: seed, finished: false };
+  updateQrCard();
   $('lobby').style.display = 'none';
   $('voteBar').style.display = 'none';
   resetScores();
@@ -618,6 +789,7 @@ function initGame(kind, hostId, seed, players) {
   if (starters[kind]) starters[kind]();
 }
 function toLobby(remote) {
+  if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   clearTimers();
   clearInterval(voteTick);
   game = null;
@@ -631,8 +803,9 @@ function toLobby(remote) {
   $('lobby').style.display = '';
   $('voteBar').style.display = '';
   renderLobby();
+  updateQrCard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
-  if (!remote) broadcast({ type: 'lobby' });
+  if (!remote && !isDisplay) broadcast({ type: 'lobby' });
   sendPresence();
 }
 
@@ -680,15 +853,21 @@ var QUIZ = [
   ['台灣的「珍奶」英文通稱是？', ['Bubble tea', 'Pearl milk', 'Ball tea', 'Milk balls'], 0]
 ];
 var quizState = null;
+var QUIZ_TIME_MS = 10000;
 function quizOptions(qi) {
   var q = QUIZ[qi];
   var opts = q[1].map(function (t, idx) { return { t: t, right: idx === q[2] }; });
   return shuffled(opts, mulberry32(qi * 7919 + 13));
 }
+function quizPoints(elapsedMs) {
+  var e = clamp(elapsedMs || 0, 0, QUIZ_TIME_MS);
+  return Math.round(1000 * (1 - e / QUIZ_TIME_MS * 0.5));
+}
 function startQuiz() {
-  quizState = { round: 0, used: {}, qi: -1, claims: [], resolving: false, resolved: false, answered: false };
+  if (quizState && quizState.tick) clearInterval(quizState.tick);
+  quizState = { round: 0, used: {}, qi: -1, answers: {}, answered: false, resolved: false, scored: false, tick: null };
   showPanel('<div class="pTitle">🧠 搶答王</div><div class="pBody">準備搶答！</div>' +
-    '<div class="pSub">8 題，最快答對得 3 分，答錯不能再答這題</div>' + lobbyBtnHtml());
+    '<div class="pSub">8 題 · 每題 10 秒 · 答對依速度得分，越快越高，最高 1000 分<br>每人每題只能答一次，答錯 0 分不能改</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2400, quizNextRound);
 }
@@ -702,71 +881,135 @@ function quizNextRound() {
   quizState.round++;
   broadcast({ type: 'quiz-q', round: quizState.round, qi: qi });
   showQuizQuestion(quizState.round, qi);
-  after(8000, function () {
-    if (game && game.kind === 'quiz' && quizState && quizState.qi === qi && !quizState.resolved) {
-      quizState.resolved = true;
-      markQuizAnswer();
-      sfx('reveal');
-      showToast('時間到！<span class="sub">正確答案：' + esc(QUIZ[qi][1][QUIZ[qi][2]]) + '</span>', 2400);
-      after(2600, quizNextRound);
-    }
-  });
+  var round = quizState.round;
+  after(QUIZ_TIME_MS, function () { hostRevealQuiz(round); });
 }
 function showQuizQuestion(round, qi) {
   if (!quizState) quizState = { used: {} };
+  if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.qi = qi; quizState.round = round;
-  quizState.claims = []; quizState.resolving = false; quizState.resolved = false; quizState.answered = false;
+  quizState.answers = {}; quizState.answered = false; quizState.resolved = false; quizState.scored = false;
+  quizState.shownAt = performance.now();
+  quizState.deadlineAt = quizState.shownAt + QUIZ_TIME_MS;
+  quizState.lastBeepSec = 99;
   var opts = quizOptions(qi);
   var html = '<div class="pTitle">🧠 搶答王 · 第 ' + round + ' / 8 題</div>' +
+    '<div class="countText">⏱️ 剩 <b id="quizSecs">10</b> 秒 · 已答 <b id="quizAnswered">0</b> / ' + game.players.length + ' 人</div>' +
+    '<div class="countBar"><div class="countFill" id="quizFill"></div></div>' +
     '<div class="pBody">' + esc(QUIZ[qi][0]) + '</div><div class="pOpts">';
   opts.forEach(function (o, idx) {
     html += '<button class="pBtn" type="button" data-idx="' + idx + '">' + esc(o.t) + '</button>';
   });
-  html += '</div>' + lobbyBtnHtml();
+  html += '</div>' + (isDisplay ? '<div class="pSub">📱 用手機作答，越快答對分越高！</div>' : lobbyBtnHtml());
   showPanel(html);
   bindLobbyBtn();
   sfx('count');
+  quizState.tick = setInterval(function () {
+    if (!quizState || quizState.resolved || quizState.round !== round) return;
+    var remain = Math.max(0, quizState.deadlineAt - performance.now());
+    var secs = Math.ceil(remain / 1000);
+    var secsEl = $('quizSecs'), fill = $('quizFill');
+    if (secsEl) secsEl.textContent = secs;
+    if (fill) {
+      fill.style.width = (remain / QUIZ_TIME_MS * 100) + '%';
+      fill.classList.toggle('urgent', remain <= 3000);
+    }
+    if (remain <= 3000 && remain > 0 && secs !== quizState.lastBeepSec) {
+      quizState.lastBeepSec = secs;
+      sfx('count');
+    }
+    if (remain <= 0) { clearInterval(quizState.tick); quizState.tick = null; }
+  }, 100);
   Array.prototype.forEach.call(document.querySelectorAll('#panel .pOpts .pBtn'), function (b) {
     b.addEventListener('click', function () {
-      if (!quizState || quizState.answered || quizState.resolved || paused) return;
-      var o = opts[Number(b.getAttribute('data-idx'))];
+      if (isDisplay || !quizState || quizState.answered || quizState.resolved || paused) return;
+      var choice = Number(b.getAttribute('data-idx'));
+      var elapsed = clamp(Math.round(performance.now() - quizState.shownAt), 0, QUIZ_TIME_MS);
       quizState.answered = true;
-      if (o.right) {
-        b.classList.add('right');
-        var ts = Date.now();
-        broadcast({ type: 'quiz-claim', round: round, ts: ts });
-        registerQuizClaim(round, myId, ts);
-      } else {
-        b.classList.add('wrong'); b.disabled = true;
-        sfx('wrong');
-        showToast('答錯了，這題不能再答', 1600);
-      }
+      b.classList.add('sel');
+      Array.prototype.forEach.call(document.querySelectorAll('#panel .pOpts .pBtn'), function (x) { x.disabled = true; });
+      sfx('click');
+      showToast('已作答<span class="sub">等大家答完或時間到揭曉</span>', 1600);
+      broadcast({ type: 'quiz-answer', round: round, choice: choice, elapsed: elapsed });
+      registerQuizAnswer(round, myId, choice, elapsed);
     });
   });
 }
-function markQuizAnswer() {
-  if (!quizState || quizState.qi < 0) return;
-  var opts = quizOptions(quizState.qi);
-  Array.prototype.forEach.call(document.querySelectorAll('#panel .pOpts .pBtn'), function (b) {
-    var o = opts[Number(b.getAttribute('data-idx'))];
-    if (o && o.right) b.classList.add('right');
-    b.disabled = true;
-  });
-}
-function registerQuizClaim(round, claimantId, ts) {
+function registerQuizAnswer(round, playerId, choice, elapsed) {
   if (!game || game.kind !== 'quiz' || !quizState || quizState.round !== round || quizState.resolved) return;
-  if (!quizState.claims.some(function (c) { return c.id === claimantId; })) quizState.claims.push({ id: claimantId, ts: ts });
-  if (quizState.resolving) return;
-  quizState.resolving = true;
-  after(380, function () {
-    if (!quizState || quizState.round !== round || quizState.resolved) return;
-    quizState.resolved = true;
-    var winner = quizState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
-    markQuizAnswer();
-    if (winner && winner.id === myId) { addScore(3); sfx('right'); showToast('🧠 搶答成功 +3', 1800); confetti(); }
-    else if (winner) { sfx('reveal'); showToast(playerLabel(winner.id) + ' 搶答成功', 1800); }
-    if (game && game.hostId === myId) after(2600, quizNextRound);
+  if (game.players.indexOf(playerId) < 0) return;
+  if (quizState.answers[playerId]) return;
+  var opts = quizOptions(quizState.qi);
+  var picked = opts[choice];
+  var correct = !!(picked && picked.right);
+  var e = clamp(Math.round(elapsed || 0), 0, QUIZ_TIME_MS);
+  quizState.answers[playerId] = { choice: choice, correct: correct, elapsed: e, points: correct ? quizPoints(e) : 0 };
+  var el = $('quizAnswered');
+  if (el) el.textContent = Object.keys(quizState.answers).length;
+  if (game.hostId === myId && Object.keys(quizState.answers).length >= game.players.length) {
+    after(350, function () { hostRevealQuiz(round); });
+  }
+}
+function hostRevealQuiz(round) {
+  if (!game || game.kind !== 'quiz' || game.hostId !== myId || !quizState) return;
+  if (quizState.round !== round || quizState.resolved) return;
+  quizState.resolved = true;
+  var results = game.players.map(function (id) {
+    var a = quizState.answers[id];
+    return { id: id, correct: !!(a && a.correct), elapsed: a ? a.elapsed : null, points: a ? a.points : 0 };
   });
+  broadcast({ type: 'quiz-reveal', round: round, results: results });
+  showQuizReveal(round, results);
+  after(3400, quizNextRound);
+}
+function showQuizReveal(round, results) {
+  if (!game || game.kind !== 'quiz' || !quizState || quizState.round !== round) return;
+  if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
+  quizState.resolved = true;
+  var qi = quizState.qi;
+  var correctText = QUIZ[qi][1][QUIZ[qi][2]];
+  var byId = {};
+  (results || []).forEach(function (r) { byId[r.id] = r; });
+  var correctOnes = (results || []).filter(function (r) { return r.correct; })
+    .sort(function (a, b) { return a.elapsed - b.elapsed; });
+  var fastest = correctOnes[0];
+  var mine = byId[myId];
+  // projected totals (base scores + this round) so top-5 is right before score broadcasts land
+  var projected = game.players.map(function (id) {
+    var base = id === myId ? myScore : (peerScores[id] || 0);
+    return { id: id, score: base + (byId[id] ? byId[id].points : 0) };
+  }).sort(function (a, b) { return b.score - a.score; });
+  var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+  var topRows = projected.slice(0, 5).map(function (e, idx) {
+    return '<div>' + medals[idx] + ' ' + dotHtml(e.id) + esc(playerLabel(e.id)) +
+      '<span class="rScore">' + e.score + ' 分</span></div>';
+  }).join('');
+  var fastHtml = fastest
+    ? '⚡ 最快答對：' + dotHtml(fastest.id) + '<b>' + esc(playerLabel(fastest.id)) + '</b> · ' +
+      (fastest.elapsed / 1000).toFixed(1) + ' 秒 · +' + fastest.points + ' 分'
+    : '😅 這題沒有人答對';
+  var myHtml = isDisplay
+    ? '📽️ 大螢幕不計分 · ' + correctOnes.length + ' / ' + game.players.length + ' 人答對'
+    : (mine && mine.correct
+      ? '🎉 你答對了 +' + mine.points + ' 分（' + (mine.elapsed / 1000).toFixed(1) + ' 秒）'
+      : (mine ? '這題你得 0 分，下一題討回來！' : '這題你沒作答，0 分'));
+  showPanel('<div class="pTitle">🧠 搶答王 · 第 ' + round + ' / 8 題揭曉</div>' +
+    '<div class="pSub">' + esc(QUIZ[qi][0]) + '</div>' +
+    '<div class="bigWord">✅ ' + esc(correctText) + '</div>' +
+    '<div class="pSub">' + fastHtml + '<br>' + esc(myHtml) + '</div>' +
+    '<div class="pTitle">🏆 目前排行榜</div>' +
+    '<div class="rankList">' + topRows + '</div>' +
+    (isDisplay ? '' : lobbyBtnHtml()));
+  bindLobbyBtn();
+  if (!isDisplay && mine && mine.points > 0 && !quizState.scored) {
+    quizState.scored = true;
+    addScore(mine.points);
+    sfx('right');
+    confetti();
+  } else {
+    sfx(fastest ? 'reveal' : 'wrong');
+  }
+  updateScoreboard();
 }
 
 /* ================= 🎡 真心話大冒險 ================= */
@@ -1091,7 +1334,7 @@ function registerReactClaim(round, claimantId, ts) {
     if (winner) {
       var ms = winner.ts - reactState.greenAt;
       if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + ms + ' ms，+2 分', 2200); }
-      else { sfx('reveal'); showToast(playerLabel(winner.id) + ' 最快（' + ms + ' ms）', 2200); }
+      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + ms + ' ms）', 2200); }
     }
     if (game && game.hostId === myId) after(2400, reactNextRound);
   });
@@ -1268,6 +1511,13 @@ function myUcWord() {
 function showUndercover() {
   if (!ucState) return;
   var turnId = game.players[ucState.turn % game.players.length];
+  if (isDisplay) {
+    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' +
+      '<div class="pBody">輪到 ' + dotHtml(turnId) + esc(playerLabel(turnId)) + ' 描述</div>' +
+      '<div class="pSub">第 ' + (Math.min(ucState.turn, game.players.length - 1) + 1) + ' / ' + game.players.length +
+      ' 位 · 每個人看自己手機上的詞，一句話描述，不能說出詞本身</div>');
+    return;
+  }
   var html = '<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' +
     '<div class="pSub">你的詞是（不要唸出來！）</div>' +
     '<div class="bigWord">' + esc(myUcWord()) + '</div>' +
@@ -1304,6 +1554,17 @@ function ucStartVote() {
 function showUcVote() {
   if (!ucState) return;
   ucState.phase = 'vote';
+  if (isDisplay) {
+    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' +
+      '<div class="pBody">誰的詞跟大家不一樣？</div>' +
+      '<div class="pSub">📱 用手機點你懷疑的人</div>' +
+      '<div class="pOpts">' + game.players.map(function (id) {
+        return '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pSub" id="ucVoteStatus"></div>');
+    updateUcVoteStatus();
+    return;
+  }
   var html = '<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' +
     '<div class="pBody">誰的詞跟大家不一樣？</div>' +
     '<div class="pSub">你的詞：<b style="color:#ffe9a3">' + esc(myUcWord()) + '</b> · 點你懷疑的人</div>' +
@@ -1383,7 +1644,7 @@ var drawState = null;
 function startDraw() {
   drawState = { round: 0, used: {}, total: Math.min(game.players.length, 4) };
   showPanel('<div class="pTitle">🎨 你畫我猜</div><div class="pBody">準備畫畫！</div>' +
-    '<div class="pSub">共 ' + drawState.total + ' 回合，輪流當畫家，猜對得 3 分、畫家得 2 分</div>' + lobbyBtnHtml());
+      '<div class="pSub">共 ' + drawState.total + ' 回合，輪流當畫家，越快猜對分越高（300–1000），畫家 +300</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2000, drawNextRound);
 }
@@ -1415,7 +1676,8 @@ function drawNextRound() {
 function showDrawRound(round, drawer, wordIdx, options) {
   var keepTotal = drawState && drawState.total ? drawState.total : Math.min(game.players.length, 4);
   drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal,
-    claims: [], resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0 };
+    claims: [], resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0,
+    shownAt: performance.now() };
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     (iAmDrawer
@@ -1446,9 +1708,9 @@ function showDrawRound(round, drawer, wordIdx, options) {
         var oi = Number(b.getAttribute('data-opt'));
         if (oi === wordIdx) {
           b.classList.add('right');
-          var ts = Date.now();
-          broadcast({ type: 'draw-claim', round: round, ts: ts });
-          registerDrawClaim(round, myId, ts);
+          var elapsed = clamp(Math.round(performance.now() - drawState.shownAt), 0, 60000);
+          broadcast({ type: 'draw-claim', round: round, elapsed: elapsed });
+          registerDrawClaim(round, myId, elapsed);
         } else {
           b.classList.add('wrong'); b.disabled = true;
           sfx('wrong');
@@ -1464,7 +1726,7 @@ function setupDrawCanvas(iAmDrawer) {
   var ctx = canvas.getContext('2d');
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   drawState.ctx = ctx;
-  if (!iAmDrawer) return;
+  if (!iAmDrawer || isDisplay) return;
   Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (s) {
     s.addEventListener('click', function () {
       drawState.color = s.getAttribute('data-color');
@@ -1513,19 +1775,27 @@ function drawSegment(seg) {
 function clearDrawCanvas() {
   if (drawState && drawState.ctx) drawState.ctx.clearRect(0, 0, 800, 600);
 }
-function registerDrawClaim(round, claimantId, ts) {
+function drawPoints(elapsedMs) {
+  var e = clamp(elapsedMs || 0, 0, 60000);
+  return Math.round(1000 - 700 * e / 60000);
+}
+function registerDrawClaim(round, claimantId, elapsed) {
   if (!game || game.kind !== 'draw' || !drawState || drawState.round !== round || drawState.resolved) return;
-  if (!drawState.claims.some(function (c) { return c.id === claimantId; })) drawState.claims.push({ id: claimantId, ts: ts });
+  if (game.players.indexOf(claimantId) < 0) return;
+  if (!drawState.claims.some(function (c) { return c.id === claimantId; })) {
+    drawState.claims.push({ id: claimantId, elapsed: clamp(Math.round(elapsed || 0), 0, 60000) });
+  }
   if (drawState.resolving) return;
   drawState.resolving = true;
   after(400, function () {
     if (!drawState || drawState.round !== round || drawState.resolved) return;
     drawState.resolved = true;
-    var winner = drawState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
+    var winner = drawState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
     if (winner) {
-      if (winner.id === myId) { addScore(3); sfx('right'); confetti(); showToast('🎨 猜對了！+3 分', 2200); }
-      else if (drawState.drawer === myId) { addScore(2); sfx('win'); showToast(playerLabel(winner.id) + ' 猜對了，你畫得好 +2 分', 2200); }
-      else { sfx('reveal'); showToast(playerLabel(winner.id) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx]) + '」', 2200); }
+      var pts = drawPoints(winner.elapsed);
+      if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 猜對了！+' + pts + ' 分', 2200); }
+      else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 猜對了，你畫得好 +300 分', 2200); }
+      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx]) + '」+' + pts + ' 分', 2200); }
     }
     if (game && game.hostId === myId) after(2800, drawNextRound);
   });
@@ -1560,6 +1830,13 @@ function startKing() {
   showKingDraw();
 }
 function showKingDraw() {
+  if (isDisplay) {
+    showPanel('<div class="pTitle">👑 國王遊戲</div>' +
+      '<div class="bigWord">🎴 抽籤完成</div>' +
+      '<div class="pSub">每個人的號碼只在自己手機上<br>等國王抽指令卡…</div>');
+    sfx('reveal');
+    return;
+  }
   var iAmKing = kingState.kingId === myId;
   var html = '<div class="pTitle">👑 國王遊戲 · 抽籤結果</div>';
   if (iAmKing) {
@@ -1612,6 +1889,20 @@ try {
   musicOn = localStorage.getItem('partyMusic') !== 'off';
   sfxOn = localStorage.getItem('partySfx') !== 'off';
 } catch (e) {}
+if (isDisplay) { musicOn = true; sfxOn = true; }
+var displayDucked = false;
+function refreshDisplayAudio() {
+  if (isDisplay) return;
+  var on = displayOnline();
+  if (on === displayDucked) return;
+  displayDucked = on;
+  if (on) {
+    stopMusic();
+    showToast('📽️ 投影大螢幕已連線<span class="sub">手機音樂自動靜音，聲音由大螢幕播放</span>', 3200);
+  } else if (musicOn && audioCtx) {
+    startMusic();
+  }
+}
 var musicTimer = null, musicStep = 0, musicNextT = 0, melodyIdx = 4;
 
 function initAudio() {
@@ -1684,6 +1975,7 @@ function scheduleMusic() {
 }
 function startMusic() {
   if (!audioCtx || musicTimer) return;
+  if (!isDisplay && displayDucked) return;
   musicStep = 0;
   musicNextT = audioCtx.currentTime + 0.08;
   musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -1702,6 +1994,7 @@ function stopMusic() {
 }
 function sfx(name) {
   if (!audioCtx || !sfxOn) return;
+  if (!isDisplay && displayDucked) return;
   var t = audioCtx.currentTime + 0.01;
   if (name === 'click') tone(660, t, 0.09, 'sine', 0.5, sfxGain);
   else if (name === 'vote') { tone(880, t, 0.1, 'sine', 0.5, sfxGain); tone(1175, t + 0.07, 0.12, 'sine', 0.4, sfxGain); }
@@ -1719,6 +2012,13 @@ function sfx(name) {
     window.removeEventListener(ev, unlock);
   });
 });
+if (isDisplay) {
+  $('musicHint').addEventListener('click', function () {
+    initAudio();
+    $('musicHint').classList.add('done');
+    sfx('click');
+  });
+}
 
 /* ================= pause menu ================= */
 var paused = false, pauseStartedAt = 0;
@@ -1755,7 +2055,7 @@ pauseWrap.innerHTML =
 document.body.appendChild(pauseWrap);
 
 function updatePauseBtn() {
-  pauseBtn.style.display = (game && !game.finished) ? 'block' : 'none';
+  pauseBtn.style.display = (!isDisplay && game && !game.finished) ? 'block' : 'none';
 }
 function refreshPauseLabels() {
   $('pauseMusic').textContent = '🎵 音樂 ' + (musicOn ? '開' : '關');
@@ -1780,6 +2080,11 @@ function setPaused(on, byId, ts) {
     paused = false;
     pauseWrap.style.display = 'none';
     if (reactState && reactState.greenAt) reactState.greenAt += duration;
+    if (quizState && !quizState.resolved && quizState.deadlineAt) {
+      quizState.deadlineAt += duration;
+      quizState.shownAt += duration;
+    }
+    if (drawState && !drawState.resolved && drawState.shownAt) drawState.shownAt += duration;
     resumeTimers();
     if (audioCtx && musicGain && musicOn) {
       musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -1790,24 +2095,26 @@ function setPaused(on, byId, ts) {
   }
 }
 pauseBtn.addEventListener('click', function () {
-  if (!game || paused) return;
+  if (isDisplay || !game || paused) return;
   var ts = Date.now();
   broadcast({ type: 'pause', ts: ts });
   setPaused(true, myId, ts);
 });
 $('pauseResume').addEventListener('click', function () {
+  if (isDisplay) return;
   var ts = Date.now();
   broadcast({ type: 'resume', ts: ts });
   setPaused(false, myId, ts);
 });
 $('pauseRestart').addEventListener('click', function () {
-  if (!game) return;
+  if (isDisplay || !game) return;
   var kind = game.kind;
   paused = false;
   pauseWrap.style.display = 'none';
   startGameBroadcast(kind);
 });
 $('pauseEnd').addEventListener('click', function () {
+  if (isDisplay) return;
   paused = false;
   pauseWrap.style.display = 'none';
   toLobby(false);
@@ -1828,8 +2135,7 @@ $('pauseSfx').addEventListener('click', function () {
 });
 
 /* ================= room / network / video ================= */
-var roomParam = '';
-try { roomParam = new URLSearchParams(window.location.search).get('room') || ''; } catch (e) { roomParam = ''; }
+var roomParam = urlParams ? (urlParams.get('room') || '') : '';
 var room;
 if (/^[a-zA-Z0-9_-]{4,24}$/.test(roomParam)) {
   room = roomParam;
@@ -1845,6 +2151,84 @@ if (/^[a-zA-Z0-9_-]{4,24}$/.test(roomParam)) {
 }
 var TOPIC = 'muse-party-games/v1/' + room;
 $('meDot').style.background = myColor;
+if (isDisplay) {
+  document.body.classList.add('display');
+  document.title = '📽️ 派對遊戲投影模式';
+  var h1 = document.querySelector('#lobby h1');
+  if (h1) h1.textContent = '🎉 派對遊戲大廳';
+  $('lede').textContent = '📽️ 投影模式：大家用手機掃右邊 QR code 加入，在手機上投票選遊戲；大螢幕同步顯示題目、倒數與排行榜。';
+}
+function joinUrl() {
+  var base = window.location.origin && window.location.origin !== 'null'
+    ? window.location.origin + window.location.pathname
+    : window.location.href.split('?')[0];
+  return base + '?room=' + room;
+}
+function displayUrl() { return joinUrl() + '&display=1'; }
+var qrRendered = false;
+function updateQrCard() {
+  if (!isDisplay) return;
+  var card = $('qrCard');
+  card.classList.toggle('mini', !!(game || settling));
+  $('qrCount').textContent = game
+    ? playerCount() + ' 人參賽中 · 晚到的掃我加入'
+    : '已加入 ' + playerCount() + ' 人';
+  if (qrRendered) return;
+  qrRendered = true;
+  var url = joinUrl();
+  $('qrUrl').textContent = url;
+  try {
+    if (!window.qrcode) throw new Error('qr lib missing');
+    var qr = window.qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    var svg;
+    try { svg = qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true }); }
+    catch (e1) { svg = qr.createSvgTag(8, 16); }
+    $('qrBox').innerHTML = svg;
+  } catch (e) {
+    $('qrBox').innerHTML = '<div style="font-size:15px;font-weight:800;word-break:break-all;padding:8px">' +
+      esc(url) + '</div>';
+  }
+}
+/* nickname prompt + lobby tools */
+function updateNameBtn() {
+  var b = $('nameBtn');
+  if (b) b.textContent = '✏️ 我的名字' + (myName ? '：' + myName : '');
+}
+function showNamePrompt() {
+  if (isDisplay) return;
+  $('nameInput').value = myName;
+  $('nameWrap').classList.add('show');
+  setTimeout(function () { try { $('nameInput').focus(); } catch (e) {} }, 60);
+}
+function closeNamePrompt(save) {
+  if (save) myName = sanitizeName($('nameInput').value);
+  try { localStorage.setItem('partyName', myName); } catch (e) {}
+  $('nameWrap').classList.remove('show');
+  updateNameBtn();
+  sendPresence();
+  renderLobby();
+  updateScoreboard();
+}
+$('nameSave').addEventListener('click', function () { closeNamePrompt(true); });
+$('nameSkip').addEventListener('click', function () { closeNamePrompt(false); });
+$('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') closeNamePrompt(true); });
+$('nameBtn').addEventListener('click', showNamePrompt);
+$('projBtn').addEventListener('click', function () {
+  var url = displayUrl();
+  function done() {
+    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結，大螢幕會顯示 QR code，大家掃碼用手機加入。' + esc(url) + '</span>', 7000);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, function () {
+      showToast('📽️ 投影機開這條連結<span class="sub">' + esc(url) + '</span>', 7000);
+    });
+  } else {
+    showToast('📽️ 投影機開這條連結<span class="sub">' + esc(url) + '</span>', 7000);
+  }
+});
+updateNameBtn();
 
 function broadcast(obj) {
   if (!netClient || !netOnline) return;
@@ -1853,24 +2237,31 @@ function broadcast(obj) {
 }
 var camOn = false, micOn = false;
 function sendPresence() {
-  broadcast({ type: 'presence', color: myColor, cam: camOn, mic: micOn, joined: joinedAt, vote: myVote, inGame: !!game });
+  broadcast({ type: 'presence', color: myColor, cam: isDisplay ? false : camOn, mic: isDisplay ? false : micOn,
+    joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
+    display: isDisplay, name: isDisplay ? '' : myName });
 }
 var capToastShown = false;
 function updateRoomPill() {
-  var n = peers.size + 1;
+  var n = playerCount();
   var pill = $('roomPill');
   pill.classList.toggle('online', netOnline);
   pill.classList.toggle('offline', !netOnline);
-  $('roomText').textContent = netOnline
-    ? ('房間 ' + room + ' · ' + n + ' 人在線')
-    : ('房間 ' + room + ' · ' + n + ' 人 · 單人模式');
+  if (isDisplay) {
+    $('roomText').textContent = '📽️ 投影模式 · 房間 ' + room + ' · ' + n + ' 人已加入';
+  } else {
+    $('roomText').textContent = netOnline
+      ? ('房間 ' + room + ' · ' + n + ' 人在線' + (displayOnline() ? ' · 📽️ 大螢幕' : ''))
+      : ('房間 ' + room + ' · ' + n + ' 人 · 單人模式');
+  }
+  updateQrCard();
   if (netOnline && n > 6 && !capToastShown) {
     capToastShown = true;
     showToast('房間超過 6 人<span class="sub">新增玩家只同步遊戲，不開新視訊小畫面</span>', 4200);
   }
 }
 $('roomPill').addEventListener('click', function () {
-  var invite = window.location.href;
+  var invite = joinUrl();
   function done() {
     showToast('🔗 邀請連結已複製<span class="sub">傳給朋友，他們開了就進你的私人房間「' + room + '」，不用登入</span>', 5200);
   }
@@ -1899,6 +2290,7 @@ function makeTile(id, color, isSelf) {
   return el;
 }
 var selfTile = makeTile(myId, myColor, true);
+if (isDisplay) selfTile.style.display = 'none';
 function updateSelfTile() {
   var v = selfTile.querySelector('video');
   if (camOn && videoTrack) {
@@ -1912,26 +2304,36 @@ function updateSelfTile() {
 }
 function layoutTiles() {
   var W = window.innerWidth;
-  var count = Math.min(peers.size + 1, 6);
+  var count = Math.max(1, Math.min(playerCount(), 6));
   var base = W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138];
   var perRow = Math.min(count, 3);
   var cap = Math.floor((W * 0.80 - (perRow - 1) * 8) / perRow);
   tilesEl.style.setProperty('--tile-w', Math.max(64, Math.min(base[count - 1], cap)) + 'px');
 }
 function refreshTileVisibility() {
-  var order = Array.from(peers.entries()).map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
-  order.push({ id: myId, joined: joinedAt });
+  var order = Array.from(peers.entries())
+    .filter(function (kv) { return !kv[1].display; })
+    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
+  if (!isDisplay) order.push({ id: myId, joined: joinedAt });
   order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
   var visible = {};
   order.slice(0, 6).forEach(function (o) { visible[o.id] = true; });
-  tileEls.forEach(function (el, id) { el.style.display = visible[id] ? '' : 'none'; });
+  tileEls.forEach(function (el, id) {
+    var peer = peers.get(id);
+    el.style.display = (visible[id] && !(peer && peer.display) && !(isDisplay && id === myId)) ? '' : 'none';
+  });
   layoutTiles();
 }
 function videoAllowed(peerId) {
-  var order = Array.from(peers.entries()).map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
-  order.push({ id: myId, joined: joinedAt });
+  var peer = peers.get(peerId);
+  if (peer && peer.display) return true; // phones may send video to the big screen
+  var order = Array.from(peers.entries())
+    .filter(function (kv) { return !kv[1].display; })
+    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
+  if (!isDisplay) order.push({ id: myId, joined: joinedAt });
   order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
   var first6 = order.slice(0, 6).map(function (o) { return o.id; });
+  if (isDisplay) return first6.indexOf(peerId) >= 0;
   return first6.indexOf(myId) >= 0 && first6.indexOf(peerId) >= 0;
 }
 function ensureCamera() {
@@ -2035,6 +2437,7 @@ function handleSignal(msg) {
   }
 }
 function setCam(on) {
+  if (isDisplay) return;
   var btn = $('camBtn');
   if (on) {
     ensureCamera().then(function () {
@@ -2052,6 +2455,7 @@ function setCam(on) {
   }
 }
 function setMic(on) {
+  if (isDisplay) return;
   var btn = $('micBtn');
   if (on) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('這台裝置不支援麥克風', 2600); return; }
@@ -2082,14 +2486,23 @@ function handleMessage(msg) {
   switch (msg.type) {
     case 'presence': {
       var isNew = !peers.has(msg.id);
-      peers.set(msg.id, { color: msg.color || '#4dd8ff', cam: !!msg.cam, mic: !!msg.mic, joined: msg.joined || Date.now(), lastSeen: Date.now() });
-      var el = tileEls.get(msg.id) || makeTile(msg.id, msg.color || '#4dd8ff', false);
-      el.style.borderColor = msg.color || '#4dd8ff';
-      el.querySelector('.ball').style.background = msg.color || '#4dd8ff';
-      el.classList.toggle('micOn', !!msg.mic);
-      if (!msg.cam) el.classList.remove('hasVideo');
+      var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
+      peers.set(msg.id, { color: msg.color || '#4dd8ff', cam: !!msg.cam, mic: !!msg.mic,
+        joined: msg.joined || Date.now(), lastSeen: Date.now(),
+        display: !!msg.display, name: sanitizeName(msg.name || '') });
+      if (msg.display) {
+        var staleTile = tileEls.get(msg.id);
+        if (staleTile) { staleTile.remove(); tileEls.delete(msg.id); }
+        votes.delete(msg.id);
+      } else {
+        var el = tileEls.get(msg.id) || makeTile(msg.id, msg.color || '#4dd8ff', false);
+        el.style.borderColor = msg.color || '#4dd8ff';
+        el.querySelector('.ball').style.background = msg.color || '#4dd8ff';
+        el.classList.toggle('micOn', !!msg.mic);
+        if (!msg.cam) el.classList.remove('hasVideo');
+      }
       if (!game && !settling) {
-        if (msg.vote && gameMeta(msg.vote)) {
+        if (!msg.display && msg.vote && gameMeta(msg.vote)) {
           if (!votes.size) ensureVoteClock(null);
           votes.set(msg.id, msg.vote);
         } else {
@@ -2097,12 +2510,18 @@ function handleMessage(msg) {
         }
         renderLobby();
       }
-      refreshTileVisibility(); updateRoomPill(); updateScoreboard();
+      refreshTileVisibility(); updateRoomPill(); updateScoreboard(); refreshDisplayAudio();
       if (isNew) {
         sendPresence();
         if (videoAllowed(msg.id)) ensurePC(msg.id);
-        showToast('🎉 有朋友加入房間<span class="sub">現在 ' + (peers.size + 1) + ' 人一起玩</span>', 2600);
-        sfx('vote');
+        if (msg.display) {
+          if (!isDisplay) showToast('📽️ 投影大螢幕已連線<span class="sub">手機音樂自動靜音，聲音由大螢幕播放</span>', 3200);
+        } else {
+          showToast('🎉 ' + esc(playerLabel(msg.id)) + ' 加入房間<span class="sub">現在 ' + playerCount() + ' 人一起玩</span>', 2600);
+          sfx('vote');
+        }
+      } else if (wasDisplay !== !!msg.display) {
+        refreshDisplayAudio();
       }
       break;
     }
@@ -2112,7 +2531,7 @@ function handleMessage(msg) {
       if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
       break;
     case 'vote':
-      if (!game && !settling && gameMeta(msg.game)) {
+      if (!game && !settling && gameMeta(msg.game) && !(peers.get(msg.id) && peers.get(msg.id).display)) {
         if (!votes.size) ensureVoteClock(msg.deadline || null);
         votes.set(msg.id, msg.game);
         renderLobby();
@@ -2120,13 +2539,13 @@ function handleMessage(msg) {
       }
       break;
     case 'settle':
-      if (!game && gameMeta(msg.winner)) showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes);
+      if (!game && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes); updateQrCard(); }
       break;
     case 'game-start':
       if (gameMeta(msg.kind)) {
         paused = false; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
-          Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 12) : allPlayerIds());
+          Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 40) : allPlayerIds());
       }
       break;
     case 'game-end':
@@ -2137,7 +2556,8 @@ function handleMessage(msg) {
     case 'resume': setPaused(false, msg.id, msg.ts); break;
     case 'score': peerScores[msg.id] = msg.score | 0; updateScoreboard(); break;
     case 'quiz-q': if (game && game.kind === 'quiz') showQuizQuestion(msg.round, msg.qi); break;
-    case 'quiz-claim': registerQuizClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'quiz-answer': registerQuizAnswer(msg.round, msg.id, msg.choice | 0, msg.elapsed | 0); break;
+    case 'quiz-reveal': showQuizReveal(msg.round, msg.results || []); break;
     case 'tod': if (game && game.kind === 'tod') showTod(msg.target, msg.kind === 'dare' ? 'dare' : 'truth', msg.idx | 0); break;
     case 'tod-done': if (game && game.kind === 'tod') todDonePanel(); break;
     case 'rps-round': if (game && game.kind === 'rps') showRpsRound(msg.round); break;
@@ -2198,7 +2618,7 @@ function handleMessage(msg) {
     case 'draw-clear':
       if (game && game.kind === 'draw' && drawState && drawState.round === msg.round) clearDrawCanvas();
       break;
-    case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.elapsed | 0); break;
     case 'king-reveal':
       if (game && game.kind === 'king') showKingReveal(msg.cmdIdx | 0, msg.a | 0, msg.b | 0);
       break;
@@ -2211,7 +2631,7 @@ function removePeer(id) {
   var el = tileEls.get(id);
   if (el) { el.remove(); tileEls.delete(id); }
   votes.delete(id);
-  refreshTileVisibility(); updateRoomPill();
+  refreshTileVisibility(); updateRoomPill(); refreshDisplayAudio();
   if (!game) renderLobby();
   if (game && game.hostId === id && !game.finished) {
     showToast('主持人離開了<span class="sub">可以按 ⏸ 暫停選單的「結束遊戲」回大廳重新投票</span>', 5200);
@@ -2271,7 +2691,13 @@ window.addEventListener('beforeunload', function () {
 
 renderLobby();
 refreshTileVisibility();
+updateQrCard();
 connectNet();
+if (!isDisplay) {
+  var storedName = null;
+  try { storedName = localStorage.getItem('partyName'); } catch (e) {}
+  if (storedName === null) setTimeout(showNamePrompt, 500);
+}
 })();
 </script>
 </body>
