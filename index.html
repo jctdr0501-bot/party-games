@@ -57,8 +57,8 @@
   .tile .micBadge svg { width: 12px; height: 12px; }
   @media (max-width: 640px) { .tile { border-radius: 12px; } #tiles { right: 10px; max-width: 78vw; } }
 
-  #avBtns { position: fixed; right: 14px; z-index: 30; display: flex; gap: 8px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #avBtns { position: fixed; left: 14px; z-index: 34; display: flex; flex-direction: column; gap: 8px;
+    top: calc(62px + env(safe-area-inset-top, 0px)); }
   .avBtn { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     color: rgba(226,236,255,.8); cursor: pointer; background: rgba(16,12,44,.72);
     border: 1px solid rgba(0,209,255,.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -92,7 +92,7 @@
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   #toast .sub { display: block; font-size: 13px; color: rgba(208,224,255,.85); }
 
-  #scoreboard { position: fixed; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 28;
+  #scoreboard { position: fixed; left: 72px; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 28;
     display: none; align-items: center; gap: 13px; max-width: min(94vw, 640px); overflow-x: auto;
     padding: 9px 16px; border-radius: 999px; white-space: nowrap; scrollbar-width: none;
     color: #eef4ff; font-size: 14px; background: rgba(14,10,44,.8);
@@ -139,7 +139,7 @@
 
   #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 150px);
+    display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 264px);
     padding: 10px 12px 10px 20px; border-radius: 999px;
     background: rgba(14,10,44,.86); border: 1px solid rgba(255,110,199,.5);
     box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 26px rgba(255,45,149,.25);
@@ -151,8 +151,10 @@
     background: linear-gradient(92deg, #ff6ec7, #ffd76a); box-shadow: 0 6px 22px rgba(255,110,199,.45);
     transition: transform .14s; }
   #settleBtn:active { transform: scale(.95); }
-  @media (max-width: 640px) { #voteBar { max-width: calc(100vw - 148px); left: 72px; transform: none; padding-left: 14px; gap: 9px; }
-    #voteInfo { font-size: 12.5px; } #settleBtn { padding: 11px 17px; font-size: 15px; } }
+  @media (max-width: 640px) { #voteBar { left: 68px; right: 12px; transform: none; max-width: none;
+      padding: 8px 10px 8px 14px; gap: 9px; }
+    #voteInfo { font-size: 12.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #settleBtn { padding: 11px 17px; font-size: 15px; } }
 
   /* ---------- game panel ---------- */
   #panelWrap { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
@@ -277,7 +279,7 @@
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v1 · 2026-12-15</div>
+<div id="version">v2 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
