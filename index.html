@@ -546,7 +546,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v12 · 2026-12-15</div>
+<div id="version">v13 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -591,7 +591,7 @@ var GAMES = [
   { id: 'cards',    emoji: '🃏', name: '撲克比大小',   desc: '10 回合同時翻牌，最大的人得分，A 最大' },
   { id: 'rps',      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，10 回合' },
   { id: 'reaction', emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，5 回合' },
-  { id: 'password', emoji: '🔢', name: '終極密碼',     desc: '1–100 輪流猜，範圍越縮越小，猜中者受罰' },
+  { id: 'password', emoji: '🔢', name: '終極密碼',     desc: '輪流猜數字，範圍依人數放大（最多 1–1000），猜中者受罰' },
   { id: 'dice',     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，8 回合' },
   { id: 'undercover', emoji: '🕵️', name: '誰是臥底',   desc: '一人拿到不同的詞，描述完投票抓臥底（至少 3 人）' },
   { id: 'draw',     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，越快猜對分越高' },
@@ -1702,8 +1702,10 @@ function registerReactClaim(round, claimantId, ts) {
 
 /* ================= 🔢 終極密碼 ================= */
 var pwState = null;
+function pwRangeMax(count) { return count <= 6 ? 100 : (count <= 15 ? 500 : 1000); }
 function startPassword() {
-  pwState = { secret: 1 + (hashStr('pw:' + game.seed) % 100), lo: 1, hi: 100, turn: 0, over: false, history: [] };
+  var max = pwRangeMax(game.players.length);
+  pwState = { secret: 1 + (hashStr('pw:' + game.seed) % max), lo: 1, hi: max, max: max, turn: 0, over: false, history: [] };
   showPassword();
 }
 function showPassword() {
@@ -1713,8 +1715,12 @@ function showPassword() {
   var hist = pwState.history.slice(-6).map(function (h) {
     return '<div>' + dotHtml(h.by) + esc(playerLabel(h.by)) + ' 猜 <b>' + h.n + '</b></div>';
   }).join('');
+  var remain = pwState.hi - pwState.lo + 1;
+  var remainTxt = remain === 1 ? '💥 只剩 1 個，猜了就爆！' : (remain === 2 ? '😱 剩 2 個，二選一！' : '還剩 ' + remain + ' 個數字');
   var html = '<div class="pTitle">🔢 終極密碼</div>' +
+    '<div class="pSub">本局 ' + game.players.length + ' 人 · 範圍 1–' + (pwState.max || 100) + '</div>' +
     '<div class="bigWord">' + pwState.lo + ' – ' + pwState.hi + '</div>' +
+    '<div class="pSub"><b>' + remainTxt + '</b></div>' +
     '<div class="pSub">' + (pwState.over ? '' : '輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 猜，猜中密碼的人受罰！') + '</div>';
   if (mine) {
     html += '<div class="pRow" style="align-items:center">' +
@@ -1743,7 +1749,7 @@ function showPassword() {
   });
 }
 function broadcastPwState() {
-  broadcast({ type: 'pw-state', lo: pwState.lo, hi: pwState.hi, turn: pwState.turn, history: pwState.history.slice(-8) });
+  broadcast({ type: 'pw-state', lo: pwState.lo, hi: pwState.hi, max: pwState.max, turn: pwState.turn, history: pwState.history.slice(-8) });
 }
 function processGuess(by, n) {
   if (!pwState || pwState.over || game.hostId !== myId) return;
@@ -3175,7 +3181,7 @@ function gameSnapshot() {
   } else if (game.kind === 'tod') {
     snap.tod = todState;
   } else if (game.kind === 'password' && pwState) {
-    snap.lo = pwState.lo; snap.hi = pwState.hi; snap.turn = pwState.turn;
+    snap.lo = pwState.lo; snap.hi = pwState.hi; snap.max = pwState.max; snap.turn = pwState.turn;
     snap.history = pwState.history.slice(-8); snap.over = !!pwState.over;
   } else if (game.kind === 'undercover' && ucState) {
     snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
@@ -3292,8 +3298,9 @@ function initLateJoin(msg) {
     else if (todState) showTod(todState.target, todState.kind, todState.idx);
     else showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
   } else if (game.kind === 'password') {
-    pwState = { secret: 1 + (hashStr('pw:' + game.seed) % 100),
-      lo: snap.lo || 1, hi: snap.hi || 100, turn: snap.turn || 0,
+    var pwMax = snap.max || pwRangeMax(game.players.length);
+    pwState = { secret: 1 + (hashStr('pw:' + game.seed) % pwMax),
+      lo: snap.lo || 1, hi: snap.hi || pwMax, max: pwMax, turn: snap.turn || 0,
       over: !!snap.over, history: snap.history || [] };
     if (pwState.over) showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
     else showPassword();
@@ -3480,7 +3487,7 @@ function handleMessage(msg) {
     case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
     case 'pw-state':
       if (game && game.kind === 'password' && pwState) {
-        pwState.lo = msg.lo; pwState.hi = msg.hi; pwState.turn = msg.turn; pwState.history = msg.history || [];
+        pwState.lo = msg.lo; pwState.hi = msg.hi; if (msg.max) pwState.max = msg.max; pwState.turn = msg.turn; pwState.history = msg.history || [];
         showPassword();
       }
       break;
