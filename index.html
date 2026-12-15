@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>派對遊戲大廳</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    color: #f2f5ff; overflow-x: hidden;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(255,45,149,.34), transparent 60%),
+      radial-gradient(900px 560px at 96% 6%, rgba(0,209,255,.30), transparent 60%),
+      radial-gradient(760px 620px at 50% 112%, rgba(124,58,237,.38), transparent 62%),
+      linear-gradient(160deg, #0a0620 0%, #12082e 46%, #071426 100%);
+    background-attachment: fixed;
+  }
+  button { font-family: inherit; }
+
+  #roomPill {
+    position: fixed; left: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 30;
+    display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px;
+    border-radius: 999px; color: #eef4ff; font-size: 13px; letter-spacing: .05em; cursor: pointer;
+    background: rgba(16,12,44,.72); border: 1px solid rgba(255,110,199,.45);
+    box-shadow: 0 0 18px rgba(255,45,149,.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #roomPill .netDot { width: 9px; height: 9px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 9px #ffd76a; flex: none; }
+  #roomPill.online .netDot { background: #4dff9d; box-shadow: 0 0 10px #4dff9d; }
+  #roomPill.offline .netDot { background: rgba(200,210,235,.5); box-shadow: none; }
+  #roomPill .meDot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); flex: none; }
+
+  #tiles {
+    position: fixed; right: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 25;
+    display: flex; flex-direction: row-reverse; gap: 8px; max-width: 80vw; flex-wrap: wrap; justify-content: flex-start;
+    pointer-events: none;
+  }
+  .tile {
+    position: relative; width: var(--tile-w, 252px); aspect-ratio: 4/3; border-radius: 16px; overflow: hidden; flex: none;
+    background: rgba(14,10,40,.85); border: 2px solid rgba(0,209,255,.45);
+    box-shadow: 0 8px 26px rgba(0,0,0,.55), 0 0 18px rgba(0,209,255,.16);
+    transition: width .5s ease;
+  }
+  .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile.self video { transform: scaleX(-1); }
+  .tile .avatar { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 38%, rgba(124,58,237,.45), rgba(10,6,32,.95)); }
+  .tile .avatar .ball { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 16px rgba(255,255,255,.25), inset -6px -8px 12px rgba(0,0,0,.35); }
+  .tile.hasVideo .avatar { display: none; }
+  .tile .micBadge { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%;
+    display: none; align-items: center; justify-content: center; background: rgba(6,4,24,.75); color: #ffd76a; }
+  .tile.micOn .micBadge { display: flex; }
+  .tile .micBadge svg { width: 12px; height: 12px; }
+  @media (max-width: 640px) { .tile { border-radius: 12px; } #tiles { right: 10px; max-width: 78vw; } }
+
+  #avBtns { position: fixed; right: 14px; z-index: 30; display: flex; gap: 8px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .avBtn { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: rgba(226,236,255,.8); cursor: pointer; background: rgba(16,12,44,.72);
+    border: 1px solid rgba(0,209,255,.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
+  .avBtn svg { width: 21px; height: 21px; }
+  .avBtn .slash { display: block; }
+  .avBtn.on { color: #eafff2; background: rgba(10,74,52,.78); border-color: rgba(77,255,157,.65); box-shadow: 0 0 16px rgba(77,255,157,.28); }
+  .avBtn.on .slash { display: none; }
+
+  #reactions { position: fixed; left: 14px; z-index: 30; display: flex; flex-direction: column; gap: 8px;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
+  .reactBtn { width: 46px; height: 46px; border-radius: 50%; cursor: pointer; font-size: 21px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; background: rgba(16,12,44,.66);
+    border: 1px solid rgba(255,110,199,.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: transform .15s, background .25s; }
+  .reactBtn:active { transform: scale(1.28); }
+  .floatReact { position: fixed; bottom: 16vh; z-index: 40; pointer-events: none; font-size: 42px;
+    text-shadow: 0 4px 18px rgba(0,0,0,.6); animation: floatUp 3.2s ease-out forwards; }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(.6) rotate(-6deg); opacity: 0; }
+    12% { opacity: 1; transform: translateY(-6vh) scale(1.15) rotate(4deg); }
+    100% { transform: translateY(-58vh) scale(1) rotate(-8deg); opacity: 0; }
+  }
+
+  #toast { position: fixed; left: 50%; top: 12%; transform: translate(-50%, -8px); z-index: 45;
+    width: max-content; max-width: min(90vw, 560px); text-align: center; color: #f6f9ff;
+    font-size: 16px; letter-spacing: .06em; line-height: 1.65; padding: 12px 22px; border-radius: 16px;
+    background: rgba(14,10,44,.82); border: 1px solid rgba(255,110,199,.45);
+    box-shadow: 0 0 26px rgba(255,45,149,.25); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast .sub { display: block; font-size: 13px; color: rgba(208,224,255,.85); }
+
+  #scoreboard { position: fixed; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 28;
+    display: none; align-items: center; gap: 13px; max-width: min(94vw, 640px); overflow-x: auto;
+    padding: 9px 16px; border-radius: 999px; white-space: nowrap; scrollbar-width: none;
+    color: #eef4ff; font-size: 14px; background: rgba(14,10,44,.8);
+    border: 1px solid rgba(255,215,106,.55); box-shadow: 0 0 22px rgba(255,190,70,.2);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #scoreboard::-webkit-scrollbar { display: none; }
+  #scoreboard.show { display: flex; }
+  #scoreboard .sbTitle { color: #ffd76a; font-weight: 800; }
+  #scoreboard .sbItem { display: inline-flex; align-items: center; gap: 6px; }
+  #scoreboard .sbDot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85); flex: none; }
+  #scoreboard .sbScore { font-weight: 800; font-size: 16px; }
+  #scoreboard .sbMe { color: #ffe9a3; }
+
+  /* ---------- lobby ---------- */
+  #lobby { position: relative; z-index: 5; max-width: 1180px; margin: 0 auto;
+    padding: calc(215px + env(safe-area-inset-top, 0px)) 18px 150px; }
+  @media (max-width: 640px) { #lobby { padding-top: calc(178px + env(safe-area-inset-top, 0px)); padding-left: 14px; padding-right: 14px; } }
+  #lobby h1 { margin: 0 0 6px; font-size: clamp(30px, 6vw, 52px); letter-spacing: .04em; line-height: 1.15;
+    background: linear-gradient(92deg, #ff6ec7, #ffd76a 45%, #00d1ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 18px rgba(255,45,149,.35)); }
+  #lobby .lede { margin: 0 0 22px; color: rgba(216,228,255,.88); font-size: 15.5px; line-height: 1.7; max-width: 720px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { #grid { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 11px; } }
+  .card { position: relative; text-align: left; cursor: pointer; color: #f2f5ff;
+    padding: 18px 16px 14px; border-radius: 20px; min-height: 158px;
+    background: linear-gradient(160deg, rgba(40,26,92,.78), rgba(12,16,52,.82));
+    border: 1.5px solid rgba(150,140,255,.32);
+    box-shadow: 0 12px 32px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.09);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: transform .16s ease, border-color .2s, box-shadow .2s; }
+  .card:hover { transform: translateY(-3px); border-color: rgba(0,209,255,.65); }
+  .card:active { transform: scale(.98); }
+  .card.mine { border-color: #ffd76a; box-shadow: 0 0 0 2px rgba(255,215,106,.55), 0 0 30px rgba(255,190,70,.4); }
+  .card .emoji { font-size: 38px; line-height: 1; display: block; margin-bottom: 10px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+  .card .name { font-size: 19px; font-weight: 800; letter-spacing: .03em; margin-bottom: 5px; }
+  .card .desc { font-size: 13px; line-height: 1.55; color: rgba(206,220,255,.82); min-height: 40px; }
+  .card .voteRow { display: flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 24px; }
+  .card .voteCount { font-size: 13px; font-weight: 800; color: #ffd76a; }
+  .card .voters { display: inline-flex; gap: 4px; }
+  .card .voterDot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); }
+  .card .myTag { position: absolute; top: 12px; right: 12px; font-size: 11.5px; font-weight: 800; color: #1c1206;
+    background: linear-gradient(92deg, #ffd76a, #ffb84d); padding: 3px 9px; border-radius: 999px; display: none; }
+  .card.mine .myTag { display: block; }
+
+  #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 150px);
+    padding: 10px 12px 10px 20px; border-radius: 999px;
+    background: rgba(14,10,44,.86); border: 1px solid rgba(255,110,199,.5);
+    box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 26px rgba(255,45,149,.25);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #voteInfo { font-size: 14px; color: rgba(224,234,255,.92); white-space: nowrap; }
+  #voteInfo b { color: #ffd76a; }
+  #settleBtn { flex: none; min-height: 50px; padding: 12px 24px; border: none; border-radius: 999px; cursor: pointer;
+    font-size: 16.5px; font-weight: 900; letter-spacing: .05em; color: #20082e;
+    background: linear-gradient(92deg, #ff6ec7, #ffd76a); box-shadow: 0 6px 22px rgba(255,110,199,.45);
+    transition: transform .14s; }
+  #settleBtn:active { transform: scale(.95); }
+  @media (max-width: 640px) { #voteBar { max-width: calc(100vw - 148px); left: 72px; transform: none; padding-left: 14px; gap: 9px; }
+    #voteInfo { font-size: 12.5px; } #settleBtn { padding: 11px 17px; font-size: 15px; } }
+
+  /* ---------- game panel ---------- */
+  #panelWrap { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+    padding: 14px; }
+  #panelWrap.show { display: flex; }
+  #panel { width: min(94vw, 620px); max-height: 88vh; overflow-y: auto; text-align: center;
+    padding: 24px 22px 18px; border-radius: 24px; color: #f2f5ff;
+    background: linear-gradient(165deg, rgba(34,20,84,.94), rgba(10,14,48,.95));
+    border: 1.5px solid rgba(255,110,199,.55);
+    box-shadow: 0 22px 64px rgba(0,0,0,.65), 0 0 38px rgba(255,45,149,.22);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    animation: panelIn .32s ease; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  #panel .pTitle { font-size: 15px; letter-spacing: .16em; color: #ffd76a; font-weight: 800; margin-bottom: 10px; }
+  #panel .pBody { font-size: clamp(20px, 4.6vw, 27px); line-height: 1.5; font-weight: 800; margin-bottom: 14px; }
+  #panel .pSub { font-size: 14.5px; color: rgba(208,224,255,.88); line-height: 1.65; margin-bottom: 14px; }
+  #panel .pOpts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+  #panel .pBtn { min-height: 54px; padding: 12px 10px; border-radius: 15px; cursor: pointer;
+    color: #eef4ff; font-size: 16.5px; line-height: 1.35; background: rgba(38,52,118,.78);
+    border: 1.5px solid rgba(120,180,255,.45); transition: background .18s, transform .12s, opacity .18s; }
+  #panel .pBtn:hover { background: rgba(54,74,152,.9); }
+  #panel .pBtn:active { transform: scale(.96); }
+  #panel .pBtn:disabled { opacity: .38; cursor: default; }
+  #panel .pBtn.right { background: rgba(14,96,58,.92); border-color: #4dff9d; }
+  #panel .pBtn.wrong { background: rgba(120,28,48,.92); border-color: #ff6a7a; }
+  #panel .pBtn.primary { background: linear-gradient(92deg, #ff6ec7, #ffd76a); color: #20082e; font-weight: 900; border: none; }
+  #panel .pRow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  #panel .pRow .pBtn { flex: 1 1 150px; }
+  #panel .pClose { margin-top: 14px; padding: 9px 20px; border-radius: 999px; cursor: pointer;
+    color: rgba(224,234,255,.88); font-size: 13.5px; background: transparent; border: 1px solid rgba(150,170,255,.4); }
+  #panel .bigWord { font-size: clamp(34px, 9vw, 54px); font-weight: 900; letter-spacing: .08em; color: #ffe9a3;
+    text-shadow: 0 0 30px rgba(255,190,70,.55); margin: 8px 0 14px; }
+  #panel .revealList { text-align: left; margin: 0 auto 14px; max-width: 400px; font-size: 16px; line-height: 2; }
+  #panel .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); vertical-align: -1px; margin-right: 7px; }
+
+  #panel .pCards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 10px; }
+  #panel .pCard { width: 78px; padding: 12px 4px 10px; border-radius: 13px; color: #16233c;
+    background: linear-gradient(160deg, #ffffff, #dfe9f7); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+  #panel .pCard.red { color: #c81f3c; }
+  #panel .pCard .rank { font-size: 31px; font-weight: 900; line-height: 1.1; }
+  #panel .pCard .suit { font-size: 22px; line-height: 1.1; }
+  #panel .pCard .who { font-size: 11.5px; margin-top: 6px; color: #43536e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #panel .pCard.win { outline: 3px solid #ffd76a; box-shadow: 0 0 28px rgba(255,200,80,.8); }
+  #panel .pCard.back { background: repeating-linear-gradient(45deg, #7c1d5e 0 8px, #5c1446 8px 16px); color: #ffd76a; }
+
+  #panel .diceRow { display: flex; align-items: center; gap: 10px; justify-content: space-between;
+    padding: 9px 12px; border-radius: 14px; margin-bottom: 8px; background: rgba(255,255,255,.055);
+    border: 1px solid rgba(150,170,255,.22); font-size: 15px; }
+  #panel .diceRow.win { border-color: #ffd76a; box-shadow: 0 0 20px rgba(255,200,80,.35); }
+  #panel .diceFaces { font-size: 30px; letter-spacing: 3px; }
+  #panel .diceTotal { font-weight: 900; color: #ffd76a; min-width: 74px; text-align: right; }
+
+  #panel .rpsPick { font-size: 44px; min-height: 92px; }
+  #reactBtn { width: 100%; min-height: 190px; border: none; border-radius: 20px; cursor: pointer;
+    font-size: 26px; font-weight: 900; letter-spacing: .06em; color: #fff; transition: background .12s; }
+  #reactBtn.wait { background: linear-gradient(160deg, #c81f3c, #7c1024); }
+  #reactBtn.go { background: linear-gradient(160deg, #18c964, #0a7a3c); box-shadow: 0 0 40px rgba(24,201,100,.55); }
+  #reactBtn:disabled { opacity: .75; cursor: default; }
+
+  #panel input[type="number"] { width: 150px; padding: 13px; border-radius: 14px; text-align: center;
+    font-size: 24px; font-weight: 800; color: #fff; background: rgba(10,14,48,.85);
+    border: 1.5px solid rgba(0,209,255,.55); outline: none; }
+  #drawCanvas { width: 100%; aspect-ratio: 4/3; border-radius: 16px; background: #f7f9ff;
+    touch-action: none; display: block; margin-bottom: 12px; box-shadow: inset 0 0 0 2px rgba(20,30,70,.15); }
+  .drawTools { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); cursor: pointer; padding: 0; }
+  .swatch.sel { border-color: #ffd76a; transform: scale(1.15); }
+  .toolBtn { padding: 8px 16px; border-radius: 999px; cursor: pointer; color: #eef4ff; font-size: 14px;
+    background: rgba(38,52,118,.8); border: 1px solid rgba(120,180,255,.45); }
+
+  #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)); color: rgba(200,214,250,.5); font-size: 11px; letter-spacing: .08em; }
+  #confetti { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<button id="roomPill" type="button" title="點一下複製邀請連結">
+  <span class="netDot" aria-hidden="true"></span>
+  <span id="roomText">連線中…</span>
+  <span class="meDot" id="meDot" aria-hidden="true"></span>
+</button>
+
+<div id="tiles" aria-label="玩家視訊小畫面"></div>
+<div id="scoreboard" aria-label="排行榜"></div>
+
+<main id="lobby">
+  <h1>🎉 派對遊戲大廳</h1>
+  <p class="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後 30 秒倒數結算，全員投完提前結算；票數最高勝出，平票就隨機抽。也可以直接按下方按鈕立刻結算開局。</p>
+  <div id="grid"></div>
+</main>
+
+<div id="voteBar">
+  <span id="voteInfo">還沒人投票</span>
+  <button id="settleBtn" type="button">🎲 結算開局</button>
+</div>
+
+<div id="panelWrap"><div id="panel"></div></div>
+
+<div id="reactions" aria-label="表情反應">
+  <button class="reactBtn" type="button" data-emoji="❤️" aria-label="愛心">❤️</button>
+  <button class="reactBtn" type="button" data-emoji="👏" aria-label="拍手">👏</button>
+  <button class="reactBtn" type="button" data-emoji="😂" aria-label="笑">😂</button>
+  <button class="reactBtn" type="button" data-emoji="🍺" aria-label="乾杯">🍺</button>
+  <button class="reactBtn" type="button" data-emoji="🔥" aria-label="火">🔥</button>
+</div>
+
+<div id="avBtns">
+  <button id="camBtn" class="avBtn" type="button" aria-pressed="false" aria-label="開啟或關閉鏡頭" title="鏡頭">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/>
+      <line class="slash" x1="3" y1="21" x2="21" y2="3"/>
+    </svg>
+  </button>
+  <button id="micBtn" class="avBtn" type="button" aria-pressed="false" aria-label="開啟或關閉麥克風" title="麥克風（預設關閉）">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>
+      <line class="slash" x1="3" y1="21" x2="21" y2="3"/>
+    </svg>
+  </button>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="toast" role="status"></div>
+<div id="version">v1 · 2026-12-15</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+(function () {
+'use strict';
+/* ================= core state ================= */
+var PLAYER_COLORS = ['#ff4d5e', '#ffd76a', '#4dd8ff', '#ff7ae0', '#7dff8a', '#ff9d3c', '#c49aff', '#3ce8b0'];
+var myId = Math.random().toString(36).slice(2, 10);
+var myColor = PLAYER_COLORS[(Math.random() * PLAYER_COLORS.length) | 0];
+var joinedAt = Date.now();
+var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
+var netClient = null, netOnline = false;
+var game = null;       // {kind, hostId, players, finished}
+var settling = false;
+var myScore = 0, peerScores = {};
+var timers = [];
+
+var GAMES = [
+  { id: 'quiz',     emoji: '🧠', name: '搶答王',       desc: '8 題大人話題，最快答對得 3 分，答錯不能再答' },
+  { id: 'tod',      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，換題要罰深蹲' },
+  { id: 'cards',    emoji: '🃏', name: '撲克比大小',   desc: '10 回合同時翻牌，最大的人得分，A 最大' },
+  { id: 'rps',      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，10 回合' },
+  { id: 'reaction', emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，5 回合' },
+  { id: 'password', emoji: '🔢', name: '終極密碼',     desc: '1–100 輪流猜，範圍越縮越小，猜中者受罰' },
+  { id: 'dice',     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，8 回合' },
+  { id: 'undercover', emoji: '🕵️', name: '誰是臥底',   desc: '一人拿到不同的詞，描述完投票抓臥底（至少 3 人）' },
+  { id: 'draw',     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一搶答' },
+  { id: 'king',     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，國王抽指令卡指定號碼執行' }
+];
+function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
+
+function $(id) { return document.getElementById(id); }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function after(ms, fn) {
+  var t = { fn: fn, remaining: ms, due: 0, id: null };
+  timers.push(t);
+  if (typeof paused === 'undefined' || !paused) armTimer(t);
+  return t;
+}
+function armTimer(t) {
+  t.due = Date.now() + t.remaining;
+  t.id = setTimeout(function () {
+    timers = timers.filter(function (x) { return x !== t; });
+    t.fn();
+  }, t.remaining);
+}
+function freezeTimers() {
+  var now = Date.now();
+  timers.forEach(function (t) {
+    if (t.id !== null) { clearTimeout(t.id); t.id = null; t.remaining = Math.max(0, t.due - now); }
+  });
+}
+function resumeTimers() {
+  timers.slice().forEach(function (t) { if (t.id === null) armTimer(t); });
+}
+function clearTimers() {
+  timers.forEach(function (t) { if (t.id !== null) clearTimeout(t.id); });
+  timers = [];
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashStr(str) {
+  var h = 2166136261;
+  for (var j = 0; j < str.length; j++) { h ^= str.charCodeAt(j); h = Math.imul(h, 16777619); }
+  return (h >>> 0);
+}
+function shuffled(arr, rnd) {
+  var a = arr.slice();
+  for (var j = a.length - 1; j > 0; j--) { var k = (rnd() * (j + 1)) | 0, t = a[j]; a[j] = a[k]; a[k] = t; }
+  return a;
+}
+function allPlayerIds() {
+  var ids = [myId];
+  peers.forEach(function (peer, id) { ids.push(id); });
+  return ids;
+}
+function playerLabel(id) { return id === myId ? '你' : '玩家·' + String(id).slice(0, 3).toUpperCase(); }
+function playerColor(id) {
+  if (id === myId) return myColor;
+  var p = peers.get(id);
+  return p ? p.color : '#4dd8ff';
+}
+function dotHtml(id) { return '<span class="dot" style="background:' + playerColor(id) + '"></span>'; }
+
+var toastTimer = null;
+function showToast(html, ms) {
+  var toast = $('toast');
+  toast.innerHTML = html;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toast.classList.remove('show'); }, ms || 2600);
+}
+
+/* confetti burst */
+function confetti() {
+  var c = $('confetti'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  var cols = ['#ff6ec7', '#ffd76a', '#00d1ff', '#4dff9d', '#c49aff', '#ff9d3c'];
+  var parts = [];
+  for (var j = 0; j < 130; j++) {
+    parts.push({ x: c.width / 2 + (Math.random() - 0.5) * c.width * 0.5, y: c.height * 0.32,
+      vx: (Math.random() - 0.5) * 13, vy: -(4 + Math.random() * 9),
+      s: 5 + Math.random() * 7, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35,
+      col: cols[(Math.random() * cols.length) | 0], life: 0 });
+  }
+  var last = performance.now();
+  (function frame(now) {
+    var dt = Math.min(40, now - last) / 16.7; last = now;
+    ctx.clearRect(0, 0, c.width, c.height);
+    var alive = false;
+    parts.forEach(function (p) {
+      p.life += dt; if (p.life > 110) return; alive = true;
+      p.vy += 0.32 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = clamp(1.15 - p.life / 110, 0, 1);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.62);
+      ctx.restore();
+    });
+    if (alive) requestAnimationFrame(frame);
+    else ctx.clearRect(0, 0, c.width, c.height);
+  })(last);
+}
+
+/* ================= panel ================= */
+function showPanel(html) { $('panel').innerHTML = html; $('panelWrap').classList.add('show'); }
+function hidePanel() { $('panelWrap').classList.remove('show'); }
+function lobbyBtnHtml() { return '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>'; }
+function bindLobbyBtn() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act="lobby"]'), function (b) {
+    b.addEventListener('click', function () { toLobby(false); });
+  });
+}
+function panelBtn(id, fn) { var b = $(id); if (b) b.addEventListener('click', fn); }
+
+/* ================= scoreboard ================= */
+function scoreEntries() {
+  var ids = game && game.players ? game.players.slice() : allPlayerIds();
+  if (ids.indexOf(myId) < 0) ids.push(myId);
+  var list = ids.map(function (id) { return { id: id, score: id === myId ? myScore : (peerScores[id] || 0) }; });
+  list.sort(function (a, b) { return b.score - a.score; });
+  return list;
+}
+function updateScoreboard() {
+  var sb = $('scoreboard');
+  if (!game) { sb.classList.remove('show'); return; }
+  var meta = gameMeta(game.kind);
+  var html = '<span class="sbTitle">' + (meta ? meta.emoji + ' ' + meta.name : '🏆 比賽') + '</span>';
+  scoreEntries().forEach(function (e, idx) {
+    html += '<span class="sbItem' + (e.id === myId ? ' sbMe' : '') + '">' +
+      (idx === 0 && e.score > 0 ? '👑 ' : '') +
+      '<span class="sbDot" style="background:' + playerColor(e.id) + '"></span>' +
+      esc(playerLabel(e.id)) + ' <span class="sbScore">' + e.score + '</span></span>';
+  });
+  sb.innerHTML = html;
+  sb.classList.add('show');
+}
+function broadcastScore() { broadcast({ type: 'score', score: myScore, color: myColor }); }
+function addScore(n) { myScore = Math.max(0, myScore + n); broadcastScore(); updateScoreboard(); }
+function resetScores() { myScore = 0; peerScores = {}; broadcastScore(); }
+
+function finishGame() {
+  if (!game || game.finished) return;
+  game.finished = true;
+  clearTimers();
+  if (typeof updatePauseBtn === 'function') updatePauseBtn();
+  if (game.hostId === myId) broadcast({ type: 'game-end', kind: game.kind });
+  var kind = game.kind;
+  setTimeout(function () {
+    var entries = scoreEntries();
+    var top = entries[0];
+    var tied = entries.filter(function (e) { return e.score === top.score; }).length > 1;
+    var meta = gameMeta(kind);
+    var head, sub;
+    if (top.score === 0) { head = '比賽結束'; sub = '大家都沒得分，再來一局？'; }
+    else if (tied) { head = '🤝 平手！'; sub = '最高分 ' + top.score + ' 分，再來一局分勝負'; }
+    else if (top.id === myId) { head = '👑 你贏了！'; sub = top.score + ' 分，冠軍就是你'; }
+    else { head = '🏆 ' + playerLabel(top.id) + ' 獲勝'; sub = top.score + ' 分，下局討回來'; }
+    var rows = entries.map(function (e, idx) {
+      return '<div>' + (idx === 0 && e.score > 0 ? '👑 ' : '') + dotHtml(e.id) + esc(playerLabel(e.id)) + ' — <b>' + e.score + ' 分</b></div>';
+    }).join('');
+    showPanel('<div class="pTitle">' + (meta ? meta.emoji + ' ' + meta.name : '') + ' · 最終排名</div>' +
+      '<div class="pBody">' + esc(head) + '</div><div class="pSub">' + esc(sub) + '</div>' +
+      '<div class="revealList">' + rows + '</div>' +
+      '<div class="pRow"><button class="pBtn primary" id="againBtn" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
+    bindLobbyBtn();
+    panelBtn('againBtn', function () { startGameBroadcast(kind); });
+    confetti();
+  }, 550);
+}
+
+/* ================= lobby & voting ================= */
+var votes = new Map(); // playerId -> gameId
+var myVote = null;
+var voteEndsAt = null;
+var voteTick = null;
+
+function renderLobby() {
+  var grid = $('grid');
+  grid.innerHTML = GAMES.map(function (g) {
+    var voters = [];
+    votes.forEach(function (gameId, pid) { if (gameId === g.id) voters.push(pid); });
+    var dots = voters.map(function (pid) {
+      return '<span class="voterDot" title="' + esc(playerLabel(pid)) + '" style="background:' + playerColor(pid) + '"></span>';
+    }).join('');
+    return '<button class="card' + (myVote === g.id ? ' mine' : '') + '" type="button" data-game="' + g.id + '">' +
+      '<span class="myTag">我的票 ✓</span>' +
+      '<span class="emoji">' + g.emoji + '</span>' +
+      '<div class="name">' + g.name + '</div>' +
+      '<div class="desc">' + g.desc + '</div>' +
+      '<div class="voteRow"><span class="voteCount">' + (voters.length ? voters.length + ' 票' : '尚無票') + '</span>' +
+      '<span class="voters">' + dots + '</span></div></button>';
+  }).join('');
+  Array.prototype.forEach.call(grid.querySelectorAll('.card'), function (card) {
+    card.addEventListener('click', function () { castVote(card.getAttribute('data-game')); });
+  });
+  updateVoteInfo();
+}
+function updateVoteInfo() {
+  var info = $('voteInfo');
+  var total = peers.size + 1;
+  if (game) { info.innerHTML = '遊戲進行中'; return; }
+  if (!votes.size) { info.innerHTML = '還沒人投票 · 點卡片投票'; return; }
+  var secs = voteEndsAt ? Math.max(0, Math.ceil((voteEndsAt - Date.now()) / 1000)) : null;
+  info.innerHTML = '已投 <b>' + votes.size + ' / ' + total + '</b> 人' + (secs !== null ? ' · <b>' + secs + ' 秒</b>後結算' : '');
+}
+function ensureVoteClock(deadline) {
+  if (voteEndsAt) return;
+  voteEndsAt = deadline || (Date.now() + 30000);
+  clearInterval(voteTick);
+  voteTick = setInterval(function () {
+    updateVoteInfo();
+    if (voteEndsAt && Date.now() >= voteEndsAt) {
+      clearInterval(voteTick);
+      // smallest id settles automatically so only one client does it
+      var ids = allPlayerIds().sort();
+      if (ids[0] === myId) settleVote('countdown');
+    }
+  }, 250);
+}
+function castVote(gameId) {
+  if (game || settling) { showToast('遊戲進行中<span class="sub">這一局結束回大廳才能再投票</span>', 2000); return; }
+  var first = votes.size === 0;
+  myVote = gameId;
+  votes.set(myId, gameId);
+  if (first) ensureVoteClock(null);
+  sfx('vote');
+  broadcast({ type: 'vote', game: gameId, deadline: voteEndsAt });
+  sendPresence();
+  renderLobby();
+  checkAllVoted();
+}
+function checkAllVoted() {
+  if (game || settling || !votes.size) return;
+  var ids = allPlayerIds();
+  var all = ids.every(function (id) { return votes.has(id); });
+  if (all) {
+    var sorted = ids.slice().sort();
+    if (sorted[0] === myId) settleVote('all');
+  }
+}
+function settleVote(reason) {
+  if (game || settling) return;
+  settling = true;
+  clearInterval(voteTick);
+  var counts = {};
+  votes.forEach(function (gameId) { counts[gameId] = (counts[gameId] || 0) + 1; });
+  var noVotes = !votes.size;
+  var winner, tie = false;
+  if (noVotes) {
+    winner = GAMES[(Math.random() * GAMES.length) | 0].id;
+  } else {
+    var max = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }));
+    var top = Object.keys(counts).filter(function (k) { return counts[k] === max; });
+    tie = top.length > 1;
+    winner = top[(Math.random() * top.length) | 0];
+  }
+  broadcast({ type: 'settle', winner: winner, counts: counts, tie: tie, noVotes: noVotes });
+  showSettleReveal(winner, counts, tie, noVotes);
+  after(2500, function () { startGameBroadcast(winner); });
+}
+function showSettleReveal(winner, counts, tie, noVotes) {
+  settling = true;
+  clearInterval(voteTick);
+  var meta = gameMeta(winner);
+  var rows = GAMES.filter(function (g) { return counts[g.id]; })
+    .sort(function (a, b) { return counts[b.id] - counts[a.id]; })
+    .map(function (g) { return '<div>' + g.emoji + ' ' + g.name + ' — <b>' + counts[g.id] + ' 票</b></div>'; }).join('');
+  var note = noVotes ? '沒人投票，電腦隨機抽一個！'
+    : tie ? '平票！隨機抽中 ' + meta.emoji + ' ' + meta.name
+    : '票數最高，勝出！';
+  showPanel('<div class="pTitle">🗳️ 投票結算</div>' +
+    (rows ? '<div class="revealList">' + rows + '</div>' : '') +
+    '<div class="pSub">' + esc(note) + '</div>' +
+    '<div class="bigWord">' + meta.emoji + ' ' + meta.name + '</div>' +
+    '<div class="pSub">準備開始…</div>');
+  sfx('win');
+  confetti();
+}
+$('settleBtn').addEventListener('click', function () {
+  if (game || settling) { showToast('遊戲進行中<span class="sub">等這一局結束</span>', 2000); return; }
+  settleVote('manual');
+});
+
+function startGameBroadcast(kind) {
+  var seed = (Math.random() * 1e9) | 0;
+  var players = allPlayerIds();
+  broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId });
+  initGame(kind, myId, seed, players);
+}
+function initGame(kind, hostId, seed, players) {
+  clearTimers();
+  settling = false;
+  game = { kind: kind, hostId: hostId, players: players.slice(), seed: seed, finished: false };
+  $('lobby').style.display = 'none';
+  $('voteBar').style.display = 'none';
+  resetScores();
+  updateScoreboard();
+  if (typeof updatePauseBtn === 'function') updatePauseBtn();
+  if (typeof audioCtx !== 'undefined' && audioCtx && musicGain && musicOn) {
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.6);
+  }
+  var starters = {
+    quiz: startQuiz, tod: startTod, cards: startCards, rps: startRps,
+    reaction: startReaction, password: startPassword, dice: startDice,
+    undercover: startUndercover, draw: startDraw, king: startKing
+  };
+  if (starters[kind]) starters[kind]();
+}
+function toLobby(remote) {
+  clearTimers();
+  clearInterval(voteTick);
+  game = null;
+  settling = false;
+  votes.clear();
+  myVote = null;
+  voteEndsAt = null;
+  quizState = rpsState = reactState = pwState = diceState = ucState = drawState = kingState = null;
+  hidePanel();
+  $('scoreboard').classList.remove('show');
+  $('lobby').style.display = '';
+  $('voteBar').style.display = '';
+  renderLobby();
+  if (typeof updatePauseBtn === 'function') updatePauseBtn();
+  if (!remote) broadcast({ type: 'lobby' });
+  sendPresence();
+}
+
+/* ================= reactions ================= */
+function sendReaction(emoji, remote) {
+  var el = document.createElement('div');
+  el.className = 'floatReact';
+  el.textContent = emoji;
+  el.style.left = (16 + Math.random() * 66) + 'vw';
+  document.body.appendChild(el);
+  setTimeout(function () { el.remove(); }, 3300);
+  if (!remote) broadcast({ type: 'reaction', emoji: emoji });
+}
+Array.prototype.forEach.call(document.querySelectorAll('.reactBtn'), function (b) {
+  b.addEventListener('click', function () { sendReaction(b.getAttribute('data-emoji'), false); });
+});
+
+/* ================= 🧠 搶答王 ================= */
+var QUIZ = [
+  ['台灣最高的山是哪一座？', ['玉山', '雪山', '合歡山', '阿里山'], 0],
+  ['聖誕老人住在哪裡的傳說最廣為人知？', ['北極', '南極', '冰島', '格陵蘭'], 0],
+  ['一打啤酒有幾瓶？', ['12瓶', '10瓶', '6瓶', '24瓶'], 0],
+  ['特斯拉 Model 3 的電池主要裝在哪裡？', ['車底', '後車廂', '引擎室', '車頂'], 0],
+  ['哪一個國家的人均啤酒消費量長期世界第一？', ['捷克', '德國', '愛爾蘭', '美國'], 0],
+  ['「乾杯」在日文怎麼說？', ['Kanpai', 'Arigato', 'Sayonara', 'Konnichiwa'], 0],
+  ['撲克牌一副（不含鬼牌）有幾張？', ['52張', '54張', '48張', '56張'], 0],
+  ['台灣夜市「大腸包小腸」的大腸指的是？', ['糯米腸', '豬大腸', '香腸', '米血'], 0],
+  ['哪種酒是用龍舌蘭釀的？', ['Tequila', 'Vodka', 'Gin', 'Rum'], 0],
+  ['聖誕樹頂上傳統放什麼？', ['星星', '月亮', '雪人', '鈴鐺'], 0],
+  ['台灣麻將 16 張玩法一副共有幾張？', ['144張', '136張', '152張', '128張'], 0],
+  ['哪個城市被稱為「賭城」？', ['拉斯維加斯', '澳門', '蒙地卡羅', '大西洋城'], 0],
+  ['葡萄酒的「單寧」主要來自哪裡？', ['葡萄皮與籽', '橡木桶', '酵母', '糖'], 0],
+  ['台灣國道一號最北端在哪個城市？', ['基隆', '台北', '新北', '桃園'], 0],
+  ['KTV 切歌的英文是？', ['Skip', 'Cut', 'Change', 'Next please'], 0],
+  ['人類第一次登陸月球是哪一年？', ['1969', '1959', '1979', '1989'], 0],
+  ['日本清酒的原料是？', ['米', '麥', '葡萄', '馬鈴薯'], 0],
+  ['台灣手搖飲的「珍珠」是用什麼做的？', ['樹薯粉', '米粉', '麵粉', '玉米粉'], 0],
+  ['哪個樂團唱了《Last Christmas》？', ['Wham!', 'ABBA', 'Queen', 'The Beatles'], 0],
+  ['打保齡球全倒英文叫？', ['Strike', 'Spare', 'Home run', 'Touchdown'], 0],
+  ['威士忌加冰塊融化後，酒會？', ['變淡但香氣更開', '變濃', '變甜', '沒影響'], 0],
+  ['台灣人說的「尾牙」通常在農曆哪一天？', ['十二月十六', '正月初二', '八月十五', '五月初五'], 0],
+  ['哪種咖啡最濃烈、小杯飲用？', ['Espresso', 'Latte', 'Americano', 'Cappuccino'], 0],
+  ['聖誕節交換禮物源自哪個傳統？', ['聖尼古拉斯節', '感恩節', '復活節', '萬聖節'], 0],
+  ['哪一種起司是披薩最常用的？', ['莫札瑞拉', '切達', '藍紋', '帕瑪森'], 0],
+  ['台灣的「珍奶」英文通稱是？', ['Bubble tea', 'Pearl milk', 'Ball tea', 'Milk balls'], 0]
+];
+var quizState = null;
+function quizOptions(qi) {
+  var q = QUIZ[qi];
+  var opts = q[1].map(function (t, idx) { return { t: t, right: idx === q[2] }; });
+  return shuffled(opts, mulberry32(qi * 7919 + 13));
+}
+function startQuiz() {
+  quizState = { round: 0, used: {}, qi: -1, claims: [], resolving: false, resolved: false, answered: false };
+  showPanel('<div class="pTitle">🧠 搶答王</div><div class="pBody">準備搶答！</div>' +
+    '<div class="pSub">8 題，最快答對得 3 分，答錯不能再答這題</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2400, quizNextRound);
+}
+function quizNextRound() {
+  if (!game || game.kind !== 'quiz' || game.hostId !== myId || !quizState) return;
+  if (quizState.round >= 8) { hidePanel(); finishGame(); return; }
+  var rnd = mulberry32(game.seed + quizState.round * 131);
+  var qi = (rnd() * QUIZ.length) | 0;
+  while (quizState.used[qi]) qi = (qi + 1) % QUIZ.length;
+  quizState.used[qi] = true;
+  quizState.round++;
+  broadcast({ type: 'quiz-q', round: quizState.round, qi: qi });
+  showQuizQuestion(quizState.round, qi);
+  after(8000, function () {
+    if (game && game.kind === 'quiz' && quizState && quizState.qi === qi && !quizState.resolved) {
+      quizState.resolved = true;
+      markQuizAnswer();
+      sfx('reveal');
+      showToast('時間到！<span class="sub">正確答案：' + esc(QUIZ[qi][1][QUIZ[qi][2]]) + '</span>', 2400);
+      after(2600, quizNextRound);
+    }
+  });
+}
+function showQuizQuestion(round, qi) {
+  if (!quizState) quizState = { used: {} };
+  quizState.qi = qi; quizState.round = round;
+  quizState.claims = []; quizState.resolving = false; quizState.resolved = false; quizState.answered = false;
+  var opts = quizOptions(qi);
+  var html = '<div class="pTitle">🧠 搶答王 · 第 ' + round + ' / 8 題</div>' +
+    '<div class="pBody">' + esc(QUIZ[qi][0]) + '</div><div class="pOpts">';
+  opts.forEach(function (o, idx) {
+    html += '<button class="pBtn" type="button" data-idx="' + idx + '">' + esc(o.t) + '</button>';
+  });
+  html += '</div>' + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('count');
+  Array.prototype.forEach.call(document.querySelectorAll('#panel .pOpts .pBtn'), function (b) {
+    b.addEventListener('click', function () {
+      if (!quizState || quizState.answered || quizState.resolved || paused) return;
+      var o = opts[Number(b.getAttribute('data-idx'))];
+      quizState.answered = true;
+      if (o.right) {
+        b.classList.add('right');
+        var ts = Date.now();
+        broadcast({ type: 'quiz-claim', round: round, ts: ts });
+        registerQuizClaim(round, myId, ts);
+      } else {
+        b.classList.add('wrong'); b.disabled = true;
+        sfx('wrong');
+        showToast('答錯了，這題不能再答', 1600);
+      }
+    });
+  });
+}
+function markQuizAnswer() {
+  if (!quizState || quizState.qi < 0) return;
+  var opts = quizOptions(quizState.qi);
+  Array.prototype.forEach.call(document.querySelectorAll('#panel .pOpts .pBtn'), function (b) {
+    var o = opts[Number(b.getAttribute('data-idx'))];
+    if (o && o.right) b.classList.add('right');
+    b.disabled = true;
+  });
+}
+function registerQuizClaim(round, claimantId, ts) {
+  if (!game || game.kind !== 'quiz' || !quizState || quizState.round !== round || quizState.resolved) return;
+  if (!quizState.claims.some(function (c) { return c.id === claimantId; })) quizState.claims.push({ id: claimantId, ts: ts });
+  if (quizState.resolving) return;
+  quizState.resolving = true;
+  after(380, function () {
+    if (!quizState || quizState.round !== round || quizState.resolved) return;
+    quizState.resolved = true;
+    var winner = quizState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
+    markQuizAnswer();
+    if (winner && winner.id === myId) { addScore(3); sfx('right'); showToast('🧠 搶答成功 +3', 1800); confetti(); }
+    else if (winner) { sfx('reveal'); showToast(playerLabel(winner.id) + ' 搶答成功', 1800); }
+    if (game && game.hostId === myId) after(2600, quizNextRound);
+  });
+}
+
+/* ================= 🎡 真心話大冒險 ================= */
+var TRUTHS = [
+  '說出你手機相簿最近一張照片的故事',
+  '你做過最尷尬的一件事是什麼？',
+  '在場的人裡，你最羨慕誰的哪一點？',
+  '你上一次心動是什麼時候、因為什麼？',
+  '你手機裡最不想被別人看到的 App 是哪個？為什麼？',
+  '說一個你從沒跟家人說過的小秘密',
+  '你人生中花過最冤枉的一筆錢是什麼？',
+  '如果明天不用上班，你最想做什麼？',
+  '你曾經偷偷查過誰的社群帳號？',
+  '你覺得自己最性感的時刻是什麼時候？',
+  '說出你喝醉後做過最誇張的事',
+  '你暗戀過最久的人是誰？現在還有聯絡嗎？',
+  '你上一次哭是為了什麼？',
+  '在場誰的穿搭你最想偷學？',
+  '你偷偷練習過什麼技能想嚇大家一跳？',
+  '如果可以跟在場一個人交換人生一天，你選誰？'
+];
+var DARES = [
+  '模仿在場任何一個人說話 30 秒',
+  '用台語自我介紹 1 分鐘',
+  '做 15 下深蹲，大家幫你數',
+  '對鏡頭比出你最帥／最美的 pose，維持 10 秒',
+  '唱一段你最拿手的歌副歌',
+  '用屁股在空中寫你的名字',
+  '學貓叫並跟大家打招呼',
+  '把外套反穿到下一輪結束',
+  '用新聞主播的語氣播報今天的天氣',
+  '跟左邊的人深情對視 20 秒不准笑',
+  '跳一段你自創的舞 20 秒',
+  '用英文介紹你今天吃了什麼',
+  '做 10 下伏地挺身',
+  '用歌劇腔唱生日快樂歌',
+  '模仿你最喜歡的電影角色說一句台詞',
+  '單腳站立閉眼 20 秒'
+];
+function startTod() {
+  if (game.hostId === myId) after(600, function () { spinTod(null); });
+  else showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">轉盤轉動中…</div>' + lobbyBtnHtml()), bindLobbyBtn();
+}
+function spinTod(targetId) {
+  var ids = game && game.players && game.players.length ? game.players : allPlayerIds();
+  var target = targetId || ids[(Math.random() * ids.length) | 0];
+  var kind = Math.random() < 0.5 ? 'truth' : 'dare';
+  var list = kind === 'truth' ? TRUTHS : DARES;
+  var idx = (Math.random() * list.length) | 0;
+  broadcast({ type: 'tod', target: target, kind: kind, idx: idx });
+  showTod(target, kind, idx);
+}
+function showTod(target, kind, idx) {
+  var list = kind === 'truth' ? TRUTHS : DARES;
+  var mine = target === myId;
+  sfx('reveal');
+  var html = '<div class="pTitle">🎡 真心話大冒險 · ' + (kind === 'truth' ? '真心話' : '大冒險') + '</div>' +
+    '<div class="pBody">' + dotHtml(target) + (mine ? '🎯 輪到你了！' : '🎯 輪到 ' + esc(playerLabel(target)) + '！') + '</div>' +
+    '<div class="pSub" style="font-size:19px;color:#ffe9a3;font-weight:700">' + esc(list[idx]) + '</div>';
+  if (mine) {
+    html += '<div class="pOpts">' +
+      '<button class="pBtn primary" id="todDone" type="button">✅ 完成了</button>' +
+      '<button class="pBtn" id="todReroll" type="button">🔄 換一題（罰深蹲 10 下）</button></div>';
+  } else {
+    html += '<div class="pSub">等 ' + esc(playerLabel(target)) + ' 完成…大家盯著他 👀</div>';
+  }
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  panelBtn('todDone', function () {
+    broadcast({ type: 'tod-done' });
+    todDonePanel();
+  });
+  panelBtn('todReroll', function () { spinTod(myId); });
+}
+function todDonePanel() {
+  sfx('win'); confetti();
+  showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">🎉 完成挑戰！</div>' +
+    '<div class="pRow"><button class="pBtn primary" id="todNext" type="button">🎡 再抽一位</button></div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('todNext', function () { spinTod(null); });
+}
+
+/* ================= 🃏 撲克比大小 ================= */
+var SUITS = ['♠', '♥', '♦', '♣'];
+var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+var cardsState = null;
+function cardFor(seed, round, id) {
+  var h = hashStr(seed + ':' + round + ':' + id);
+  return { rank: (h % 13) + 1, suit: (h >> 4) % 4 };
+}
+function cardPower(c) { return c.rank === 1 ? 14 : c.rank; }
+function startCards() {
+  cardsState = { round: 0, scored: 0 };
+  showPanel('<div class="pTitle">🃏 撲克比大小</div><div class="pBody">洗牌中…</div>' +
+    '<div class="pSub">10 回合，每回合同時翻牌，最大的人得 1 分（A 最大）</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  after(2000, cardsRound);
+}
+function cardsRound() {
+  if (!game || game.kind !== 'cards' || !cardsState) return;
+  cardsState.round++;
+  if (cardsState.round > 10) { hidePanel(); finishGame(); return; }
+  var round = cardsState.round;
+  var cards = game.players.map(function (id) { return { id: id, card: cardFor(game.seed, round, id) }; });
+  function render(revealed) {
+    var best = Math.max.apply(null, cards.map(function (c) { return cardPower(c.card); }));
+    var html = '<div class="pTitle">🃏 撲克比大小 · 第 ' + round + ' / 10 回合</div><div class="pCards">';
+    cards.forEach(function (c) {
+      if (!revealed) {
+        html += '<div class="pCard back"><div class="rank">🎉</div><div class="who">' + esc(playerLabel(c.id)) + '</div></div>';
+      } else {
+        var win = cardPower(c.card) === best;
+        html += '<div class="pCard' + (c.card.suit === 1 || c.card.suit === 2 ? ' red' : '') + (win ? ' win' : '') + '">' +
+          '<div class="rank">' + RANKS[c.card.rank - 1] + '</div><div class="suit">' + SUITS[c.card.suit] + '</div>' +
+          '<div class="who">' + (win ? '👑 ' : '') + esc(playerLabel(c.id)) + '</div></div>';
+      }
+    });
+    html += '</div><div class="pSub">' + (revealed ? '' : '翻牌中…') + '</div>' + lobbyBtnHtml();
+    showPanel(html);
+    bindLobbyBtn();
+    return best;
+  }
+  render(false);
+  sfx('count');
+  after(1200, function () {
+    if (!game || game.kind !== 'cards') return;
+    var best = render(true);
+    sfx('reveal');
+    var mine = cards.filter(function (c) { return c.id === myId; })[0];
+    if (mine && cardPower(mine.card) === best && cardsState.scored !== round) {
+      cardsState.scored = round;
+      addScore(1);
+      showToast('🃏 這回合你最大 +1', 1500);
+    }
+    after(3000, cardsRound);
+  });
+}
+
+/* ================= ✊ 猜拳大賽 ================= */
+var RPS = [
+  { id: 'rock', emoji: '✊', name: '石頭', beats: 'scissors' },
+  { id: 'scissors', emoji: '✌️', name: '剪刀', beats: 'paper' },
+  { id: 'paper', emoji: '✋', name: '布', beats: 'rock' }
+];
+var rpsState = null;
+function startRps() {
+  rpsState = { round: 0, picks: {}, revealed: false, scored: 0 };
+  showPanel('<div class="pTitle">✊ 猜拳大賽</div><div class="pBody">準備出拳！</div>' +
+    '<div class="pSub">10 回合，同時出拳一起揭曉，贏幾個人得幾分</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2000, rpsNextRound);
+}
+function rpsNextRound() {
+  if (!game || game.kind !== 'rps' || game.hostId !== myId || !rpsState) return;
+  if (rpsState.round >= 10) { broadcast({ type: 'game-end', kind: 'rps' }); hidePanel(); finishGame(); return; }
+  rpsState.round++;
+  broadcast({ type: 'rps-round', round: rpsState.round });
+  showRpsRound(rpsState.round);
+  after(10000, function () {
+    if (game && game.kind === 'rps' && rpsState && rpsState.round === rpsState.round && !rpsState.revealed) rpsReveal();
+  });
+}
+function showRpsRound(round) {
+  if (!rpsState) rpsState = { picks: {} };
+  rpsState.round = round;
+  rpsState.picks = {};
+  rpsState.revealed = false;
+  rpsState.myPick = null;
+  var html = '<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / 10 回合</div>' +
+    '<div class="pBody">剪刀、石頭、布！</div>' +
+    '<div class="pOpts" style="grid-template-columns:1fr 1fr 1fr">' +
+    RPS.map(function (r) {
+      return '<button class="pBtn rpsPick" type="button" data-pick="' + r.id + '">' + r.emoji + '<div style="font-size:14px">' + r.name + '</div></button>';
+    }).join('') + '</div>' +
+    '<div class="pSub" id="rpsStatus">選一個出拳（10 秒內）</div>' + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('count');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (b) {
+    b.addEventListener('click', function () {
+      if (!rpsState || rpsState.myPick || rpsState.revealed || paused) return;
+      rpsState.myPick = b.getAttribute('data-pick');
+      rpsState.picks[myId] = rpsState.myPick;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (x) {
+        x.disabled = x !== b;
+        if (x === b) x.classList.add('right');
+      });
+      sfx('click');
+      broadcast({ type: 'rps-pick', round: round, pick: rpsState.myPick });
+      updateRpsStatus();
+      if (game.hostId === myId) rpsMaybeReveal();
+    });
+  });
+}
+function updateRpsStatus() {
+  var el = $('rpsStatus');
+  if (!el || !rpsState) return;
+  var n = Object.keys(rpsState.picks).length;
+  el.textContent = rpsState.myPick
+    ? '已出拳，等待其他人…（' + n + ' / ' + game.players.length + ' 人已出）'
+    : '選一個出拳（' + n + ' / ' + game.players.length + ' 人已出）';
+}
+function rpsMaybeReveal() {
+  if (!rpsState || rpsState.revealed) return;
+  if (Object.keys(rpsState.picks).length >= game.players.length) rpsReveal();
+}
+function rpsReveal() {
+  if (!rpsState || rpsState.revealed) return;
+  rpsState.revealed = true;
+  broadcast({ type: 'rps-reveal', round: rpsState.round, picks: rpsState.picks });
+  showRpsReveal(rpsState.round, rpsState.picks);
+  after(3400, rpsNextRound);
+}
+function showRpsReveal(round, picks) {
+  if (!rpsState) rpsState = {};
+  rpsState.revealed = true;
+  var beatsMap = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+  var points = {};
+  game.players.forEach(function (id) {
+    var mine = picks[id];
+    points[id] = 0;
+    if (!mine) return;
+    game.players.forEach(function (other) {
+      if (other !== id && picks[other] && beatsMap[mine] === picks[other]) points[id]++;
+    });
+  });
+  var rows = game.players.map(function (id) {
+    var r = RPS.filter(function (x) { return x.id === picks[id]; })[0];
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' + (r ? r.emoji + ' ' + r.name : '（沒出拳）') +
+      (points[id] ? ' <b style="color:#ffd76a">+' + points[id] + ' 分</b>' : '') + '</div>';
+  }).join('');
+  showPanel('<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / 10 回合揭曉</div>' +
+    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  sfx('reveal');
+  if (points[myId] > 0 && rpsState.scored !== round) {
+    rpsState.scored = round;
+    addScore(points[myId]);
+    showToast('✊ 贏了 +' + points[myId] + ' 分', 1600);
+  }
+}
+
+/* ================= ⚡ 反應速度 ================= */
+var reactState = null;
+function startReaction() {
+  reactState = { round: 0 };
+  showPanel('<div class="pTitle">⚡ 反應速度</div><div class="pBody">準備…</div>' +
+    '<div class="pSub">5 回合：紅燈時等，綠燈一亮最快點擊得分，搶跑扣 1 分並出局該回合</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2200, reactNextRound);
+}
+function reactNextRound() {
+  if (!game || game.kind !== 'reaction' || game.hostId !== myId || !reactState) return;
+  if (reactState.round >= 5) { broadcast({ type: 'game-end', kind: 'reaction' }); hidePanel(); finishGame(); return; }
+  reactState.round++;
+  var greenAt = Date.now() + 2200 + Math.random() * 3300;
+  broadcast({ type: 'react-arm', round: reactState.round, greenAt: greenAt });
+  showReactRound(reactState.round, greenAt);
+  after(greenAt - Date.now() + 4000, function () {
+    if (game && game.kind === 'reaction' && reactState && reactState.round === reactState.round && !reactState.resolved) {
+      reactState.resolved = true;
+      showToast('這回合沒人得分', 1800);
+      after(2200, reactNextRound);
+    }
+  });
+}
+function showReactRound(round, greenAt) {
+  reactState = { round: round, greenAt: greenAt, claims: [], resolving: false, resolved: false, out: {}, clicked: false };
+  showPanel('<div class="pTitle">⚡ 反應速度 · 第 ' + round + ' / 5 回合</div>' +
+    '<button id="reactBtn" class="wait" type="button">🔴 等綠燈…<br><span style="font-size:15px;font-weight:600">搶跑扣 1 分</span></button>' +
+    '<div class="pSub" id="reactStatus" style="margin-top:12px"></div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  var btn = $('reactBtn');
+  var goTimer = setInterval(function () {
+    if (!reactState || reactState.round !== round) { clearInterval(goTimer); return; }
+    if (paused) return; // greenAt is shifted on resume
+    if (Date.now() >= reactState.greenAt) {
+      clearInterval(goTimer);
+      btn.classList.remove('wait'); btn.classList.add('go');
+      btn.innerHTML = '🟢 按！！！';
+      sfx('go');
+    }
+  }, 30);
+  btn.addEventListener('click', function () {
+    if (!reactState || reactState.clicked || reactState.resolved || paused) return;
+    var now = Date.now();
+    reactState.clicked = true;
+    btn.disabled = true;
+    if (now < reactState.greenAt) {
+      reactState.out[myId] = true;
+      addScore(-1);
+      sfx('wrong');
+      btn.innerHTML = '🚫 搶跑！扣 1 分';
+      broadcast({ type: 'react-false', round: round });
+      updateReactStatus();
+    } else {
+      var ms = now - reactState.greenAt;
+      btn.innerHTML = '⚡ ' + ms + ' ms';
+      sfx('click');
+      broadcast({ type: 'react-click', round: round, ts: now });
+      registerReactClaim(round, myId, now);
+    }
+  });
+}
+function updateReactStatus() {
+  var el = $('reactStatus');
+  if (!el || !reactState) return;
+  var outs = Object.keys(reactState.out).map(function (id) { return playerLabel(id); });
+  el.textContent = outs.length ? '搶跑出局：' + outs.join('、') : '';
+}
+function registerReactClaim(round, claimantId, ts) {
+  if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
+  if (reactState.out[claimantId] || ts < reactState.greenAt) return;
+  if (!reactState.claims.some(function (c) { return c.id === claimantId; })) reactState.claims.push({ id: claimantId, ts: ts });
+  if (reactState.resolving) return;
+  reactState.resolving = true;
+  after(420, function () {
+    if (!reactState || reactState.round !== round || reactState.resolved) return;
+    reactState.resolved = true;
+    var winner = reactState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
+    if (winner) {
+      var ms = winner.ts - reactState.greenAt;
+      if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + ms + ' ms，+2 分', 2200); }
+      else { sfx('reveal'); showToast(playerLabel(winner.id) + ' 最快（' + ms + ' ms）', 2200); }
+    }
+    if (game && game.hostId === myId) after(2400, reactNextRound);
+  });
+}
+
+/* ================= 🔢 終極密碼 ================= */
+var pwState = null;
+function startPassword() {
+  pwState = { secret: 1 + (hashStr('pw:' + game.seed) % 100), lo: 1, hi: 100, turn: 0, over: false, history: [] };
+  showPassword();
+}
+function showPassword() {
+  if (!pwState) return;
+  var turnId = game.players[pwState.turn % game.players.length];
+  var mine = turnId === myId && !pwState.over;
+  var hist = pwState.history.slice(-6).map(function (h) {
+    return '<div>' + dotHtml(h.by) + esc(playerLabel(h.by)) + ' 猜 <b>' + h.n + '</b></div>';
+  }).join('');
+  var html = '<div class="pTitle">🔢 終極密碼</div>' +
+    '<div class="bigWord">' + pwState.lo + ' – ' + pwState.hi + '</div>' +
+    '<div class="pSub">' + (pwState.over ? '' : '輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 猜，猜中密碼的人受罰！') + '</div>';
+  if (mine) {
+    html += '<div class="pRow" style="align-items:center">' +
+      '<input type="number" id="pwInput" min="' + pwState.lo + '" max="' + pwState.hi + '" placeholder="' + pwState.lo + '–' + pwState.hi + '">' +
+      '<button class="pBtn primary" id="pwGuess" type="button" style="flex:0 1 150px">猜！</button></div>';
+  }
+  if (game.hostId === myId && !pwState.over && game.players.length > 1) {
+    html += '<div><button class="pClose" id="pwSkip" type="button">⏭️ 跳過這位（主持人）</button></div>';
+  }
+  if (hist) html += '<div class="revealList" style="margin-top:12px">' + hist + '</div>';
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  panelBtn('pwGuess', function () {
+    var v = parseInt($('pwInput').value, 10);
+    if (isNaN(v) || v < pwState.lo || v > pwState.hi) { showToast('請輸入 ' + pwState.lo + '–' + pwState.hi + ' 之間的數字', 2000); return; }
+    sfx('click');
+    if (game.hostId === myId) processGuess(myId, v);
+    else broadcast({ type: 'pw-guess', n: v });
+  });
+  panelBtn('pwSkip', function () {
+    pwState.turn = (pwState.turn + 1) % game.players.length;
+    broadcastPwState();
+    showPassword();
+  });
+}
+function broadcastPwState() {
+  broadcast({ type: 'pw-state', lo: pwState.lo, hi: pwState.hi, turn: pwState.turn, history: pwState.history.slice(-8) });
+}
+function processGuess(by, n) {
+  if (!pwState || pwState.over || game.hostId !== myId) return;
+  var turnId = game.players[pwState.turn % game.players.length];
+  if (by !== turnId || n < pwState.lo || n > pwState.hi) return;
+  pwState.history.push({ by: by, n: n });
+  if (n === pwState.secret) {
+    pwState.over = true;
+    broadcast({ type: 'pw-end', loser: by, secret: pwState.secret, history: pwState.history.slice(-8) });
+    showPasswordEnd(by, pwState.secret);
+    return;
+  }
+  if (n < pwState.secret) pwState.lo = n + 1; else pwState.hi = n - 1;
+  pwState.turn = (pwState.turn + 1) % game.players.length;
+  broadcastPwState();
+  showPassword();
+}
+function showPasswordEnd(loser, secret) {
+  if (pwState) pwState.over = true;
+  sfx('win'); confetti();
+  showPanel('<div class="pTitle">🔢 終極密碼</div>' +
+    '<div class="pBody">💥 密碼是 ' + secret + '！</div>' +
+    '<div class="pSub">' + dotHtml(loser) + '<b>' + esc(playerLabel(loser)) + '</b> 猜中密碼，受罰：喝一杯 🍺 或做 15 下深蹲，大家監督！</div>' +
+    '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('pwAgain', function () { startGameBroadcast('password'); });
+}
+
+/* ================= 🎲 骰子對決 ================= */
+var DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+var diceState = null;
+function diceFor(seed, round, id) {
+  var out = [];
+  for (var j = 0; j < 5; j++) out.push((hashStr(seed + ':' + round + ':' + id + ':' + j) % 6) + 1);
+  return out;
+}
+function diceScore(dice) {
+  var sum = dice.reduce(function (a, b) { return a + b; }, 0);
+  var counts = {};
+  dice.forEach(function (d) { counts[d] = (counts[d] || 0) + 1; });
+  var maxSame = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }));
+  var sorted = dice.slice().sort(function (a, b) { return a - b; });
+  var straight = sorted.every(function (d, idx) { return idx === 0 || d === sorted[idx - 1] + 1; });
+  var bonus = 0, label = '';
+  if (maxSame === 5) { bonus = 20; label = '豹子 +20'; }
+  else if (straight) { bonus = 15; label = '順子 +15'; }
+  else if (maxSame === 4) { bonus = 10; label = '四條 +10'; }
+  else if (Object.keys(counts).length === 2 && maxSame === 3) { bonus = 8; label = '葫蘆 +8'; }
+  return { total: sum + bonus, sum: sum, bonus: bonus, label: label };
+}
+function startDice() {
+  diceState = { round: 0, scored: 0 };
+  showPanel('<div class="pTitle">🎲 骰子對決</div><div class="pBody">搖骰子中…</div>' +
+    '<div class="pSub">8 回合，每人 5 顆骰子，總點最大得 3 分；豹子 +20、順子 +15、四條 +10、葫蘆 +8</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  after(2000, diceRound);
+}
+function diceRound() {
+  if (!game || game.kind !== 'dice' || !diceState) return;
+  diceState.round++;
+  if (diceState.round > 8) { hidePanel(); finishGame(); return; }
+  var round = diceState.round;
+  var rows = game.players.map(function (id) {
+    var dice = diceFor(game.seed, round, id);
+    return { id: id, dice: dice, sc: diceScore(dice) };
+  });
+  function render(revealed) {
+    var best = Math.max.apply(null, rows.map(function (r) { return r.sc.total; }));
+    var html = '<div class="pTitle">🎲 骰子對決 · 第 ' + round + ' / 8 回合</div>';
+    rows.forEach(function (r) {
+      var win = revealed && r.sc.total === best;
+      html += '<div class="diceRow' + (win ? ' win' : '') + '">' +
+        '<span>' + dotHtml(r.id) + esc(playerLabel(r.id)) + '</span>' +
+        '<span class="diceFaces">' + (revealed ? r.dice.map(function (d) { return DICE_FACES[d - 1]; }).join('') : '🎲🎲🎲🎲🎲') + '</span>' +
+        '<span class="diceTotal">' + (revealed ? (win ? '👑 ' : '') + r.sc.total + ' 點' + (r.sc.label ? '<div style="font-size:11px">' + r.sc.label + '</div>' : '') : '…') + '</span></div>';
+    });
+    html += lobbyBtnHtml();
+    showPanel(html);
+    bindLobbyBtn();
+    return best;
+  }
+  render(false);
+  sfx('count');
+  after(1300, function () {
+    if (!game || game.kind !== 'dice') return;
+    var best = render(true);
+    sfx('reveal');
+    var mine = rows.filter(function (r) { return r.id === myId; })[0];
+    if (mine && mine.sc.total === best && diceState.scored !== round) {
+      diceState.scored = round;
+      addScore(3);
+      showToast('🎲 這回合你最大 +3', 1600);
+      if (mine.sc.bonus >= 15) confetti();
+    }
+    after(3200, diceRound);
+  });
+}
+
+/* ================= 🕵️ 誰是臥底 ================= */
+var UC_PAIRS = [
+  ['牛奶', '豆漿'], ['口紅', '唇膏'], ['麵包', '饅頭'], ['咖啡', '奶茶'],
+  ['火車', '捷運'], ['眼鏡', '墨鏡'], ['雨傘', '陽傘'], ['手機', '平板'],
+  ['啤酒', '香檳'], ['火鍋', '燒烤'], ['貓', '狗'], ['蘋果', '水梨'],
+  ['游泳', '泡溫泉'], ['唱歌', '跳舞'], ['老師', '教授'], ['醫生', '護士'],
+  ['沙發', '床'], ['冰箱', '冷凍庫'], ['籃球', '排球'], ['吉他', '烏克麗麗'],
+  ['珍珠奶茶', '冬瓜茶'], ['滷肉飯', '雞肉飯'], ['夜市', '百貨公司'], ['露營', '野餐']
+];
+var ucState = null;
+function startUndercover() {
+  if (game.players.length < 3) {
+    showPanel('<div class="pTitle">🕵️ 誰是臥底</div><div class="pBody">至少需要 3 位玩家</div>' +
+      '<div class="pSub">目前只有 ' + game.players.length + ' 人，邀朋友進房間後再開局</div>' + lobbyBtnHtml());
+    bindLobbyBtn();
+    return;
+  }
+  var rnd = mulberry32(game.seed);
+  var undercover = game.players[(rnd() * game.players.length) | 0];
+  var pairIdx = (rnd() * UC_PAIRS.length) | 0;
+  ucState = { undercover: undercover, pairIdx: pairIdx, phase: 'describe', turn: 0, votes: {}, voted: false };
+  showUndercover();
+}
+function myUcWord() {
+  var pair = UC_PAIRS[ucState.pairIdx];
+  return myId === ucState.undercover ? pair[0] : pair[1];
+}
+function showUndercover() {
+  if (!ucState) return;
+  var turnId = game.players[ucState.turn % game.players.length];
+  var html = '<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' +
+    '<div class="pSub">你的詞是（不要唸出來！）</div>' +
+    '<div class="bigWord">' + esc(myUcWord()) + '</div>' +
+    '<div class="pSub">輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 描述自己的詞（一句話，不能說出詞本身）</div>';
+  if (turnId === myId) {
+    html += '<div class="pRow"><button class="pBtn primary" id="ucDone" type="button">✅ 我描述完了</button></div>';
+  }
+  if (game.hostId === myId) {
+    html += '<div><button class="pClose" id="ucToVote" type="button">🗳️ 直接進入投票（主持人）</button></div>';
+  }
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  panelBtn('ucDone', function () {
+    sfx('click');
+    if (game.hostId === myId) ucAdvance();
+    else broadcast({ type: 'uc-describe-done' });
+  });
+  panelBtn('ucToVote', function () { ucStartVote(); });
+}
+function ucAdvance() {
+  if (!ucState || ucState.phase !== 'describe') return;
+  ucState.turn++;
+  if (ucState.turn >= game.players.length) { ucStartVote(); return; }
+  broadcast({ type: 'uc-turn', turn: ucState.turn });
+  showUndercover();
+}
+function ucStartVote() {
+  if (!ucState) return;
+  ucState.phase = 'vote';
+  broadcast({ type: 'uc-phase', phase: 'vote' });
+  showUcVote();
+}
+function showUcVote() {
+  if (!ucState) return;
+  ucState.phase = 'vote';
+  var html = '<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' +
+    '<div class="pBody">誰的詞跟大家不一樣？</div>' +
+    '<div class="pSub">你的詞：<b style="color:#ffe9a3">' + esc(myUcWord()) + '</b> · 點你懷疑的人</div>' +
+    '<div class="pOpts">' +
+    game.players.filter(function (id) { return id !== myId; }).map(function (id) {
+      return '<button class="pBtn" type="button" data-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="pSub" id="ucVoteStatus"></div>';
+  if (game.hostId === myId) html += '<div><button class="pClose" id="ucReveal" type="button">📢 公布結果（主持人）</button></div>';
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-suspect]'), function (b) {
+    b.addEventListener('click', function () {
+      if (ucState.voted || paused) return;
+      ucState.voted = true;
+      var target = b.getAttribute('data-suspect');
+      ucState.votes[myId] = target;
+      b.classList.add('wrong');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-suspect]'), function (x) { x.disabled = x !== b; });
+      sfx('click');
+      broadcast({ type: 'uc-vote', target: target });
+      updateUcVoteStatus();
+      if (game.hostId === myId) ucMaybeReveal();
+    });
+  });
+  panelBtn('ucReveal', function () { ucReveal(); });
+  updateUcVoteStatus();
+}
+function updateUcVoteStatus() {
+  var el = $('ucVoteStatus');
+  if (el && ucState) el.textContent = '已投票 ' + Object.keys(ucState.votes).length + ' / ' + game.players.length + ' 人';
+}
+function ucMaybeReveal() {
+  if (ucState && Object.keys(ucState.votes).length >= game.players.length) ucReveal();
+}
+function ucReveal() {
+  if (!ucState || ucState.phase === 'done') return;
+  ucState.phase = 'done';
+  broadcast({ type: 'uc-result', votes: ucState.votes });
+  showUcResult(ucState.votes);
+}
+function showUcResult(votes) {
+  if (!ucState) return;
+  ucState.phase = 'done';
+  var tally = {};
+  Object.keys(votes).forEach(function (voter) { tally[votes[voter]] = (tally[votes[voter]] || 0) + 1; });
+  var max = Math.max.apply(null, [0].concat(Object.keys(tally).map(function (k) { return tally[k]; })));
+  var top = Object.keys(tally).filter(function (k) { return tally[k] === max; });
+  var caught = top.length === 1 && top[0] === ucState.undercover;
+  var pair = UC_PAIRS[ucState.pairIdx];
+  var rows = game.players.map(function (id) {
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) +
+      (id === ucState.undercover ? ' 🕵️ <b style="color:#ff8fa3">臥底</b>' : '') +
+      ' — ' + (tally[id] || 0) + ' 票</div>';
+  }).join('');
+  showPanel('<div class="pTitle">🕵️ 誰是臥底 · 公布結果</div>' +
+    '<div class="pBody">' + (caught ? '🎉 抓到臥底了！' : '😈 臥底逃過一劫！') + '</div>' +
+    '<div class="pSub">平民詞「' + esc(pair[1]) + '」· 臥底詞「' + esc(pair[0]) + '」</div>' +
+    '<div class="revealList">' + rows + '</div>' +
+    '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('ucAgain', function () { startGameBroadcast('undercover'); });
+  if (caught && myId !== ucState.undercover) { addScore(2); sfx('win'); confetti(); }
+  else if (!caught && myId === ucState.undercover) { addScore(4); sfx('win'); confetti(); }
+  else sfx('reveal');
+}
+
+/* ================= 🎨 你畫我猜 ================= */
+var DRAW_WORDS = [
+  '大象', '飛機', '雨傘', '香蕉', '眼鏡', '吉他', '城堡', '機器人', '冰淇淋', '火山',
+  '燈塔', '腳踏車', '螃蟹', '太空人', '雪人', '漢堡', '鑰匙', '蝴蝶', '鯊魚', '帳篷',
+  '風箏', '橋', '蠟燭', '章魚', '直升機', '蘑菇', '皇冠', '企鵝', '火箭', '西瓜',
+  '鬧鐘', '帆船', '蜘蛛', '蛋糕', '眼鏡蛇', '摩天輪'
+];
+var drawState = null;
+function startDraw() {
+  drawState = { round: 0, used: {}, total: Math.min(game.players.length, 4) };
+  showPanel('<div class="pTitle">🎨 你畫我猜</div><div class="pBody">準備畫畫！</div>' +
+    '<div class="pSub">共 ' + drawState.total + ' 回合，輪流當畫家，猜對得 3 分、畫家得 2 分</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2000, drawNextRound);
+}
+function drawNextRound() {
+  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+  if (drawState.round >= drawState.total) { broadcast({ type: 'game-end', kind: 'draw' }); hidePanel(); finishGame(); return; }
+  drawState.round++;
+  var drawer = game.players[(drawState.round - 1) % game.players.length];
+  var rnd = mulberry32(game.seed + drawState.round * 977);
+  var wi = (rnd() * DRAW_WORDS.length) | 0;
+  while (drawState.used[wi]) wi = (wi + 1) % DRAW_WORDS.length;
+  drawState.used[wi] = true;
+  var decoys = [];
+  while (decoys.length < 3) {
+    var d = (rnd() * DRAW_WORDS.length) | 0;
+    if (d !== wi && decoys.indexOf(d) < 0) decoys.push(d);
+  }
+  var options = shuffled([wi].concat(decoys), rnd);
+  broadcast({ type: 'draw-start', round: drawState.round, drawer: drawer, wordIdx: wi, options: options, total: drawState.total });
+  showDrawRound(drawState.round, drawer, wi, options);
+  after(60000, function () {
+    if (game && game.kind === 'draw' && drawState && drawState.round === drawState.round && !drawState.resolved) {
+      drawState.resolved = true;
+      showToast('時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[wi]) + '」</span>', 2600);
+      after(2600, drawNextRound);
+    }
+  });
+}
+function showDrawRound(round, drawer, wordIdx, options) {
+  var keepTotal = drawState && drawState.total ? drawState.total : Math.min(game.players.length, 4);
+  drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal,
+    claims: [], resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0 };
+  var iAmDrawer = drawer === myId;
+  var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
+    (iAmDrawer
+      ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx]) + '</div>'
+      : '<div class="pSub">' + dotHtml(drawer) + '<b>' + esc(playerLabel(drawer)) + '</b> 正在畫，猜猜看是什麼？</div>') +
+    '<canvas id="drawCanvas" width="800" height="600"></canvas>';
+  if (iAmDrawer) {
+    html += '<div class="drawTools">' +
+      ['#22306e', '#e0245e', '#f59e0b', '#16a34a', '#0284c7', '#111827'].map(function (c, idx) {
+        return '<button class="swatch' + (idx === 0 ? ' sel' : '') + '" type="button" data-color="' + c + '" style="background:' + c + '" aria-label="畫筆顏色"></button>';
+      }).join('') +
+      '<button class="toolBtn" id="drawClear" type="button">🧽 清除</button></div>';
+  } else {
+    html += '<div class="pOpts">' + options.map(function (oi) {
+      return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi]) + '</button>';
+    }).join('') + '</div>';
+  }
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('count');
+  setupDrawCanvas(iAmDrawer);
+  if (!iAmDrawer) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
+      b.addEventListener('click', function () {
+        if (!drawState || drawState.answered || drawState.resolved || paused) return;
+        drawState.answered = true;
+        var oi = Number(b.getAttribute('data-opt'));
+        if (oi === wordIdx) {
+          b.classList.add('right');
+          var ts = Date.now();
+          broadcast({ type: 'draw-claim', round: round, ts: ts });
+          registerDrawClaim(round, myId, ts);
+        } else {
+          b.classList.add('wrong'); b.disabled = true;
+          sfx('wrong');
+          showToast('猜錯了，這回合不能再猜', 1600);
+        }
+      });
+    });
+  }
+}
+function setupDrawCanvas(iAmDrawer) {
+  var canvas = $('drawCanvas');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  drawState.ctx = ctx;
+  if (!iAmDrawer) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (s) {
+    s.addEventListener('click', function () {
+      drawState.color = s.getAttribute('data-color');
+      Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (x) { x.classList.toggle('sel', x === s); });
+    });
+  });
+  panelBtn('drawClear', function () {
+    clearDrawCanvas();
+    broadcast({ type: 'draw-clear', round: drawState.round });
+  });
+  function pos(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (paused) return;
+    canvas.setPointerCapture(e.pointerId);
+    drawState.lastPt = pos(e);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drawState.lastPt || paused) return;
+    var p = pos(e);
+    var seg = { x0: drawState.lastPt.x, y0: drawState.lastPt.y, x1: p.x, y1: p.y, color: drawState.color };
+    drawSegment(seg);
+    var now = performance.now();
+    if (now - drawState.lastSent > 24) {
+      drawState.lastSent = now;
+      broadcast({ type: 'draw-stroke', round: drawState.round, seg: seg });
+    }
+    drawState.lastPt = p;
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    canvas.addEventListener(ev, function () { drawState.lastPt = null; });
+  });
+}
+function drawSegment(seg) {
+  if (!drawState || !drawState.ctx) return;
+  var ctx = drawState.ctx;
+  ctx.strokeStyle = seg.color || '#22306e';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(seg.x0 * 800, seg.y0 * 600);
+  ctx.lineTo(seg.x1 * 800, seg.y1 * 600);
+  ctx.stroke();
+}
+function clearDrawCanvas() {
+  if (drawState && drawState.ctx) drawState.ctx.clearRect(0, 0, 800, 600);
+}
+function registerDrawClaim(round, claimantId, ts) {
+  if (!game || game.kind !== 'draw' || !drawState || drawState.round !== round || drawState.resolved) return;
+  if (!drawState.claims.some(function (c) { return c.id === claimantId; })) drawState.claims.push({ id: claimantId, ts: ts });
+  if (drawState.resolving) return;
+  drawState.resolving = true;
+  after(400, function () {
+    if (!drawState || drawState.round !== round || drawState.resolved) return;
+    drawState.resolved = true;
+    var winner = drawState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
+    if (winner) {
+      if (winner.id === myId) { addScore(3); sfx('right'); confetti(); showToast('🎨 猜對了！+3 分', 2200); }
+      else if (drawState.drawer === myId) { addScore(2); sfx('win'); showToast(playerLabel(winner.id) + ' 猜對了，你畫得好 +2 分', 2200); }
+      else { sfx('reveal'); showToast(playerLabel(winner.id) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx]) + '」', 2200); }
+    }
+    if (game && game.hostId === myId) after(2800, drawNextRound);
+  });
+}
+
+/* ================= 👑 國王遊戲 ================= */
+var KING_CMDS = [
+  '{A} 號和 {B} 號互餵對方吃一口東西',
+  '{A} 號模仿 {B} 號說話 30 秒',
+  '{A} 號對 {B} 號深情告白 20 秒',
+  '{A} 號和 {B} 號猜拳，輸的人做 10 下深蹲',
+  '{A} 號幫 {B} 號按摩肩膀 30 秒',
+  '{A} 號用台語稱讚 {B} 號三句話',
+  '{A} 號和 {B} 號手牽手繞桌子走一圈',
+  '{A} 號餵 {B} 號喝一口飲料',
+  '{A} 號模仿動物叫聲，{B} 號猜是什麼動物',
+  '{A} 號和 {B} 號互換座位到下一輪',
+  '{A} 號對大家表演一段才藝，{B} 號負責鼓掌歡呼',
+  '{A} 號說出 {B} 號三個優點',
+  '{A} 號和 {B} 號比誰先笑出來，對視 30 秒',
+  '{A} 號幫 {B} 號倒飲料並雙手奉上',
+  '{A} 號用新聞腔介紹 {B} 號出場',
+  '{A} 號和 {B} 號一起跳 20 秒舞',
+  '{A} 號向 {B} 號借一樣身上的東西戴到下一輪',
+  '{A} 號餵 {B} 號吃零食，{B} 號要閉眼睛猜是什麼'
+];
+var kingState = null;
+function startKing() {
+  var order = shuffled(game.players, mulberry32(game.seed));
+  kingState = { kingId: order[0], numbers: {} };
+  order.slice(1).forEach(function (id, idx) { kingState.numbers[id] = idx + 1; });
+  showKingDraw();
+}
+function showKingDraw() {
+  var iAmKing = kingState.kingId === myId;
+  var html = '<div class="pTitle">👑 國王遊戲 · 抽籤結果</div>';
+  if (iAmKing) {
+    html += '<div class="bigWord">👑 你是國王！</div>' +
+      '<div class="pSub">抽一張指令卡，指定號碼的人要執行（你不知道誰是幾號）</div>' +
+      '<div class="pRow"><button class="pBtn primary" id="kingDraw" type="button">🎴 抽指令卡</button></div>';
+  } else {
+    html += '<div class="pSub">你的號碼是</div><div class="bigWord">' + kingState.numbers[myId] + ' 號</div>' +
+      '<div class="pSub">不要說出來，等國王抽指令卡…</div>';
+  }
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('reveal');
+  panelBtn('kingDraw', function () {
+    var maxNum = Math.max(1, game.players.length - 1);
+    var a = 1 + ((Math.random() * maxNum) | 0);
+    var b = 1 + ((Math.random() * maxNum) | 0);
+    if (maxNum > 1) { while (b === a) b = 1 + ((Math.random() * maxNum) | 0); }
+    var cmdIdx = (Math.random() * KING_CMDS.length) | 0;
+    broadcast({ type: 'king-reveal', cmdIdx: cmdIdx, a: a, b: b });
+    showKingReveal(cmdIdx, a, b);
+  });
+}
+function showKingReveal(cmdIdx, a, b) {
+  if (!kingState) return;
+  var byNumber = {};
+  Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
+  var cmd = KING_CMDS[cmdIdx].replace('{A}', a).replace('{B}', b);
+  var whoA = byNumber[a], whoB = byNumber[b];
+  sfx('win'); confetti();
+  showPanel('<div class="pTitle">👑 國王指令</div>' +
+    '<div class="pBody">「' + esc(cmd) + '」</div>' +
+    '<div class="pSub">' + a + ' 號是 ' + (whoA ? dotHtml(whoA) + '<b>' + esc(playerLabel(whoA)) + '</b>' : '（國王本人）') +
+    (b !== a ? ' · ' + b + ' 號是 ' + (whoB ? dotHtml(whoB) + '<b>' + esc(playerLabel(whoB)) + '</b>' : '（國王本人）') : '') + '</div>' +
+    '<div class="pSub">國王是 ' + dotHtml(kingState.kingId) + '<b>' + esc(playerLabel(kingState.kingId)) + '</b>，執行吧！</div>' +
+    '<div class="pRow"><button class="pBtn primary" id="kingAgain" type="button">🔁 再抽一輪</button></div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('kingAgain', function () { startGameBroadcast('king'); });
+}
+
+/* ================= audio: music + sfx (anti-clipping) =================
+   Chain: sources -> music/sfx gains -> master -> DynamicsCompressor
+   (limiter) -> destination. Conservative levels: music ~0.12,
+   sfx peaks <= ~0.22, every note has attack/release envelope.
+   Only sine/triangle waves, no voice. */
+var audioCtx = null, masterGain = null, musicGain = null, sfxGain = null;
+var musicOn = true, sfxOn = true;
+try {
+  musicOn = localStorage.getItem('partyMusic') !== 'off';
+  sfxOn = localStorage.getItem('partySfx') !== 'off';
+} catch (e) {}
+var musicTimer = null, musicStep = 0, musicNextT = 0, melodyIdx = 4;
+
+function initAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  var comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.knee.value = 18;
+  comp.ratio.value = 12;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.24;
+  comp.connect(audioCtx.destination);
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.9;
+  masterGain.connect(comp);
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = 0;
+  musicGain.connect(masterGain);
+  sfxGain = audioCtx.createGain();
+  sfxGain.gain.value = 0.22;
+  sfxGain.connect(masterGain);
+  if (musicOn) startMusic();
+}
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function tone(freq, when, dur, type, peak, dest, slideTo) {
+  if (!audioCtx) return;
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, when);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(peak, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(g); g.connect(dest);
+  osc.start(when); osc.stop(when + dur + 0.05);
+}
+/* Am – F – C – G, soft pads + pentatonic plucks */
+var CHORDS = [
+  { root: 45, notes: [57, 60, 64] },
+  { root: 41, notes: [53, 57, 60] },
+  { root: 48, notes: [55, 60, 64] },
+  { root: 43, notes: [55, 59, 62] }
+];
+var PENTA = [69, 72, 74, 76, 79, 81, 84];
+function scheduleMusic() {
+  if (!audioCtx || !musicOn) return;
+  var eighth = 60 / 112 / 2;
+  while (musicNextT < audioCtx.currentTime + 0.7) {
+    var bar = Math.floor(musicStep / 8) % 4;
+    var stepInBar = musicStep % 8;
+    var chord = CHORDS[bar];
+    if (stepInBar === 0) {
+      chord.notes.forEach(function (m) {
+        tone(midiHz(m), musicNextT, eighth * 8.4, 'triangle', 0.16, musicGain);
+      });
+      tone(midiHz(chord.root), musicNextT, eighth * 4, 'sine', 0.30, musicGain);
+      tone(midiHz(chord.root), musicNextT + eighth * 4, eighth * 4, 'sine', 0.24, musicGain);
+    }
+    if (stepInBar % 2 === 0 || Math.random() < 0.35) {
+      melodyIdx = clamp(melodyIdx + [-2, -1, -1, 0, 1, 1, 2][(Math.random() * 7) | 0], 0, PENTA.length - 1);
+      if (Math.random() < 0.82) {
+        tone(midiHz(PENTA[melodyIdx]), musicNextT, eighth * 1.9, 'sine', 0.34, musicGain);
+      }
+    }
+    musicStep++;
+    musicNextT += eighth;
+  }
+}
+function startMusic() {
+  if (!audioCtx || musicTimer) return;
+  musicStep = 0;
+  musicNextT = audioCtx.currentTime + 0.08;
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+  musicGain.gain.linearRampToValueAtTime(paused ? 0.035 : 0.12, audioCtx.currentTime + 1.6);
+  scheduleMusic();
+  musicTimer = setInterval(scheduleMusic, 240);
+}
+function stopMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (audioCtx && musicGain) {
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+    musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+  }
+}
+function sfx(name) {
+  if (!audioCtx || !sfxOn) return;
+  var t = audioCtx.currentTime + 0.01;
+  if (name === 'click') tone(660, t, 0.09, 'sine', 0.5, sfxGain);
+  else if (name === 'vote') { tone(880, t, 0.1, 'sine', 0.5, sfxGain); tone(1175, t + 0.07, 0.12, 'sine', 0.4, sfxGain); }
+  else if (name === 'right') [659, 880, 1319].forEach(function (f, i) { tone(f, t + i * 0.08, 0.22, 'sine', 0.55, sfxGain); });
+  else if (name === 'wrong') tone(233, t, 0.28, 'triangle', 0.55, sfxGain, 165);
+  else if (name === 'count') tone(523, t, 0.12, 'sine', 0.45, sfxGain);
+  else if (name === 'go') tone(988, t, 0.3, 'sine', 0.65, sfxGain);
+  else if (name === 'reveal') { tone(740, t, 0.16, 'triangle', 0.5, sfxGain); tone(988, t + 0.1, 0.24, 'triangle', 0.5, sfxGain); }
+  else if (name === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.34, 'triangle', 0.55, sfxGain); });
+  else if (name === 'pause') tone(440, t, 0.14, 'sine', 0.45, sfxGain, 349);
+}
+['pointerdown', 'keydown'].forEach(function (ev) {
+  window.addEventListener(ev, function unlock() {
+    initAudio();
+    window.removeEventListener(ev, unlock);
+  });
+});
+
+/* ================= pause menu ================= */
+var paused = false, pauseStartedAt = 0;
+var pauseBtn = document.createElement('button');
+pauseBtn.id = 'pauseBtn';
+pauseBtn.type = 'button';
+pauseBtn.textContent = '⏸';
+pauseBtn.title = '暫停';
+pauseBtn.setAttribute('aria-label', '暫停遊戲');
+pauseBtn.style.cssText = 'position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:34;' +
+  'width:52px;height:52px;border-radius:50%;cursor:pointer;font-size:21px;color:#eef4ff;display:none;' +
+  'background:rgba(16,12,44,.8);border:1.5px solid rgba(255,215,106,.6);' +
+  'box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 18px rgba(255,190,70,.25);backdrop-filter:blur(8px)';
+document.body.appendChild(pauseBtn);
+
+var pauseWrap = document.createElement('div');
+pauseWrap.style.cssText = 'position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;' +
+  'padding:16px;background:rgba(5,3,20,.62);backdrop-filter:blur(5px)';
+pauseWrap.innerHTML =
+  '<div style="width:min(92vw,420px);text-align:center;padding:26px 22px 20px;border-radius:24px;color:#f2f5ff;' +
+  'background:linear-gradient(165deg,rgba(34,20,84,.97),rgba(10,14,48,.97));border:1.5px solid rgba(255,215,106,.6);' +
+  'box-shadow:0 22px 64px rgba(0,0,0,.7)">' +
+  '<div style="font-size:30px;font-weight:900;margin-bottom:4px">⏸ 已暫停</div>' +
+  '<div id="pauseBy" style="font-size:14px;color:rgba(208,224,255,.88);margin-bottom:18px"></div>' +
+  '<div style="display:grid;gap:10px">' +
+  '<button class="pBtn primary" id="pauseResume" type="button" style="min-height:56px;border-radius:15px;font-size:17px;cursor:pointer">▶ 繼續遊戲</button>' +
+  '<button class="pBtn" id="pauseRestart" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer">🔄 重新開始</button>' +
+  '<button class="pBtn" id="pauseEnd" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer">🏠 結束遊戲（回大廳）</button>' +
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+  '<button class="pBtn" id="pauseMusic" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
+  '<button class="pBtn" id="pauseSfx" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
+  '</div></div>' +
+  '<div style="margin-top:14px;font-size:12.5px;color:rgba(190,206,240,.75)">音樂／音效只影響自己的裝置</div></div>';
+document.body.appendChild(pauseWrap);
+
+function updatePauseBtn() {
+  pauseBtn.style.display = (game && !game.finished) ? 'block' : 'none';
+}
+function refreshPauseLabels() {
+  $('pauseMusic').textContent = '🎵 音樂 ' + (musicOn ? '開' : '關');
+  $('pauseSfx').textContent = '🔊 音效 ' + (sfxOn ? '開' : '關');
+}
+function setPaused(on, byId, ts) {
+  if (on && !paused && game) {
+    paused = true;
+    pauseStartedAt = ts || Date.now();
+    freezeTimers();
+    $('pauseBy').innerHTML = dotHtml(byId || myId) + esc(playerLabel(byId || myId)) + ' 按了暫停 · 全房間同步凍結';
+    refreshPauseLabels();
+    pauseWrap.style.display = 'flex';
+    if (audioCtx && musicGain && musicOn) {
+      musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+      musicGain.gain.linearRampToValueAtTime(0.035, audioCtx.currentTime + 0.4);
+    }
+    sfx('pause');
+  } else if (!on && paused) {
+    var duration = Math.max(0, (ts || Date.now()) - pauseStartedAt);
+    paused = false;
+    pauseWrap.style.display = 'none';
+    if (reactState && reactState.greenAt) reactState.greenAt += duration;
+    resumeTimers();
+    if (audioCtx && musicGain && musicOn) {
+      musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, audioCtx.currentTime);
+      musicGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.6);
+    }
+    sfx('click');
+  }
+}
+pauseBtn.addEventListener('click', function () {
+  if (!game || paused) return;
+  var ts = Date.now();
+  broadcast({ type: 'pause', ts: ts });
+  setPaused(true, myId, ts);
+});
+$('pauseResume').addEventListener('click', function () {
+  var ts = Date.now();
+  broadcast({ type: 'resume', ts: ts });
+  setPaused(false, myId, ts);
+});
+$('pauseRestart').addEventListener('click', function () {
+  if (!game) return;
+  var kind = game.kind;
+  paused = false;
+  pauseWrap.style.display = 'none';
+  startGameBroadcast(kind);
+});
+$('pauseEnd').addEventListener('click', function () {
+  paused = false;
+  pauseWrap.style.display = 'none';
+  toLobby(false);
+});
+$('pauseMusic').addEventListener('click', function () {
+  musicOn = !musicOn;
+  try { localStorage.setItem('partyMusic', musicOn ? 'on' : 'off'); } catch (e) {}
+  initAudio();
+  if (musicOn) startMusic(); else stopMusic();
+  refreshPauseLabels();
+});
+$('pauseSfx').addEventListener('click', function () {
+  sfxOn = !sfxOn;
+  try { localStorage.setItem('partySfx', sfxOn ? 'on' : 'off'); } catch (e) {}
+  initAudio();
+  refreshPauseLabels();
+  if (sfxOn) sfx('click');
+});
+
+/* ================= room / network / video ================= */
+var roomParam = '';
+try { roomParam = new URLSearchParams(window.location.search).get('room') || ''; } catch (e) { roomParam = ''; }
+var room;
+if (/^[a-zA-Z0-9_-]{4,24}$/.test(roomParam)) {
+  room = roomParam;
+} else {
+  var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  room = '';
+  for (var ri = 0; ri < 8; ri++) room += chars[(Math.random() * chars.length) | 0];
+  try {
+    var u = new URL(window.location.href);
+    u.searchParams.set('room', room);
+    window.history.replaceState(null, '', u.toString());
+  } catch (e) {}
+}
+var TOPIC = 'muse-party-games/v1/' + room;
+$('meDot').style.background = myColor;
+
+function broadcast(obj) {
+  if (!netClient || !netOnline) return;
+  obj.id = myId;
+  try { netClient.publish(TOPIC, JSON.stringify(obj), { qos: 0 }); } catch (e) {}
+}
+var camOn = false, micOn = false;
+function sendPresence() {
+  broadcast({ type: 'presence', color: myColor, cam: camOn, mic: micOn, joined: joinedAt, vote: myVote, inGame: !!game });
+}
+var capToastShown = false;
+function updateRoomPill() {
+  var n = peers.size + 1;
+  var pill = $('roomPill');
+  pill.classList.toggle('online', netOnline);
+  pill.classList.toggle('offline', !netOnline);
+  $('roomText').textContent = netOnline
+    ? ('房間 ' + room + ' · ' + n + ' 人在線')
+    : ('房間 ' + room + ' · ' + n + ' 人 · 單人模式');
+  if (netOnline && n > 6 && !capToastShown) {
+    capToastShown = true;
+    showToast('房間超過 6 人<span class="sub">新增玩家只同步遊戲，不開新視訊小畫面</span>', 4200);
+  }
+}
+$('roomPill').addEventListener('click', function () {
+  var invite = window.location.href;
+  function done() {
+    showToast('🔗 邀請連結已複製<span class="sub">傳給朋友，他們開了就進你的私人房間「' + room + '」，不用登入</span>', 5200);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(invite).then(done, function () {
+      showToast('房間「' + room + '」<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
+    });
+  } else {
+    showToast('房間「' + room + '」<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
+  }
+});
+
+var localStream = (window.MediaStream ? new MediaStream() : null);
+var videoTrack = null, audioTrack = null;
+var tilesEl = $('tiles');
+var tileEls = new Map();
+function makeTile(id, color, isSelf) {
+  var el = document.createElement('div');
+  el.className = 'tile' + (isSelf ? ' self' : '');
+  el.style.borderColor = color;
+  el.innerHTML = '<video playsinline' + (isSelf ? ' muted' : '') + '></video>' +
+    '<div class="avatar"><div class="ball" style="background:' + color + '"></div></div>' +
+    '<div class="micBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>';
+  tilesEl.appendChild(el);
+  tileEls.set(id, el);
+  return el;
+}
+var selfTile = makeTile(myId, myColor, true);
+function updateSelfTile() {
+  var v = selfTile.querySelector('video');
+  if (camOn && videoTrack) {
+    if (v.srcObject !== localStream) v.srcObject = localStream;
+    v.play().catch(function () {});
+    selfTile.classList.add('hasVideo');
+  } else {
+    selfTile.classList.remove('hasVideo');
+  }
+  selfTile.classList.toggle('micOn', micOn);
+}
+function layoutTiles() {
+  var W = window.innerWidth;
+  var count = Math.min(peers.size + 1, 6);
+  var base = W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138];
+  var perRow = Math.min(count, 3);
+  var cap = Math.floor((W * 0.80 - (perRow - 1) * 8) / perRow);
+  tilesEl.style.setProperty('--tile-w', Math.max(64, Math.min(base[count - 1], cap)) + 'px');
+}
+function refreshTileVisibility() {
+  var order = Array.from(peers.entries()).map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
+  order.push({ id: myId, joined: joinedAt });
+  order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
+  var visible = {};
+  order.slice(0, 6).forEach(function (o) { visible[o.id] = true; });
+  tileEls.forEach(function (el, id) { el.style.display = visible[id] ? '' : 'none'; });
+  layoutTiles();
+}
+function videoAllowed(peerId) {
+  var order = Array.from(peers.entries()).map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
+  order.push({ id: myId, joined: joinedAt });
+  order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
+  var first6 = order.slice(0, 6).map(function (o) { return o.id; });
+  return first6.indexOf(myId) >= 0 && first6.indexOf(peerId) >= 0;
+}
+function ensureCamera() {
+  if (videoTrack && videoTrack.readyState === 'live') return Promise.resolve(videoTrack);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no camera'));
+  return navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' },
+    audio: false
+  }).then(function (s) {
+    videoTrack = s.getVideoTracks()[0];
+    if (localStream && localStream.getVideoTracks().indexOf(videoTrack) < 0) localStream.addTrack(videoTrack);
+    return videoTrack;
+  });
+}
+function releaseCameraIfUnused() {
+  if (camOn || !videoTrack) return;
+  try { videoTrack.stop(); } catch (e) {}
+  if (localStream) localStream.removeTrack(videoTrack);
+  videoTrack = null;
+  updateSelfTile();
+}
+var peerConns = new Map();
+function senderFor(pc, kind) {
+  var trs = pc.getTransceivers ? pc.getTransceivers() : [];
+  for (var j = 0; j < trs.length; j++) {
+    var rk = trs[j].receiver && trs[j].receiver.track && trs[j].receiver.track.kind;
+    if (rk === kind) return trs[j].sender;
+  }
+  var senders = pc.getSenders();
+  for (var k = 0; k < senders.length; k++) {
+    if (senders[k].track && senders[k].track.kind === kind) return senders[k];
+  }
+  return null;
+}
+function pushLocalTracks(pc) {
+  var vs = senderFor(pc, 'video'), as = senderFor(pc, 'audio');
+  if (vs) vs.replaceTrack(camOn ? videoTrack : null).catch(function () {});
+  if (as) as.replaceTrack(micOn ? audioTrack : null).catch(function () {});
+}
+function pushLocalTracksAll() { peerConns.forEach(pushLocalTracks); }
+function ensurePC(peerId) {
+  if (peerConns.has(peerId)) return peerConns.get(peerId);
+  if (!window.RTCPeerConnection) return null;
+  var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  peerConns.set(peerId, pc);
+  pc.onicecandidate = function (ev) {
+    if (ev.candidate) broadcast({ type: 'signal', to: peerId, kind: 'ice', candidate: ev.candidate.toJSON() });
+  };
+  pc.ontrack = function (ev) {
+    var el = tileEls.get(peerId);
+    if (!el) return;
+    var v = el.querySelector('video');
+    var stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+    if (v.srcObject !== stream) v.srcObject = stream;
+    v.play().catch(function () {});
+    if (ev.track.kind === 'video') {
+      var syncAvatar = function () {
+        var peer = peers.get(peerId);
+        el.classList.toggle('hasVideo', !!(peer && peer.cam) && !ev.track.muted);
+      };
+      ev.track.onunmute = syncAvatar; ev.track.onmute = syncAvatar; ev.track.onended = syncAvatar;
+      syncAvatar();
+    }
+  };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === 'failed' && myId < peerId && pc.restartIce) {
+      try { pc.restartIce(); } catch (e) {}
+    }
+  };
+  if (myId < peerId) {
+    pc.addTransceiver('video', { direction: 'sendrecv' });
+    pc.addTransceiver('audio', { direction: 'sendrecv' });
+    pushLocalTracks(pc);
+    pc.onnegotiationneeded = function () {
+      pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); }).then(function () {
+        broadcast({ type: 'signal', to: peerId, kind: 'desc', desc: pc.localDescription.toJSON() });
+      }).catch(function () {});
+    };
+  }
+  return pc;
+}
+function closePC(peerId) {
+  var pc = peerConns.get(peerId);
+  if (pc) { try { pc.close(); } catch (e) {} peerConns.delete(peerId); }
+}
+function handleSignal(msg) {
+  if (msg.to !== myId || !videoAllowed(msg.id)) return;
+  var pc = ensurePC(msg.id);
+  if (!pc) return;
+  if (msg.kind === 'desc') {
+    pc.setRemoteDescription(msg.desc).then(function () {
+      pushLocalTracks(pc);
+      if (msg.desc.type === 'offer') {
+        return pc.createAnswer().then(function (ans) { return pc.setLocalDescription(ans); }).then(function () {
+          broadcast({ type: 'signal', to: msg.id, kind: 'desc', desc: pc.localDescription.toJSON() });
+        });
+      }
+    }).catch(function () {});
+  } else if (msg.kind === 'ice' && msg.candidate) {
+    pc.addIceCandidate(msg.candidate).catch(function () {});
+  }
+}
+function setCam(on) {
+  var btn = $('camBtn');
+  if (on) {
+    ensureCamera().then(function () {
+      camOn = true;
+      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+      updateSelfTile(); pushLocalTracksAll(); sendPresence();
+      showToast('鏡頭已開啟<span class="sub">小畫面即時傳給房間裡的朋友，不儲存影像</span>', 2600);
+    }).catch(function () {
+      showToast('鏡頭無法開啟<span class="sub">權限被拒或裝置不支援，遊戲同步不受影響</span>', 3600);
+    });
+  } else {
+    camOn = false;
+    btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
+    updateSelfTile(); pushLocalTracksAll(); sendPresence(); releaseCameraIfUnused();
+  }
+}
+function setMic(on) {
+  var btn = $('micBtn');
+  if (on) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('這台裝置不支援麥克風', 2600); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false })
+      .then(function (s) {
+        audioTrack = s.getAudioTracks()[0];
+        if (localStream) localStream.addTrack(audioTrack);
+        micOn = true;
+        btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+        updateSelfTile(); pushLocalTracksAll(); sendPresence();
+        showToast('麥克風已開啟', 1800);
+      }).catch(function () {
+        showToast('麥克風無法開啟<span class="sub">權限被拒或裝置不支援</span>', 3200);
+      });
+  } else {
+    micOn = false;
+    if (audioTrack) { try { audioTrack.stop(); } catch (e) {} if (localStream) localStream.removeTrack(audioTrack); audioTrack = null; }
+    btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
+    updateSelfTile(); pushLocalTracksAll(); sendPresence();
+  }
+}
+$('camBtn').addEventListener('click', function () { setCam(!camOn); });
+$('micBtn').addEventListener('click', function () { setMic(!micOn); });
+
+/* ================= message router ================= */
+function handleMessage(msg) {
+  if (!msg || msg.id === myId) return;
+  switch (msg.type) {
+    case 'presence': {
+      var isNew = !peers.has(msg.id);
+      peers.set(msg.id, { color: msg.color || '#4dd8ff', cam: !!msg.cam, mic: !!msg.mic, joined: msg.joined || Date.now(), lastSeen: Date.now() });
+      var el = tileEls.get(msg.id) || makeTile(msg.id, msg.color || '#4dd8ff', false);
+      el.style.borderColor = msg.color || '#4dd8ff';
+      el.querySelector('.ball').style.background = msg.color || '#4dd8ff';
+      el.classList.toggle('micOn', !!msg.mic);
+      if (!msg.cam) el.classList.remove('hasVideo');
+      if (!game && !settling) {
+        if (msg.vote && gameMeta(msg.vote)) {
+          if (!votes.size) ensureVoteClock(null);
+          votes.set(msg.id, msg.vote);
+        } else {
+          votes.delete(msg.id);
+        }
+        renderLobby();
+      }
+      refreshTileVisibility(); updateRoomPill(); updateScoreboard();
+      if (isNew) {
+        sendPresence();
+        if (videoAllowed(msg.id)) ensurePC(msg.id);
+        showToast('🎉 有朋友加入房間<span class="sub">現在 ' + (peers.size + 1) + ' 人一起玩</span>', 2600);
+        sfx('vote');
+      }
+      break;
+    }
+    case 'bye': removePeer(msg.id); break;
+    case 'signal': handleSignal(msg); break;
+    case 'reaction':
+      if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
+      break;
+    case 'vote':
+      if (!game && !settling && gameMeta(msg.game)) {
+        if (!votes.size) ensureVoteClock(msg.deadline || null);
+        votes.set(msg.id, msg.game);
+        renderLobby();
+        checkAllVoted();
+      }
+      break;
+    case 'settle':
+      if (!game && gameMeta(msg.winner)) showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes);
+      break;
+    case 'game-start':
+      if (gameMeta(msg.kind)) {
+        paused = false; pauseWrap.style.display = 'none';
+        initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
+          Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 12) : allPlayerIds());
+      }
+      break;
+    case 'game-end':
+      if (game && game.kind === msg.kind) { hidePanel(); finishGame(); }
+      break;
+    case 'lobby': toLobby(true); break;
+    case 'pause': setPaused(true, msg.id, msg.ts); break;
+    case 'resume': setPaused(false, msg.id, msg.ts); break;
+    case 'score': peerScores[msg.id] = msg.score | 0; updateScoreboard(); break;
+    case 'quiz-q': if (game && game.kind === 'quiz') showQuizQuestion(msg.round, msg.qi); break;
+    case 'quiz-claim': registerQuizClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'tod': if (game && game.kind === 'tod') showTod(msg.target, msg.kind === 'dare' ? 'dare' : 'truth', msg.idx | 0); break;
+    case 'tod-done': if (game && game.kind === 'tod') todDonePanel(); break;
+    case 'rps-round': if (game && game.kind === 'rps') showRpsRound(msg.round); break;
+    case 'rps-pick':
+      if (game && game.kind === 'rps' && rpsState && rpsState.round === msg.round) {
+        rpsState.picks[msg.id] = msg.pick;
+        updateRpsStatus();
+        if (game.hostId === myId) rpsMaybeReveal();
+      }
+      break;
+    case 'rps-reveal': if (game && game.kind === 'rps') showRpsReveal(msg.round, msg.picks || {}); break;
+    case 'react-arm': if (game && game.kind === 'reaction') showReactRound(msg.round, msg.greenAt); break;
+    case 'react-false':
+      if (game && game.kind === 'reaction' && reactState && reactState.round === msg.round) {
+        reactState.out[msg.id] = true; updateReactStatus();
+      }
+      break;
+    case 'react-click': registerReactClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
+    case 'pw-state':
+      if (game && game.kind === 'password' && pwState) {
+        pwState.lo = msg.lo; pwState.hi = msg.hi; pwState.turn = msg.turn; pwState.history = msg.history || [];
+        showPassword();
+      }
+      break;
+    case 'pw-end':
+      if (game && game.kind === 'password') showPasswordEnd(msg.loser, msg.secret);
+      break;
+    case 'uc-describe-done':
+      if (game && game.kind === 'undercover' && game.hostId === myId && ucState &&
+          game.players[ucState.turn % game.players.length] === msg.id) ucAdvance();
+      break;
+    case 'uc-turn':
+      if (game && game.kind === 'undercover' && ucState) { ucState.turn = msg.turn; showUndercover(); }
+      break;
+    case 'uc-phase':
+      if (game && game.kind === 'undercover' && ucState) showUcVote();
+      break;
+    case 'uc-vote':
+      if (game && game.kind === 'undercover' && ucState) {
+        ucState.votes[msg.id] = msg.target;
+        updateUcVoteStatus();
+        if (game.hostId === myId) ucMaybeReveal();
+      }
+      break;
+    case 'uc-result':
+      if (game && game.kind === 'undercover' && ucState) showUcResult(msg.votes || {});
+      break;
+    case 'draw-start':
+      if (game && game.kind === 'draw') {
+        if (drawState) drawState.total = msg.total || drawState.total;
+        showDrawRound(msg.round, msg.drawer, msg.wordIdx, msg.options || []);
+      }
+      break;
+    case 'draw-stroke':
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && msg.seg) drawSegment(msg.seg);
+      break;
+    case 'draw-clear':
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round) clearDrawCanvas();
+      break;
+    case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'king-reveal':
+      if (game && game.kind === 'king') showKingReveal(msg.cmdIdx | 0, msg.a | 0, msg.b | 0);
+      break;
+  }
+}
+function removePeer(id) {
+  if (!peers.has(id)) return;
+  peers.delete(id);
+  closePC(id);
+  var el = tileEls.get(id);
+  if (el) { el.remove(); tileEls.delete(id); }
+  votes.delete(id);
+  refreshTileVisibility(); updateRoomPill();
+  if (!game) renderLobby();
+  if (game && game.hostId === id && !game.finished) {
+    showToast('主持人離開了<span class="sub">可以按 ⏸ 暫停選單的「結束遊戲」回大廳重新投票</span>', 5200);
+  }
+  updateScoreboard();
+}
+
+function connectNet() {
+  updateRoomPill();
+  if (!window.mqtt) return;
+  var brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var attempt = 0;
+  function tryConnect() {
+    var client = window.mqtt.connect(brokers[attempt % brokers.length], {
+      clientId: 'party-' + myId + '-' + Math.random().toString(36).slice(2, 6),
+      clean: true, connectTimeout: 7000, reconnectPeriod: 5000, keepalive: 30,
+      will: { topic: TOPIC, payload: JSON.stringify({ type: 'bye', id: myId }), qos: 0, retain: false }
+    });
+    netClient = client;
+    var settled = false;
+    client.on('connect', function () {
+      settled = true; netOnline = true;
+      client.subscribe(TOPIC, { qos: 0 });
+      sendPresence(); updateRoomPill();
+    });
+    client.on('message', function (topic, payload) {
+      try { handleMessage(JSON.parse(payload.toString())); } catch (e) {}
+    });
+    client.on('close', function () {
+      if (netOnline) { netOnline = false; updateRoomPill(); }
+    });
+    client.on('error', function () {
+      if (!settled) {
+        attempt++;
+        try { client.end(true); } catch (e) {}
+        if (attempt < brokers.length) tryConnect();
+        else { netOnline = false; updateRoomPill(); }
+      }
+    });
+  }
+  tryConnect();
+  setInterval(function () { if (netOnline) sendPresence(); }, 4000);
+  setInterval(function () {
+    var now = Date.now();
+    Array.from(peers.entries()).forEach(function (kv) {
+      if (now - kv[1].lastSeen > 11000) removePeer(kv[0]);
+    });
+  }, 2500);
+}
+window.addEventListener('resize', layoutTiles);
+window.addEventListener('beforeunload', function () {
+  broadcast({ type: 'bye' });
+  peerConns.forEach(function (pc) { try { pc.close(); } catch (e) {} });
+  if (videoTrack) videoTrack.stop();
+  if (audioTrack) audioTrack.stop();
+});
+
+renderLobby();
+refreshTileVisibility();
+connectNet();
+})();
+</script>
+</body>
+</html>
