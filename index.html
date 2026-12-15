@@ -483,7 +483,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v18 · 2026-12-15</div>
+<div id="version">v19 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1039,6 +1039,7 @@ function initGame(kind, hostId, seed, players) {
   updateQrCard();
   $('lobby').style.display = 'none';
   $('voteBar').style.display = 'none';
+  document.querySelector('.lobbyTools').style.display = 'none';
   resetScores();
   updateScoreboard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
@@ -2897,21 +2898,42 @@ $('pauseSfx').addEventListener('click', function () {
 });
 
 /* ================= room / network / video ================= */
+/* v19: every display session opens a fresh private room (old links die).
+   Refreshing the projector tab reuses this session's room via
+   sessionStorage; closing and reopening the tab mints a new one.
+   Players must arrive via the QR/invite link (room param); opening the
+   bare player URL shows a scan-the-QR prompt instead of an empty room. */
 var roomParam = urlParams ? (urlParams.get('room') || '') : '';
-var room;
-if (/^[a-zA-Z0-9_-]{4,24}$/.test(roomParam)) {
+var room = '';
+var needsRoom = false;
+function mintRoomCode() {
+  var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  var code = '';
+  for (var ri = 0; ri < 10; ri++) code += chars[(Math.random() * chars.length) | 0];
+  return code;
+}
+function validRoomCode(c) { return /^[a-zA-Z0-9_-]{4,24}$/.test(c || ''); }
+if (isDisplay) {
+  var sessionRoom = '';
+  try { sessionRoom = sessionStorage.getItem('partyDisplayRoom') || ''; } catch (e) {}
+  if (validRoomCode(roomParam) && roomParam === sessionRoom) {
+    room = roomParam; // projector tab refresh: same room, QR stays valid
+  } else {
+    room = mintRoomCode();
+    try { sessionStorage.setItem('partyDisplayRoom', room); } catch (e) {}
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('room', room);
+      u.searchParams.set('display', '1');
+      window.history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  }
+} else if (validRoomCode(roomParam)) {
   room = roomParam;
 } else {
-  var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-  room = '';
-  for (var ri = 0; ri < 8; ri++) room += chars[(Math.random() * chars.length) | 0];
-  try {
-    var u = new URL(window.location.href);
-    u.searchParams.set('room', room);
-    window.history.replaceState(null, '', u.toString());
-  } catch (e) {}
+  needsRoom = true;
 }
-var TOPIC = 'muse-party-games/v1/' + room;
+var TOPIC = room ? 'muse-party-games/v1/' + room : '';
 $('meDot').style.background = myColor;
 if (isDisplay) {
   document.body.classList.add('display');
@@ -2934,7 +2956,7 @@ function updateQrCard() {
   var card = $('qrCard');
   card.classList.toggle('mini', !!(game || settling));
   $('qrCount').textContent = game
-    ? playerCount() + ' 人已加入 · 晚到的掃我中途加入'
+    ? playerCount() + ' 人已加入 · 晚到的掃我觀戰等下一局'
     : '已加入 ' + playerCount() + ' 人';
   if (qrRendered) return;
   qrRendered = true;
@@ -2981,7 +3003,7 @@ $('nameBtn').addEventListener('click', showNamePrompt);
 $('projBtn').addEventListener('click', function () {
   var url = displayUrl();
   function done() {
-    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結，大螢幕會顯示 QR code，大家掃碼用手機加入。' + esc(url) + '</span>', 7000);
+    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結會產生新房間，大螢幕顯示 QR code，大家掃碼加入（舊房間連結失效）。' + esc(url) + '</span>', 7000);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(done, function () {
@@ -3010,26 +3032,32 @@ function updateRoomPill() {
   var pill = $('roomPill');
   pill.classList.toggle('online', netOnline);
   pill.classList.toggle('offline', !netOnline);
-  if (isDisplay) {
-    $('roomText').textContent = '📽️ 投影模式 · 房間 ' + room + ' · ' + n + ' 人已加入';
+  if (needsRoom) {
+    $('roomText').textContent = '🎄 露營派對房 · 掃投影 QR 加入';
+  } else if (isDisplay) {
+    $('roomText').textContent = '🎄 露營派對房 · 📽️ 投影模式 · ' + n + ' 人已加入';
   } else {
     $('roomText').textContent = netOnline
-      ? ('房間 ' + room + ' · ' + n + ' 人在線' + (displayOnline() ? ' · 📽️ 大螢幕' : ''))
-      : ('房間 ' + room + ' · ' + n + ' 人 · 單人模式');
+      ? ('🎄 露營派對房 · ' + n + ' 人在線' + (displayOnline() ? ' · 📽️ 大螢幕' : ''))
+      : ('🎄 露營派對房 · ' + n + ' 人 · 連線中');
   }
   updateQrCard();
 }
 $('roomPill').addEventListener('click', function () {
+  if (needsRoom) {
+    showToast('📱 請掃投影大螢幕的 QR code 加入<span class="sub">每次開投影都是新房間，舊連結會失效</span>', 5200);
+    return;
+  }
   var invite = joinUrl();
   function done() {
-    showToast('🔗 邀請連結已複製<span class="sub">傳給朋友，他們開了就進你的私人房間「' + room + '」，不用登入</span>', 5200);
+    showToast('🔗 邀請連結已複製<span class="sub">傳給朋友，他們開了就進露營派對房，不用登入</span>', 5200);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(invite).then(done, function () {
-      showToast('房間「' + room + '」<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
+      showToast('🎄 露營派對房<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
     });
   } else {
-    showToast('房間「' + room + '」<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
+    showToast('🎄 露營派對房<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
   }
 });
 
@@ -3497,7 +3525,7 @@ function removePeer(id) {
 
 function connectNet() {
   updateRoomPill();
-  if (!window.mqtt) return;
+  if (needsRoom || !room || !window.mqtt) return;
   var brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var attempt = 0;
   function tryConnect() {
@@ -3595,10 +3623,17 @@ window.addEventListener('beforeunload', function () {
   requestAnimationFrame(frame);
 })();
 
-renderLobby();
-updateQrCard();
-connectNet();
-if (!isDisplay) {
+if (needsRoom) {
+  $('lede').textContent = '📱 請掃投影大螢幕上的 QR code 加入露營派對房。每次開啟投影模式都會產生新房間，舊連結會失效，這樣陌生人就不能亂入。';
+  $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800;line-height:1.7;padding:28px 12px">📱 掃大螢幕 QR code 加入<br><span style="font-size:15px;opacity:.85">或請朋友傳這次的邀請連結給你</span></div>';
+  $('voteBar').style.display = 'none';
+  updateRoomPill();
+} else {
+  renderLobby();
+  updateQrCard();
+  connectNet();
+}
+if (!isDisplay && !needsRoom) {
   var storedName = null;
   try { storedName = localStorage.getItem('partyName'); } catch (e) {}
   if (storedName === null) setTimeout(showNamePrompt, 500);
