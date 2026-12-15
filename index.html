@@ -140,6 +140,12 @@
   .card .myTag { position: absolute; top: 12px; right: 12px; font-size: 11.5px; font-weight: 800; color: #1c1206;
     background: linear-gradient(92deg, #ffd76a, #ffb84d); padding: 3px 9px; border-radius: 999px; display: none; }
   .card.mine .myTag { display: block; }
+  .card.locked { opacity: .52; filter: grayscale(.65); cursor: not-allowed; }
+  .card.locked:hover { transform: none; border-color: rgba(150,140,255,.32); }
+  .card .minTag { position: absolute; top: 12px; right: 12px; font-size: 11.5px; font-weight: 800;
+    color: #ffe9a3; background: rgba(120,53,15,.85); border: 1px solid rgba(255,183,77,.7);
+    padding: 3px 9px; border-radius: 999px; }
+  .card .voteCount.needMore { color: #ffb74d; }
 
   #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -546,7 +552,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v14 · 2026-12-15</div>
+<div id="version">v15 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -585,19 +591,25 @@ try { myName = sanitizeName(localStorage.getItem('partyName') || ''); } catch (e
 if (isDisplay) myName = '';
 
 var GAMES = [
-  { id: 'quiz',     emoji: '🧠', name: '搶答王',       desc: '題數依人數 8/10/12 題，答對依速度得分，最高 1000 分' },
-  { id: 'xmas',     emoji: '🎄', name: '聖誕搶答',     desc: '全聖誕主題，題數依人數 8/10/12 題，答對依速度得分' },
-  { id: 'tod',      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，全員輪過才重複，換題要罰深蹲' },
-  { id: 'cards',    emoji: '🃏', name: '撲克比大小',   desc: '回合依人數 3/5/7，同時翻牌，最大的人得分，A 最大' },
-  { id: 'rps',      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
-  { id: 'reaction', emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
-  { id: 'password', emoji: '🔢', name: '終極密碼',     desc: '輪流猜數字，範圍依人數放大（最多 1–1000），猜中者受罰' },
-  { id: 'dice',     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，回合依人數 3/5/7' },
-  { id: 'undercover', emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
-  { id: 'draw',     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
-  { id: 'king',     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，指令抽人不重複到全員輪過' }
+  { id: 'quiz', min: 1,     emoji: '🧠', name: '搶答王',       desc: '題數依人數 8/10/12 題，答對依速度得分，最高 1000 分' },
+  { id: 'xmas', min: 1,     emoji: '🎄', name: '聖誕搶答',     desc: '全聖誕主題，題數依人數 8/10/12 題，答對依速度得分' },
+  { id: 'tod', min: 2,      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，全員輪過才重複，換題要罰深蹲' },
+  { id: 'cards', min: 1,    emoji: '🃏', name: '撲克比大小',   desc: '回合依人數 3/5/7，同時翻牌，最大的人得分，A 最大' },
+  { id: 'rps', min: 2,      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
+  { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
+  { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜數字，範圍依人數放大（最多 1–1000），猜中者受罰' },
+  { id: 'dice', min: 1,     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，回合依人數 3/5/7' },
+  { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
+  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
+  { id: 'king', min: 3,     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，指令抽人不重複到全員輪過' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
+/* v15: minimum players per game; below this the card is locked in the lobby
+   (1-player games stay playable as practice) so no game can start short
+   and print undefined/NaN */
+function minPlayersFor(id) { var g = gameMeta(id); return g && g.min ? g.min : 1; }
+function gameLocked(id, n) { return (n == null ? playerCount() : n) < minPlayersFor(id); }
+function eligibleGames(n) { return GAMES.filter(function (g) { return !gameLocked(g.id, n); }); }
 /* v14: difficulty / pacing scales with the player count fixed at game start */
 function tierRounds(n) { return n <= 6 ? 3 : (n <= 15 ? 5 : 7); }
 function quizTotalFor(n) { return n <= 6 ? 8 : (n <= 15 ? 10 : 12); }
@@ -695,6 +707,7 @@ function displayOnline() {
   return found;
 }
 function playerLabel(id) {
+  if (!id) return '玩家';
   if (id === myId) return myName ? myName + '（你）' : '你';
   var p = peers.get(id);
   if (p && p.name) return p.name;
@@ -797,7 +810,7 @@ function finishGame() {
   var kind = game.kind;
   setTimeout(function () {
     var entries = scoreEntries();
-    var top = entries[0];
+    var top = entries[0] || { id: null, score: 0 };
     var tied = entries.filter(function (e) { return e.score === top.score; }).length > 1;
     var meta = gameMeta(kind);
     var head, sub;
@@ -836,18 +849,22 @@ var voteTick = null;
 
 function renderLobby() {
   var grid = $('grid');
+  var here = playerCount();
   grid.innerHTML = GAMES.map(function (g) {
     var voters = [];
     votes.forEach(function (gameId, pid) { if (gameId === g.id) voters.push(pid); });
     var dots = voters.map(function (pid) {
       return '<span class="voterDot" title="' + esc(playerLabel(pid)) + '" style="background:' + playerColor(pid) + '"></span>';
     }).join('');
-    return '<button class="card' + (myVote === g.id ? ' mine' : '') + '" type="button" data-game="' + g.id + '">' +
-      '<span class="myTag">我的票 ✓</span>' +
+    var locked = gameLocked(g.id, here);
+    return '<button class="card' + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
+      '" type="button" data-game="' + g.id + '"' + (locked ? ' aria-disabled="true"' : '') + '>' +
+      (locked ? '<span class="minTag">至少 ' + g.min + ' 人</span>' : '<span class="myTag">我的票 ✓</span>') +
       '<span class="emoji">' + g.emoji + '</span>' +
       '<div class="name">' + g.name + '</div>' +
       '<div class="desc">' + g.desc + '</div>' +
-      '<div class="voteRow"><span class="voteCount">' + (voters.length ? voters.length + ' 票' : '尚無票') + '</span>' +
+      '<div class="voteRow"><span class="voteCount' + (locked ? ' needMore' : '') + '">' +
+      (locked ? '還差 ' + (g.min - here) + ' 人' : (voters.length ? voters.length + ' 票' : '尚無票')) + '</span>' +
       '<span class="voters">' + dots + '</span></div></button>';
   }).join('');
   Array.prototype.forEach.call(grid.querySelectorAll('.card'), function (card) {
@@ -884,6 +901,13 @@ function ensureVoteClock(deadline) {
 }
 function castVote(gameId) {
   if (isDisplay) return;
+  if (gameLocked(gameId)) {
+    var gm = gameMeta(gameId);
+    showToast('👥 人數不足<span class="sub">' + (gm ? gm.name : '這個遊戲') + '至少需要 ' +
+      minPlayersFor(gameId) + ' 人，目前 ' + playerCount() + ' 人，邀朋友掃 QR 加入後就能玩</span>', 2800);
+    sfx('wrong');
+    return;
+  }
   if (game || settling) { showToast('遊戲進行中<span class="sub">這一局結束回大廳才能再投票</span>', 2000); return; }
   var first = votes.size === 0;
   myVote = gameId;
@@ -909,29 +933,34 @@ function settleVote(reason) {
   settling = true;
   clearInterval(voteTick);
   var counts = {};
-  votes.forEach(function (gameId) { counts[gameId] = (counts[gameId] || 0) + 1; });
-  var noVotes = !votes.size;
+  votes.forEach(function (gameId) {
+    if (!gameLocked(gameId)) counts[gameId] = (counts[gameId] || 0) + 1;
+  });
+  var noVotes = !Object.keys(counts).length;
+  var lockedOnly = noVotes && votes.size > 0;
   var winner, tie = false;
   if (noVotes) {
-    winner = GAMES[(Math.random() * GAMES.length) | 0].id;
+    var pool = eligibleGames();
+    winner = pool[(Math.random() * pool.length) | 0].id;
   } else {
     var max = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }));
     var top = Object.keys(counts).filter(function (k) { return counts[k] === max; });
     tie = top.length > 1;
     winner = top[(Math.random() * top.length) | 0];
   }
-  broadcast({ type: 'settle', winner: winner, counts: counts, tie: tie, noVotes: noVotes });
-  showSettleReveal(winner, counts, tie, noVotes);
+  broadcast({ type: 'settle', winner: winner, counts: counts, tie: tie, noVotes: noVotes, lockedOnly: lockedOnly });
+  showSettleReveal(winner, counts, tie, noVotes, lockedOnly);
   after(2500, function () { startGameBroadcast(winner); });
 }
-function showSettleReveal(winner, counts, tie, noVotes) {
+function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   settling = true;
   clearInterval(voteTick);
   var meta = gameMeta(winner);
   var rows = GAMES.filter(function (g) { return counts[g.id]; })
     .sort(function (a, b) { return counts[b.id] - counts[a.id]; })
     .map(function (g) { return '<div>' + g.emoji + ' ' + g.name + ' — <b>' + counts[g.id] + ' 票</b></div>'; }).join('');
-  var note = noVotes ? '沒人投票，電腦隨機抽一個！'
+  var note = lockedOnly ? '投的遊戲人數不足不能開，隨機抽一個現在能玩的！'
+    : noVotes ? '沒人投票，電腦隨機抽一個！'
     : tie ? '平票！隨機抽中 ' + meta.emoji + ' ' + meta.name
     : '票數最高，勝出！';
   updateQrCard();
@@ -951,6 +980,12 @@ $('settleBtn').addEventListener('click', function () {
 
 function startGameBroadcast(kind) {
   if (isDisplay) return;
+  if (gameLocked(kind)) {
+    var gm2 = gameMeta(kind);
+    showToast('👥 人數不足<span class="sub">' + (gm2 ? gm2.name : '這個遊戲') + '至少需要 ' +
+      minPlayersFor(kind) + ' 人，目前 ' + playerCount() + ' 人</span>', 2800);
+    return;
+  }
   if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
   var players = allPlayerIds().slice(0, 40);
@@ -965,6 +1000,18 @@ function initGame(kind, hostId, seed, players) {
     var p = peers.get(id);
     return !(p && p.display);
   }).slice(0, 40);
+  if (players.length < minPlayersFor(kind)) {
+    /* an older client may still try to start short: refuse locally */
+    settling = false;
+    var gm3 = gameMeta(kind);
+    showPanel('<div class="pTitle">' + (gm3 ? gm3.emoji + ' ' + gm3.name : '遊戲') + '</div>' +
+      '<div class="pBody">至少需要 ' + minPlayersFor(kind) + ' 位玩家</div>' +
+      '<div class="pSub">目前只有 ' + players.length + ' 人，邀朋友掃 QR 加入後再開局</div>' +
+      '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>');
+    bindLobbyBtn();
+    renderLobby();
+    return;
+  }
   game = { kind: kind, hostId: hostId, players: players.slice(), spectators: [], seed: seed, finished: false };
   updateQrCard();
   $('lobby').style.display = 'none';
@@ -1439,7 +1486,7 @@ function showTod(target, kind, idx, usedTargets) {
   var html = '<div class="pTitle">🎡 真心話大冒險 · ' + (kind === 'truth' ? '真心話' : '大冒險') + '</div>' +
     '<div class="pBody">' + dotHtml(target) + (mine ? '🎯 輪到你了！' : '🎯 輪到 ' + esc(playerLabel(target)) + '！') + '</div>' +
     setupLine('已抽 ' + todState.usedTargets.length + ' / ' + game.players.length + ' 人，全員輪過才重複') +
-    '<div class="pSub" style="font-size:19px;color:#ffe9a3;font-weight:700">' + esc(list[idx]) + '</div>';
+    '<div class="pSub" style="font-size:19px;color:#ffe9a3;font-weight:700">' + esc(list[idx] || '神秘挑戰') + '</div>';
   if (mine) {
     html += '<div class="pOpts">' +
       '<button class="pBtn primary" id="todDone" type="button">✅ 完成了</button>' +
@@ -1919,7 +1966,7 @@ function startUndercover() {
   showUndercover();
 }
 function myUcWord() {
-  var pair = UC_PAIRS[ucState.pairIdx];
+  var pair = UC_PAIRS[ucState.pairIdx] || ['臥底詞', '平民詞'];
   return ucIsUnder(myId) ? pair[0] : pair[1];
 }
 function ucEliminatedText() {
@@ -2078,7 +2125,7 @@ function showUcResult(result) {
   ucState.phase = result.winner ? 'done' : 'result';
   var tally = {};
   Object.keys(votes).forEach(function (voter) { tally[votes[voter]] = (tally[votes[voter]] || 0) + 1; });
-  var pair = UC_PAIRS[ucState.pairIdx];
+  var pair = UC_PAIRS[ucState.pairIdx] || ['臥底詞', '平民詞'];
   var rows = game.players.map(function (id) {
     var gone = ucState.eliminated.indexOf(id) >= 0;
     return '<div>' + dotHtml(id) + esc(playerLabel(id)) +
@@ -2162,7 +2209,7 @@ function drawNextRound() {
   after(drawState.timeMs || 60000, function () {
     if (game && game.kind === 'draw' && drawState && drawState.round === drawState.round && !drawState.resolved) {
       drawState.resolved = true;
-      showToast('時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[wi]) + '」</span>', 2600);
+      showToast('時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[wi] || '神秘物品') + '」</span>', 2600);
       after(2600, drawNextRound);
     }
   });
@@ -2176,7 +2223,7 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     (iAmDrawer
-      ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx]) + '</div>'
+      ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx] || '神秘物品') + '</div>'
       : '<div class="pSub">' + dotHtml(drawer) + '<b>' + esc(playerLabel(drawer)) + '</b> 正在畫，猜猜看是什麼？</div>') +
     '<canvas id="drawCanvas" width="800" height="600"></canvas>';
   if (iAmDrawer) {
@@ -2187,7 +2234,7 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
       '<button class="toolBtn" id="drawClear" type="button">🧽 清除</button></div>';
   } else {
     html += '<div class="pOpts">' + options.map(function (oi) {
-      return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi]) + '</button>';
+      return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi] || '神秘物品') + '</button>';
     }).join('') + '</div>';
   }
   html += lobbyBtnHtml();
@@ -2296,7 +2343,7 @@ function registerDrawClaim(round, claimantId, elapsed) {
       var pts = drawPoints(winner.elapsed);
       if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 猜對了！+' + pts + ' 分', 2200); }
       else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 猜對了，你畫得好 +300 分', 2200); }
-      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx]) + '」+' + pts + ' 分', 2200); }
+      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
     }
     if (game && game.hostId === myId) after(2800, drawNextRound);
   });
@@ -2340,7 +2387,8 @@ function startKing() {
   showKingDraw();
 }
 function kingSetupText() {
-  return setupLine('號碼 1–' + Math.max(1, game.players.length - 1) + ' · 第 ' + kingState.round +
+  return setupLine('號碼 ' + (game.players.length >= 2 ? '1–' + (game.players.length - 1) : '尚未分配') +
+    ' · 第 ' + kingState.round +
     ' 輪 · 已抽中 ' + kingState.usedTargets.length + ' / ' + game.players.length + ' 人，全員輪過才重複');
 }
 function showKingDraw() {
@@ -2359,7 +2407,7 @@ function showKingDraw() {
       '<div class="pSub">抽一張指令卡，指定號碼的人要執行（你不知道誰是幾號；還沒被抽過的人優先）</div>' +
       '<div class="pRow"><button class="pBtn primary" id="kingDraw" type="button">🎴 抽指令卡</button></div>';
   } else {
-    html += '<div class="pSub">你的號碼是</div><div class="bigWord">' + kingState.numbers[myId] + ' 號</div>' +
+    html += '<div class="pSub">你的號碼是</div><div class="bigWord">' + (kingState.numbers[myId] || '尚未分配') + (kingState.numbers[myId] ? ' 號' : '') + '</div>' +
       '<div class="pSub">不要說出來，等國王抽指令卡…</div>';
   }
   html += lobbyBtnHtml();
@@ -2370,12 +2418,17 @@ function showKingDraw() {
     var byNumber = {};
     Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
     var nums = Object.keys(byNumber).map(Number);
+    if (nums.length < 2) {
+      showToast('👥 人數不足<span class="sub">國王遊戲至少需要 3 人（國王＋2 個號碼）</span>', 2800);
+      return;
+    }
     var used = kingState.usedTargets.slice();
     var pool = nums.filter(function (n) { return used.indexOf(byNumber[n]) < 0; });
-    if (pool.length < Math.min(2, nums.length)) { used = []; pool = nums.slice(); }
+    if (pool.length < 2) { used = []; pool = nums.slice(); }
     var a = pool[(Math.random() * pool.length) | 0];
     var restPool = pool.filter(function (n) { return n !== a; });
-    var b = restPool.length ? restPool[(Math.random() * restPool.length) | 0] : a;
+    if (!restPool.length) restPool = nums.filter(function (n) { return n !== a; });
+    var b = restPool[(Math.random() * restPool.length) | 0];
     [byNumber[a], byNumber[b]].forEach(function (id) {
       if (id && used.indexOf(id) < 0) used.push(id);
     });
@@ -2390,7 +2443,13 @@ function showKingReveal(cmdIdx, a, b, usedTargets) {
   kingState.revealed = { cmdIdx: cmdIdx, a: a, b: b };
   var byNumber = {};
   Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
-  var cmd = KING_CMDS[cmdIdx].replace('{A}', a).replace('{B}', b);
+  var validNums = Object.keys(byNumber).map(Number);
+  if (validNums.indexOf(a) < 0) a = validNums[0];
+  if (validNums.indexOf(b) < 0 || b === a) b = validNums.filter(function (n) { return n !== a; })[0];
+  if (a == null || b == null) return;
+  kingState.revealed = { cmdIdx: cmdIdx, a: a, b: b };
+  var cmd = KING_CMDS[((cmdIdx % KING_CMDS.length) + KING_CMDS.length) % KING_CMDS.length]
+    .replace('{A}', a).replace('{B}', b);
   var whoA = byNumber[a], whoB = byNumber[b];
   sfx('win'); confetti();
   showPanel('<div class="pTitle">👑 國王指令</div>' + kingSetupText() +
@@ -3448,7 +3507,7 @@ function handleMessage(msg) {
         syncTileVideo(msg.id);
       }
       if (!game && !settling) {
-        if (!msg.display && msg.vote && gameMeta(msg.vote)) {
+        if (!msg.display && msg.vote && gameMeta(msg.vote) && !gameLocked(msg.vote)) {
           if (!votes.size) ensureVoteClock(null);
           votes.set(msg.id, msg.vote);
         } else {
@@ -3497,7 +3556,7 @@ function handleMessage(msg) {
       if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
       break;
     case 'vote':
-      if (!game && !settling && gameMeta(msg.game) && !(peers.get(msg.id) && peers.get(msg.id).display)) {
+      if (!game && !settling && gameMeta(msg.game) && !gameLocked(msg.game) && !(peers.get(msg.id) && peers.get(msg.id).display)) {
         if (!votes.size) ensureVoteClock(msg.deadline || null);
         votes.set(msg.id, msg.game);
         renderLobby();
@@ -3505,7 +3564,7 @@ function handleMessage(msg) {
       }
       break;
     case 'settle':
-      if (!game && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes); updateQrCard(); }
+      if (!game && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
       break;
     case 'game-start':
       if (gameMeta(msg.kind)) {
