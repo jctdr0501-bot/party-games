@@ -204,15 +204,24 @@
     background: radial-gradient(circle at 50% 42%, rgba(0,209,255,.20), transparent 62%),
       linear-gradient(165deg, rgba(24,32,84,.92), rgba(8,12,40,.95));
     border: 1.5px solid rgba(120,180,255,.5); box-shadow: inset 0 0 44px rgba(0,0,0,.55); }
-  .tiltSafe { position: absolute; transform: translate(-50%,-50%); border-radius: 50%;
+  .tiltSafe { position: absolute; left: 0; top: 0; width: 200px; height: 200px;
+    will-change: transform; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, rgba(77,255,157,.30), rgba(77,255,157,.10) 68%, transparent 72%);
     border: 3px dashed rgba(77,255,157,.9); box-shadow: 0 0 30px rgba(77,255,157,.35); }
-  .tiltBall { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+  .tiltBall { position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%;
+    will-change: transform; pointer-events: none;
     background: radial-gradient(circle at 32% 28%, #ffffff, #ffd76a 42%, #ff8a3c 78%, #c8541e);
     box-shadow: 0 8px 20px rgba(0,0,0,.55), 0 0 22px rgba(255,190,70,.55); }
   .tiltBall.danger { background: radial-gradient(circle at 32% 28%, #fff, #ffb3ba 40%, #ff4d5e 78%, #a3122a);
     box-shadow: 0 0 30px rgba(255,60,80,.9); }
-  .tiltWind { position: absolute; left: 10px; top: 8px; font-size: 14px; font-weight: 900; color: #bfefff;
+  .tiltDot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+    will-change: transform; pointer-events: none; border: 2.5px solid rgba(255,255,255,.9);
+    box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+  .tiltDot.out { opacity: .25; filter: grayscale(1); }
+  .tiltDot span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    font-size: 12px; font-weight: 900; color: #fff; white-space: nowrap;
+    text-shadow: 0 1px 6px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.95); }
+  .tiltWind { position: absolute; left: 10px; top: 8px; z-index: 3; font-size: 14px; font-weight: 900; color: #bfefff;
     text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
 
 
@@ -660,7 +669,7 @@
 
 <main id="lobby">
   <h1>🎉 派對遊戲大廳</h1>
-  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後倒數 60 秒讓大家加入，時間到從有人選的遊戲中選票數最高者，平票隨機抽。</p>
+  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後倒數 30 秒讓大家加入，時間到從有人選的遊戲中選票數最高者，平票隨機抽。</p>
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
     <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
@@ -721,7 +730,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v22 · 2026-12-16</div>
+<div id="version">v23 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1096,7 +1105,7 @@ function renderLobby() {
   });
   updateVoteInfo();
 }
-var VOTE_MS = 60000; /* v16: first vote starts a full 60s join window */
+var VOTE_MS = 30000; /* v23: first vote starts a 30s join window (was 60s) */
 function voteCounts() {
   var counts = {};
   votes.forEach(function (gameId) { counts[gameId] = (counts[gameId] || 0) + 1; });
@@ -1128,7 +1137,7 @@ function updateVoteInfo() {
     if (cd) cd.className = '';
     info.innerHTML = isDisplay
       ? '📽️ 等待大家用手機投票 · 已加入 <b>' + total + '</b> 人'
-      : '還沒人投票 · 點卡片投票（第一票起倒數 60 秒）';
+      : '還沒人投票 · 點卡片投票（第一票起倒數 30 秒）';
     return;
   }
   var need = voteWaitNeed();
@@ -1171,7 +1180,7 @@ function ensureVoteClock(deadline) {
 }
 function trySettleExpired() {
   if (isDisplay || game || settling || !votes.size || !voteEndsAt) return;
-  if (Date.now() < voteEndsAt) return; /* full 60s even if everyone voted */
+  if (Date.now() < voteEndsAt) return; /* full 30s even if everyone voted */
   if (voteWaitNeed() > 0) { updateVoteInfo(); return; } /* wait for minimum */
   /* smallest player id settles; fall through to next ids if it is gone */
   var ids = allPlayerIds().sort();
@@ -1210,13 +1219,13 @@ function castVote(gameId) {
   trySettleExpired();
 }
 function checkAllVoted() {
-  /* v16: no early settle — the full 60s join window always runs */
+  /* no early settle — the full 30s join window always runs */
   updateVoteInfo();
   trySettleExpired();
 }
 function settleVote(reason) {
   if (isDisplay || game || settling || someoneElseInGame()) return;
-  if (!votes.size) { showToast('還沒人投票<span class="sub">先點卡片投票，第一票起倒數 60 秒</span>', 2400); return; }
+  if (!votes.size) { showToast('還沒人投票<span class="sub">先點卡片投票，第一票起倒數 30 秒</span>', 2400); return; }
   if (voteEndsAt && Date.now() < voteEndsAt) {
     var secsLeft = Math.ceil((voteEndsAt - Date.now()) / 1000);
     showToast('⏳ 等倒數結束<span class="sub">還剩 ' + secsLeft + ' 秒，讓大家掃 QR 加入，時間到自動開局</span>', 2400);
@@ -1303,7 +1312,7 @@ function startGameBroadcast(kind) {
 function initGame(kind, hostId, seed, players) {
   clearTimers();
   if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
-  if (tiltState && tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  stopTiltLoop();
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   clearNewGameTicks();
   clearInterval(voteTick); voteTick = null; voteEndsAt = null;
@@ -1348,7 +1357,7 @@ function toLobby(remote) {
   if (typeof pauseWrap !== 'undefined' && pauseWrap) pauseWrap.style.display = 'none';
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
-  if (tiltState && tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  stopTiltLoop();
   clearNewGameTicks();
   lastJoinSync = {};
   clearTimers();
@@ -1636,6 +1645,7 @@ function showQuizQuestion(round, qi, remainMs, total) {
   var html = '<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / ' + (quizState.total || 8) + ' 題</div>' +
     '<div class="countText">⏱️ 剩 <b id="quizSecs">' + Math.ceil(remain / 1000) + '</b> 秒 · 已答 <b id="quizAnswered">0</b> / <b id="quizTotal">' + game.players.length + '</b> 人</div>' +
     '<div class="countBar"><div class="countFill" id="quizFill"></div></div>' +
+    '<div class="pSub" id="quizWho">還沒有人作答</div>' +
     '<div class="pBody">' + esc(quizCfg().bank[qi][0]) + '</div><div class="pOpts">';
   opts.forEach(function (o, idx) {
     html += '<button class="pBtn" type="button" data-idx="' + idx + '">' + esc(o.t) + '</button>';
@@ -1686,6 +1696,10 @@ function registerQuizAnswer(round, playerId, choice, elapsed) {
   quizState.answers[playerId] = { choice: choice, correct: correct, elapsed: e, points: correct ? quizPoints(e) : 0 };
   var el = $('quizAnswered');
   if (el) el.textContent = Object.keys(quizState.answers).length;
+  var who = $('quizWho');
+  if (who) who.innerHTML = '已作答：' + Object.keys(quizState.answers).map(function (id) {
+    return dotHtml(id) + esc(playerLabel(id));
+  }).join('　');
   if (game.hostId === myId && Object.keys(quizState.answers).length >= Math.max(1, presentPlayers().length)) {
     after(350, function () { hostRevealQuiz(round); });
   }
@@ -1787,6 +1801,7 @@ function showRpsRound(round, total, keepPicks) {
   rpsState.picks = keepPicks || {};
   rpsState.revealed = false;
   rpsState.myPick = null;
+  rpsState.deadlineAt = performance.now() + 10000;
   var html = '<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合</div>' +
     '<div class="pBody">剪刀、石頭、布！</div>' +
     '<div class="pOpts" style="grid-template-columns:1fr 1fr 1fr">' +
@@ -1798,6 +1813,8 @@ function showRpsRound(round, total, keepPicks) {
   showPanel(html);
   bindLobbyBtn();
   sfx('count');
+  updateRpsStatus();
+  startRpsClock(round);
   Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (b) {
     b.addEventListener('click', function () {
       if (amSpectator() || isDisplay || !rpsState || rpsState.myPick || rpsState.revealed || paused) return;
@@ -1817,10 +1834,25 @@ function showRpsRound(round, total, keepPicks) {
 function updateRpsStatus() {
   var el = $('rpsStatus');
   if (!el || !rpsState) return;
-  var n = Object.keys(rpsState.picks).length;
-  el.textContent = rpsState.myPick
-    ? '已出拳，等待其他人…（' + n + ' / ' + game.players.length + ' 人已出）'
-    : '選一個出拳（' + n + ' / ' + game.players.length + ' 人已出）';
+  var picked = Object.keys(rpsState.picks);
+  var secs = rpsState.deadlineAt ? Math.max(0, Math.ceil((rpsState.deadlineAt - performance.now()) / 1000)) : 10;
+  el.innerHTML = '⏱️ 剩 <b>' + secs + ' 秒</b> · 已出拳 <b>' + picked.length + ' / ' +
+    game.players.length + '</b> 人' +
+    (picked.length ? '<br>已出：' + picked.map(function (id) {
+      return dotHtml(id) + esc(playerLabel(id));
+    }).join('　') : '') +
+    (isDisplay || amSpectator() ? '<br>📱 用手機出拳，揭曉前看不到出什麼'
+      : (rpsState.myPick ? '<br>你已出拳，等待其他人…' : '<br>選一個出拳！'));
+}
+function startRpsClock(round) {
+  if (rpsState.tick) clearInterval(rpsState.tick);
+  var st = rpsState;
+  st.tick = setInterval(function () {
+    if (!game || game.kind !== 'rps' || rpsState !== st || rpsState.round !== round || rpsState.revealed) {
+      clearInterval(rpsState && rpsState.tick); if (rpsState) rpsState.tick = null; return;
+    }
+    if (!paused) updateRpsStatus();
+  }, 250);
 }
 function rpsMaybeReveal() {
   if (!rpsState || rpsState.revealed) return;
@@ -1835,6 +1867,7 @@ function rpsReveal() {
 }
 function showRpsReveal(round, picks) {
   if (!rpsState) rpsState = {};
+  if (rpsState.tick) { clearInterval(rpsState.tick); rpsState.tick = null; }
   rpsState.revealed = true;
   var beatsMap = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
   var points = {};
@@ -1892,7 +1925,7 @@ function showReactRound(round, greenAt, total, keepOut) {
   reactState = { round: round, total: keepTotal, greenAt: greenAt, claims: [], resolving: false, resolved: false, out: keepOut || {}, clicked: false };
   showPanel('<div class="pTitle">⚡ 反應速度 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     '<button id="reactBtn" class="wait" type="button">🔴 等綠燈…<br><span style="font-size:15px;font-weight:600">搶跑扣 1 分</span></button>' +
-    '<div class="pSub" id="reactStatus" style="margin-top:12px"></div>' + lobbyBtnHtml());
+    '<div class="pSub" id="reactStatus" style="margin-top:12px">🔴 等綠燈亮起…綠燈一亮最快按的人得分</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   var btn = $('reactBtn');
   var goTimer = setInterval(function () {
@@ -1902,6 +1935,8 @@ function showReactRound(round, greenAt, total, keepOut) {
       clearInterval(goTimer);
       btn.classList.remove('wait'); btn.classList.add('go');
       btn.innerHTML = '🟢 按！！！';
+      var rs = $('reactStatus');
+      if (rs) rs.innerHTML = '🟢 <b>綠燈！快按！</b>';
       sfx('go');
     }
   }, 30);
@@ -1929,14 +1964,23 @@ function showReactRound(round, greenAt, total, keepOut) {
 function updateReactStatus() {
   var el = $('reactStatus');
   if (!el || !reactState) return;
-  var outs = Object.keys(reactState.out).map(function (id) { return playerLabel(id); });
-  el.textContent = outs.length ? '搶跑出局：' + outs.join('、') : '';
+  var outs = Object.keys(reactState.out);
+  var claims = reactState.claims || [];
+  var parts = [];
+  if (claims.length) parts.push('已按下：' + claims.map(function (c) {
+    return dotHtml(c.id) + esc(playerLabel(c.id));
+  }).join('　'));
+  if (outs.length) parts.push('🚫 搶跑出局：' + outs.map(function (id) {
+    return dotHtml(id) + esc(playerLabel(id));
+  }).join('　'));
+  if (parts.length) el.innerHTML = parts.join('<br>');
 }
 function registerReactClaim(round, claimantId, ts) {
   if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
   if (game.players.indexOf(claimantId) < 0) return;
   if (reactState.out[claimantId] || ts < reactState.greenAt || ts > Date.now() + 2000) return;
   if (!reactState.claims.some(function (c) { return c.id === claimantId; })) reactState.claims.push({ id: claimantId, ts: ts });
+  updateReactStatus();
   if (reactState.resolving) return;
   reactState.resolving = true;
   after(420, function () {
@@ -1944,6 +1988,11 @@ function registerReactClaim(round, claimantId, ts) {
     reactState.resolved = true;
     var winner = reactState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
     if (winner) {
+      var rBtn = $('reactBtn'), rStatus = $('reactStatus');
+      if (rBtn) { rBtn.disabled = true; rBtn.classList.remove('wait'); rBtn.classList.add('go');
+        rBtn.innerHTML = '🏆 ' + esc(playerLabel(winner.id)); }
+      if (rStatus) rStatus.innerHTML = '⚡ 最快：' + dotHtml(winner.id) + '<b>' +
+        esc(playerLabel(winner.id)) + '</b> · ' + fmtMs(winner.ts - reactState.greenAt) + ' · +2 分';
       var ms = winner.ts - reactState.greenAt;
       if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + fmtMs(ms) + '，+2 分', 2200); }
       else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + fmtMs(ms) + '）', 2200); }
@@ -2155,6 +2204,14 @@ function diceRound() {
         '<span class="diceFaces">' + (revealed ? r.dice.map(function (d) { return DICE_FACES[d - 1]; }).join('') : '🎲🎲🎲🎲🎲') + '</span>' +
         '<span class="diceTotal">' + (revealed ? (win ? '👑 ' : '') + r.sc.total + ' 點' + (r.sc.label ? '<div style="font-size:11px">' + r.sc.label + '</div>' : '') : '…') + '</span></div>';
     });
+    if (revealed) {
+      var winners = rows.filter(function (r) { return r.sc.total === best; });
+      html += '<div class="pBody">👑 ' + winners.map(function (r) {
+        return esc(playerLabel(r.id));
+      }).join('、') + ' 最大（' + best + ' 點）+3 分</div>';
+    } else {
+      html += '<div class="pSub">🎲 搖骰子中…馬上揭曉每人的點數</div>';
+    }
     html += lobbyBtnHtml();
     showPanel(html);
     bindLobbyBtn();
@@ -2243,7 +2300,13 @@ function showUndercover() {
     showPanel('<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' + ucSetupText() +
       '<div class="pBody">輪到 ' + dotHtml(turnId) + esc(playerLabel(turnId)) + ' 描述</div>' +
       '<div class="pSub">第 ' + (Math.min(ucState.turn, alive.length - 1) + 1) + ' / ' + alive.length +
-      ' 位 · 每個人看自己手機上的詞，一句話描述，不能說出詞本身</div>' + ucEliminatedText() +
+      ' 位 · 每個人看自己手機上的詞，一句話描述，不能說出詞本身</div>' +
+      '<div class="aliveChips">' + alive.map(function (id, idx) {
+        return '<span class="aliveChip' + (idx === ucState.turn % alive.length ? ' holding' : '') +
+          '" style="border-color:' + playerColor(id) + '">' +
+          (idx < ucState.turn ? '✅ ' : (idx === ucState.turn % alive.length ? '🎤 ' : '')) +
+          esc(playerLabel(id)) + '</span>';
+      }).join('') + '</div>' + ucEliminatedText() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中（看不到任何人的詞），這局結束回大廳自動一起玩</div>' : ''));
     return;
   }
@@ -2337,8 +2400,11 @@ function updateUcVoteStatus() {
   var el = $('ucVoteStatus');
   if (el && ucState) {
     var alive = ucAlive();
-    var n = Object.keys(ucState.votes).filter(function (id) { return alive.indexOf(id) >= 0; }).length;
-    el.textContent = '已投票 ' + n + ' / ' + alive.length + ' 人';
+    var voters = Object.keys(ucState.votes).filter(function (id) { return alive.indexOf(id) >= 0; });
+    el.innerHTML = '已投票 <b>' + voters.length + ' / ' + alive.length + '</b> 人' +
+      (voters.length ? '<br>已投：' + voters.map(function (id) {
+        return dotHtml(id) + esc(playerLabel(id));
+      }).join('　') + '（投給誰揭曉才公布）' : '');
   }
 }
 function ucMaybeReveal() {
@@ -2475,7 +2541,8 @@ function drawNextRound() {
   var drawRoundAt = drawState.round;
   after(drawState.timeMs || 60000, function () {
     if (game && game.kind === 'draw' && drawState && drawState.round === drawRoundAt && !drawState.resolved) {
-      drawState.resolved = true;
+      broadcast({ type: 'draw-reveal', round: drawRoundAt, winner: null, pts: 0 });
+      showDrawReveal(drawRoundAt, null, 0);
       showToast('時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[wi] || '神秘物品') + '」</span>', 2600);
       after(2600, drawNextRound);
     }
@@ -2485,13 +2552,14 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
   var keepTotal = total || (drawState && drawState.total) || drawTotalFor(game.players.length);
   var keepTime = timeMs || (drawState && drawState.timeMs) || drawTimeFor(game.players.length);
   drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal, timeMs: keepTime,
-    claims: [], resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0,
-    strokes: [], shownAt: performance.now() };
+    claims: [], wrongs: {}, resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0,
+    strokes: [], shownAt: performance.now(), tick: null };
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     (iAmDrawer
       ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx] || '神秘物品') + '</div>'
       : '<div class="pSub">' + dotHtml(drawer) + '<b>' + esc(playerLabel(drawer)) + '</b> 正在畫，猜猜看是什麼？</div>') +
+    '<div class="pSub" id="drawStatus"></div>' +
     '<canvas id="drawCanvas" width="800" height="600"></canvas>';
   if (iAmDrawer) {
     html += '<div class="drawTools">' +
@@ -2509,6 +2577,15 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
   bindLobbyBtn();
   sfx('count');
   setupDrawCanvas(iAmDrawer);
+  updateDrawStatus();
+  var drawSt = drawState;
+  drawState.tick = setInterval(function () {
+    if (!game || game.kind !== 'draw' || drawState !== drawSt || drawState.round !== round || drawState.resolved) {
+      if (drawState && drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
+      return;
+    }
+    if (!paused) updateDrawStatus();
+  }, 250);
   if (!iAmDrawer) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
       b.addEventListener('click', function () {
@@ -2524,10 +2601,39 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
           b.classList.add('wrong'); b.disabled = true;
           sfx('wrong');
           showToast('猜錯了，這回合不能再猜', 1600);
+          drawState.wrongs[myId] = true;
+          broadcast({ type: 'draw-wrong', round: round });
+          updateDrawStatus();
         }
       });
     });
   }
+}
+function updateDrawStatus() {
+  var el = $('drawStatus');
+  if (!el || !drawState) return;
+  if (drawState.resolved) return; /* reveal text owns the line */
+  var remain = Math.max(0, (drawState.timeMs || 60000) - (performance.now() - drawState.shownAt));
+  var guessers = game.players.filter(function (id) { return id !== drawState.drawer; });
+  var wrongIds = Object.keys(drawState.wrongs || {});
+  var claimIds = (drawState.claims || []).map(function (c) { return c.id; });
+  el.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 畫家 ' +
+    dotHtml(drawState.drawer) + '<b>' + esc(playerLabel(drawState.drawer)) + '</b>' +
+    ' · 已猜對 ' + claimIds.length + ' 人 · 猜錯 ' + wrongIds.length + ' / ' + guessers.length + ' 人' +
+    (wrongIds.length ? '<br>猜錯：' + wrongIds.map(function (id) {
+      return dotHtml(id) + esc(playerLabel(id));
+    }).join('　') : '');
+}
+function showDrawReveal(round, winnerId, pts) {
+  if (!drawState || drawState.round !== round) return;
+  drawState.resolved = true;
+  if (drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
+  var el = $('drawStatus');
+  if (el) el.innerHTML = winnerId
+    ? '🎉 ' + dotHtml(winnerId) + '<b>' + esc(playerLabel(winnerId)) + '</b> 猜對了「' +
+      esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分 · 畫家 ' +
+      esc(playerLabel(drawState.drawer)) + ' +300 分'
+    : '⏰ 時間到！答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」';
 }
 function setupDrawCanvas(iAmDrawer) {
   var canvas = $('drawCanvas');
@@ -2608,6 +2714,7 @@ function registerDrawClaim(round, claimantId, elapsed) {
     var winner = drawState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
     if (winner) {
       var pts = drawPoints(winner.elapsed);
+      showDrawReveal(round, winner.id, pts);
       if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 猜對了！+' + pts + ' 分', 2200); }
       else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 猜對了，你畫得好 +300 分', 2200); }
       else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
@@ -2861,11 +2968,33 @@ function tiltSafeAt(elapsedMs, seed) {
     r: Math.max(0.34, 0.64 - t * 0.005)
   };
 }
+function newTiltState() {
+  var st = { phase: 'wait', startAt: 0, seed: game.seed, alive: {}, results: {},
+    ball: { x: 0, y: 0, vx: 0, vy: 0 }, renderBall: { x: 0, y: 0 },
+    base: null, smooth: null, outAt: null, outsideMs: 0,
+    lastFrame: 0, lastSent: 0, lastPosSent: 0, lastListAt: 0, lastStatusAt: 0,
+    lastAlive: {}, remoteBalls: {}, els: null, arenaW: 0, arenaH: 0,
+    physAcc: 0, raf: null, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
+  game.players.forEach(function (id) { st.alive[id] = true; });
+  return st;
+}
+function stopTiltLoop() {
+  if (!tiltState) return;
+  if (tiltState.raf) { cancelAnimationFrame(tiltState.raf); tiltState.raf = null; }
+  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+}
+function startTiltLoop() {
+  stopTiltLoop();
+  tiltState.lastFrame = performance.now();
+  var frame = function (now) {
+    if (!tiltState || tiltState.ended || !game || game.kind !== 'tilt') return;
+    tiltState.raf = requestAnimationFrame(frame);
+    tiltFrame(now);
+  };
+  tiltState.raf = requestAnimationFrame(frame);
+}
 function startTilt() {
-  tiltState = { phase: 'wait', startAt: 0, seed: game.seed, alive: {}, results: {},
-    ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null, outAt: null, outsideMs: 0,
-    lastFrame: 0, lastSent: 0, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
-  game.players.forEach(function (id) { tiltState.alive[id] = true; });
+  tiltState = newTiltState();
   showTiltPanel();
   if (game.hostId === myId) {
     after(1600, function () {
@@ -2877,18 +3006,13 @@ function startTilt() {
   }
 }
 function applyTiltStart(startAt, seed) {
-  if (!tiltState) {
-    tiltState = { alive: {}, results: {}, ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null,
-      outAt: null, outsideMs: 0, lastFrame: 0, lastSent: 0, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
-    game.players.forEach(function (id) { tiltState.alive[id] = true; });
-  }
+  if (!tiltState) tiltState = newTiltState();
   tiltState.phase = 'count';
   tiltState.startAt = startAt;
   tiltState.seed = seed;
+  tiltState.physAcc = 0;
   showTiltPanel();
-  if (tiltState.tick) clearInterval(tiltState.tick);
-  tiltState.tick = setInterval(tiltTick, 50);
-  tiltTick();
+  startTiltLoop();
 }
 function tiltElapsed() {
   if (!tiltState || !tiltState.startAt) return 0;
@@ -2911,17 +3035,23 @@ function showTiltPanel() {
       '<div class="tiltBall" id="tiltBall"></div>' +
       '<div class="tiltWind" id="tiltWind"></div></div>' +
       '<div class="pSub">傾斜手機控制小球留在綠色安全區；沒感應器也可以用手指拖曳小球</div>';
-  } else if (isDisplay) {
+  } else {
+    /* projector / spectator: every player's ball, live */
     html += '<div class="tiltArena" id="tiltArena" style="width:min(52vh,420px)">' +
       '<div class="tiltSafe" id="tiltSafe"></div>' +
+      game.players.map(function (id) {
+        return '<div class="tiltDot" data-tilt-dot="' + esc(id) + '" style="background:' +
+          playerColor(id) + '"><span>' + esc(playerLabel(id)) + '</span></div>';
+      }).join('') +
       '<div class="tiltWind" id="tiltWind"></div></div>' +
-      '<div class="pSub">綠色安全區會移動，風越來越大，大家用手機傾斜平衡小球</div>';
+      '<div class="pSub">綠色安全區會移動，風越來越大；每顆球是一位玩家，掉出安全區就出局</div>';
   }
   html += '<div class="revealList" id="tiltList"></div>';
   if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
+  tiltState.els = null; /* re-cache against the fresh panel */
   panelBtn('tiltPerm', function () {
     try {
       DeviceOrientationEvent.requestPermission().then(function (res) {
@@ -2938,7 +3068,7 @@ function showTiltPanel() {
     } catch (e) {}
   });
   var arena = $('tiltArena');
-  if (arena) {
+  if (arena && !isDisplay && !amSpectator()) {
     var setDrag = function (ev) {
       var rect = arena.getBoundingClientRect();
       var cx = (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX);
@@ -2957,6 +3087,21 @@ function showTiltPanel() {
     arena.addEventListener('pointercancel', function () { tiltState.drag = null; });
   }
   updateTiltList();
+  tiltRender();
+}
+function tiltEls() {
+  if (tiltState.els && tiltState.els.arena && document.contains(tiltState.els.arena)) return tiltState.els;
+  var arena = $('tiltArena');
+  if (!arena) { tiltState.els = null; return null; }
+  var dots = {};
+  Array.prototype.forEach.call(arena.querySelectorAll('[data-tilt-dot]'), function (d) {
+    dots[d.getAttribute('data-tilt-dot')] = d;
+  });
+  tiltState.els = { arena: arena, safe: $('tiltSafe'), ball: $('tiltBall'),
+    wind: $('tiltWind'), status: $('tiltStatus'), dots: dots };
+  tiltState.arenaW = arena.clientWidth;
+  tiltState.arenaH = arena.clientHeight;
+  return tiltState.els;
 }
 function updateTiltList() {
   var el = $('tiltList');
@@ -2976,122 +3121,189 @@ function updateTiltList() {
   }).join('');
   el.innerHTML = rows;
 }
-function tiltTick() {
+function tiltWindText(wind) {
+  var arrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
+  var ai = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
+  return '💨 ' + arrows[((ai % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
+}
+/* one fixed physics step (120 Hz): sensor input is low-pass smoothed so
+   jittery deviceorientation events never reach the ball directly */
+function tiltPhysicsStep(dt, el) {
+  var wind = tiltWindAt(el, tiltState.seed);
+  var safe = tiltSafeAt(el, tiltState.seed);
+  var ball = tiltState.ball;
+  var ax = wind.x * 1.55, ay = wind.y * 1.55;
+  if (!tiltState.base && Date.now() - lastOrientation.at < 800) {
+    tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+    tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+    tiltState.sensorOk = true;
+  }
+  var hasSensor = tiltState.base && Date.now() - lastOrientation.at < 1200;
+  if (hasSensor) {
+    if (!tiltState.smooth) tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+    var k = 1 - Math.exp(-dt * 16); /* ~60ms time constant */
+    var dBeta = ((lastOrientation.beta - tiltState.smooth.beta + 540) % 360) - 180;
+    var dGamma = ((lastOrientation.gamma - tiltState.smooth.gamma + 540) % 360) - 180;
+    tiltState.smooth.beta += dBeta * k;
+    tiltState.smooth.gamma += dGamma * k;
+    var dg = clamp(tiltState.smooth.gamma - tiltState.base.gamma, -38, 38);
+    var db = clamp(((tiltState.smooth.beta - tiltState.base.beta + 540) % 360) - 180, -38, 38);
+    var angle = 0;
+    try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
+    if (angle === 90) { ax += db * 0.085; ay += -dg * 0.085; }
+    else if (angle === -90 || angle === 270) { ax += -db * 0.085; ay += dg * 0.085; }
+    else if (angle === 180) { ax += -dg * 0.085; ay += -db * 0.085; }
+    else { ax += dg * 0.085; ay += db * 0.085; }
+  } else if (tiltState.drag) {
+    ax += (tiltState.drag.x - ball.x) * 7;
+    ay += (tiltState.drag.y - ball.y) * 7;
+  }
+  var damp = Math.pow(0.28, dt);
+  ball.vx = (ball.vx + ax * dt) * damp;
+  ball.vy = (ball.vy + ay * dt) * damp;
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+  var distSafe = Math.hypot(ball.x - safe.x, ball.y - safe.y);
+  if (distSafe > safe.r || Math.abs(ball.x) > 1 || Math.abs(ball.y) > 1) {
+    tiltState.outsideMs += dt * 1000;
+  } else {
+    tiltState.outsideMs = 0;
+  }
+  if (tiltState.outsideMs > 800 && tiltState.outAt === null) {
+    tiltState.outAt = Math.round(el);
+    tiltState.results[myId] = tiltState.outAt;
+    delete tiltState.alive[myId];
+    broadcast({ type: 'tilt-out', elapsedMs: tiltState.outAt });
+    sfx('wrong');
+    if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) {} }
+    showToast('💨 你被吹出安全區了<span class="sub">撐了 ' + (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
+    updateTiltList();
+  }
+}
+/* render only: transform-based, no layout reads in the hot path */
+function tiltRender() {
+  if (!tiltState) return;
+  var els = tiltEls();
+  if (!els) return;
+  if (!tiltState.arenaW) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
+  var w = tiltState.arenaW, h = tiltState.arenaH;
+  if (!w || !h) return;
+  var el = Math.max(0, tiltElapsed());
+  var safe = tiltSafeAt(el, tiltState.seed);
+  if (els.safe) {
+    var sr = safe.r / 2 * Math.min(w, h);
+    els.safe.style.transform = 'translate(' + ((safe.x + 1) / 2 * w).toFixed(1) + 'px,' +
+      ((safe.y + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%) scale(' + (sr / 100).toFixed(3) + ')';
+  }
+  if (els.ball) {
+    var rb = tiltState.renderBall;
+    els.ball.style.transform = 'translate(' + ((clamp(rb.x, -1, 1) + 1) / 2 * w).toFixed(1) + 'px,' +
+      ((clamp(rb.y, -1, 1) + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%)';
+    els.ball.classList.toggle('danger', tiltState.outsideMs > 0);
+  }
+  /* projector / spectator: interpolate every remote ball toward its
+     latest broadcast position so 10 Hz updates still glide */
+  Object.keys(els.dots).forEach(function (id) {
+    var dot = els.dots[id];
+    var rb2 = tiltState.remoteBalls[id];
+    if (!rb2) { dot.style.opacity = '0'; return; }
+    dot.style.opacity = '';
+    dot.classList.toggle('out', tiltState.results[id] != null);
+    dot.style.transform = 'translate(' + ((clamp(rb2.rx, -1, 1) + 1) / 2 * w).toFixed(1) + 'px,' +
+      ((clamp(rb2.ry, -1, 1) + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%)';
+  });
+  if (els.wind) {
+    var wt = tiltWindText(tiltWindAt(el, tiltState.seed));
+    if (els.wind.textContent !== wt) els.wind.textContent = wt;
+  }
+}
+function tiltFrame(now) {
   if (!game || game.kind !== 'tilt' || !tiltState || tiltState.ended) return;
+  var frameDt = clamp((now - (tiltState.lastFrame || now)) / 1000, 0, 0.1);
+  tiltState.lastFrame = now;
   var el = tiltElapsed();
-  var status = $('tiltStatus');
+  var els = tiltEls();
   if (el < 0) {
-    if (status) status.innerHTML = '🚦 拿好手機保持水平校準… <b style="font-size:26px;color:#ffd76a">' +
-      Math.ceil(-el / 1000) + '</b>';
-    /* calibrate baseline from the latest orientation during countdown */
+    if (els && els.status) {
+      var cd = '🚦 拿好手機保持水平校準… <b style="font-size:26px;color:#ffd76a">' +
+        Math.ceil(-el / 1000) + '</b>';
+      if (els.status.innerHTML !== cd) els.status.innerHTML = cd;
+    }
     if (Date.now() - lastOrientation.at < 800) {
       tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+      tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
       tiltState.sensorOk = true;
     }
-    tiltState.lastFrame = Date.now();
-    updateTiltList();
+    tiltState.ball.x = 0; tiltState.ball.y = 0; tiltState.ball.vx = 0; tiltState.ball.vy = 0;
+    tiltState.renderBall.x = 0; tiltState.renderBall.y = 0;
+    tiltRender();
+    if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
     return;
   }
   if (tiltState.phase === 'count') {
     tiltState.phase = 'go';
-    tiltState.lastFrame = Date.now();
+    tiltState.physAcc = 0;
     sfx('go');
   }
-  var now = Date.now();
-  var dt = clamp((now - (tiltState.lastFrame || now)) / 1000, 0, 0.1);
-  tiltState.lastFrame = now;
-  var wind = tiltWindAt(el, tiltState.seed);
-  var safe = tiltSafeAt(el, tiltState.seed);
-  if (!isDisplay && !amSpectator() && tiltState.outAt === null && !paused) {
-    var ball = tiltState.ball;
-    var ax = wind.x * 1.55, ay = wind.y * 1.55;
-    if (!tiltState.base && Date.now() - lastOrientation.at < 800) {
-      tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-      tiltState.sensorOk = true;
-    }
-    var hasSensor = tiltState.base && Date.now() - lastOrientation.at < 1200;
-    if (hasSensor) {
-      var dg = clamp(lastOrientation.gamma - tiltState.base.gamma, -38, 38);
-      var db = clamp(lastOrientation.beta - tiltState.base.beta, -38, 38);
-      var angle = 0;
-      try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
-      if (angle === 90) { ax += db * 0.085; ay += -dg * 0.085; }
-      else if (angle === -90 || angle === 270) { ax += -db * 0.085; ay += dg * 0.085; }
-      else if (angle === 180) { ax += -dg * 0.085; ay += -db * 0.085; }
-      else { ax += dg * 0.085; ay += db * 0.085; }
-    } else if (tiltState.drag) {
-      ax += (tiltState.drag.x - ball.x) * 7;
-      ay += (tiltState.drag.y - ball.y) * 7;
-    }
-    ball.vx = (ball.vx + ax * dt) * Math.pow(0.28, dt);
-    ball.vy = (ball.vy + ay * dt) * Math.pow(0.28, dt);
-    ball.x += ball.vx * dt;
-    ball.y += ball.vy * dt;
-    var distSafe = Math.hypot(ball.x - safe.x, ball.y - safe.y);
-    if (distSafe > safe.r || Math.abs(ball.x) > 1 || Math.abs(ball.y) > 1) {
-      tiltState.outsideMs += dt * 1000;
-    } else {
-      tiltState.outsideMs = 0;
-    }
-    if (tiltState.outsideMs > 800) {
-      tiltState.outAt = Math.round(el);
-      tiltState.results[myId] = tiltState.outAt;
-      delete tiltState.alive[myId];
-      broadcast({ type: 'tilt-out', elapsedMs: tiltState.outAt });
-      sfx('wrong');
-      if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) {} }
-      showToast('💨 你被吹出安全區了<span class="sub">撐了 ' + (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
-    }
-    /* render arena */
-    var ballEl = $('tiltBall'), safeEl = $('tiltSafe'), windEl = $('tiltWind'), arenaEl = $('tiltArena');
-    if (ballEl && safeEl && arenaEl) {
-      var w = arenaEl.clientWidth, h = arenaEl.clientHeight;
-      ballEl.style.left = ((clamp(ball.x, -1, 1) + 1) / 2 * w) + 'px';
-      ballEl.style.top = ((clamp(ball.y, -1, 1) + 1) / 2 * h) + 'px';
-      ballEl.classList.toggle('danger', tiltState.outsideMs > 0);
-      var sr = safe.r / 2 * Math.min(w, h);
-      safeEl.style.width = (sr * 2) + 'px';
-      safeEl.style.height = (sr * 2) + 'px';
-      safeEl.style.left = ((safe.x + 1) / 2 * w) + 'px';
-      safeEl.style.top = ((safe.y + 1) / 2 * h) + 'px';
-      if (windEl) {
-        var arrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
-        var ai = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
-        windEl.textContent = '💨 ' + arrows[((ai % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
-      }
-    }
-    if (now - tiltState.lastSent > 1000 && tiltState.outAt === null) {
-      tiltState.lastSent = now;
-      broadcast({ type: 'tilt-alive', elapsedMs: Math.round(el) });
+  var iPlay = !isDisplay && !amSpectator() && tiltState.outAt === null;
+  if (iPlay && !paused) {
+    /* fixed-step physics, decoupled from display refresh rate */
+    tiltState.physAcc = Math.min(tiltState.physAcc + frameDt, 0.12);
+    var step = 1 / 120;
+    var stepEl = el - tiltState.physAcc * 1000;
+    while (tiltState.physAcc >= step) {
+      stepEl += step * 1000;
+      tiltPhysicsStep(step, stepEl);
+      tiltState.physAcc -= step;
+      if (tiltState.outAt !== null) break;
     }
   }
-  if (isDisplay) {
-    var dSafe = $('tiltSafe'), dWind = $('tiltWind'), dArena = $('tiltArena');
-    if (dSafe && dArena) {
-      var dw = dArena.clientWidth, dh = dArena.clientHeight;
-      var dsr = safe.r / 2 * Math.min(dw, dh);
-      dSafe.style.width = (dsr * 2) + 'px';
-      dSafe.style.height = (dsr * 2) + 'px';
-      dSafe.style.left = ((safe.x + 1) / 2 * dw) + 'px';
-      dSafe.style.top = ((safe.y + 1) / 2 * dh) + 'px';
-      if (dWind) {
-        var dArrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
-        var dAi = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
-        dWind.textContent = '💨 ' + dArrows[((dAi % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
-      }
+  /* render interpolation: ease the drawn ball toward the physics ball */
+  var rk = 1 - Math.exp(-frameDt * 22);
+  tiltState.renderBall.x += (tiltState.ball.x - tiltState.renderBall.x) * rk;
+  tiltState.renderBall.y += (tiltState.ball.y - tiltState.renderBall.y) * rk;
+  Object.keys(tiltState.remoteBalls).forEach(function (id) {
+    var rb = tiltState.remoteBalls[id];
+    rb.rx += (rb.x - rb.rx) * rk;
+    rb.ry += (rb.y - rb.ry) * rk;
+  });
+  tiltRender();
+  var wallNow = Date.now();
+  if (iPlay && wallNow - tiltState.lastPosSent > 100) {
+    tiltState.lastPosSent = wallNow;
+    broadcast({ type: 'tilt-pos', x: Math.round(tiltState.ball.x * 1000) / 1000,
+      y: Math.round(tiltState.ball.y * 1000) / 1000, elapsedMs: Math.round(el) });
+  }
+  if (iPlay && wallNow - tiltState.lastSent > 1000) {
+    tiltState.lastSent = wallNow;
+    broadcast({ type: 'tilt-alive', elapsedMs: Math.round(el) });
+  }
+  if (now - tiltState.lastStatusAt > 200) {
+    tiltState.lastStatusAt = now;
+    if (els) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
+    if (els && els.status) {
+      var aliveCount = game.players.filter(function (id) { return tiltState.results[id] == null; }).length;
+      els.status.innerHTML = '⏱️ ' + (Math.max(0, el) / 1000).toFixed(1) + ' 秒 · 存活 <b>' + aliveCount +
+        ' / ' + game.players.length + '</b> 人 · ' + tiltWindText(tiltWindAt(el, tiltState.seed));
     }
   }
-  if (status) {
-    var aliveCount = game.players.filter(function (id) { return tiltState.results[id] == null; }).length;
-    status.innerHTML = '⏱️ ' + (Math.max(0, el) / 1000).toFixed(1) + ' 秒 · 存活 <b>' + aliveCount +
-      ' / ' + game.players.length + '</b> 人 · 💨 風力 ' + Math.round(wind.strength * 100) + '%';
-  }
-  updateTiltList();
+  if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
   if (game.hostId === myId && !tiltState.ended) {
     var present = presentPlayers();
     var allOut = present.length && present.every(function (id) { return tiltState.results[id] != null; });
     if (allOut || el > 90000) hostEndTilt();
   }
+}
+function tiltTick() { tiltFrame(performance.now()); } /* host-takeover shim */
+function applyTiltPos(id, x, y, elapsedMs) {
+  if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
+  x = clamp(Number(x) || 0, -1.2, 1.2);
+  y = clamp(Number(y) || 0, -1.2, 1.2);
+  var rb = tiltState.remoteBalls[id];
+  if (!rb) tiltState.remoteBalls[id] = { x: x, y: y, rx: x, ry: y };
+  else { rb.x = x; rb.y = y; }
+  tiltState.lastAlive = tiltState.lastAlive || {};
+  tiltState.lastAlive[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
 }
 function applyTiltOut(id, elapsedMs) {
   if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
@@ -3106,7 +3318,7 @@ function applyTiltOut(id, elapsedMs) {
 function hostEndTilt() {
   if (!tiltState || tiltState.ended || game.hostId !== myId) return;
   tiltState.ended = true;
-  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  stopTiltLoop();
   var el = Math.round(Math.max(0, tiltElapsed()));
   game.players.forEach(function (id) {
     if (tiltState.results[id] == null) {
@@ -3122,7 +3334,7 @@ function showTiltEnd(results) {
   if (!tiltState) tiltState = { results: {}, alive: {} };
   tiltState.ended = true;
   tiltState.phase = 'done';
-  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  stopTiltLoop();
   Object.keys(results || {}).forEach(function (id) {
     if (game.players.indexOf(id) >= 0) tiltState.results[id] = clamp(Math.round(results[id] || 0), 0, 120000);
   });
@@ -3522,12 +3734,15 @@ function updateMoleList() {
   var ranked = game.players.slice().sort(function (a, b) {
     return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
   });
-  var sig = ranked.map(function (id) { return id + ':' + (moleState.progress[id] || 0); }).join('|');
+  var sig = ranked.map(function (id) {
+    return id + ':' + (moleState.progress[id] || 0) + ':' + ((moleState.hits || {})[id] || 0);
+  }).join('|');
   if (sig === moleState.listSig) return;
   moleState.listSig = sig;
   var medals = ['🥇', '🥈', '🥉'];
   el.innerHTML = ranked.map(function (id, idx) {
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' · 敲中 ' + ((moleState.hits || {})[id] || 0) + ' 隻' +
       '<span class="rScore">' + (moleState.progress[id] || 0) + ' 分</span></div>';
   }).join('');
 }
@@ -3542,8 +3757,13 @@ function moleTick() {
   if (moleState.phase === 'count') { moleState.phase = 'go'; sfx('go'); }
   var remain = Math.max(0, moleState.durationMs - el);
   if (status) {
+    var moleLeader = game.players.slice().sort(function (a, b) {
+      return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
+    })[0];
     status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
-      (isDisplay || amSpectator() ? ' · 敲越快分越高，金地鼠 30 分'
+      (isDisplay || amSpectator()
+        ? ' · 目前領先 ' + dotHtml(moleLeader) + '<b>' + esc(playerLabel(moleLeader)) + '</b> ' +
+          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分'
         : ' · 我敲到 <b>' + moleState.myHits + '</b> 隻 · <b>' + moleState.myPoints + '</b> 分');
   }
   var slot = Math.floor(el / moleState.slotMs);
@@ -3968,6 +4188,15 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
   bindLobbyBtn();
   sfx('count');
   updateArrowList();
+  if (arrowState.tick) clearInterval(arrowState.tick);
+  var arrowSt = arrowState;
+  arrowState.tick = setInterval(function () {
+    if (!game || game.kind !== 'arrow' || arrowState !== arrowSt || arrowState.phase !== 'q' || arrowState.round !== round) {
+      if (arrowState && arrowState.tick) { clearInterval(arrowState.tick); arrowState.tick = null; }
+      return;
+    }
+    if (!paused) updateArrowList();
+  }, 100);
   Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) {
     b.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
@@ -3992,7 +4221,9 @@ function updateArrowList() {
   if (status && arrowState.phase === 'q') {
     var aliveCount = game.players.filter(function (id) { return (arrowState.hearts[id] || 0) > 0; }).length;
     var answeredCount = Object.keys(arrowState.answers).length;
-    status.innerHTML = '點「' + arrowDirMeta(arrowState.dir).label + '」！已答 <b>' +
+    var remainMs = arrowState.deadlineAt ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
+    status.innerHTML = '點「' + arrowDirMeta(arrowState.dir).label + '」！⏱️ 剩 <b>' +
+      (remainMs / 1000).toFixed(1) + ' 秒</b> · 已答 <b>' +
       answeredCount + ' / ' + aliveCount + '</b> 人';
   }
 }
@@ -4049,6 +4280,7 @@ function hostRevealArrow(round) {
 }
 function showArrowReveal(msg) {
   if (!arrowState) return;
+  if (arrowState.tick) { clearInterval(arrowState.tick); arrowState.tick = null; }
   arrowState.phase = 'reveal';
   arrowState.round = msg.round;
   var byId = {};
@@ -4268,11 +4500,14 @@ function memTick() {
   if (memState.phase !== 'play') return;
   var st = $('memStatus');
   var remain = Math.max(0, memState.turnDeadlineAt - performance.now());
-  if (st && remain < 10000) {
+  var remainSec = Math.ceil(remain / 1000);
+  if (st && memState.lastRemainSec !== remainSec) {
+    memState.lastRemainSec = remainSec;
     var turnId = memTurnId();
     st.innerHTML = (turnId === myId && !isDisplay && !amSpectator()
-      ? '👉 輪到你！剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>，快翻牌'
-      : '👀 現在輪到 <b>' + esc(playerLabel(turnId)) + '</b> · 剩 ' + Math.ceil(remain / 1000) + ' 秒');
+      ? '👉 輪到你！剩 <b>' + remainSec + ' 秒</b>，快翻牌（已翻 ' + memState.open.length + ' / 2）'
+      : '👀 現在輪到 <b>' + esc(playerLabel(turnId)) + '</b> 翻牌 · 剩 <b>' + remainSec +
+        ' 秒</b> · 已翻 ' + memState.open.length + ' / 2 張');
   }
   /* host: current player went offline -> pass the turn */
   if (game.hostId === myId) {
@@ -4752,8 +4987,9 @@ function setPaused(on, byId, ts) {
     }
     if (drawState && !drawState.resolved && drawState.shownAt) drawState.shownAt += duration;
     if (diceState && diceState.nextAt) diceState.nextAt += duration;
+    if (rpsState && !rpsState.revealed && rpsState.deadlineAt) rpsState.deadlineAt += duration;
     if (raceState && raceState.startAt && !raceState.ended) raceState.startAt += duration;
-    if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = Date.now(); }
+    if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = performance.now(); tiltState.physAcc = 0; }
     if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
     if (moleState && moleState.startAt && !moleState.ended) moleState.startAt += duration;
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
@@ -4922,7 +5158,7 @@ updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
 
-var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'draw-stroke': 1,
+var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
 function broadcast(obj) {
   if (!netClient || !netOnline) return;
@@ -5185,10 +5421,10 @@ function initLateJoin(msg) {
     else if (snap.startInMs != null && snap.phase !== 'wait') applyRaceStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance);
     else showRacePanel();
   } else if (game.kind === 'tilt') {
-    tiltState = { phase: snap.phase || 'wait', startAt: 0, seed: game.seed, alive: {},
-      results: snap.results || {}, ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null,
-      outAt: 0, outsideMs: 0, lastFrame: 0, lastSent: 0, scored: true, ended: !!snap.ended,
-      tick: null, drag: null, sensorOk: false };
+    tiltState = newTiltState();
+    tiltState.phase = snap.phase || 'wait';
+    tiltState.results = snap.results || {};
+    tiltState.outAt = 0; tiltState.scored = true; tiltState.ended = !!snap.ended;
     if (snap.ended) showTiltEnd(snap.results || {});
     else if (snap.startInMs != null && snap.phase !== 'wait') applyTiltStart(Date.now() + snap.startInMs, game.seed);
     else showTiltPanel();
@@ -5450,6 +5686,19 @@ function handleMessage(msg) {
       if (game && game.kind === 'draw' && drawState && drawState.round === msg.round) clearDrawCanvas();
       break;
     case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.elapsed | 0); break;
+    case 'draw-wrong':
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round &&
+          game.players.indexOf(msg.id) >= 0) {
+        drawState.wrongs = drawState.wrongs || {};
+        drawState.wrongs[msg.id] = true;
+        updateDrawStatus();
+      }
+      break;
+    case 'draw-reveal':
+      if (game && game.kind === 'draw' && drawState && msg.id === game.hostId) {
+        showDrawReveal(msg.round, msg.winner || null, msg.pts | 0);
+      }
+      break;
     case 'race-start':
       if (game && game.kind === 'race' && raceState && raceState.phase === 'wait') {
         applyRaceStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0, msg.distance | 0);
@@ -5469,6 +5718,7 @@ function handleMessage(msg) {
         updateTiltList();
       }
       break;
+    case 'tilt-pos': if (game && game.kind === 'tilt') applyTiltPos(msg.id, msg.x, msg.y, msg.elapsedMs); break;
     case 'tilt-out': if (game && game.kind === 'tilt') applyTiltOut(msg.id, msg.elapsedMs); break;
     case 'tilt-end': if (game && game.kind === 'tilt' && tiltState && !tiltState.ended) showTiltEnd(msg.results || {}); break;
     case 'traffic-start':
