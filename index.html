@@ -348,7 +348,7 @@
 
   /* display mode on narrow / portrait screens (phone preview, portrait projector):
      stack title on top, QR card centered, no fixed 330px side padding */
-  @media (max-width: 900px) {
+  @media (max-width: 900px) and (orientation: portrait) {
     body.display #lobby { padding: calc(84px + env(safe-area-inset-top, 0px)) 18px 150px; }
     body.display #lobby h1 { font-size: 34px; text-align: center; }
     body.display #lobby .lede { display: none; }
@@ -370,6 +370,86 @@
     body.display #panel { padding: 24px 20px 20px; }
     body.display #panel .pBtn { min-height: 64px; font-size: 22px; }
     body.display #scoreboard { font-size: 16px; padding: 9px 16px; }
+  }
+
+  /* v12 display fit: landscape projector/TV-browser viewports vary (TV Bro
+     zoom makes CSS width ~800-1024). JS sets --ds = min(vw/1280, vh/720)
+     capped 0.42-1.25; every display size below scales from the 1280x720
+     design so title, cards, QR, vote bar and music bar always fit.
+     Portrait display keeps the stacked layout above; phones unaffected. */
+  @media (orientation: landscape) {
+    body.display #roomPill { left: calc(14px * var(--ds, 1)); top: calc(10px * var(--ds, 1));
+      min-height: calc(38px * var(--ds, 1)); padding: calc(7px * var(--ds, 1)) calc(13px * var(--ds, 1));
+      font-size: calc(13px * var(--ds, 1)); gap: calc(8px * var(--ds, 1)); max-width: 62vw; }
+    body.display #tiles { left: calc(14px * var(--ds, 1)); top: calc(54px * var(--ds, 1));
+      max-width: 40vw; gap: calc(6px * var(--ds, 1)); }
+    body.display .tile { width: var(--tile-w, 132px); border-radius: calc(14px * var(--ds, 1)); }
+    body.display .tile .tileName { font-size: calc(13px * var(--ds, 1));
+      padding: calc(2px * var(--ds, 1)) calc(9px * var(--ds, 1)); }
+    body.display #scoreboard { top: calc(10px * var(--ds, 1)); font-size: calc(18px * var(--ds, 1));
+      padding: calc(10px * var(--ds, 1)) calc(20px * var(--ds, 1)); max-width: 60vw;
+      gap: calc(12px * var(--ds, 1)); }
+    body.display #scoreboard .sbScore { font-size: calc(21px * var(--ds, 1)); }
+    body.display.hasTiles #scoreboard { left: calc(50% + 110px * var(--ds, 1)); }
+    body.display #lobby { padding: calc(54px * var(--ds, 1)) calc(316px * var(--ds, 1))
+      calc(84px * var(--ds, 1)) calc(36px * var(--ds, 1)); }
+    body.display #lobby h1 { font-size: calc(50px * var(--ds, 1)); margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display #lobby .lede { font-size: calc(17px * var(--ds, 1)); max-width: none;
+      margin-bottom: calc(14px * var(--ds, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.display.hasTiles #lobby h1, body.display.hasTiles #lobby .lede {
+      margin-left: calc(420px * var(--ds, 1)); }
+    body.display #grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14px * var(--ds, 1)); }
+    body.display .card { min-height: calc(140px * var(--ds, 1));
+      padding: calc(10px * var(--ds, 1)) calc(14px * var(--ds, 1)) calc(8px * var(--ds, 1));
+      border-radius: calc(18px * var(--ds, 1)); }
+    body.display .card .emoji { font-size: calc(30px * var(--ds, 1)); margin-bottom: calc(4px * var(--ds, 1)); }
+    body.display .card .name { font-size: calc(22px * var(--ds, 1)); margin-bottom: calc(4px * var(--ds, 1)); }
+    body.display .card .desc { font-size: calc(13.5px * var(--ds, 1)); line-height: 1.45;
+      min-height: calc(38px * var(--ds, 1)); }
+    body.display .card .voteRow { margin-top: calc(6px * var(--ds, 1)); min-height: calc(20px * var(--ds, 1)); }
+    body.display .card .voteCount { font-size: calc(15px * var(--ds, 1)); }
+    body.display #qrCard { right: calc(22px * var(--ds, 1)); width: calc(264px * var(--ds, 1));
+      padding: calc(16px * var(--ds, 1)) calc(16px * var(--ds, 1)) calc(12px * var(--ds, 1));
+      gap: calc(7px * var(--ds, 1)); border-radius: calc(22px * var(--ds, 1)); }
+    body.display #qrCard .qrTitle { font-size: calc(20px * var(--ds, 1)); }
+    body.display #qrBox { width: calc(224px * var(--ds, 1)); height: calc(224px * var(--ds, 1)); }
+    body.display #qrCount { font-size: calc(17px * var(--ds, 1)); }
+    body.display #qrUrl { font-size: calc(11px * var(--ds, 1)); }
+    body.display #qrCard.mini { right: calc(18px * var(--ds, 1)); bottom: calc(16px * var(--ds, 1));
+      width: calc(140px * var(--ds, 1)); padding: calc(9px * var(--ds, 1)) calc(9px * var(--ds, 1)) calc(7px * var(--ds, 1)); }
+    body.display #qrCard.mini .qrTitle { font-size: calc(13px * var(--ds, 1)); }
+    body.display #qrCard.mini #qrBox { width: calc(112px * var(--ds, 1)); height: calc(112px * var(--ds, 1)); }
+    body.display #qrCard.mini #qrCount { font-size: calc(12.5px * var(--ds, 1)); }
+    body.display #voteBar { bottom: calc(14px * var(--ds, 1)); max-width: 48vw;
+      padding: calc(12px * var(--ds, 1)) calc(28px * var(--ds, 1)); }
+    body.display #voteInfo { font-size: calc(19px * var(--ds, 1)); overflow: hidden; text-overflow: ellipsis; }
+    body.display #musicHint { bottom: calc(88px * var(--ds, 1)); font-size: calc(17px * var(--ds, 1));
+      padding: calc(12px * var(--ds, 1)) calc(22px * var(--ds, 1)); max-width: 92vw; text-align: center; }
+    body.display #ytBar.show { left: calc(14px * var(--ds, 1)); bottom: calc(28px * var(--ds, 1));
+      transform: scale(var(--ds, 1)); transform-origin: bottom left; }
+    body.display #panelWrap { padding: calc(14px * var(--ds, 1)); }
+    body.display.hasTiles #panelWrap { align-items: flex-start; padding-top: calc(168px * var(--ds, 1)); }
+    body.display #panel { width: min(92vw, calc(820px * var(--ds, 1))); max-height: 94vh;
+      padding: calc(28px * var(--ds, 1)) calc(36px * var(--ds, 1)) calc(22px * var(--ds, 1)); }
+    body.display.hasTiles #panel { max-height: calc(100vh - 186px * var(--ds, 1)); }
+    body.display #panel .pTitle { font-size: calc(20px * var(--ds, 1)); }
+    body.display #panel .pBody { font-size: calc(44px * var(--ds, 1)); }
+    body.display #panel .pSub { font-size: calc(21px * var(--ds, 1)); }
+    body.display #panel .pOpts { gap: calc(10px * var(--ds, 1)); }
+    body.display #panel .pBtn { min-height: calc(68px * var(--ds, 1)); font-size: calc(24px * var(--ds, 1));
+      padding: calc(10px * var(--ds, 1)); }
+    body.display #panel .bigWord { font-size: calc(84px * var(--ds, 1)); }
+    body.display #panel .revealList, body.display .rankList { font-size: calc(23px * var(--ds, 1));
+      max-width: calc(600px * var(--ds, 1)); }
+    body.display .countText { font-size: calc(20px * var(--ds, 1)); }
+    body.display .countText b { font-size: calc(27px * var(--ds, 1)); }
+    body.display .countBar { height: calc(16px * var(--ds, 1)); }
+    body.display .podium .medal { font-size: calc(56px * var(--ds, 1)); }
+    body.display .podium .podName { font-size: calc(25px * var(--ds, 1)); }
+    body.display .podium .podScore { font-size: calc(30px * var(--ds, 1)); }
+    body.display #drawCanvas { width: min(100%, 72vh); margin-left: auto; margin-right: auto; }
+    body.display #toast { font-size: calc(20px * var(--ds, 1)); }
+    body.display #version { left: calc(14px * var(--ds, 1)); bottom: calc(8px * var(--ds, 1)); }
   }
 
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
@@ -414,7 +494,7 @@
   <div id="qrUrl"></div>
 </div>
 
-<button id="musicHint" type="button">🔊 開啟音樂音效（遙控器 OK 同時全螢幕，手機 🎵 也可播放）</button>
+<button id="musicHint" type="button">🔊 開啟音樂音效（點左下播放鍵播放，遙控器 OK 全螢幕）</button>
 
 <div id="ytBar" aria-label="YouTube 派對音樂">
   <div id="ytClip">
@@ -466,7 +546,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v11 · 2026-12-15</div>
+<div id="version">v12 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -487,6 +567,15 @@ var timers = [];
 var urlParams = null;
 try { urlParams = new URLSearchParams(window.location.search); } catch (e) { urlParams = null; }
 var isDisplay = !!(urlParams && urlParams.get('display') === '1');
+/* v12: scale the whole display layout from a 1280x720 design canvas so
+   TV browsers with zoomed/small viewports (TV Bro on projectors) fit
+   title, cards, QR and bars without cropping. CSS uses var(--ds). */
+function fitDisplayScale() {
+  if (!isDisplay) return;
+  var ds = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  ds = Math.max(0.42, Math.min(1.25, ds));
+  document.body.style.setProperty('--ds', ds.toFixed(3));
+}
 function sanitizeName(t) {
   var clean = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').trim();
   return Array.from(clean).slice(0, 8).join('');
@@ -2643,7 +2732,8 @@ if (isDisplay) {
   document.title = '📽️ 派對遊戲投影模式';
   var h1 = document.querySelector('#lobby h1');
   if (h1) h1.textContent = '🎉 派對遊戲大廳';
-  $('lede').textContent = '📽️ 投影模式：大家用手機掃右邊 QR code 加入，在手機上投票選遊戲；大螢幕同步顯示題目、倒數與排行榜。';
+  $('lede').textContent = '📽️ 手機掃右邊 QR 加入投票，大螢幕同步題目與排行榜。';
+  fitDisplayScale();
 }
 function joinUrl() {
   var base = window.location.origin && window.location.origin !== 'null'
@@ -2823,9 +2913,12 @@ function layoutTiles() {
   var visibleCount = 0;
   tileEls.forEach(function (el) { if (el.style.display !== 'none') visibleCount++; });
   var count = Math.max(1, Math.min(isDisplay ? visibleCount : playerCount(), 6));
-  var base = W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138];
+  var ds = parseFloat(getComputedStyle(document.body).getPropertyValue('--ds')) || 1;
+  var base = isDisplay
+    ? [150, 140, 128, 108, 98, 92].map(function (n) { return n * ds; })
+    : (W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138]);
   var perRow = Math.min(count, 3);
-  var cap = Math.floor((W * 0.80 - (perRow - 1) * 8) / perRow);
+  var cap = Math.floor(((isDisplay ? W * 0.40 : W * 0.80) - (perRow - 1) * 8) / perRow);
   tilesEl.style.setProperty('--tile-w', Math.max(64, Math.min(base[count - 1], cap)) + 'px');
 }
 function refreshTileVisibility() {
@@ -2836,10 +2929,13 @@ function refreshTileVisibility() {
   order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
   var visible = {};
   order.slice(0, 6).forEach(function (o) { visible[o.id] = true; });
+  var shownTiles = 0;
   tileEls.forEach(function (el, id) {
     var peer = peers.get(id);
     el.style.display = (visible[id] && !(peer && peer.display) && !(isDisplay && id === myId)) ? '' : 'none';
+    if (el.style.display !== 'none') shownTiles++;
   });
+  if (isDisplay) document.body.classList.toggle('hasTiles', shownTiles > 0);
   layoutTiles();
 }
 function videoAllowed(peerId) {
@@ -3496,7 +3592,10 @@ function connectNet() {
     });
   }, 2500);
 }
-window.addEventListener('resize', layoutTiles);
+window.addEventListener('resize', function () { fitDisplayScale(); layoutTiles(); });
+window.addEventListener('orientationchange', function () {
+  setTimeout(function () { fitDisplayScale(); layoutTiles(); }, 120);
+});
 window.addEventListener('beforeunload', function () {
   broadcast({ type: 'bye' });
   peerConns.forEach(function (pc) { try { pc.close(); } catch (e) {} });
