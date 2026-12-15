@@ -269,6 +269,27 @@
     background: linear-gradient(92deg,#ff6ec7,#ffd76a); box-shadow: 0 10px 34px rgba(255,110,199,.55); }
   body.display #musicHint.done { display: none; }
 
+  /* YouTube party music (display mode only): iframe stays 320x180 internally
+     (shrinking the iframe itself stops YouTube playing), CSS scale shrinks the
+     visual to a 160x52 strip; user taps YouTube's own play button. */
+  #ytBar { display: none; }
+  body.display #ytBar.show { position: fixed; left: 14px; z-index: 35;
+    bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 10px; }
+  #ytClip { width: 160px; height: 52px; overflow: hidden; flex: none;
+    border-radius: 12px; background: #000;
+    box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 18px rgba(255,45,149,.3); }
+  #ytFrame { width: 320px; height: 180px; border: 0; display: block;
+    transform: scale(.5); transform-origin: top left; }
+  #ytMeta { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  #ytLabel { font-size: 14px; font-weight: 900; color: #ffe9f6; white-space: nowrap;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  #ytNext { min-height: 34px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    font-size: 13.5px; font-weight: 900; color: #20082e; border: none;
+    background: linear-gradient(92deg,#ff6ec7,#ffd76a);
+    box-shadow: 0 6px 18px rgba(255,110,199,.45); }
+  #ytNext:active { transform: scale(.95); }
+
   #nameWrap { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
     padding: 16px; background: rgba(5,3,20,.68); backdrop-filter: blur(5px); }
   #nameWrap.show { display: flex; }
@@ -337,6 +358,9 @@
     body.display #qrCard.mini { left: auto; right: 12px; top: auto; transform: none; width: 132px; }
     body.display #qrCard.mini #qrBox { width: 104px; height: 104px; }
     body.display #musicHint { font-size: 16px; padding: 12px 20px; width: max-content; max-width: 92vw; text-align: center; }
+    /* narrow: lift YT bar above the full-width vote bar, keep clear of QR mini (right) */
+    body.display #ytBar.show { left: 12px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    #ytLabel { font-size: 12.5px; }
     body.display #panel { padding: 24px 20px 20px; }
     body.display #panel .pBtn { min-height: 64px; font-size: 22px; }
     body.display #scoreboard { font-size: 16px; padding: 9px 16px; }
@@ -384,6 +408,16 @@
 
 <button id="musicHint" type="button">🔊 點一下畫面開啟音樂音效</button>
 
+<div id="ytBar" aria-label="YouTube 派對音樂">
+  <div id="ytClip">
+    <iframe id="ytFrame" title="YouTube 派對音樂" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+  <div id="ytMeta">
+    <span id="ytLabel">🎧 Club EDM</span>
+    <button id="ytNext" type="button">⏭ 換一首</button>
+  </div>
+</div>
+
 <div id="nameWrap">
   <div id="nameCard">
     <div class="nTitle">🎉 你叫什麼名字？</div>
@@ -424,7 +458,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v6 · 2026-12-15</div>
+<div id="version">v7 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2082,6 +2116,7 @@ try {
 } catch (e) {}
 if (isDisplay) { musicOn = true; sfxOn = true; }
 var displayDucked = false;
+var ytOn = false, ytIdx = 0, ytLoadTimer = null;
 function refreshDisplayAudio() {
   if (isDisplay) return;
   var on = displayOnline();
@@ -2167,6 +2202,7 @@ function scheduleMusic() {
 function startMusic() {
   if (!audioCtx || musicTimer) return;
   if (!isDisplay && displayDucked) return;
+  if (isDisplay && ytOn) return; /* YouTube party music replaces synth music */
   musicStep = 0;
   musicNextT = audioCtx.currentTime + 0.08;
   musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -2203,11 +2239,62 @@ function sfx(name) {
     window.removeEventListener(ev, unlock);
   });
 });
+/* ---- YouTube party music (display mode only) ----
+   Synth music keeps playing until the iframe actually loads, then stops so
+   the two never overlap for long; if the iframe never loads (blocked /
+   offline), fall back to synth music with a visible notice. Autoplay may
+   still be refused by YouTube — the strip stays visible so the host can tap
+   YouTube's own play button. Volume is YouTube's default (not controllable). */
+var YT_MIXES = [
+  { id: 'PwNqcH7oGAQ', label: '🎧 Club EDM' },
+  { id: 'WOnC8UrXsZA', label: '🎄 Christmas Disco' },
+  { id: 'aZ_Oo_uShko', label: '⚡ NCS EDM' }
+];
+function ytSrc(id) {
+  return 'https://www.youtube-nocookie.com/embed/' + id +
+    '?autoplay=1&loop=1&playlist=' + id + '&playsinline=1&rel=0';
+}
+function ytFallback() {
+  if (!ytOn) return;
+  ytOn = false;
+  if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+  $('ytBar').classList.remove('show');
+  $('ytFrame').removeAttribute('src');
+  showToast('⚠️ YouTube 音樂載入失敗<span class="sub">已切回內建音樂，音效照常</span>', 3600);
+  if (musicOn) startMusic();
+}
+function loadYtMix() {
+  var mix = YT_MIXES[ytIdx];
+  $('ytLabel').textContent = mix.label;
+  if (ytLoadTimer) clearTimeout(ytLoadTimer);
+  ytLoadTimer = setTimeout(ytFallback, 9000);
+  $('ytFrame').src = ytSrc(mix.id);
+}
+function startYtMusic() {
+  if (!isDisplay || ytOn) return;
+  ytOn = true;
+  $('ytBar').classList.add('show');
+  loadYtMix();
+  showToast('🎧 YouTube 派對音樂<span class="sub">沒自動播放就點左下角播放鍵，⏭ 可換 mix</span>', 3600);
+}
 if (isDisplay) {
+  $('ytFrame').addEventListener('load', function () {
+    if (!ytOn) return;
+    if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+    stopMusic(); /* YouTube takes over; sfx stays */
+  });
+  $('ytFrame').addEventListener('error', ytFallback);
+  $('ytNext').addEventListener('click', function () {
+    if (!ytOn) return;
+    ytIdx = (ytIdx + 1) % YT_MIXES.length;
+    sfx('click');
+    loadYtMix();
+  });
   $('musicHint').addEventListener('click', function () {
     initAudio();
     $('musicHint').classList.add('done');
     sfx('click');
+    startYtMusic();
   });
 }
 
