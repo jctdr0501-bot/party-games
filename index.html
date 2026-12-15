@@ -111,6 +111,175 @@
   .card.locked .minTag { color: #ffe9a3; background: rgba(120,53,15,.85); border-color: rgba(255,183,77,.7); }
   .card .voteCount.needMore { color: #ffb74d; }
 
+
+  #voteCountdown { display: none; }
+  body.display #voteCountdown.show { display: block; text-align: center; margin: 0 0 18px;
+    font-size: clamp(34px, 5vw, 64px); font-weight: 900; letter-spacing: .04em; color: #ffe9a3;
+    text-shadow: 0 0 34px rgba(255,190,70,.65), 0 4px 18px rgba(0,0,0,.6);
+    padding: 14px 20px; border-radius: 22px; background: rgba(14,10,44,.72);
+    border: 2px solid rgba(255,215,106,.65); box-shadow: 0 0 34px rgba(255,190,70,.28); }
+  body.display #voteCountdown .cdSecs { color: #ff6ec7; font-size: 1.25em; }
+  body.display #voteCountdown.urgent { color: #ffb3ba; border-color: rgba(255,90,110,.8);
+    animation: cdPulse .5s ease-in-out infinite alternate; }
+  @keyframes cdPulse { from { transform: scale(1); } to { transform: scale(1.025); } }
+  .card .voterNames { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .card .voterName { font-size: 12.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    color: #eef4ff; background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.35); }
+  body.display .card .voterName { font-size: 17px; padding: 5px 13px; }
+  body.display #grid.votedOnly { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  body.display #grid.votedOnly .card { min-height: 230px; }
+  body.display #grid.votedOnly .card .emoji { font-size: 68px; }
+  body.display #grid.votedOnly .card .name { font-size: 36px; }
+  body.display #grid.votedOnly .card .voteCount { font-size: 26px; }
+
+  /* v20 bomb + fuse (password) */
+  .bombScene { position: relative; margin: 2px auto 6px; max-width: 560px; }
+  .bombScene svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .bombScene .sparkCore { animation: sparkFlicker .18s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes sparkFlicker { from { transform: scale(.75) rotate(-8deg); opacity: .85; } to { transform: scale(1.3) rotate(10deg); opacity: 1; } }
+  .bombScene.danger { animation: bombWobble .45s ease-in-out infinite alternate; }
+  @keyframes bombWobble { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+  .boomScene { position: relative; height: 230px; margin: 4px auto 2px; max-width: 560px; }
+  .boomFlash { position: absolute; left: 50%; top: 46%; width: 190px; height: 190px; margin: -95px 0 0 -95px;
+    border-radius: 50%; background: radial-gradient(circle, #fff 0%, #ffe9a3 22%, #ff9d3c 48%, rgba(255,60,40,.55) 68%, transparent 72%);
+    animation: boomFlash .9s ease-out forwards; }
+  @keyframes boomFlash { 0% { transform: scale(.25); opacity: 1; } 55% { transform: scale(1.65); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+  .boomEmoji { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%);
+    font-size: 128px; line-height: 1; filter: drop-shadow(0 10px 30px rgba(255,120,30,.75));
+    animation: boomPop .75s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes boomPop { 0% { transform: translate(-50%,-50%) scale(.2) rotate(-14deg); } 60% { transform: translate(-50%,-50%) scale(1.28) rotate(5deg); } 100% { transform: translate(-50%,-50%) scale(1) rotate(0); } }
+  .boomParticle { position: absolute; left: 50%; top: 46%; width: 11px; height: 11px; border-radius: 3px;
+    background: var(--c); pointer-events: none; animation: boomFly 1.15s cubic-bezier(.15,.8,.4,1) forwards; }
+  @keyframes boomFly { 0% { transform: translate(-50%,-50%) rotate(0); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(540deg); opacity: 0; } }
+  .boomName { font-size: clamp(34px, 8vw, 58px); font-weight: 900; color: #ffe9a3; letter-spacing: .05em;
+    text-shadow: 0 0 34px rgba(255,140,40,.8); margin: 2px 0 8px; animation: boomPop .7s cubic-bezier(.2,1.6,.4,1); }
+  #panel.boomShake { animation: boomShake .65s ease-in-out; }
+  @keyframes boomShake { 0%,100% { transform: translate(0,0); } 12% { transform: translate(-11px,5px) rotate(-.8deg); }
+    28% { transform: translate(10px,-6px) rotate(.8deg); } 44% { transform: translate(-8px,-4px); }
+    60% { transform: translate(7px,5px) rotate(.5deg); } 78% { transform: translate(-4px,2px); } }
+
+  /* v20 tap race */
+  .raceLanes { text-align: left; margin: 4px auto 12px; max-width: 780px; max-height: 46dvh; overflow-y: auto; padding-right: 2px; }
+  .raceLane { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .raceName { flex: 0 0 92px; font-size: 14px; font-weight: 800; text-align: right; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .raceTrack { position: relative; flex: 1; height: 34px; border-radius: 10px; overflow: hidden;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 46px, rgba(255,255,255,.03) 46px 92px),
+      linear-gradient(180deg, #2a2f45, #171b2e);
+    border: 1px solid rgba(150,170,255,.3); }
+  .raceTrack::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.75) 0 16px, transparent 16px 30px); }
+  .raceFinish { position: absolute; right: 0; top: 0; bottom: 0; width: 16px;
+    background: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; opacity: .9; }
+  .raceCar { position: absolute; top: 50%; left: 0; transform: translate(0,-50%) scaleX(-1);
+    font-size: 26px; line-height: 1; transition: left .22s linear; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .racePct { flex: 0 0 52px; font-size: 13.5px; font-weight: 900; color: #ffd76a; }
+  .raceLane.me .raceTrack { border-color: #ffd76a; box-shadow: 0 0 16px rgba(255,200,80,.45); }
+  #raceTapBtn { width: 100%; min-height: 150px; border: none; border-radius: 22px; cursor: pointer;
+    font-size: 34px; font-weight: 900; letter-spacing: .05em; color: #20082e; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+    background: linear-gradient(160deg, #ffd76a, #ff6ec7); box-shadow: 0 12px 36px rgba(255,110,199,.5);
+    transition: transform .06s; }
+  #raceTapBtn:active { transform: scale(.965); }
+  #raceTapBtn:disabled { opacity: .55; cursor: default; }
+  body.display .raceLanes { max-height: 58dvh; }
+  body.display .raceTrack { height: 46px; }
+  body.display .raceCar { font-size: 36px; }
+  body.display .raceName { flex-basis: 150px; font-size: 21px; }
+  body.display .racePct { font-size: 20px; flex-basis: 74px; }
+  body.display #panel .revealList, body.display .rankList { columns: 2; column-gap: 44px; max-width: 780px; }
+  body.display #panel .diceRow { padding: 6px 12px; margin-bottom: 5px; font-size: 19px; }
+  body.display .diceFaces { font-size: 30px; }
+  .raceLanes.many { max-height: 32dvh; }
+  .raceLanes.many .raceTrack { height: 26px; }
+  .raceLanes.many .raceCar { font-size: 20px; }
+  .raceLanes.many .raceLane { margin-bottom: 4px; }
+  body.display .raceLanes.many .raceTrack { height: 32px; }
+  body.display .raceLanes.many .raceCar { font-size: 26px; }
+
+  /* v20 tilt balance */
+  .tiltArena { position: relative; width: min(78vw, 340px); aspect-ratio: 1; margin: 6px auto 12px;
+    border-radius: 22px; overflow: hidden; touch-action: none; cursor: grab;
+    background: radial-gradient(circle at 50% 42%, rgba(0,209,255,.20), transparent 62%),
+      linear-gradient(165deg, rgba(24,32,84,.92), rgba(8,12,40,.95));
+    border: 1.5px solid rgba(120,180,255,.5); box-shadow: inset 0 0 44px rgba(0,0,0,.55); }
+  .tiltSafe { position: absolute; transform: translate(-50%,-50%); border-radius: 50%;
+    background: radial-gradient(circle, rgba(77,255,157,.30), rgba(77,255,157,.10) 68%, transparent 72%);
+    border: 3px dashed rgba(77,255,157,.9); box-shadow: 0 0 30px rgba(77,255,157,.35); }
+  .tiltBall { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ffffff, #ffd76a 42%, #ff8a3c 78%, #c8541e);
+    box-shadow: 0 8px 20px rgba(0,0,0,.55), 0 0 22px rgba(255,190,70,.55); }
+  .tiltBall.danger { background: radial-gradient(circle at 32% 28%, #fff, #ffb3ba 40%, #ff4d5e 78%, #a3122a);
+    box-shadow: 0 0 30px rgba(255,60,80,.9); }
+  .tiltWind { position: absolute; left: 10px; top: 8px; font-size: 14px; font-weight: 900; color: #bfefff;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
+
+
+  /* v21 new games */
+  .compactList { max-height: 24dvh; overflow-y: auto; }
+  body.display .compactList { max-height: 52dvh; }
+  .lightBanner { font-size: clamp(30px, 7vw, 48px); font-weight: 900; letter-spacing: .04em;
+    padding: 12px 16px; border-radius: 18px; margin: 2px auto 12px; max-width: 640px; color: #fff; }
+  .lightBanner.green { background: linear-gradient(160deg, #18c964, #0a7a3c); box-shadow: 0 0 36px rgba(24,201,100,.55); }
+  .lightBanner.red { background: linear-gradient(160deg, #c81f3c, #7c1024); box-shadow: 0 0 36px rgba(200,31,60,.55); }
+  .lightBanner.wait { background: rgba(38,52,118,.85); }
+  body.display .lightBanner { font-size: clamp(44px, 6vw, 72px); }
+  #trafficTapBtn, #bombTapBtn { width: 100%; min-height: 140px; border: none; border-radius: 22px; cursor: pointer;
+    font-size: 32px; font-weight: 900; letter-spacing: .05em; color: #fff; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; transition: transform .06s, background .12s; }
+  #trafficTapBtn.green { background: linear-gradient(160deg, #18c964, #0a7a3c); box-shadow: 0 12px 36px rgba(24,201,100,.5); }
+  #trafficTapBtn.red { background: linear-gradient(160deg, #c81f3c, #7c1024); }
+  #trafficTapBtn:disabled { opacity: .55; cursor: default; }
+  #trafficTapBtn:active, #bombTapBtn:active { transform: scale(.965); }
+  #bombTapBtn { background: linear-gradient(160deg, #ff4d5e, #a3122a); box-shadow: 0 12px 36px rgba(255,77,94,.55);
+    animation: bombWobble .4s ease-in-out infinite alternate; }
+  .moleGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto 12px; }
+  .moleCell { min-height: 78px; border-radius: 18px; cursor: pointer; font-size: 46px; line-height: 1;
+    background: linear-gradient(165deg, rgba(38,52,118,.85), rgba(16,22,60,.95));
+    border: 1.5px solid rgba(120,180,255,.4); touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; transition: transform .08s, background .12s; }
+  .moleCell.up { background: linear-gradient(165deg, #2f9e5f, #14663a); border-color: #4dff9d;
+    box-shadow: 0 0 24px rgba(77,255,157,.45); transform: scale(1.04); }
+  .moleCell.golden { background: linear-gradient(165deg, #ffd76a, #ff9d3c); border-color: #ffe9a3;
+    box-shadow: 0 0 30px rgba(255,200,80,.7); }
+  .moleCell.wrongCell { background: linear-gradient(165deg, #7c1024, #4a0a18); border-color: #ff6a7a; }
+  .moleCell:active { transform: scale(.94); }
+  .bombBig { font-size: clamp(72px, 16vw, 120px); line-height: 1.1; animation: bombWobble .45s ease-in-out infinite alternate;
+    filter: drop-shadow(0 12px 30px rgba(0,0,0,.6)); }
+  body.display .bombBig { font-size: clamp(110px, 14vw, 170px); }
+  .aliveChips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px auto 4px; max-width: 720px; }
+  .aliveChip { font-size: 13.5px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
+    color: #eef4ff; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.35); }
+  .aliveChip.holding { background: rgba(255,77,94,.35); box-shadow: 0 0 16px rgba(255,77,94,.55); }
+  body.display .aliveChip { font-size: 19px; padding: 6px 15px; }
+  .arrowBig { font-size: clamp(72px, 18vw, 110px); line-height: 1.15; margin: 2px 0 6px;
+    filter: drop-shadow(0 10px 28px rgba(0,209,255,.45)); }
+  body.display .arrowBig { font-size: clamp(150px, 18vw, 230px); }
+  .arrowPad { display: grid; grid-template-columns: repeat(3, 82px); gap: 10px; justify-content: center; margin: 6px auto 12px; }
+  .arrowBtn { width: 82px; height: 82px; border-radius: 20px; cursor: pointer; font-size: 48px; line-height: 1;
+    background: rgba(38,52,118,.85); border: 1.5px solid rgba(120,180,255,.5);
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .arrowBtn:active { transform: scale(.93); }
+  .arrowBtn.right { background: rgba(14,96,58,.95); border-color: #4dff9d; }
+  .arrowBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
+  .arrowBtn:disabled { opacity: .75; cursor: default; }
+  .arrowCenter { display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .memFlash { font-size: clamp(72px, 18vw, 110px); line-height: 1.2; margin: 4px 0; min-height: 1.2em; }
+  body.display .memFlash { font-size: clamp(150px, 18vw, 230px); }
+  .memDots { font-size: 24px; letter-spacing: .35em; color: #ffd76a; margin: 6px 0 12px; }
+  body.display .memDots { font-size: 34px; }
+  .memSeq { font-size: clamp(40px, 9vw, 64px); letter-spacing: .12em; margin: 4px 0 12px; }
+  body.display .memSeq { font-size: clamp(64px, 8vw, 96px); }
+  .memGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto 12px; }
+  .memBtn { min-height: 76px; border-radius: 18px; cursor: pointer; font-size: 48px; line-height: 1;
+    background: rgba(38,52,118,.85); border: 1.5px solid rgba(120,180,255,.45);
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform .08s, background .12s; }
+  .memBtn:active { transform: scale(.93); }
+  .memBtn.right { background: rgba(14,96,58,.95); border-color: #4dff9d; }
+  .memBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
+  .memBtn:disabled { opacity: .7; cursor: default; }
+
   #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 264px);
@@ -163,16 +332,6 @@
     text-shadow: 0 0 30px rgba(255,190,70,.55); margin: 8px 0 14px; }
   #panel .revealList { text-align: left; margin: 0 auto 14px; max-width: 400px; font-size: 16px; line-height: 2; }
   #panel .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); vertical-align: -1px; margin-right: 7px; }
-
-  #panel .pCards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 10px; }
-  #panel .pCard { width: 78px; padding: 12px 4px 10px; border-radius: 13px; color: #16233c;
-    background: linear-gradient(160deg, #ffffff, #dfe9f7); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
-  #panel .pCard.red { color: #c81f3c; }
-  #panel .pCard .rank { font-size: 31px; font-weight: 900; line-height: 1.1; }
-  #panel .pCard .suit { font-size: 22px; line-height: 1.1; }
-  #panel .pCard .who { font-size: 11.5px; margin-top: 6px; color: #43536e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #panel .pCard.win { outline: 3px solid #ffd76a; box-shadow: 0 0 28px rgba(255,200,80,.8); }
-  #panel .pCard.back { background: repeating-linear-gradient(45deg, #7c1d5e 0 8px, #5c1446 8px 16px); color: #ffd76a; }
 
   #panel .diceRow { display: flex; align-items: center; gap: 10px; justify-content: space-between;
     padding: 9px 12px; border-radius: 14px; margin-bottom: 8px; background: rgba(255,255,255,.055);
@@ -402,6 +561,46 @@
     body.display #drawCanvas { width: min(100%, 72vh); margin-left: auto; margin-right: auto; }
     body.display #toast { font-size: calc(20px * var(--ds, 1)); }
     body.display #version { left: calc(14px * var(--ds, 1)); bottom: calc(8px * var(--ds, 1)); }
+    body.display #voteCountdown.show { font-size: calc(46px * var(--ds, 1)); margin-bottom: calc(14px * var(--ds, 1));
+      padding: calc(10px * var(--ds, 1)) calc(18px * var(--ds, 1)); }
+    body.display #grid.votedOnly { grid-template-columns: repeat(auto-fit, minmax(calc(250px * var(--ds, 1)), 1fr)); }
+    body.display #grid.votedOnly .card { min-height: calc(190px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .emoji { font-size: calc(52px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .name { font-size: calc(30px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .voteCount { font-size: calc(21px * var(--ds, 1)); }
+    body.display .card .voterName { font-size: calc(15px * var(--ds, 1)); }
+  }
+
+
+  /* v21: 15 lobby cards + 25-player lists must fit the projector
+     without scrolling (display has pointer-events:none) */
+  @media (orientation: landscape) {
+    body.display .card { min-height: calc(102px * var(--ds, 1)); }
+    body.display .card .emoji { font-size: calc(24px * var(--ds, 1)); }
+    body.display .card .name { font-size: calc(19px * var(--ds, 1)); }
+    body.display .card .desc { display: none; }
+    body.display #grid.votedOnly .card .desc { display: block; }
+    body.display .raceLanes.many { display: grid; grid-template-columns: 1fr 1fr;
+      column-gap: calc(22px * var(--ds, 1)); max-height: none; overflow: visible; }
+    body.display .raceLanes.many .raceName { flex-basis: calc(76px * var(--ds, 1));
+      font-size: calc(15px * var(--ds, 1)); }
+    body.display .raceLanes.many .raceTrack { height: calc(27px * var(--ds, 1)); }
+    body.display .raceLanes.many .raceCar { font-size: calc(22px * var(--ds, 1)); }
+    body.display .raceLanes.many .racePct { flex-basis: calc(52px * var(--ds, 1));
+      font-size: calc(15px * var(--ds, 1)); }
+    body.display #panel .compactList { columns: 3; column-gap: calc(30px * var(--ds, 1));
+      font-size: calc(17px * var(--ds, 1)); line-height: 1.65; max-height: none;
+      overflow: visible; max-width: calc(760px * var(--ds, 1)); }
+    body.display #panel .revealList { font-size: calc(20px * var(--ds, 1)); line-height: 1.75; }
+    body.display .rankList { columns: 3; column-gap: calc(30px * var(--ds, 1));
+      font-size: calc(18px * var(--ds, 1)); line-height: 1.6; max-height: none;
+      max-width: calc(760px * var(--ds, 1)); }
+    body.display .podium .medal { font-size: calc(40px * var(--ds, 1)); }
+    body.display .podium .podName { font-size: calc(20px * var(--ds, 1)); }
+    body.display .podium .podScore { font-size: calc(24px * var(--ds, 1)); }
+    body.display .arrowBig, body.display .memFlash { font-size: calc(128px * var(--ds, 1)); }
+    body.display .bombBig { font-size: calc(118px * var(--ds, 1)); }
+    body.display .lightBanner { font-size: calc(52px * var(--ds, 1)); }
   }
 
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
@@ -423,13 +622,14 @@
 
 <main id="lobby">
   <h1>🎉 派對遊戲大廳</h1>
-  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後 30 秒倒數結算，全員投完提前結算；票數最高勝出，平票就隨機抽。也可以直接按下方按鈕立刻結算開局。</p>
+  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後倒數 60 秒讓大家加入，時間到從有人選的遊戲中選票數最高者，平票隨機抽。</p>
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
     <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
     <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
   </div>
+  <div id="voteCountdown" aria-live="polite"></div>
   <div id="grid"></div>
 </main>
 
@@ -483,7 +683,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v19 · 2026-12-15</div>
+<div id="version">v21 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -532,15 +732,19 @@ if (isDisplay) myName = '';
 var GAMES = [
   { id: 'quiz', min: 1,     emoji: '🧠', name: '搶答王',       desc: '題數依人數 8/10/12 題，答對依速度得分，最高 1000 分' },
   { id: 'xmas', min: 1,     emoji: '🎄', name: '聖誕搶答',     desc: '全聖誕主題，題數依人數 8/10/12 題，答對依速度得分' },
-  { id: 'tod', min: 2,      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，全員輪過才重複，換題要罰深蹲' },
-  { id: 'cards', min: 1,    emoji: '🃏', name: '撲克比大小',   desc: '回合依人數 3/5/7，同時翻牌，最大的人得分，A 最大' },
   { id: 'rps', min: 2,      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
   { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
-  { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜數字，範圍依人數放大（最多 1–1000），猜中者受罰' },
+  { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
   { id: 'dice', min: 1,     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，回合依人數 3/5/7' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
-  { id: 'king', min: 3,     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，指令抽人不重複到全員輪過' }
+  { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
+  { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
+  { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
+  { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠冒出來快敲，敲越快分越高，金地鼠 30 分，時間依人數' },
+  { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位（至少 3 人）' },
+  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
+  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '記住圖案閃爍順序再依序點出，回合與長度依人數增加' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -561,7 +765,7 @@ function setupLine(extra) {
 
 /* v16: game starts locked. Latecomers only spectate (synced screen, no
    answering/scoring/pausing) and become normal players back in the lobby. */
-var SPECTATE_KINDS = { tod: 1, password: 1, undercover: 1, king: 1 };
+var SPECTATE_KINDS = { password: 1, undercover: 1 };
 function isSpectator(id) { return !!(game && game.spectators && game.spectators.indexOf(id) >= 0); }
 function amSpectator() { return isSpectator(myId); }
 function rosterWith(id) {
@@ -588,6 +792,7 @@ function $(id) { return document.getElementById(id); }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '#4dd8ff'; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function fmtMs(ms) { return Math.max(0, Math.round(ms || 0)) + ' ms'; }
 function after(ms, fn) {
   var t = { fn: fn, remaining: ms, due: 0, id: null };
   timers.push(t);
@@ -759,6 +964,8 @@ function finishGame() {
   if (!game || game.finished) return;
   game.finished = true;
   clearTimers();
+  if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
+  clearNewGameTicks();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   if (game.hostId === myId) broadcast({ type: 'game-end', kind: game.kind });
   var kind = game.kind;
@@ -807,19 +1014,33 @@ var voteTick = null;
 
 var lobbySig = '';
 function renderLobby() {
-  var sigParts = [playerCount(), myVote || ''];
-  votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g); });
+  var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P'];
+  votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
   lobbySig = sig;
   var grid = $('grid');
   var here = playerCount();
-  grid.innerHTML = GAMES.map(function (g) {
+  /* v20: projector shows only games somebody voted for (all cards before
+     the first vote); phones always show every card so people can vote */
+  var shown = GAMES.slice();
+  if (isDisplay && votes.size) {
+    var counts0 = voteCounts();
+    shown = shown.filter(function (g) { return counts0[g.id]; })
+      .sort(function (a, b) { return counts0[b.id] - counts0[a.id]; });
+  }
+  grid.classList.toggle('votedOnly', !!(isDisplay && votes.size));
+  grid.innerHTML = shown.map(function (g) {
     var voters = [];
     votes.forEach(function (gameId, pid) { if (gameId === g.id) voters.push(pid); });
     var dots = voters.map(function (pid) {
       return '<span class="voterDot" title="' + esc(playerLabel(pid)) + '" style="background:' + playerColor(pid) + '"></span>';
     }).join('');
+    var names = isDisplay && voters.length
+      ? '<div class="voterNames">' + voters.map(function (pid) {
+          return '<span class="voterName" style="border-color:' + playerColor(pid) + '">' + esc(playerLabel(pid)) + '</span>';
+        }).join('') + '</div>'
+      : '';
     var locked = gameLocked(g.id, here);
     return '<button class="card' + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
       '" type="button" data-game="' + g.id + '"' + (locked ? ' aria-disabled="true"' : '') + '>' +
@@ -829,7 +1050,7 @@ function renderLobby() {
       '<div class="desc">' + g.desc + '</div>' +
       '<div class="voteRow"><span class="voteCount' + (locked ? ' needMore' : '') + '">' +
       (locked ? '還差 ' + (g.min - here) + ' 人' : (voters.length ? voters.length + ' 票' : '尚無票')) + '</span>' +
-      '<span class="voters">' + dots + '</span></div></button>';
+      '<span class="voters">' + dots + '</span></div>' + names + '</button>';
   }).join('');
   Array.prototype.forEach.call(grid.querySelectorAll('.card'), function (card) {
     card.addEventListener('click', function () { castVote(card.getAttribute('data-game')); });
@@ -861,9 +1082,11 @@ function voteWaitNeed() {
 }
 function updateVoteInfo() {
   var info = $('voteInfo');
+  var cd = $('voteCountdown');
   var total = playerCount();
-  if (game) { info.innerHTML = '遊戲進行中'; return; }
+  if (game) { info.innerHTML = '遊戲進行中'; if (cd) cd.className = ''; return; }
   if (!votes.size) {
+    if (cd) cd.className = '';
     info.innerHTML = isDisplay
       ? '📽️ 等待大家用手機投票 · 已加入 <b>' + total + '</b> 人'
       : '還沒人投票 · 點卡片投票（第一票起倒數 60 秒）';
@@ -872,12 +1095,24 @@ function updateVoteInfo() {
   var need = voteWaitNeed();
   var remain = voteEndsAt ? voteEndsAt - Date.now() : null;
   if (remain !== null && remain <= 0) {
+    if (cd && isDisplay) {
+      cd.className = 'show';
+      cd.innerHTML = need > 0
+        ? '⏳ 還差 <span class="cdSecs">' + need + ' 人</span>達標，掃 QR 加入後自動開局'
+        : '⏳ 倒數結束，準備開局…';
+    }
     info.innerHTML = need > 0
       ? '⏳ 倒數結束，還差 <b>' + need + ' 人</b>達標，掃 QR 加入後自動開局'
       : '⏳ 倒數結束，準備開局…';
     return;
   }
   var secs = remain !== null ? Math.max(0, Math.ceil(remain / 1000)) : null;
+  if (cd && isDisplay && secs !== null) {
+    cd.className = 'show' + (secs <= 10 ? ' urgent' : '');
+    cd.innerHTML = '⏳ 投票倒數 <span class="cdSecs">' + secs + ' 秒</span>' +
+      ' · 已投 ' + votes.size + ' / ' + total + ' 人' +
+      (need > 0 ? ' · 還差 ' + need + ' 人達標' : '');
+  } else if (cd) cd.className = '';
   info.innerHTML = '已投 <b>' + votes.size + ' / ' + total + '</b> 人' +
     (secs !== null ? ' · <b>' + secs + ' 秒</b>後結算開局' : '') +
     (need > 0 ? ' · 還差 <b>' + need + ' 人</b>達標' : '');
@@ -906,8 +1141,17 @@ function trySettleExpired() {
   if (Date.now() < voteEndsAt + rank * 4000) return;
   settleVote('countdown');
 }
+function someoneElseInGame() {
+  var found = false;
+  peers.forEach(function (peer) { if (peer.inGame && !peer.display) found = true; });
+  return found;
+}
 function castVote(gameId) {
   if (isDisplay) return;
+  if (!game && someoneElseInGame()) {
+    showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票，不會中斷進行中的遊戲</span>', 2800);
+    return;
+  }
   if (gameLocked(gameId)) {
     var gm = gameMeta(gameId);
     showToast('👥 人數不足<span class="sub">' + (gm ? gm.name : '這個遊戲') + '最少需要 ' +
@@ -932,7 +1176,7 @@ function checkAllVoted() {
   trySettleExpired();
 }
 function settleVote(reason) {
-  if (isDisplay || game || settling) return;
+  if (isDisplay || game || settling || someoneElseInGame()) return;
   if (!votes.size) { showToast('還沒人投票<span class="sub">先點卡片投票，第一票起倒數 60 秒</span>', 2400); return; }
   if (voteEndsAt && Date.now() < voteEndsAt) {
     var secsLeft = Math.ceil((voteEndsAt - Date.now()) / 1000);
@@ -999,6 +1243,11 @@ $('settleBtn').addEventListener('click', function () {
 
 function startGameBroadcast(kind) {
   if (isDisplay) return;
+  if (!game && someoneElseInGame()) {
+    showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票</span>', 2600);
+    if (settling) { settling = false; hidePanel(); renderLobby(); }
+    return;
+  }
   if (gameLocked(kind)) {
     var gm2 = gameMeta(kind);
     showToast('👥 人數不足<span class="sub">' + (gm2 ? gm2.name : '這個遊戲') + '最少需要 ' +
@@ -1014,6 +1263,10 @@ function startGameBroadcast(kind) {
 }
 function initGame(kind, hostId, seed, players) {
   clearTimers();
+  if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
+  if (tiltState && tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
+  clearNewGameTicks();
   clearInterval(voteTick); voteTick = null; voteEndsAt = null;
   settling = false;
   players = players.filter(function (id) {
@@ -1044,9 +1297,10 @@ function initGame(kind, hostId, seed, players) {
   updateScoreboard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   var starters = {
-    quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, tod: startTod, cards: startCards, rps: startRps,
+    quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startDice,
-    undercover: startUndercover, draw: startDraw, king: startKing
+    undercover: startUndercover, draw: startDraw, race: startRace, tilt: startTilt,
+    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory
   };
   if (starters[kind]) starters[kind]();
 }
@@ -1054,6 +1308,9 @@ function toLobby(remote) {
   paused = false;
   if (typeof pauseWrap !== 'undefined' && pauseWrap) pauseWrap.style.display = 'none';
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
+  if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
+  if (tiltState && tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  clearNewGameTicks();
   lastJoinSync = {};
   clearTimers();
   clearInterval(voteTick); voteTick = null;
@@ -1062,12 +1319,14 @@ function toLobby(remote) {
   votes.clear();
   myVote = null;
   voteEndsAt = null;
-  quizState = rpsState = reactState = pwState = diceState = ucState = drawState = kingState = null;
-  todState = cardsState = null;
+  quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
+  raceState = tiltState = null;
+  trafficState = moleState = bombState = arrowState = memState = null;
   hidePanel();
   $('scoreboard').classList.remove('show');
   $('lobby').style.display = '';
   $('voteBar').style.display = '';
+  document.querySelector('.lobbyTools').style.display = '';
   renderLobby();
   updateQrCard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
@@ -1326,6 +1585,8 @@ function showQuizQuestion(round, qi, remainMs, total) {
   if (!quizState.total) quizState.total = quizTotalFor(game.players.length);
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.qi = qi; quizState.round = round;
+  quizState.baseScores = {};
+  game.players.forEach(function (id) { quizState.baseScores[id] = id === myId ? myScore : (peerScores[id] || 0); });
   markQuizSeen(quizCfg(), qi);
   quizState.answers = {}; quizState.answered = false; quizState.resolved = false; quizState.scored = false;
   var remain = (remainMs == null) ? QUIZ_TIME_MS : clamp(remainMs, 0, QUIZ_TIME_MS);
@@ -1404,6 +1665,7 @@ function hostRevealQuiz(round) {
 }
 function showQuizReveal(round, results) {
   if (!game || !isQuizKind(game.kind) || !quizState || quizState.round !== round) return;
+  if (!(quizState.qi >= 0 && quizState.qi < quizCfg().bank.length)) return;
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.resolved = true;
   var qi = quizState.qi;
@@ -1416,7 +1678,8 @@ function showQuizReveal(round, results) {
   var mine = byId[myId];
   // projected totals (base scores + this round) so top-5 is right before score broadcasts land
   var projected = game.players.map(function (id) {
-    var base = id === myId ? myScore : (peerScores[id] || 0);
+    var base = quizState.baseScores && quizState.baseScores[id] != null
+      ? quizState.baseScores[id] : (id === myId ? myScore : (peerScores[id] || 0));
     return { id: id, score: base + (byId[id] ? byId[id].points : 0) };
   }).sort(function (a, b) { return b.score - a.score; });
   var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
@@ -1452,171 +1715,6 @@ function showQuizReveal(round, results) {
   updateScoreboard();
 }
 
-/* ================= 🎡 真心話大冒險 ================= */
-var TRUTHS = [
-  '你最喜歡吃的食物是什麼？為什麼？',
-  '你長大以後最想做什麼工作？',
-  '說一件你小時候的糗事',
-  '你最喜歡的卡通或電影是哪一部？',
-  '如果可以去任何地方旅行，你想去哪裡？',
-  '你最拿手的一件事是什麼？',
-  '在場的人裡，你最想跟誰一起去露營？為什麼？',
-  '你收過最喜歡的禮物是什麼？',
-  '你最怕什麼動物？',
-  '如果明天放假一整天，你最想做什麼？',
-  '你學過最有趣的技能是什麼？',
-  '說一個你的小願望',
-  '你最喜歡的季節是哪一個？為什麼？',
-  '你吃過最好吃的一餐是什麼？',
-  '如果可以變成一種動物，你想變什麼？',
-  '在場誰的笑聲最有感染力？',
-  '你最近學會的一件事是什麼？',
-  '你最想跟聖誕老人許什麼願？',
-  '說出你最喜歡的一首歌',
-  '你覺得自己最厲害的地方是什麼？'
-];
-var DARES = [
-  '模仿一種動物叫聲，讓大家猜',
-  '唱一段你最拿手的歌副歌',
-  '做 10 下深蹲，大家幫你數',
-  '跳一段你自創的舞 20 秒',
-  '用台語自我介紹 30 秒',
-  '學貓叫並跟大家打招呼',
-  '用新聞主播的語氣播報今天的天氣',
-  '單腳站立 20 秒不准扶東西',
-  '模仿你最喜歡的卡通角色說一句台詞',
-  '用歌劇腔唱生日快樂歌',
-  '原地跑步 20 秒',
-  '做 10 下開合跳',
-  '用英文介紹你今天吃了什麼',
-  '比出你最帥／最可愛的 pose，維持 10 秒',
-  '模仿機器人走路繞一圈',
-  '用屁股在空中寫你的名字',
-  '把外套反穿到下一輪結束',
-  '學企鵝走路 20 秒',
-  '大聲說出三個自己的優點',
-  '跟大家一起喊「聖誕快樂」並跳一下'
-];
-function startTod() {
-  todState = { usedTargets: [], done: false };
-  showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">轉盤轉動中…</div>' +
-    setupLine('全員輪過才重複抽人') + lobbyBtnHtml());
-  bindLobbyBtn();
-  if (game.hostId === myId) after(900, function () { spinTod(null); });
-}
-function spinTod(targetId) {
-  if (amSpectator()) return;
-  var ids = game && game.players && game.players.length ? game.players : allPlayerIds();
-  var used = (todState && todState.usedTargets) || [];
-  var target = targetId;
-  if (!target) {
-    var pool = ids.filter(function (id) { return used.indexOf(id) < 0; });
-    if (!pool.length) { used = []; pool = ids.slice(); }
-    target = pool[(Math.random() * pool.length) | 0];
-    if (used.indexOf(target) < 0) used = used.concat([target]);
-  }
-  var kind = Math.random() < 0.5 ? 'truth' : 'dare';
-  var list = kind === 'truth' ? TRUTHS : DARES;
-  var idx = (Math.random() * list.length) | 0;
-  broadcast({ type: 'tod', target: target, kind: kind, idx: idx, usedTargets: used });
-  showTod(target, kind, idx, used);
-}
-function showTod(target, kind, idx, usedTargets) {
-  todState = { target: target, kind: kind, idx: idx, done: false,
-    usedTargets: usedTargets || (todState && todState.usedTargets) || [target] };
-  var list = kind === 'truth' ? TRUTHS : DARES;
-  var mine = target === myId;
-  sfx('reveal');
-  var html = '<div class="pTitle">🎡 真心話大冒險 · ' + (kind === 'truth' ? '真心話' : '大冒險') + '</div>' +
-    '<div class="pBody">' + dotHtml(target) + (mine ? '🎯 輪到你了！' : '🎯 輪到 ' + esc(playerLabel(target)) + '！') + '</div>' +
-    setupLine('已抽 ' + todState.usedTargets.length + ' / ' + game.players.length + ' 人，全員輪過才重複') +
-    '<div class="pSub" style="font-size:19px;color:#ffe9a3;font-weight:700">' + esc(list[idx] || '神秘挑戰') + '</div>';
-  if (mine) {
-    html += '<div class="pOpts">' +
-      '<button class="pBtn primary" id="todDone" type="button">✅ 完成了</button>' +
-      '<button class="pBtn" id="todReroll" type="button">🔄 換一題（罰深蹲 10 下）</button></div>';
-  } else {
-    html += '<div class="pSub">等 ' + esc(playerLabel(target)) + ' 完成…大家盯著他 👀</div>';
-  }
-  if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  html += lobbyBtnHtml();
-  showPanel(html);
-  bindLobbyBtn();
-  panelBtn('todDone', function () {
-    broadcast({ type: 'tod-done' });
-    todDonePanel();
-  });
-  panelBtn('todReroll', function () { spinTod(myId); });
-}
-function todDonePanel() {
-  if (todState) todState.done = true;
-  sfx('win'); confetti();
-  showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">🎉 完成挑戰！</div>' +
-    (amSpectator()
-      ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
-      : '<div class="pRow"><button class="pBtn primary" id="todNext" type="button">🎡 再抽一位</button></div>') + lobbyBtnHtml());
-  bindLobbyBtn();
-  panelBtn('todNext', function () { spinTod(null); });
-}
-
-/* ================= 🃏 撲克比大小 ================= */
-var SUITS = ['♠', '♥', '♦', '♣'];
-var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-var todState = null;
-var cardsState = null;
-function cardFor(seed, round, id) {
-  var h = hashStr(seed + ':' + round + ':' + id);
-  return { rank: (h % 13) + 1, suit: (h >>> 4) % 4 };
-}
-function cardPower(c) { return c.rank === 1 ? 14 : c.rank; }
-function startCards() {
-  cardsState = { round: 0, total: tierRounds(game.players.length), scored: 0, nextAt: Date.now() + 2000 };
-  showPanel('<div class="pTitle">🃏 撲克比大小</div><div class="pBody">洗牌中…</div>' +
-    setupLine(cardsState.total + ' 回合') + '<div class="pSub">每回合同時翻牌，最大的人得 1 分（A 最大），平手都得分</div>' + lobbyBtnHtml());
-  bindLobbyBtn();
-  after(2000, cardsRound);
-}
-function cardsRound() {
-  if (!game || game.kind !== 'cards' || !cardsState) return;
-  cardsState.round++;
-  cardsState.nextAt = Date.now() + 4200;
-  if (cardsState.round > (cardsState.total || 3)) { hidePanel(); finishGame(); return; }
-  var round = cardsState.round;
-  var cards = game.players.map(function (id) { return { id: id, card: cardFor(game.seed, round, id) }; });
-  function render(revealed) {
-    var best = Math.max.apply(null, cards.map(function (c) { return cardPower(c.card); }));
-    var html = '<div class="pTitle">🃏 撲克比大小 · 第 ' + round + ' / ' + (cardsState.total || 3) + ' 回合</div>' + setupLine('') + '<div class="pCards">';
-    cards.forEach(function (c) {
-      if (!revealed) {
-        html += '<div class="pCard back"><div class="rank">🎉</div><div class="who">' + esc(playerLabel(c.id)) + '</div></div>';
-      } else {
-        var win = cardPower(c.card) === best;
-        html += '<div class="pCard' + (c.card.suit === 1 || c.card.suit === 2 ? ' red' : '') + (win ? ' win' : '') + '">' +
-          '<div class="rank">' + RANKS[c.card.rank - 1] + '</div><div class="suit">' + SUITS[c.card.suit] + '</div>' +
-          '<div class="who">' + (win ? '👑 ' : '') + esc(playerLabel(c.id)) + '</div></div>';
-      }
-    });
-    html += '</div><div class="pSub">' + (revealed ? '' : '翻牌中…') + '</div>' + lobbyBtnHtml();
-    showPanel(html);
-    bindLobbyBtn();
-    return best;
-  }
-  render(false);
-  sfx('count');
-  after(1200, function () {
-    if (!game || game.kind !== 'cards') return;
-    var best = render(true);
-    sfx('reveal');
-    var mine = cards.filter(function (c) { return c.id === myId; })[0];
-    if (mine && cardPower(mine.card) === best && cardsState.scored !== round) {
-      cardsState.scored = round;
-      addScore(1);
-      showToast('🃏 這回合你最大 +1', 1500);
-    }
-    after(3000, cardsRound);
-  });
-}
-
 /* ================= ✊ 猜拳大賽 ================= */
 var RPS = [
   { id: 'rock', emoji: '✊', name: '石頭', beats: 'scissors' },
@@ -1642,19 +1740,20 @@ function rpsNextRound() {
     if (game && game.kind === 'rps' && rpsState && rpsState.round === rpsRoundAt && !rpsState.revealed) rpsReveal();
   });
 }
-function showRpsRound(round, total) {
+function showRpsRound(round, total, keepPicks) {
   if (!rpsState) rpsState = { picks: {} };
   if (total) rpsState.total = total;
   if (!rpsState.total) rpsState.total = tierRounds(game.players.length);
   rpsState.round = round;
-  rpsState.picks = {};
+  rpsState.picks = keepPicks || {};
   rpsState.revealed = false;
   rpsState.myPick = null;
   var html = '<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合</div>' +
     '<div class="pBody">剪刀、石頭、布！</div>' +
     '<div class="pOpts" style="grid-template-columns:1fr 1fr 1fr">' +
     RPS.map(function (r) {
-      return '<button class="pBtn rpsPick" type="button" data-pick="' + r.id + '">' + r.emoji + '<div style="font-size:14px">' + r.name + '</div></button>';
+      return '<button class="pBtn rpsPick" type="button" data-pick="' + r.id + '"' +
+        ((amSpectator() || isDisplay) ? ' disabled' : '') + '>' + r.emoji + '<div style="font-size:14px">' + r.name + '</div></button>';
     }).join('') + '</div>' +
     '<div class="pSub" id="rpsStatus">選一個出拳（10 秒內）</div>' + lobbyBtnHtml();
   showPanel(html);
@@ -1737,7 +1836,7 @@ function reactNextRound() {
   if (!game || game.kind !== 'reaction' || game.hostId !== myId || !reactState) return;
   if (reactState.round >= (reactState.total || 3)) { broadcast({ type: 'game-end', kind: 'reaction' }); hidePanel(); finishGame(); return; }
   reactState.round++;
-  var greenAt = Date.now() + 2200 + Math.random() * 3300;
+  var greenAt = Date.now() + 2200 + Math.round(Math.random() * 3300);
   broadcast({ type: 'react-arm', round: reactState.round, greenAt: greenAt, total: reactState.total });
   showReactRound(reactState.round, greenAt);
   var reactRoundAt = reactState.round;
@@ -1749,9 +1848,9 @@ function reactNextRound() {
     }
   });
 }
-function showReactRound(round, greenAt, total) {
+function showReactRound(round, greenAt, total, keepOut) {
   var keepTotal = total || (reactState && reactState.total) || tierRounds(game.players.length);
-  reactState = { round: round, total: keepTotal, greenAt: greenAt, claims: [], resolving: false, resolved: false, out: {}, clicked: false };
+  reactState = { round: round, total: keepTotal, greenAt: greenAt, claims: [], resolving: false, resolved: false, out: keepOut || {}, clicked: false };
   showPanel('<div class="pTitle">⚡ 反應速度 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     '<button id="reactBtn" class="wait" type="button">🔴 等綠燈…<br><span style="font-size:15px;font-weight:600">搶跑扣 1 分</span></button>' +
     '<div class="pSub" id="reactStatus" style="margin-top:12px"></div>' + lobbyBtnHtml());
@@ -1781,7 +1880,7 @@ function showReactRound(round, greenAt, total) {
       updateReactStatus();
     } else {
       var ms = now - reactState.greenAt;
-      btn.innerHTML = '⚡ ' + ms + ' ms';
+      btn.innerHTML = '⚡ ' + fmtMs(ms);
       sfx('click');
       broadcast({ type: 'react-click', round: round, ts: now });
       registerReactClaim(round, myId, now);
@@ -1797,7 +1896,7 @@ function updateReactStatus() {
 function registerReactClaim(round, claimantId, ts) {
   if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
   if (game.players.indexOf(claimantId) < 0) return;
-  if (reactState.out[claimantId] || ts < reactState.greenAt) return;
+  if (reactState.out[claimantId] || ts < reactState.greenAt || ts > Date.now() + 2000) return;
   if (!reactState.claims.some(function (c) { return c.id === claimantId; })) reactState.claims.push({ id: claimantId, ts: ts });
   if (reactState.resolving) return;
   reactState.resolving = true;
@@ -1807,41 +1906,92 @@ function registerReactClaim(round, claimantId, ts) {
     var winner = reactState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
     if (winner) {
       var ms = winner.ts - reactState.greenAt;
-      if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + ms + ' ms，+2 分', 2200); }
-      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + ms + ' ms）', 2200); }
+      if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + fmtMs(ms) + '，+2 分', 2200); }
+      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + fmtMs(ms) + '）', 2200); }
     }
     if (game && game.hostId === myId) after(2400, reactNextRound);
   });
 }
 
-/* ================= 🔢 終極密碼 ================= */
+/* ================= 🔢 終極密碼 =================
+   Classic rules: lo/hi are already-guessed safe bounds and can NOT be
+   guessed; only numbers strictly inside (lo, hi) are legal. The range
+   shrinks to e.g. 93–95 where 94 is the only move and must explode.
+   A black bomb with a burning fuse visualises the remaining numbers:
+   the fewer left, the closer the spark gets to the bomb. */
 var pwState = null;
 function pwRangeMax(count) { return count <= 6 ? 100 : (count <= 15 ? 500 : 1000); }
+function pwSecretFor(seed, max) { return 2 + (hashStr('pw:' + seed) % (max - 2)); } /* 2..max-1 */
+function pwRemain() { return pwState.hi - pwState.lo - 1; }
+function bombHtml(remain, max) {
+  var initial = Math.max(1, max - 2);
+  /* log scale: early guesses visibly burn the fuse, last numbers creep */
+  var frac = remain <= 1 ? 0 : Math.log(1 + remain) / Math.log(1 + initial);
+  var sparkX = Math.round(392 - frac * 330); /* 62 (full fuse) .. 392 (at bomb) */
+  var sparkY = 38;
+  var midX = Math.round((sparkX + 428) / 2);
+  var danger = remain <= 3;
+  return '<div class="bombScene' + (danger ? ' danger' : '') + '" aria-hidden="true">' +
+    '<svg viewBox="0 0 560 196" role="img" aria-label="炸彈引線">' +
+    '<defs><radialGradient id="bombGrad" cx="35%" cy="30%" r="80%">' +
+    '<stop offset="0%" stop-color="#5a6478"/><stop offset="45%" stop-color="#232936"/>' +
+    '<stop offset="100%" stop-color="#05070d"/></radialGradient>' +
+    '<radialGradient id="sparkGrad" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ffe9a3"/>' +
+    '<stop offset="70%" stop-color="#ff9d3c"/><stop offset="100%" stop-color="rgba(255,80,30,0)"/></radialGradient></defs>' +
+    /* burnt stub behind spark + remaining fuse to the bomb cap */
+    '<path d="M ' + sparkX + ' ' + sparkY + ' Q ' + midX + ' 6 428 58" fill="none" ' +
+    'stroke="#c98a4b" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 6"/>' +
+    '<path d="M ' + sparkX + ' ' + sparkY + ' Q ' + midX + ' 6 428 58" fill="none" ' +
+    'stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/>' +
+    /* bomb body */
+    '<ellipse cx="452" cy="182" rx="66" ry="10" fill="rgba(0,0,0,.45)"/>' +
+    '<circle cx="452" cy="122" r="62" fill="url(#bombGrad)" stroke="#000" stroke-width="2"/>' +
+    '<ellipse cx="428" cy="94" rx="20" ry="13" fill="rgba(255,255,255,.34)" transform="rotate(-28 428 94)"/>' +
+    '<rect x="434" y="50" width="36" height="20" rx="5" fill="#39415a" stroke="#141926" stroke-width="2"/>' +
+    '<rect x="434" y="50" width="36" height="7" rx="3" fill="#59637e"/>' +
+    '<circle cx="452" cy="128" r="17" fill="none" stroke="rgba(255,215,106,.5)" stroke-width="3"/>' +
+    '<text x="452" y="137" text-anchor="middle" font-size="21" font-weight="900" fill="#ffd76a">!</text>' +
+    /* spark at the burning end of the fuse */
+    '<g class="sparkCore">' +
+    '<circle cx="' + sparkX + '" cy="' + sparkY + '" r="21" fill="url(#sparkGrad)"/>' +
+    '<path d="M ' + sparkX + ' ' + (sparkY - 17) + ' L ' + (sparkX + 4) + ' ' + (sparkY - 4) +
+    ' L ' + (sparkX + 17) + ' ' + sparkY + ' L ' + (sparkX + 4) + ' ' + (sparkY + 4) +
+    ' L ' + sparkX + ' ' + (sparkY + 17) + ' L ' + (sparkX - 4) + ' ' + (sparkY + 4) +
+    ' L ' + (sparkX - 17) + ' ' + sparkY + ' L ' + (sparkX - 4) + ' ' + (sparkY - 4) + ' Z" fill="#fff3c4"/>' +
+    '<circle cx="' + sparkX + '" cy="' + sparkY + '" r="4.5" fill="#ffffff"/></g>' +
+    '</svg></div>';
+}
 function startPassword() {
   var max = pwRangeMax(game.players.length);
-  pwState = { secret: 1 + (hashStr('pw:' + game.seed) % max), lo: 1, hi: max, max: max, turn: 0, over: false, history: [] };
+  pwState = { secret: pwSecretFor(game.seed, max), lo: 1, hi: max, max: max, turn: 0, over: false, history: [] };
   showPassword();
 }
 function showPassword() {
   if (!pwState) return;
   var turnId = game.players[pwState.turn % game.players.length];
-  var mine = turnId === myId && !pwState.over;
+  var mine = turnId === myId && !pwState.over && !isDisplay && !amSpectator();
   var hist = pwState.history.slice(-6).map(function (h) {
     return '<div>' + dotHtml(h.by) + esc(playerLabel(h.by)) + ' 猜 <b>' + h.n + '</b></div>';
   }).join('');
-  var remain = pwState.hi - pwState.lo + 1;
-  var remainTxt = remain === 1 ? '💥 只剩 1 個，猜了就爆！' : (remain === 2 ? '😱 剩 2 個，二選一！' : '還剩 ' + remain + ' 個數字');
+  var remain = pwRemain();
+  var only = pwState.lo + 1;
+  var remainTxt = remain === 1 ? '💥 只剩 ' + only + '，猜了就爆！'
+    : (remain === 2 ? '😱 剩 2 個數字，引線快燒到炸彈了！'
+    : '還剩 ' + remain + ' 個數字可以猜');
   var html = '<div class="pTitle">🔢 終極密碼</div>' +
-    '<div class="pSub">本局 ' + game.players.length + ' 人 · 範圍 1–' + (pwState.max || 100) + '</div>' +
+    '<div class="pSub">本局 ' + game.players.length + ' 人 · 上下界不能猜，只能猜中間的數字</div>' +
+    bombHtml(remain, pwState.max || 100) +
     '<div class="bigWord">' + pwState.lo + ' – ' + pwState.hi + '</div>' +
     '<div class="pSub"><b>' + remainTxt + '</b></div>' +
     '<div class="pSub">' + (pwState.over ? '' : '輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 猜，猜中密碼的人受罰！') + '</div>';
   if (mine) {
     html += '<div class="pRow" style="align-items:center">' +
-      '<input type="number" id="pwInput" min="' + pwState.lo + '" max="' + pwState.hi + '" placeholder="' + pwState.lo + '–' + pwState.hi + '">' +
+      '<input type="number" id="pwInput" min="' + (pwState.lo + 1) + '" max="' + (pwState.hi - 1) +
+      '" placeholder="' + (pwState.lo + 1) + '–' + (pwState.hi - 1) + '">' +
       '<button class="pBtn primary" id="pwGuess" type="button" style="flex:0 1 150px">猜！</button></div>';
   }
-  if (game.hostId === myId && !pwState.over && game.players.length > 1) {
+  if (game.hostId === myId && !pwState.over && game.players.length > 1 && !isDisplay) {
     html += '<div><button class="pClose" id="pwSkip" type="button">⏭️ 跳過這位（主持人）</button></div>';
   }
   if (hist) html += '<div class="revealList" style="margin-top:12px">' + hist + '</div>';
@@ -1849,13 +1999,20 @@ function showPassword() {
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
-  panelBtn('pwGuess', function () {
-    var v = parseInt($('pwInput').value, 10);
-    if (isNaN(v) || v < pwState.lo || v > pwState.hi) { showToast('請輸入 ' + pwState.lo + '–' + pwState.hi + ' 之間的數字', 2000); return; }
+  var pwSubmit = function () {
+    var v = Number($('pwInput').value);
+    if (!Number.isInteger(v) || v <= pwState.lo || v >= pwState.hi) {
+      showToast('上下界不能猜<span class="sub">請輸入 ' + (pwState.lo + 1) + '–' + (pwState.hi - 1) + ' 之間的數字</span>', 2400);
+      sfx('wrong');
+      return;
+    }
     sfx('click');
     if (game.hostId === myId) processGuess(myId, v);
     else broadcast({ type: 'pw-guess', n: v });
-  });
+  };
+  panelBtn('pwGuess', pwSubmit);
+  var pwIn = $('pwInput');
+  if (pwIn) pwIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') pwSubmit(); });
   panelBtn('pwSkip', function () {
     pwState.turn = (pwState.turn + 1) % game.players.length;
     broadcastPwState();
@@ -1866,9 +2023,9 @@ function broadcastPwState() {
   broadcast({ type: 'pw-state', lo: pwState.lo, hi: pwState.hi, max: pwState.max, turn: pwState.turn, history: pwState.history.slice(-8) });
 }
 function processGuess(by, n) {
-  if (!pwState || pwState.over || game.hostId !== myId) return;
+  if (!pwState || pwState.over || game.hostId !== myId || paused) return;
   var turnId = game.players[pwState.turn % game.players.length];
-  if (by !== turnId || n < pwState.lo || n > pwState.hi) return;
+  if (by !== turnId || n <= pwState.lo || n >= pwState.hi) return;
   pwState.history.push({ by: by, n: n });
   if (n === pwState.secret) {
     pwState.over = true;
@@ -1876,20 +2033,37 @@ function processGuess(by, n) {
     showPasswordEnd(by, pwState.secret);
     return;
   }
-  if (n < pwState.secret) pwState.lo = n + 1; else pwState.hi = n - 1;
+  if (n < pwState.secret) pwState.lo = n; else pwState.hi = n;
   pwState.turn = (pwState.turn + 1) % game.players.length;
   broadcastPwState();
   showPassword();
 }
 function showPasswordEnd(loser, secret) {
-  if (pwState) pwState.over = true;
-  sfx('win'); confetti();
+  if (pwState) { pwState.over = true; }
+  sfx('boom');
+  var cols = ['#ffd76a', '#ff9d3c', '#ff4d5e', '#fff3c4', '#ff6ec7'];
+  var parts = '';
+  for (var j = 0; j < 30; j++) {
+    var ang = (j / 30) * Math.PI * 2 + (j % 5) * 0.13;
+    var dist = 120 + (j % 7) * 26;
+    parts += '<span class="boomParticle" style="--dx:' + Math.round(Math.cos(ang) * dist) +
+      'px;--dy:' + Math.round(Math.sin(ang) * dist * 0.72) + 'px;--c:' + cols[j % cols.length] + '"></span>';
+  }
   showPanel('<div class="pTitle">🔢 終極密碼</div>' +
-    '<div class="pBody">💥 密碼是 ' + secret + '！</div>' +
-    '<div class="pSub">' + dotHtml(loser) + '<b>' + esc(playerLabel(loser)) + '</b> 猜中密碼，受罰：喝一杯 🍺 或做 15 下深蹲，大家監督！</div>' +
-    (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
-      : '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局</button></div>') + lobbyBtnHtml());
+    '<div class="boomScene"><div class="boomFlash"></div>' + parts +
+    '<div class="boomEmoji">💥</div></div>' +
+    '<div class="boomName">' + dotHtml(loser) + esc(playerLabel(loser)) + ' 爆炸了！</div>' +
+    '<div class="pBody">密碼是 ' + secret + '</div>' +
+    '<div class="pSub">受罰：做 15 下深蹲或表演一個才藝，大家監督！</div>' +
+    (amSpectator() || isDisplay ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
+      : game.hostId === myId ? '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局（主持人）</button></div>'
+      : '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>') + lobbyBtnHtml());
   bindLobbyBtn();
+  var panel = $('panel');
+  panel.classList.remove('boomShake');
+  void panel.offsetWidth;
+  panel.classList.add('boomShake');
+  if (navigator.vibrate && !isDisplay) { try { navigator.vibrate([90, 40, 140]); } catch (e) {} }
   panelBtn('pwAgain', function () { startGameBroadcast('password'); });
 }
 
@@ -2196,7 +2370,8 @@ function showUcResult(result) {
   }
   var action = '';
   if (amSpectator()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  else if (result.winner) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局</button></div>';
+  else if (result.winner && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  else if (result.winner) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
   else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪描述</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
   showPanel('<div class="pTitle">🕵️ 誰是臥底 · 第 ' + ucState.round + ' 輪結果</div>' + ucSetupText() +
@@ -2241,6 +2416,11 @@ function drawNextRound() {
   if (drawState.round >= drawState.total) { broadcast({ type: 'game-end', kind: 'draw' }); hidePanel(); finishGame(); return; }
   drawState.round++;
   var drawer = game.players[(drawState.round - 1) % game.players.length];
+  /* skip an offline drawer instead of wasting the whole round timer */
+  var drawGuard = 0;
+  while (drawer !== myId && !peers.has(drawer) && drawGuard++ < game.players.length) {
+    drawer = game.players[(game.players.indexOf(drawer) + 1) % game.players.length];
+  }
   var rnd = mulberry32(game.seed + drawState.round * 977);
   var wi = (rnd() * DRAW_WORDS.length) | 0;
   while (drawState.used[wi]) wi = (wi + 1) % DRAW_WORDS.length;
@@ -2397,153 +2577,1785 @@ function registerDrawClaim(round, claimantId, elapsed) {
   });
 }
 
-/* ================= 👑 國王遊戲 ================= */
-var KING_CMDS = [
-  '{A} 號模仿 {B} 號說話 30 秒',
-  '{A} 號和 {B} 號猜拳，輸的人做 10 下深蹲',
-  '{A} 號用台語稱讚 {B} 號三句話',
-  '{A} 號模仿動物叫聲，{B} 號猜是什麼動物',
-  '{A} 號和 {B} 號互換座位到下一輪',
-  '{A} 號對大家表演一段才藝，{B} 號負責鼓掌歡呼',
-  '{A} 號說出 {B} 號三個優點',
-  '{A} 號和 {B} 號比誰先笑出來，對視 30 秒',
-  '{A} 號幫 {B} 號倒飲料並雙手奉上',
-  '{A} 號用新聞腔介紹 {B} 號出場',
-  '{A} 號和 {B} 號一起跳 20 秒舞',
-  '{A} 號向 {B} 號借一樣身上的東西戴到下一輪',
-  '{A} 號唱一段歌，{B} 號幫忙打拍子',
-  '{A} 號學企鵝走路，{B} 號學機器人走路',
-  '{A} 號和 {B} 號比誰單腳站比較久',
-  '{A} 號用英文稱讚 {B} 號一句話',
-  '{A} 號模仿卡通角色，{B} 號猜是誰',
-  '{A} 號和 {B} 號一起做 10 下開合跳',
-  '{A} 號說一個笑話逗 {B} 號笑',
-  '{A} 號幫 {B} 號把椅子拉好請他坐下',
-  '{A} 號和 {B} 號背對背同時轉身比 pose',
-  '{A} 號用歌劇腔喊 {B} 號的名字',
-  '{A} 號和 {B} 號猜拳三戰兩勝，輸的學貓叫',
-  '{A} 號向大家介紹 {B} 號最厲害的地方'
-];
-var kingState = null;
-function kingSetup(seed, usedKings) {
-  var rnd = mulberry32(seed);
-  var order = shuffled(game.players, rnd);
-  var kingId = order.filter(function (id) { return (usedKings || []).indexOf(id) < 0; })[0] || order[0];
-  var rest = shuffled(game.players.filter(function (id) { return id !== kingId; }), rnd);
-  var numbers = {};
-  rest.forEach(function (id, idx) { numbers[id] = idx + 1; });
-  return { kingId: kingId, numbers: numbers };
+/* ================= 🏎️ 快速點賽車 =================
+   Tap as fast as you can to accelerate. Human tap-rate cap (12/sec
+   rolling window) stops autoclickers; progress is broadcast throttled
+   and validated against elapsed time on every client. */
+var raceState = null;
+function raceCfg(n) {
+  return n <= 6 ? { distance: 90, durationMs: 16000 }
+    : n <= 15 ? { distance: 110, durationMs: 18000 }
+    : { distance: 130, durationMs: 20000 };
 }
-function startKing() {
-  var setup = kingSetup(game.seed, []);
-  kingState = { seed: game.seed, round: 1, kingId: setup.kingId, numbers: setup.numbers,
-    usedTargets: [], usedKings: [setup.kingId], revealed: null };
-  showKingDraw();
+function rankPoints(rank, total) {
+  if (total <= 1) return 5;
+  var table = [10, 8, 6, 5, 4, 3, 2];
+  return rank < table.length ? table[rank] : 1;
 }
-function kingSetupText() {
-  return setupLine('號碼 ' + (game.players.length >= 2 ? '1–' + (game.players.length - 1) : '尚未分配') +
-    ' · 第 ' + kingState.round +
-    ' 輪 · 已抽中 ' + kingState.usedTargets.length + ' / ' + game.players.length + ' 人，全員輪過才重複');
+function startRace() {
+  var cfg = raceCfg(game.players.length);
+  raceState = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, distance: cfg.distance,
+    progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false, tick: null, ended: false };
+  game.players.forEach(function (id) { raceState.progress[id] = 0; });
+  showRacePanel();
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'race' || !raceState || raceState.phase !== 'wait') return;
+      var startAt = Date.now() + 3200;
+      broadcast({ type: 'race-start', startAt: startAt, durationMs: cfg.durationMs, distance: cfg.distance });
+      applyRaceStart(startAt, cfg.durationMs, cfg.distance);
+    });
+  }
 }
-function showKingDraw() {
-  if (amSpectator() || isDisplay) {
-    showPanel('<div class="pTitle">👑 國王遊戲</div>' + kingSetupText() +
-      '<div class="bigWord">🎴 抽籤完成</div>' +
-      '<div class="pSub">每個人的號碼只在自己手機上<br>等國王抽指令卡…' +
-      (amSpectator() ? '<br>👀 觀戰中，這局結束回大廳自動一起玩' : '') + '</div>');
-    sfx('reveal');
+function applyRaceStart(startAt, durationMs, distance) {
+  if (!raceState) {
+    raceState = { progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false, tick: null, ended: false };
+    game.players.forEach(function (id) { raceState.progress[id] = 0; });
+  }
+  raceState.phase = 'count';
+  raceState.startAt = startAt;
+  raceState.durationMs = durationMs || raceState.durationMs || 16000;
+  raceState.distance = distance || raceState.distance || 90;
+  showRacePanel();
+  if (raceState.tick) clearInterval(raceState.tick);
+  raceState.tick = setInterval(raceTick, 100);
+  raceTick();
+}
+function raceElapsed() {
+  if (!raceState || !raceState.startAt) return 0;
+  var now = paused ? pauseStartedAt : Date.now();
+  return now - raceState.startAt;
+}
+function raceTick() {
+  if (!game || game.kind !== 'race' || !raceState || raceState.ended) return;
+  var el = raceElapsed();
+  var status = $('raceStatus');
+  var btn = $('raceTapBtn');
+  if (el < 0) {
+    var secs = Math.ceil(-el / 1000);
+    if (status) status.innerHTML = '🚦 準備… <b style="font-size:26px;color:#ffd76a">' + secs + '</b>';
+    if (btn) { btn.disabled = true; btn.textContent = '🚦 等綠燈…'; }
     return;
   }
-  var iAmKing = kingState.kingId === myId;
-  var html = '<div class="pTitle">👑 國王遊戲 · 抽籤結果</div>' + kingSetupText();
-  if (iAmKing) {
-    html += '<div class="bigWord">👑 你是國王！</div>' +
-      '<div class="pSub">抽一張指令卡，指定號碼的人要執行（你不知道誰是幾號；還沒被抽過的人優先）</div>' +
-      '<div class="pRow"><button class="pBtn primary" id="kingDraw" type="button">🎴 抽指令卡</button></div>';
-  } else {
-    html += '<div class="pSub">你的號碼是</div><div class="bigWord">' + (kingState.numbers[myId] || '尚未分配') + (kingState.numbers[myId] ? ' 號' : '') + '</div>' +
-      '<div class="pSub">不要說出來，等國王抽指令卡…</div>';
+  if (raceState.phase === 'count') {
+    raceState.phase = 'go';
+    sfx('go');
+    if (btn && !isDisplay && !amSpectator()) { btn.disabled = false; btn.textContent = '🏎️ 快速點我加速！'; }
+  }
+  var remain = Math.max(0, raceState.durationMs - el);
+  if (status) {
+    var myPct = raceState.distance ? Math.round(clamp((raceState.progress[myId] || 0) / raceState.distance, 0, 1) * 100) : 0;
+    status.innerHTML = isDisplay
+      ? '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 先到終點得分最高'
+      : '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 我的進度 <b>' + myPct + '%</b>（' +
+        (raceState.progress[myId] || 0) + ' / ' + raceState.distance + ' 下）';
+  }
+  updateRaceLanes();
+  if (!raceState.finalSent && el >= raceState.durationMs && !isDisplay && !amSpectator()) {
+    raceState.finalSent = true;
+    broadcast({ type: 'race-progress', taps: raceState.myTaps });
+  }
+  if (game.hostId === myId && !raceState.ended) {
+    var present = presentPlayers();
+    var allDone = present.length && present.every(function (id) {
+      return (raceState.progress[id] || 0) >= raceState.distance;
+    });
+    if (allDone) hostEndRace();
+    else if (remain <= 0 && !raceState.endGraceAt) raceState.endGraceAt = Date.now() + 700;
+    else if (raceState.endGraceAt && Date.now() >= raceState.endGraceAt) hostEndRace();
+  }
+}
+function showRacePanel() {
+  var lanes = game.players.map(function (id) {
+    return '<div class="raceLane' + (id === myId ? ' me' : '') + '" data-lane="' + esc(id) + '">' +
+      '<div class="raceName">' + dotHtml(id) + esc(playerLabel(id)) + '</div>' +
+      '<div class="raceTrack"><div class="raceFinish"></div><div class="raceCar">🏎️</div></div>' +
+      '<div class="racePct">0%</div></div>';
+  }).join('');
+  var html = '<div class="pTitle">🏎️ 快速點賽車</div>' +
+    setupLine('距離 ' + raceState.distance + ' 下 · ' + Math.round(raceState.durationMs / 1000) + ' 秒') +
+    '<div class="pSub" id="raceStatus">準備中…</div>' +
+    '<div class="raceLanes' + (game.players.length > 12 ? ' many' : '') + '">' + lanes + '</div>';
+  if (!isDisplay && !amSpectator()) {
+    html += '<button id="raceTapBtn" type="button" disabled>🚦 等綠燈…</button>' +
+      '<div class="pSub" style="margin-top:10px">用手指快速點按鈕加速（人類點速上限保護，連點器無效）</div>';
+  } else if (amSpectator()) {
+    html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   }
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
-  sfx('reveal');
-  panelBtn('kingDraw', function () {
-    var byNumber = {};
-    Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
-    var nums = Object.keys(byNumber).map(Number);
-    if (nums.length < 2) {
-      showToast('👥 人數不足<span class="sub">國王遊戲至少需要 3 人（國王＋2 個號碼）</span>', 2800);
-      return;
-    }
-    var used = kingState.usedTargets.slice();
-    var pool = nums.filter(function (n) { return used.indexOf(byNumber[n]) < 0; });
-    var a, b;
-    if (pool.length >= 2) {
-      a = pool[(Math.random() * pool.length) | 0];
-      var restPool = pool.filter(function (n) { return n !== a; });
-      b = restPool[(Math.random() * restPool.length) | 0];
-      [byNumber[a], byNumber[b]].forEach(function (id) {
-        if (id && used.indexOf(id) < 0) used.push(id);
-      });
-    } else if (pool.length === 1) {
-      /* last unpicked person is guaranteed in, partner starts the new cycle */
-      a = pool[0];
-      var others = nums.filter(function (n) { return n !== a; });
-      b = others[(Math.random() * others.length) | 0];
-      used = [byNumber[a], byNumber[b]];
-    } else {
-      used = [];
-      a = nums[(Math.random() * nums.length) | 0];
-      var rest2 = nums.filter(function (n) { return n !== a; });
-      b = rest2[(Math.random() * rest2.length) | 0];
-      used = [byNumber[a], byNumber[b]];
-    }
-    var cmdIdx = (Math.random() * KING_CMDS.length) | 0;
-    broadcast({ type: 'king-reveal', cmdIdx: cmdIdx, a: a, b: b, usedTargets: used });
-    showKingReveal(cmdIdx, a, b, used);
+  updateRaceLanes();
+  var btn = $('raceTapBtn');
+  if (btn) {
+    btn.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      raceTap();
+    });
+    btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+  }
+}
+function updateRaceLanes() {
+  if (!raceState) return;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lane]'), function (lane) {
+    var id = lane.getAttribute('data-lane');
+    var taps = raceState.progress[id] || 0;
+    var pct = raceState.distance ? clamp(taps / raceState.distance, 0, 1) : 0;
+    var car = lane.querySelector('.raceCar');
+    var label = lane.querySelector('.racePct');
+    if (car) car.style.left = 'calc(' + Math.round(pct * 100) + '% - ' + Math.round(pct * 40) + 'px)';
+    if (label) label.textContent = (pct >= 1 ? '🏁 ' : '') + Math.round(pct * 100) + '%';
   });
 }
-function showKingReveal(cmdIdx, a, b, usedTargets) {
-  if (!kingState) return;
-  if (usedTargets) kingState.usedTargets = usedTargets.slice();
-  kingState.revealed = { cmdIdx: cmdIdx, a: a, b: b };
-  var byNumber = {};
-  Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
-  var validNums = Object.keys(byNumber).map(Number);
-  if (validNums.indexOf(a) < 0) a = validNums[0];
-  if (validNums.indexOf(b) < 0 || b === a) b = validNums.filter(function (n) { return n !== a; })[0];
-  if (a == null || b == null) return;
-  kingState.revealed = { cmdIdx: cmdIdx, a: a, b: b };
-  var cmd = KING_CMDS[((cmdIdx % KING_CMDS.length) + KING_CMDS.length) % KING_CMDS.length]
-    .replace('{A}', a).replace('{B}', b);
-  var whoA = byNumber[a], whoB = byNumber[b];
+function raceTap() {
+  if (!raceState || raceState.phase !== 'go' || raceState.ended || paused || isDisplay || amSpectator()) return;
+  if (raceElapsed() < 0 || raceElapsed() > raceState.durationMs) return;
+  var now = Date.now();
+  raceState.tapTimes = raceState.tapTimes.filter(function (t) { return now - t < 1000; });
+  if (raceState.tapTimes.length >= 12) return; /* human cap: 12 taps/sec */
+  if (raceState.myTaps >= raceState.distance) return;
+  raceState.tapTimes.push(now);
+  raceState.myTaps++;
+  raceState.progress[myId] = raceState.myTaps;
+  if (raceState.myTaps % 10 === 0) sfx('click');
+  updateRaceLanes();
+  if (now - raceState.lastSent > 220 || raceState.myTaps >= raceState.distance) {
+    raceState.lastSent = now;
+    broadcast({ type: 'race-progress', taps: raceState.myTaps });
+  }
+  if (raceState.myTaps >= raceState.distance) {
+    if (raceState.order.indexOf(myId) < 0) raceState.order.push(myId);
+    var btn = $('raceTapBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '🏁 到終點了！'; }
+    sfx('win');
+    if (game.hostId === myId) raceTick();
+  }
+}
+function applyRaceProgress(id, taps) {
+  if (!raceState || raceState.ended || game.players.indexOf(id) < 0) return;
+  var el = Math.max(0, raceElapsed());
+  /* validate: nobody can tap faster than the human cap */
+  var maxLegal = Math.min(raceState.distance, Math.floor(el / 1000 * 13) + 6);
+  var v = clamp(Math.round(taps || 0), 0, maxLegal);
+  if (v > (raceState.progress[id] || 0)) {
+    raceState.progress[id] = v;
+    if (v >= raceState.distance && raceState.order.indexOf(id) < 0) raceState.order.push(id);
+    updateRaceLanes();
+  }
+}
+function hostEndRace() {
+  if (!raceState || raceState.ended || game.hostId !== myId) return;
+  raceState.ended = true;
+  if (raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
+  broadcast({ type: 'race-end', progress: raceState.progress, order: raceState.order });
+  showRaceEnd(raceState.progress, raceState.order);
+}
+function showRaceEnd(progress, order) {
+  if (!raceState) raceState = { progress: {}, order: [] };
+  raceState.ended = true;
+  raceState.phase = 'done';
+  if (raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
+  Object.keys(progress || {}).forEach(function (id) {
+    if (game.players.indexOf(id) >= 0) {
+      raceState.progress[id] = clamp(Math.round(progress[id] || 0), 0, raceState.distance || 999);
+    }
+  });
+  var ranked = game.players.slice().sort(function (a, b) {
+    var oa = (order || []).indexOf(a), ob = (order || []).indexOf(b);
+    if (oa >= 0 && ob >= 0) return oa - ob;
+    if (oa >= 0) return -1;
+    if (ob >= 0) return 1;
+    return (raceState.progress[b] || 0) - (raceState.progress[a] || 0);
+  });
+  var medals = ['🥇', '🥈', '🥉'];
+  var racePts = function (idx) {
+    var id = ranked[idx];
+    var prog = raceState.progress[id] || 0;
+    if (prog <= 0) return 1;
+    var first = idx;
+    while (first > 0 && (raceState.progress[ranked[first - 1]] || 0) === prog &&
+           (order || []).indexOf(ranked[first - 1]) < 0 && (order || []).indexOf(id) < 0) first--;
+    return rankPoints(first, ranked.length);
+  };
+  var rows = ranked.map(function (id, idx) {
+    var pct = raceState.distance ? Math.round(clamp((raceState.progress[id] || 0) / raceState.distance, 0, 1) * 100) : 0;
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + pct + '% <b style="color:#ffd76a">+' + racePts(idx) + ' 分</b></div>';
+  }).join('');
+  if (!raceState.scored && !isDisplay && !amSpectator()) {
+    raceState.scored = true;
+    var myRank = ranked.indexOf(myId);
+    if (myRank >= 0) addScore(racePts(myRank));
+  }
   sfx('win'); confetti();
-  showPanel('<div class="pTitle">👑 國王指令</div>' + kingSetupText() +
-    '<div class="pBody">「' + esc(cmd) + '」</div>' +
-    '<div class="pSub">' + a + ' 號是 ' + (whoA ? dotHtml(whoA) + '<b>' + esc(playerLabel(whoA)) + '</b>' : '（國王本人）') +
-    (b !== a ? ' · ' + b + ' 號是 ' + (whoB ? dotHtml(whoB) + '<b>' + esc(playerLabel(whoB)) + '</b>' : '（國王本人）') : '') + '</div>' +
-    '<div class="pSub">國王是 ' + dotHtml(kingState.kingId) + '<b>' + esc(playerLabel(kingState.kingId)) + '</b>，執行吧！</div>' +
-    (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
-      : '<div class="pRow"><button class="pBtn primary" id="kingAgain" type="button">🔁 再抽一輪</button></div>') + lobbyBtnHtml());
+  showPanel('<div class="pTitle">🏎️ 快速點賽車 · 結果</div>' +
+    '<div class="pBody">🏆 ' + esc(playerLabel(ranked[0])) + ' 最快！</div>' +
+    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
   bindLobbyBtn();
-  panelBtn('kingAgain', function () {
-    var msg = { type: 'king-round', seed: (Math.random() * 1e9) | 0,
-      round: kingState.round + 1, usedTargets: kingState.usedTargets.slice(),
-      usedKings: kingState.usedKings.slice() };
-    broadcast(msg);
-    applyKingRound(msg);
+  after(3800, function () { if (game && game.kind === 'race' && !game.finished) finishGame(); });
+}
+
+/* ================= 📱 傾斜平衡 =================
+   Tilt the phone to keep the ball inside a moving safe zone while wind
+   gusts push it out (a phone left flat on the table gets blown out).
+   Wind grows over time; last one alive wins. iOS needs an explicit
+   DeviceOrientation permission tap; drag fallback if no sensor. */
+var tiltState = null;
+var lastOrientation = { beta: null, gamma: null, at: 0 };
+window.addEventListener('deviceorientation', function (ev) {
+  if (ev && ev.beta !== null && ev.gamma !== null) {
+    lastOrientation = { beta: ev.beta, gamma: ev.gamma, at: Date.now() };
+  }
+});
+function tiltWindAt(elapsedMs, seed) {
+  var t = elapsedMs / 1000;
+  var strength = Math.min(1.15, 0.22 + t * 0.022); /* grows: ~full at 42s */
+  var ang = Math.sin(t * 0.55 + (seed % 628) / 100) * 2.4 + Math.sin(t * 1.7) * 0.8;
+  return { x: Math.cos(ang) * strength, y: Math.sin(ang) * strength, strength: strength };
+}
+function tiltSafeAt(elapsedMs, seed) {
+  var t = elapsedMs / 1000;
+  var ph = (seed % 628) / 100;
+  return {
+    x: Math.sin(t * 0.42 + ph) * 0.34,
+    y: Math.cos(t * 0.36 + ph * 1.7) * 0.34,
+    r: Math.max(0.34, 0.64 - t * 0.005)
+  };
+}
+function startTilt() {
+  tiltState = { phase: 'wait', startAt: 0, seed: game.seed, alive: {}, results: {},
+    ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null, outAt: null, outsideMs: 0,
+    lastFrame: 0, lastSent: 0, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
+  game.players.forEach(function (id) { tiltState.alive[id] = true; });
+  showTiltPanel();
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'tilt' || !tiltState || tiltState.phase !== 'wait') return;
+      var startAt = Date.now() + 4200;
+      broadcast({ type: 'tilt-start', startAt: startAt, seed: game.seed });
+      applyTiltStart(startAt, game.seed);
+    });
+  }
+}
+function applyTiltStart(startAt, seed) {
+  if (!tiltState) {
+    tiltState = { alive: {}, results: {}, ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null,
+      outAt: null, outsideMs: 0, lastFrame: 0, lastSent: 0, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
+    game.players.forEach(function (id) { tiltState.alive[id] = true; });
+  }
+  tiltState.phase = 'count';
+  tiltState.startAt = startAt;
+  tiltState.seed = seed;
+  showTiltPanel();
+  if (tiltState.tick) clearInterval(tiltState.tick);
+  tiltState.tick = setInterval(tiltTick, 50);
+  tiltTick();
+}
+function tiltElapsed() {
+  if (!tiltState || !tiltState.startAt) return 0;
+  var now = paused ? pauseStartedAt : Date.now();
+  return now - tiltState.startAt;
+}
+function showTiltPanel() {
+  var needPerm = !isDisplay && !amSpectator() &&
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission === 'function';
+  var html = '<div class="pTitle">📱 傾斜平衡</div>' +
+    setupLine('安全區會移動、風越來越大，撐最久贏') +
+    '<div class="pSub" id="tiltStatus">準備中…</div>';
+  if (!isDisplay && !amSpectator()) {
+    if (needPerm) {
+      html += '<div class="pRow"><button class="pBtn primary" id="tiltPerm" type="button">📱 允許傾斜感應</button></div>';
+    }
+    html += '<div class="tiltArena" id="tiltArena">' +
+      '<div class="tiltSafe" id="tiltSafe"></div>' +
+      '<div class="tiltBall" id="tiltBall"></div>' +
+      '<div class="tiltWind" id="tiltWind"></div></div>' +
+      '<div class="pSub">傾斜手機控制小球留在綠色安全區；沒感應器也可以用手指拖曳小球</div>';
+  } else if (isDisplay) {
+    html += '<div class="tiltArena" id="tiltArena" style="width:min(52vh,420px)">' +
+      '<div class="tiltSafe" id="tiltSafe"></div>' +
+      '<div class="tiltWind" id="tiltWind"></div></div>' +
+      '<div class="pSub">綠色安全區會移動，風越來越大，大家用手機傾斜平衡小球</div>';
+  }
+  html += '<div class="revealList" id="tiltList"></div>';
+  if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  panelBtn('tiltPerm', function () {
+    try {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === 'granted') {
+          tiltState.sensorOk = true;
+          showToast('📱 傾斜感應已開啟<span class="sub">拿好手機，倒數結束開始平衡</span>', 2400);
+          var b = $('tiltPerm'); if (b) b.style.display = 'none';
+        } else {
+          showToast('未允許感應<span class="sub">改用手指拖曳小球玩</span>', 2600);
+        }
+      }).catch(function () {
+        showToast('感應開啟失敗<span class="sub">改用手指拖曳小球玩</span>', 2600);
+      });
+    } catch (e) {}
+  });
+  var arena = $('tiltArena');
+  if (arena) {
+    var setDrag = function (ev) {
+      var rect = arena.getBoundingClientRect();
+      var cx = (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX);
+      var cy = (ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY);
+      tiltState.drag = {
+        x: clamp(((cx - rect.left) / rect.width) * 2 - 1, -1, 1),
+        y: clamp(((cy - rect.top) / rect.height) * 2 - 1, -1, 1)
+      };
+    };
+    arena.addEventListener('pointerdown', function (ev) {
+      try { arena.setPointerCapture(ev.pointerId); } catch (e) {}
+      setDrag(ev);
+    });
+    arena.addEventListener('pointermove', function (ev) { if (ev.buttons || ev.pointerType === 'touch') setDrag(ev); });
+    arena.addEventListener('pointerup', function () { tiltState.drag = null; });
+    arena.addEventListener('pointercancel', function () { tiltState.drag = null; });
+  }
+  updateTiltList();
+}
+function updateTiltList() {
+  var el = $('tiltList');
+  if (!el || !tiltState) return;
+  var elMs = Math.max(0, tiltElapsed());
+  var rows = game.players.slice().sort(function (a, b) {
+    var ra = tiltState.results[a], rb = tiltState.results[b];
+    if (ra == null && rb == null) return 0;
+    if (ra == null) return -1;
+    if (rb == null) return 1;
+    return rb - ra;
+  }).map(function (id) {
+    var out = tiltState.results[id];
+    var secs = ((out == null ? elMs : out) / 1000).toFixed(1);
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' +
+      (out == null ? '🟢 存活中 ' + secs + ' 秒' : '💨 出局 ' + secs + ' 秒') + '</div>';
+  }).join('');
+  el.innerHTML = rows;
+}
+function tiltTick() {
+  if (!game || game.kind !== 'tilt' || !tiltState || tiltState.ended) return;
+  var el = tiltElapsed();
+  var status = $('tiltStatus');
+  if (el < 0) {
+    if (status) status.innerHTML = '🚦 拿好手機保持水平校準… <b style="font-size:26px;color:#ffd76a">' +
+      Math.ceil(-el / 1000) + '</b>';
+    /* calibrate baseline from the latest orientation during countdown */
+    if (Date.now() - lastOrientation.at < 800) {
+      tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+      tiltState.sensorOk = true;
+    }
+    tiltState.lastFrame = Date.now();
+    updateTiltList();
+    return;
+  }
+  if (tiltState.phase === 'count') {
+    tiltState.phase = 'go';
+    tiltState.lastFrame = Date.now();
+    sfx('go');
+  }
+  var now = Date.now();
+  var dt = clamp((now - (tiltState.lastFrame || now)) / 1000, 0, 0.1);
+  tiltState.lastFrame = now;
+  var wind = tiltWindAt(el, tiltState.seed);
+  var safe = tiltSafeAt(el, tiltState.seed);
+  if (!isDisplay && !amSpectator() && tiltState.outAt === null && !paused) {
+    var ball = tiltState.ball;
+    var ax = wind.x * 1.55, ay = wind.y * 1.55;
+    if (!tiltState.base && Date.now() - lastOrientation.at < 800) {
+      tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+      tiltState.sensorOk = true;
+    }
+    var hasSensor = tiltState.base && Date.now() - lastOrientation.at < 1200;
+    if (hasSensor) {
+      var dg = clamp(lastOrientation.gamma - tiltState.base.gamma, -38, 38);
+      var db = clamp(lastOrientation.beta - tiltState.base.beta, -38, 38);
+      var angle = 0;
+      try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
+      if (angle === 90) { ax += db * 0.085; ay += -dg * 0.085; }
+      else if (angle === -90 || angle === 270) { ax += -db * 0.085; ay += dg * 0.085; }
+      else if (angle === 180) { ax += -dg * 0.085; ay += -db * 0.085; }
+      else { ax += dg * 0.085; ay += db * 0.085; }
+    } else if (tiltState.drag) {
+      ax += (tiltState.drag.x - ball.x) * 7;
+      ay += (tiltState.drag.y - ball.y) * 7;
+    }
+    ball.vx = (ball.vx + ax * dt) * Math.pow(0.28, dt);
+    ball.vy = (ball.vy + ay * dt) * Math.pow(0.28, dt);
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    var distSafe = Math.hypot(ball.x - safe.x, ball.y - safe.y);
+    if (distSafe > safe.r || Math.abs(ball.x) > 1 || Math.abs(ball.y) > 1) {
+      tiltState.outsideMs += dt * 1000;
+    } else {
+      tiltState.outsideMs = 0;
+    }
+    if (tiltState.outsideMs > 800) {
+      tiltState.outAt = Math.round(el);
+      tiltState.results[myId] = tiltState.outAt;
+      delete tiltState.alive[myId];
+      broadcast({ type: 'tilt-out', elapsedMs: tiltState.outAt });
+      sfx('wrong');
+      if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) {} }
+      showToast('💨 你被吹出安全區了<span class="sub">撐了 ' + (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
+    }
+    /* render arena */
+    var ballEl = $('tiltBall'), safeEl = $('tiltSafe'), windEl = $('tiltWind'), arenaEl = $('tiltArena');
+    if (ballEl && safeEl && arenaEl) {
+      var w = arenaEl.clientWidth, h = arenaEl.clientHeight;
+      ballEl.style.left = ((clamp(ball.x, -1, 1) + 1) / 2 * w) + 'px';
+      ballEl.style.top = ((clamp(ball.y, -1, 1) + 1) / 2 * h) + 'px';
+      ballEl.classList.toggle('danger', tiltState.outsideMs > 0);
+      var sr = safe.r / 2 * Math.min(w, h);
+      safeEl.style.width = (sr * 2) + 'px';
+      safeEl.style.height = (sr * 2) + 'px';
+      safeEl.style.left = ((safe.x + 1) / 2 * w) + 'px';
+      safeEl.style.top = ((safe.y + 1) / 2 * h) + 'px';
+      if (windEl) {
+        var arrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
+        var ai = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
+        windEl.textContent = '💨 ' + arrows[((ai % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
+      }
+    }
+    if (now - tiltState.lastSent > 1000 && tiltState.outAt === null) {
+      tiltState.lastSent = now;
+      broadcast({ type: 'tilt-alive', elapsedMs: Math.round(el) });
+    }
+  }
+  if (isDisplay) {
+    var dSafe = $('tiltSafe'), dWind = $('tiltWind'), dArena = $('tiltArena');
+    if (dSafe && dArena) {
+      var dw = dArena.clientWidth, dh = dArena.clientHeight;
+      var dsr = safe.r / 2 * Math.min(dw, dh);
+      dSafe.style.width = (dsr * 2) + 'px';
+      dSafe.style.height = (dsr * 2) + 'px';
+      dSafe.style.left = ((safe.x + 1) / 2 * dw) + 'px';
+      dSafe.style.top = ((safe.y + 1) / 2 * dh) + 'px';
+      if (dWind) {
+        var dArrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
+        var dAi = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
+        dWind.textContent = '💨 ' + dArrows[((dAi % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
+      }
+    }
+  }
+  if (status) {
+    var aliveCount = game.players.filter(function (id) { return tiltState.results[id] == null; }).length;
+    status.innerHTML = '⏱️ ' + (Math.max(0, el) / 1000).toFixed(1) + ' 秒 · 存活 <b>' + aliveCount +
+      ' / ' + game.players.length + '</b> 人 · 💨 風力 ' + Math.round(wind.strength * 100) + '%';
+  }
+  updateTiltList();
+  if (game.hostId === myId && !tiltState.ended) {
+    var present = presentPlayers();
+    var allOut = present.length && present.every(function (id) { return tiltState.results[id] != null; });
+    if (allOut || el > 90000) hostEndTilt();
+  }
+}
+function applyTiltOut(id, elapsedMs) {
+  if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
+  if (tiltState.results[id] == null) {
+    tiltState.results[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
+    delete tiltState.alive[id];
+    updateTiltList();
+    if (id !== myId) showToast('💨 ' + esc(playerLabel(id)) + ' 出局<span class="sub">撐了 ' +
+      (tiltState.results[id] / 1000).toFixed(1) + ' 秒</span>', 2200);
+  }
+}
+function hostEndTilt() {
+  if (!tiltState || tiltState.ended || game.hostId !== myId) return;
+  tiltState.ended = true;
+  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  var el = Math.round(Math.max(0, tiltElapsed()));
+  game.players.forEach(function (id) {
+    if (tiltState.results[id] == null) {
+      var presentNow = id === myId || peers.has(id);
+      tiltState.results[id] = presentNow ? el
+        : ((tiltState.lastAlive && tiltState.lastAlive[id]) || 0);
+    }
+  });
+  broadcast({ type: 'tilt-end', results: tiltState.results });
+  showTiltEnd(tiltState.results);
+}
+function showTiltEnd(results) {
+  if (!tiltState) tiltState = { results: {}, alive: {} };
+  tiltState.ended = true;
+  tiltState.phase = 'done';
+  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
+  Object.keys(results || {}).forEach(function (id) {
+    if (game.players.indexOf(id) >= 0) tiltState.results[id] = clamp(Math.round(results[id] || 0), 0, 120000);
+  });
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (tiltState.results[b] || 0) - (tiltState.results[a] || 0);
+  });
+  var medals = ['🥇', '🥈', '🥉'];
+  var tiltPts = function (idx) {
+    var sec = Math.round((tiltState.results[ranked[idx]] || 0) / 1000);
+    var first = idx;
+    while (first > 0 && Math.round((tiltState.results[ranked[first - 1]] || 0) / 1000) === sec) first--;
+    return rankPoints(first, ranked.length);
+  };
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + ((tiltState.results[id] || 0) / 1000).toFixed(1) + ' 秒 <b style="color:#ffd76a">+' +
+      tiltPts(idx) + ' 分</b></div>';
+  }).join('');
+  if (!tiltState.scored && !isDisplay && !amSpectator()) {
+    tiltState.scored = true;
+    var myRank = ranked.indexOf(myId);
+    if (myRank >= 0) addScore(tiltPts(myRank));
+  }
+  sfx('win'); confetti();
+  showPanel('<div class="pTitle">📱 傾斜平衡 · 結果</div>' +
+    '<div class="pBody">🏆 ' + esc(playerLabel(ranked[0])) + ' 撐最久！</div>' +
+    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  after(3800, function () { if (game && game.kind === 'tilt' && !game.finished) finishGame(); });
+}
+
+
+/* ================= v21 new games =================
+   Five games added on the same architecture as v20: host-driven phases
+   with after() timers (pause freezes them), startAt-based elapsed clocks
+   shifted on resume, throttled progress broadcasts validated against
+   elapsed time + per-player sequence numbers, host-only phase messages,
+   snapshot support for late spectators / projector refresh, and
+   rankPoints() scoring at the end. No background music, sfx only. */
+var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
+function clearNewGameTicks() {
+  [trafficState, moleState, memState].forEach(function (s) {
+    if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
-function applyKingRound(msg) {
-  var usedKings = (msg.usedKings || []).slice();
-  if (usedKings.length >= game.players.length) usedKings = [];
-  var setup = kingSetup(msg.seed | 0, usedKings);
-  if (usedKings.indexOf(setup.kingId) < 0) usedKings.push(setup.kingId);
-  kingState = { seed: msg.seed | 0, round: msg.round || 1, kingId: setup.kingId,
-    numbers: setup.numbers, usedTargets: (msg.usedTargets || []).slice(),
-    usedKings: usedKings, revealed: null };
-  showKingDraw();
+function cancelAfter(t) {
+  if (!t) return;
+  if (t.id !== null) clearTimeout(t.id);
+  timers = timers.filter(function (x) { return x !== t; });
+}
+function isGamePlayer(id) { return !!(game && game.players.indexOf(id) >= 0); }
+function tiePointsMap(ranked, valueFn) {
+  var out = {};
+  ranked.forEach(function (id, idx) {
+    var v = valueFn(id);
+    if (v <= 0) { out[id] = 1; return; }
+    var first = idx;
+    while (first > 0 && valueFn(ranked[first - 1]) === v) first--;
+    out[id] = rankPoints(first, ranked.length);
+  });
+  return out;
+}
+function showGameEndPanel(kind, title, head, rows) {
+  sfx('win'); confetti();
+  showPanel('<div class="pTitle">' + title + ' · 結果</div>' +
+    '<div class="pBody">' + head + '</div>' +
+    '<div class="revealList compactList">' + rows + '</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  after(3800, function () { if (game && game.kind === kind && !game.finished) finishGame(); });
+}
+function spectatorNote() {
+  return amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : '';
+}
+
+/* ---- 🚦 紅綠燈木頭人 ----
+   Green: tap to run. Red: tapping after a 350ms grace (covers clock skew
+   and human reaction to the light change; taps inside the grace are
+   ignored, neither counted nor punished) sends you back a quarter of
+   the track, once per red phase. The light schedule is derived from the
+   game seed on every client, so host and phones agree without a stream
+   of light messages; only the start time is broadcast. */
+function trafficCfg(n) {
+  return n <= 6 ? { distance: 60, durationMs: 30000 }
+    : n <= 15 ? { distance: 80, durationMs: 35000 }
+    : { distance: 100, durationMs: 40000 };
+}
+function trafficSchedule(seed, durationMs) {
+  var rnd = mulberry32((seed ^ 0x51ab) | 0);
+  var out = [], t = 0, green = true;
+  while (t < durationMs + 6000) {
+    var len = green ? 2400 + Math.round(rnd() * 2000) : 1500 + Math.round(rnd() * 1300);
+    out.push({ color: green ? 'green' : 'red', start: t, end: t + len });
+    t += len; green = !green;
+  }
+  return out;
+}
+function trafficLightAt(schedule, elapsedMs) {
+  for (var i = 0; i < schedule.length; i++) {
+    if (elapsedMs < schedule[i].end) return { color: schedule[i].color, idx: i, start: schedule[i].start, end: schedule[i].end };
+  }
+  var last = schedule[schedule.length - 1];
+  return { color: 'red', idx: schedule.length - 1, start: last ? last.start : 0, end: elapsedMs + 1000 };
+}
+function trafficPenalty(distance) { return Math.ceil(distance / 4); }
+function startTraffic() {
+  var cfg = trafficCfg(game.players.length);
+  trafficState = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, distance: cfg.distance,
+    progress: {}, order: [], myPos: 0, tapTimes: [], lastSent: 0, seq: 0, seqs: {},
+    penalizedIdx: -1, scored: false, ended: false, tick: null, lastLight: '',
+    schedule: trafficSchedule(game.seed, cfg.durationMs) };
+  game.players.forEach(function (id) { trafficState.progress[id] = 0; });
+  showTrafficPanel();
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'traffic' || !trafficState || trafficState.phase !== 'wait') return;
+      var startAt = Date.now() + 3200;
+      broadcast({ type: 'traffic-start', startAt: startAt, durationMs: cfg.durationMs, distance: cfg.distance });
+      applyTrafficStart(startAt, cfg.durationMs, cfg.distance);
+    });
+  }
+}
+function applyTrafficStart(startAt, durationMs, distance) {
+  if (!trafficState) {
+    trafficState = { progress: {}, order: [], myPos: 0, tapTimes: [], lastSent: 0, seq: 0, seqs: {},
+      penalizedIdx: -1, scored: false, ended: false, tick: null, lastLight: '' };
+    game.players.forEach(function (id) { trafficState.progress[id] = 0; });
+  }
+  trafficState.phase = 'count';
+  trafficState.startAt = startAt;
+  trafficState.durationMs = durationMs || trafficState.durationMs || 30000;
+  trafficState.distance = distance || trafficState.distance || 60;
+  trafficState.schedule = trafficSchedule(game.seed, trafficState.durationMs);
+  showTrafficPanel();
+  if (trafficState.tick) clearInterval(trafficState.tick);
+  trafficState.tick = setInterval(trafficTick, 100);
+  trafficTick();
+}
+function trafficElapsed() {
+  if (!trafficState || !trafficState.startAt) return 0;
+  return (paused ? pauseStartedAt : Date.now()) - trafficState.startAt;
+}
+function showTrafficPanel() {
+  var lanes = game.players.map(function (id) {
+    return '<div class="raceLane' + (id === myId ? ' me' : '') + '" data-tlane="' + esc(id) + '">' +
+      '<div class="raceName">' + dotHtml(id) + esc(playerLabel(id)) + '</div>' +
+      '<div class="raceTrack"><div class="raceFinish"></div><div class="raceCar">🏃</div></div>' +
+      '<div class="racePct">0%</div></div>';
+  }).join('');
+  var html = '<div class="pTitle">🚦 紅綠燈木頭人</div>' +
+    setupLine('距離 ' + trafficState.distance + ' 步 · ' + Math.round(trafficState.durationMs / 1000) + ' 秒') +
+    '<div class="lightBanner wait" id="trafficLight">🚦 準備…</div>' +
+    '<div class="pSub" id="trafficStatus">綠燈狂點前進，紅燈停！紅燈還點退回 ' +
+    trafficPenalty(trafficState.distance) + ' 步</div>' +
+    '<div class="raceLanes' + (game.players.length > 12 ? ' many' : '') + '">' + lanes + '</div>';
+  if (!isDisplay && !amSpectator()) {
+    html += '<button id="trafficTapBtn" type="button" disabled>🚦 等綠燈…</button>';
+  }
+  html += spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  updateTrafficLanes();
+  var btn = $('trafficTapBtn');
+  if (btn) {
+    btn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); trafficTap(); });
+    btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+  }
+}
+function updateTrafficLanes() {
+  if (!trafficState) return;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tlane]'), function (lane) {
+    var id = lane.getAttribute('data-tlane');
+    var pos = trafficState.progress[id] || 0;
+    var pct = trafficState.distance ? clamp(pos / trafficState.distance, 0, 1) : 0;
+    var car = lane.querySelector('.raceCar');
+    var label = lane.querySelector('.racePct');
+    if (car) car.style.left = 'calc(' + Math.round(pct * 100) + '% - ' + Math.round(pct * 40) + 'px)';
+    if (label) label.textContent = (pct >= 1 ? '🏁 ' : '') + Math.round(pct * 100) + '%';
+  });
+}
+function trafficTick() {
+  if (!game || game.kind !== 'traffic' || !trafficState || trafficState.ended) return;
+  var el = trafficElapsed();
+  var banner = $('trafficLight'), btn = $('trafficTapBtn'), status = $('trafficStatus');
+  if (el < 0) {
+    if (banner) { banner.className = 'lightBanner wait'; banner.textContent = '🚦 準備… ' + Math.ceil(-el / 1000); }
+    if (btn) { btn.disabled = true; btn.textContent = '🚦 等綠燈…'; }
+    return;
+  }
+  if (trafficState.phase === 'count') trafficState.phase = 'go';
+  var light = trafficLightAt(trafficState.schedule, el);
+  var remain = Math.max(0, trafficState.durationMs - el);
+  if (light.color !== trafficState.lastLight) {
+    trafficState.lastLight = light.color;
+    sfx(light.color === 'green' ? 'go' : 'count');
+    if (navigator.vibrate && !isDisplay && light.color === 'red') { try { navigator.vibrate(60); } catch (e) {} }
+  }
+  if (banner) {
+    banner.className = 'lightBanner ' + light.color;
+    banner.textContent = light.color === 'green' ? '🟢 綠燈！快跑！' : '🔴 紅燈！木頭人停！';
+  }
+  if (btn && !isDisplay && !amSpectator()) {
+    var done = trafficState.myPos >= trafficState.distance;
+    btn.disabled = done;
+    btn.className = light.color;
+    btn.textContent = done ? '🏁 到終點了！' : (light.color === 'green' ? '🏃 點我前進！' : '🔴 停！不要點');
+  }
+  if (status) {
+    status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
+      (isDisplay ? ' · 綠燈跑、紅燈停，紅燈還點退 ' + trafficPenalty(trafficState.distance) + ' 步'
+        : ' · 我的進度 <b>' + Math.round(clamp(trafficState.myPos / trafficState.distance, 0, 1) * 100) +
+          '%</b>（' + trafficState.myPos + ' / ' + trafficState.distance + ' 步）');
+  }
+  updateTrafficLanes();
+  if (game.hostId === myId && !trafficState.ended) {
+    var present = presentPlayers();
+    var allDone = present.length && present.every(function (id) {
+      return (trafficState.progress[id] || 0) >= trafficState.distance;
+    });
+    if (allDone && !paused) hostEndTraffic();
+    else if (remain <= 0 && !trafficState.endGraceAt) trafficState.endGraceAt = Date.now() + 700;
+    else if (trafficState.endGraceAt && Date.now() >= trafficState.endGraceAt && !paused) hostEndTraffic();
+  }
+}
+function sendTrafficProgress() {
+  trafficState.seq++;
+  trafficState.seqs[myId] = trafficState.seq;
+  broadcast({ type: 'traffic-progress', pos: trafficState.myPos, seq: trafficState.seq });
+}
+function trafficTap() {
+  if (!trafficState || trafficState.phase !== 'go' || trafficState.ended || paused || isDisplay || amSpectator()) return;
+  var el = trafficElapsed();
+  if (el < 0 || el > trafficState.durationMs) return;
+  if (trafficState.myPos >= trafficState.distance) return;
+  var light = trafficLightAt(trafficState.schedule, el);
+  if (light.color === 'red') {
+    if (el - light.start < 350) return; /* grace: clock skew / reaction */
+    if (trafficState.penalizedIdx === light.idx) return;
+    trafficState.penalizedIdx = light.idx;
+    trafficState.myPos = Math.max(0, trafficState.myPos - trafficPenalty(trafficState.distance));
+    trafficState.progress[myId] = trafficState.myPos;
+    sfx('wrong');
+    if (navigator.vibrate) { try { navigator.vibrate([80, 40, 80]); } catch (e) {} }
+    showToast('🔴 紅燈還動！<span class="sub">退回 ' + trafficPenalty(trafficState.distance) + ' 步，現在 ' + trafficState.myPos + ' 步</span>', 2000);
+    sendTrafficProgress();
+    updateTrafficLanes();
+    return;
+  }
+  var now = Date.now();
+  trafficState.tapTimes = trafficState.tapTimes.filter(function (t) { return now - t < 1000; });
+  if (trafficState.tapTimes.length >= 12) return;
+  trafficState.tapTimes.push(now);
+  trafficState.myPos++;
+  trafficState.progress[myId] = trafficState.myPos;
+  if (trafficState.myPos % 10 === 0) sfx('click');
+  updateTrafficLanes();
+  if (now - trafficState.lastSent > 220 || trafficState.myPos >= trafficState.distance) {
+    trafficState.lastSent = now;
+    sendTrafficProgress();
+  }
+  if (trafficState.myPos >= trafficState.distance) {
+    if (trafficState.order.indexOf(myId) < 0) trafficState.order.push(myId);
+    sfx('win');
+    if (game.hostId === myId) trafficTick();
+  }
+}
+function applyTrafficProgress(id, pos, seq) {
+  if (!trafficState || trafficState.ended || trafficState.phase === 'wait' || !isGamePlayer(id)) return;
+  seq = seq | 0;
+  if (seq <= (trafficState.seqs[id] || 0)) return;
+  var el = Math.max(0, trafficElapsed());
+  var maxLegal = Math.min(trafficState.distance, Math.floor(el / 1000 * 13) + 6);
+  var v = clamp(Math.round(pos || 0), 0, maxLegal);
+  trafficState.seqs[id] = seq;
+  trafficState.progress[id] = v;
+  if (v >= trafficState.distance && trafficState.order.indexOf(id) < 0) trafficState.order.push(id);
+  updateTrafficLanes();
+}
+function hostEndTraffic() {
+  if (!trafficState || trafficState.ended || game.hostId !== myId) return;
+  trafficState.ended = true;
+  if (trafficState.tick) { clearInterval(trafficState.tick); trafficState.tick = null; }
+  broadcast({ type: 'traffic-end', progress: trafficState.progress, order: trafficState.order });
+  showTrafficEnd(trafficState.progress, trafficState.order);
+}
+function showTrafficEnd(progress, order) {
+  if (!trafficState) trafficState = { progress: {}, order: [], distance: 60 };
+  trafficState.ended = true;
+  trafficState.phase = 'done';
+  if (trafficState.tick) { clearInterval(trafficState.tick); trafficState.tick = null; }
+  Object.keys(progress || {}).forEach(function (id) {
+    if (isGamePlayer(id)) trafficState.progress[id] = clamp(Math.round(progress[id] || 0), 0, trafficState.distance || 999);
+  });
+  trafficState.order = (order || []).filter(isGamePlayer);
+  var ranked = game.players.slice().sort(function (a, b) {
+    var oa = trafficState.order.indexOf(a), ob = trafficState.order.indexOf(b);
+    if (oa >= 0 && ob >= 0) return oa - ob;
+    if (oa >= 0) return -1;
+    if (ob >= 0) return 1;
+    return (trafficState.progress[b] || 0) - (trafficState.progress[a] || 0);
+  });
+  var pts = tiePointsMap(ranked, function (id) {
+    var oi = trafficState.order.indexOf(id);
+    return oi >= 0 ? 10000 - oi : (trafficState.progress[id] || 0);
+  });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    var pct = Math.round(clamp((trafficState.progress[id] || 0) / trafficState.distance, 0, 1) * 100);
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + pct + '% <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!trafficState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    trafficState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('traffic', '🚦 紅綠燈木頭人',
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 跑最前面！', rows);
+}
+
+/* ---- 🔨 打地鼠 ----
+   Each phone has its own mole stream (seeded by game seed + player id,
+   so it is reproducible but not identical across players). One mole per
+   750ms slot; hitting it scores by reaction speed, tapping the wrong
+   hole locks that slot so mashing every cell cannot work. */
+function moleCfg(n) { return { durationMs: n <= 6 ? 30000 : (n <= 15 ? 35000 : 40000), slotMs: 750 }; }
+function moleFor(seed, id, slot) {
+  var h = hashStr(seed + ':mole:' + id + ':' + slot);
+  return { cell: h % 9, golden: (h % 7) === 0 };
+}
+function moleHitPoints(golden, reactionMs) {
+  if (golden) return 30;
+  return reactionMs <= 250 ? 15 : (reactionMs <= 450 ? 12 : 10);
+}
+function moleMaxLegal(elapsedMs, slotMs) {
+  var slots = Math.floor(Math.max(0, elapsedMs) / slotMs) + 1;
+  return slots * 15 + Math.ceil(slots / 7) * 15 + 15;
+}
+function startMole() {
+  var cfg = moleCfg(game.players.length);
+  moleState = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, slotMs: cfg.slotMs,
+    progress: {}, hits: {}, seqs: {}, myPoints: 0, myHits: 0, seq: 0,
+    lastSlot: -1, slotDone: false, wrongCell: -1, scored: false, ended: false, tick: null, listSig: '' };
+  game.players.forEach(function (id) { moleState.progress[id] = 0; moleState.hits[id] = 0; });
+  showMolePanel();
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'mole' || !moleState || moleState.phase !== 'wait') return;
+      var startAt = Date.now() + 3200;
+      broadcast({ type: 'mole-start', startAt: startAt, durationMs: cfg.durationMs });
+      applyMoleStart(startAt, cfg.durationMs);
+    });
+  }
+}
+function applyMoleStart(startAt, durationMs) {
+  if (!moleState) {
+    moleState = { slotMs: 750, progress: {}, hits: {}, seqs: {}, myPoints: 0, myHits: 0, seq: 0,
+      lastSlot: -1, slotDone: false, wrongCell: -1, scored: false, ended: false, tick: null, listSig: '' };
+    game.players.forEach(function (id) { moleState.progress[id] = 0; moleState.hits[id] = 0; });
+  }
+  moleState.phase = 'count';
+  moleState.startAt = startAt;
+  moleState.durationMs = durationMs || moleState.durationMs || 30000;
+  showMolePanel();
+  if (moleState.tick) clearInterval(moleState.tick);
+  moleState.tick = setInterval(moleTick, 100);
+  moleTick();
+}
+function moleElapsed() {
+  if (!moleState || !moleState.startAt) return 0;
+  return (paused ? pauseStartedAt : Date.now()) - moleState.startAt;
+}
+function showMolePanel() {
+  var html = '<div class="pTitle">🔨 打地鼠</div>' +
+    setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，金地鼠 30 分') +
+    '<div class="pSub" id="moleStatus">準備中…</div>';
+  if (!isDisplay && !amSpectator()) {
+    html += '<div class="moleGrid" id="moleGrid">' +
+      [0,1,2,3,4,5,6,7,8].map(function (c) {
+        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞">🕳️</button>';
+      }).join('') + '</div>' +
+      '<div class="pSub">地鼠冒出來就敲！敲錯洞這一隻就跑掉囉</div>';
+  }
+  html += '<div class="revealList compactList" id="moleList"></div>' + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  moleState.listSig = '';
+  updateMoleList();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
+    b.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      moleTap(Number(b.getAttribute('data-cell')));
+    });
+  });
+}
+function updateMoleList() {
+  var el = $('moleList');
+  if (!el || !moleState) return;
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
+  });
+  var sig = ranked.map(function (id) { return id + ':' + (moleState.progress[id] || 0); }).join('|');
+  if (sig === moleState.listSig) return;
+  moleState.listSig = sig;
+  var medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      '<span class="rScore">' + (moleState.progress[id] || 0) + ' 分</span></div>';
+  }).join('');
+}
+function moleTick() {
+  if (!game || game.kind !== 'mole' || !moleState || moleState.ended) return;
+  var el = moleElapsed();
+  var status = $('moleStatus');
+  if (el < 0) {
+    if (status) status.innerHTML = '🔨 準備… <b style="font-size:26px;color:#ffd76a">' + Math.ceil(-el / 1000) + '</b>';
+    return;
+  }
+  if (moleState.phase === 'count') { moleState.phase = 'go'; sfx('go'); }
+  var remain = Math.max(0, moleState.durationMs - el);
+  if (status) {
+    status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
+      (isDisplay || amSpectator() ? ' · 敲越快分越高，金地鼠 30 分'
+        : ' · 我敲到 <b>' + moleState.myHits + '</b> 隻 · <b>' + moleState.myPoints + '</b> 分');
+  }
+  var slot = Math.floor(el / moleState.slotMs);
+  if (slot !== moleState.lastSlot) {
+    moleState.lastSlot = slot;
+    moleState.slotDone = false;
+    moleState.wrongCell = -1;
+    if (!isDisplay && !amSpectator() && el < moleState.durationMs) {
+      var mole = moleFor(game.seed, myId, slot);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
+        var c = Number(b.getAttribute('data-cell'));
+        var up = c === mole.cell;
+        b.textContent = up ? (mole.golden ? '🌟' : '🐹') : '🕳️';
+        b.classList.toggle('up', up);
+        b.classList.toggle('golden', up && mole.golden);
+        b.classList.remove('wrongCell');
+      });
+    }
+  }
+  updateMoleList();
+  if (game.hostId === myId && remain <= 0 && !paused) {
+    if (!moleState.endGraceAt) moleState.endGraceAt = Date.now() + 700;
+    else if (Date.now() >= moleState.endGraceAt) hostEndMole();
+  }
+}
+function moleTap(cell) {
+  if (!moleState || moleState.phase !== 'go' || moleState.ended || paused || isDisplay || amSpectator()) return;
+  var el = moleElapsed();
+  if (el < 0 || el >= moleState.durationMs || moleState.slotDone) return;
+  var slot = Math.floor(el / moleState.slotMs);
+  var mole = moleFor(game.seed, myId, slot);
+  moleState.slotDone = true;
+  if (cell === mole.cell) {
+    var pts = moleHitPoints(mole.golden, el - slot * moleState.slotMs);
+    moleState.myPoints += pts;
+    moleState.myHits++;
+    moleState.progress[myId] = moleState.myPoints;
+    moleState.hits[myId] = moleState.myHits;
+    moleState.seq++;
+    moleState.seqs[myId] = moleState.seq;
+    broadcast({ type: 'mole-progress', points: moleState.myPoints, hits: moleState.myHits, seq: moleState.seq });
+    sfx(mole.golden ? 'right' : 'click');
+    var b = document.querySelector('[data-cell="' + cell + '"]');
+    if (b) { b.textContent = '💥'; b.classList.remove('up'); }
+    updateMoleList();
+  } else {
+    moleState.wrongCell = cell;
+    sfx('wrong');
+    var wb = document.querySelector('[data-cell="' + cell + '"]');
+    if (wb) wb.classList.add('wrongCell');
+  }
+}
+function applyMoleProgress(id, points, hits, seq) {
+  if (!moleState || moleState.ended || moleState.phase === 'wait' || !isGamePlayer(id)) return;
+  seq = seq | 0;
+  if (seq <= (moleState.seqs[id] || 0)) return;
+  var cap = moleMaxLegal(moleElapsed(), moleState.slotMs);
+  var v = clamp(Math.round(points || 0), 0, cap);
+  if (v < (moleState.progress[id] || 0)) return;
+  moleState.seqs[id] = seq;
+  moleState.progress[id] = v;
+  moleState.hits[id] = clamp(Math.round(hits || 0), 0, Math.floor(Math.max(0, moleElapsed()) / moleState.slotMs) + 1);
+  updateMoleList();
+}
+function hostEndMole() {
+  if (!moleState || moleState.ended || game.hostId !== myId) return;
+  moleState.ended = true;
+  if (moleState.tick) { clearInterval(moleState.tick); moleState.tick = null; }
+  broadcast({ type: 'mole-end', progress: moleState.progress, hits: moleState.hits });
+  showMoleEnd(moleState.progress, moleState.hits);
+}
+function showMoleEnd(progress, hits) {
+  if (!moleState) moleState = { progress: {}, hits: {} };
+  moleState.ended = true;
+  moleState.phase = 'done';
+  if (moleState.tick) { clearInterval(moleState.tick); moleState.tick = null; }
+  var cap = moleMaxLegal(moleState.durationMs || 40000, moleState.slotMs || 750);
+  Object.keys(progress || {}).forEach(function (id) {
+    if (isGamePlayer(id)) moleState.progress[id] = clamp(Math.round(progress[id] || 0), 0, cap);
+  });
+  Object.keys(hits || {}).forEach(function (id) {
+    if (isGamePlayer(id)) moleState.hits[id] = clamp(Math.round(hits[id] || 0), 0, 999);
+  });
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
+  });
+  var pts = tiePointsMap(ranked, function (id) { return moleState.progress[id] || 0; });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + (moleState.progress[id] || 0) + ' 分（' + (moleState.hits[id] || 0) + ' 隻）' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!moleState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    moleState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('mole', '🔨 打地鼠', '🏆 ' + esc(playerLabel(ranked[0])) + ' 敲最準！', rows);
+}
+
+/* ---- 💣 傳炸彈 ----
+   The fuse length lives only on the host and is never broadcast, so the
+   projector can show the holder and pass count without leaking the
+   remaining time. Holder taps 3 times to pass to the next alive player
+   in roster order. Explosion eliminates the holder; fixed number of
+   rounds by player count (or until one remains). If the holder leaves,
+   the host hands the bomb to the next player on the same fuse; if the
+   host leaves, the new host lights a fresh fuse (announced on screen). */
+function bombRoundsFor(n) { return Math.max(1, Math.min(n - 1, n <= 6 ? 5 : (n <= 15 ? 4 : 5))); }
+function bombFuseMs(n) {
+  var base = n <= 6 ? 9000 : (n <= 15 ? 12000 : 15000);
+  return base + Math.round(Math.random() * 8000);
+}
+function bombNextHolder(alive, presentIds, afterId) {
+  var ring = alive.filter(function (id) { return presentIds.indexOf(id) >= 0; });
+  if (!ring.length) return null;
+  var idx = ring.indexOf(afterId);
+  if (idx < 0) {
+    /* afterId is gone/eliminated: first ring member after it in roster order */
+    var rosterIdx = game.players.indexOf(afterId);
+    for (var i = 1; i <= game.players.length; i++) {
+      var cand = game.players[(rosterIdx + i) % game.players.length];
+      if (ring.indexOf(cand) >= 0) return cand;
+    }
+    return ring[0];
+  }
+  return ring[(idx + 1) % ring.length];
+}
+function startBomb() {
+  bombState = { phase: 'wait', round: 0, totalRounds: bombRoundsFor(game.players.length),
+    holder: null, passes: 0, passMap: {}, alive: game.players.slice(), eliminated: [],
+    myTaps: 0, lastPassAt: 0, fuseT: null, scored: false, ended: false };
+  game.players.forEach(function (id) { bombState.passMap[id] = 0; });
+  showBombPanel();
+  if (game.hostId === myId) after(1800, function () { hostStartBombRound(1, null); });
+}
+function bombStateMsg() {
+  return { type: 'bomb-state', round: bombState.round, totalRounds: bombState.totalRounds,
+    holder: bombState.holder, passes: bombState.passes, passMap: bombState.passMap,
+    alive: bombState.alive, eliminated: bombState.eliminated };
+}
+function hostStartBombRound(round, afterId) {
+  if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+  var present = presentPlayers();
+  var ring = bombState.alive.filter(function (id) { return present.indexOf(id) >= 0; });
+  if (ring.length < 2 || round > bombState.totalRounds) { hostEndBomb(); return; }
+  bombState.round = round;
+  bombState.phase = 'pass';
+  bombState.passes = 0;
+  bombState.holder = afterId ? bombNextHolder(bombState.alive, present, afterId)
+    : ring[(Math.random() * ring.length) | 0];
+  bombState.lastPassAt = Date.now();
+  cancelAfter(bombState.fuseT);
+  bombState.fuseT = after(bombFuseMs(game.players.length), function () { hostExplodeBomb(); });
+  broadcast(bombStateMsg());
+  applyBombState(bombStateMsg());
+}
+function applyBombState(msg) {
+  if (!bombState) {
+    bombState = { passMap: {}, alive: game.players.slice(), eliminated: [], myTaps: 0, scored: false, ended: false };
+  }
+  if (bombState.ended) return;
+  var holderChanged = bombState.holder !== msg.holder || bombState.round !== msg.round;
+  bombState.phase = 'pass';
+  bombState.round = msg.round | 0;
+  bombState.totalRounds = msg.totalRounds | 0 || bombState.totalRounds;
+  bombState.holder = isGamePlayer(msg.holder) ? msg.holder : bombState.holder;
+  bombState.passes = Math.max(0, msg.passes | 0);
+  if (msg.passMap) {
+    Object.keys(msg.passMap).forEach(function (id) {
+      if (isGamePlayer(id)) bombState.passMap[id] = clamp(Math.round(msg.passMap[id] || 0), 0, 999);
+    });
+  }
+  if (Array.isArray(msg.alive)) bombState.alive = msg.alive.filter(isGamePlayer);
+  if (Array.isArray(msg.eliminated)) {
+    bombState.eliminated = msg.eliminated.filter(function (e) { return e && isGamePlayer(e.id); });
+  }
+  if (holderChanged) bombState.myTaps = 0;
+  showBombPanel();
+}
+function showBombPanel() {
+  if (!bombState) return;
+  var holder = bombState.holder;
+  var mine = holder === myId && !isDisplay && !amSpectator();
+  var aliveChips = bombState.alive.map(function (id) {
+    return '<span class="aliveChip' + (id === holder ? ' holding' : '') + '" style="border-color:' +
+      playerColor(id) + '">' + (id === holder ? '💣 ' : '') + esc(playerLabel(id)) + '</span>';
+  }).join('');
+  var html = '<div class="pTitle">💣 傳炸彈 · 第 ' + Math.max(1, bombState.round) + ' / ' + bombState.totalRounds + ' 輪</div>' +
+    '<div class="pSub">炸彈隨時會爆（不顯示剩餘時間）！拿到的人快點 3 下傳給下一位，爆炸的人淘汰</div>';
+  if (bombState.phase === 'wait' || !holder) {
+    html += '<div class="bombBig">💣</div><div class="pBody">準備點火…</div>';
+  } else {
+    html += '<div class="bombBig">💣</div>' +
+      '<div class="pBody">現在在 ' + dotHtml(holder) + '<b style="color:' + playerColor(holder) + '">' +
+      esc(playerLabel(holder)) + '</b> 手上！</div>' +
+      '<div class="pSub">已傳 <b>' + bombState.passes + '</b> 次 · 還剩 ' + bombState.alive.length + ' 人</div>';
+    if (mine) {
+      html += '<button id="bombTapBtn" type="button">💣 快點我傳出去！<br><span style="font-size:20px">' +
+        '●'.repeat(bombState.myTaps) + '○'.repeat(Math.max(0, 3 - bombState.myTaps)) + '</span></button>';
+    } else if (!isDisplay && !amSpectator()) {
+      html += bombState.alive.indexOf(myId) >= 0
+        ? '<div class="pSub">👀 盯著炸彈，傳到你手上要快點 3 下！</div>'
+        : '<div class="pSub">💥 你已被淘汰，旁觀大家傳炸彈</div>';
+    }
+  }
+  html += '<div class="aliveChips">' + aliveChips + '</div>' + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  var btn = $('bombTapBtn');
+  if (btn) {
+    btn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); bombTap(); });
+    btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+  }
+}
+function bombTap() {
+  if (!bombState || bombState.phase !== 'pass' || bombState.ended || paused || isDisplay || amSpectator()) return;
+  if (bombState.holder !== myId) return;
+  if (bombState.myTaps >= 3) {
+    /* pass message may have been lost: tapping again re-sends it;
+       the host sequence check prevents a double pass */
+    if (game.hostId === myId) processBombPass(myId, bombState.passes + 1);
+    else broadcast({ type: 'bomb-pass', round: bombState.round, seq: bombState.passes + 1 });
+    return;
+  }
+  bombState.myTaps++;
+  sfx('click');
+  if (bombState.myTaps >= 3) {
+    if (game.hostId === myId) processBombPass(myId, bombState.passes + 1);
+    else broadcast({ type: 'bomb-pass', round: bombState.round, seq: bombState.passes + 1 });
+  }
+  showBombPanel();
+}
+function processBombPass(by, seq) {
+  if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+  if (bombState.phase !== 'pass' || by !== bombState.holder || seq !== bombState.passes + 1) return;
+  var now = Date.now();
+  if (bombState.passes > 0 && now - bombState.lastPassAt < 500) return; /* 3 taps take time */
+  var next = bombNextHolder(bombState.alive, presentPlayers(), by);
+  if (!next || next === by) { hostEndBomb(); return; }
+  bombState.lastPassAt = now;
+  bombState.passes++;
+  bombState.passMap[by] = (bombState.passMap[by] || 0) + 1;
+  bombState.holder = next;
+  broadcast(bombStateMsg());
+  applyBombState(bombStateMsg());
+  sfx('reveal');
+}
+function hostExplodeBomb() {
+  if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+  if (bombState.phase !== 'pass') return;
+  var loser = bombState.holder;
+  bombState.phase = 'boom';
+  bombState.alive = bombState.alive.filter(function (id) { return id !== loser; });
+  bombState.eliminated.push({ id: loser, round: bombState.round });
+  var msg = { type: 'bomb-boom', round: bombState.round, totalRounds: bombState.totalRounds,
+    loser: loser, passes: bombState.passes, passMap: bombState.passMap,
+    alive: bombState.alive, eliminated: bombState.eliminated };
+  broadcast(msg);
+  applyBombBoom(msg);
+  var roundAt = bombState.round;
+  after(3400, function () {
+    if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+    if (bombState.round !== roundAt || bombState.phase !== 'boom') return;
+    var presentAlive = bombState.alive.filter(function (id) {
+      return presentPlayers().indexOf(id) >= 0;
+    });
+    if (roundAt >= bombState.totalRounds || presentAlive.length < 2) hostEndBomb();
+    else hostStartBombRound(roundAt + 1, loser);
+  });
+}
+function applyBombBoom(msg) {
+  if (!bombState || bombState.ended) return;
+  bombState.phase = 'boom';
+  bombState.round = msg.round | 0;
+  bombState.totalRounds = msg.totalRounds | 0 || bombState.totalRounds;
+  bombState.passes = Math.max(0, msg.passes | 0);
+  if (Array.isArray(msg.alive)) bombState.alive = msg.alive.filter(isGamePlayer);
+  if (Array.isArray(msg.eliminated)) {
+    bombState.eliminated = msg.eliminated.filter(function (e) { return e && isGamePlayer(e.id); });
+  }
+  if (msg.passMap) {
+    Object.keys(msg.passMap).forEach(function (id) {
+      if (isGamePlayer(id)) bombState.passMap[id] = clamp(Math.round(msg.passMap[id] || 0), 0, 999);
+    });
+  }
+  var loser = msg.loser;
+  sfx('boom');
+  if (navigator.vibrate && !isDisplay) { try { navigator.vibrate(loser === myId ? [120, 50, 200] : 80); } catch (e) {} }
+  showPanel('<div class="pTitle">💣 傳炸彈 · 第 ' + bombState.round + ' / ' + bombState.totalRounds + ' 輪</div>' +
+    '<div class="boomScene"><div class="boomFlash"></div><div class="boomEmoji">💥</div></div>' +
+    '<div class="boomName">' + dotHtml(loser) + esc(playerLabel(loser)) + ' 爆炸了！</div>' +
+    '<div class="pSub">這一輪傳了 ' + bombState.passes + ' 次 · 還剩 ' + bombState.alive.length + ' 人' +
+    (bombState.round >= bombState.totalRounds ? ' · 比賽結束' : ' · 下一輪馬上開始') + '</div>' +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+}
+function hostEndBomb() {
+  if (!bombState || bombState.ended || game.hostId !== myId) return;
+  bombState.ended = true;
+  cancelAfter(bombState.fuseT);
+  var msg = { type: 'bomb-end', alive: bombState.alive, eliminated: bombState.eliminated,
+    passMap: bombState.passMap, round: bombState.round, totalRounds: bombState.totalRounds };
+  broadcast(msg);
+  showBombEnd(msg);
+}
+function showBombEnd(msg) {
+  if (!bombState) bombState = { passMap: {}, alive: [], eliminated: [] };
+  bombState.ended = true;
+  bombState.phase = 'done';
+  cancelAfter(bombState.fuseT);
+  if (Array.isArray(msg.alive)) bombState.alive = msg.alive.filter(isGamePlayer);
+  if (Array.isArray(msg.eliminated)) {
+    bombState.eliminated = msg.eliminated.filter(function (e) { return e && isGamePlayer(e.id); });
+  }
+  if (msg.passMap) {
+    Object.keys(msg.passMap).forEach(function (id) {
+      if (isGamePlayer(id)) bombState.passMap[id] = clamp(Math.round(msg.passMap[id] || 0), 0, 999);
+    });
+  }
+  var elimRound = {};
+  bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
+  var value = function (id) {
+    var passes = bombState.passMap[id] || 0;
+    return bombState.alive.indexOf(id) >= 0 ? 10000 + passes : (elimRound[id] || 0) * 100 + passes;
+  };
+  var ranked = game.players.slice().sort(function (a, b) { return value(b) - value(a); });
+  var pts = tiePointsMap(ranked, function (id) { return Math.max(1, value(id)); });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    var alive = bombState.alive.indexOf(id) >= 0;
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + (alive ? '存活到最後' : '第 ' + (elimRound[id] || '?') + ' 輪爆炸') +
+      ' · 傳出 ' + (bombState.passMap[id] || 0) + ' 次' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!bombState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    bombState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('bomb', '💣 傳炸彈', '🏆 ' + esc(playerLabel(ranked[0])) + ' 最會傳！', rows);
+}
+
+/* ---- ⬅️ 方向反應 ----
+   Big arrow on projector AND phone. Tap the matching direction button
+   before time runs out; wrong or too slow loses one of 3 hearts.
+   Correct answers score by speed. Host collects answers and reveals. */
+var ARROW_DIRS = [
+  { id: 'up', emoji: '⬆️', label: '上' }, { id: 'down', emoji: '⬇️', label: '下' },
+  { id: 'left', emoji: '⬅️', label: '左' }, { id: 'right', emoji: '➡️', label: '右' }
+];
+function arrowDirMeta(id) { return ARROW_DIRS.filter(function (d) { return d.id === id; })[0] || ARROW_DIRS[0]; }
+function arrowDirFor(seed, round) {
+  var rnd = mulberry32((seed + round * 613) | 0);
+  return ARROW_DIRS[(rnd() * 4) | 0].id;
+}
+function arrowWindowFor(round) { return Math.max(1400, 3000 - (round - 1) * 130); }
+function arrowTotalFor(n) { return n <= 6 ? 10 : (n <= 15 ? 12 : 15); }
+function arrowPoints(elapsedMs, windowMs) {
+  var e = clamp(elapsedMs || 0, 0, windowMs);
+  return 5 + Math.max(1, Math.ceil(5 * (1 - e / windowMs)));
+}
+function startArrow() {
+  arrowState = { phase: 'wait', round: 0, total: arrowTotalFor(game.players.length),
+    dir: null, windowMs: 3000, shownAt: 0, deadlineAt: 0, answers: {}, hearts: {}, points: {},
+    answered: false, scored: false, ended: false };
+  game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
+  showPanel('<div class="pTitle">⬅️ 方向反應</div><div class="pBody">準備看箭頭！</div>' +
+    setupLine(arrowState.total + ' 題 · 每人 3 顆心') +
+    '<div class="pSub">箭頭指哪邊就點哪邊，越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2000, arrowNextRound);
+}
+function arrowAlivePresent() {
+  return presentPlayers().filter(function (id) { return (arrowState.hearts[id] || 0) > 0; });
+}
+function arrowNextRound() {
+  if (!game || game.kind !== 'arrow' || game.hostId !== myId || !arrowState || arrowState.ended) return;
+  if (arrowState.round >= arrowState.total || !arrowAlivePresent().length) { hostEndArrow(); return; }
+  arrowState.round++;
+  var dir = arrowDirFor(game.seed, arrowState.round);
+  var windowMs = arrowWindowFor(arrowState.round);
+  broadcast({ type: 'arrow-q', round: arrowState.round, total: arrowState.total, dir: dir, windowMs: windowMs });
+  showArrowQuestion(arrowState.round, dir, windowMs, arrowState.total);
+  var roundAt = arrowState.round;
+  after(windowMs + 600, function () { hostRevealArrow(roundAt); });
+}
+function showArrowQuestion(round, dir, windowMs, total, remainMs) {
+  if (!arrowState) {
+    arrowState = { hearts: {}, points: {}, answers: {}, scored: false, ended: false };
+    game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
+  }
+  arrowState.phase = 'q';
+  arrowState.round = round;
+  arrowState.total = total || arrowState.total || arrowTotalFor(game.players.length);
+  arrowState.dir = dir;
+  arrowState.windowMs = windowMs || arrowWindowFor(round);
+  arrowState.answers = {};
+  arrowState.answered = false;
+  var remain = remainMs == null ? arrowState.windowMs : clamp(remainMs, 0, arrowState.windowMs);
+  arrowState.deadlineAt = performance.now() + remain;
+  arrowState.shownAt = arrowState.deadlineAt - arrowState.windowMs;
+  var meta = arrowDirMeta(dir);
+  var myHearts = arrowState.hearts[myId] || 0;
+  var html = '<div class="pTitle">⬅️ 方向反應 · 第 ' + round + ' / ' + arrowState.total + ' 題</div>' +
+    '<div class="arrowBig">' + meta.emoji + '</div>' +
+    '<div class="pSub" id="arrowStatus">點「' + meta.label + '」！剩 ' + (arrowState.windowMs / 1000).toFixed(1) + ' 秒' +
+    (isDisplay || amSpectator() ? '' : ' · 我的心 ' + '❤️'.repeat(Math.max(0, myHearts))) + '</div>';
+  if (!isDisplay && !amSpectator()) {
+    if (myHearts > 0) {
+      html += '<div class="arrowPad">' +
+        '<span></span><button class="arrowBtn" type="button" data-dir="up">⬆️</button><span></span>' +
+        '<button class="arrowBtn" type="button" data-dir="left">⬅️</button><span class="arrowCenter">🎯</span>' +
+        '<button class="arrowBtn" type="button" data-dir="right">➡️</button>' +
+        '<span></span><button class="arrowBtn" type="button" data-dir="down">⬇️</button><span></span></div>';
+    } else {
+      html += '<div class="pSub">💔 心用完了，旁觀大家比反應</div>';
+    }
+  }
+  html += '<div class="revealList compactList" id="arrowList"></div>' + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('count');
+  updateArrowList();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) {
+    b.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      arrowTap(b.getAttribute('data-dir'), b);
+    });
+  });
+}
+function updateArrowList() {
+  var el = $('arrowList');
+  if (!el || !arrowState) return;
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (arrowState.points[b] || 0) - (arrowState.points[a] || 0);
+  });
+  el.innerHTML = ranked.map(function (id) {
+    var h = arrowState.hearts[id] || 0;
+    var answered = arrowState.phase === 'q' && arrowState.answers[id] ? ' ✅' : '';
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + answered +
+      ' <span style="font-size:.82em">' + (h > 0 ? '❤️'.repeat(h) : '💔') + '</span>' +
+      '<span class="rScore">' + (arrowState.points[id] || 0) + ' 分</span></div>';
+  }).join('');
+  var status = $('arrowStatus');
+  if (status && arrowState.phase === 'q') {
+    var aliveCount = game.players.filter(function (id) { return (arrowState.hearts[id] || 0) > 0; }).length;
+    var answeredCount = Object.keys(arrowState.answers).length;
+    status.innerHTML = '點「' + arrowDirMeta(arrowState.dir).label + '」！已答 <b>' +
+      answeredCount + ' / ' + aliveCount + '</b> 人';
+  }
+}
+function arrowTap(dir, btn) {
+  if (!arrowState || arrowState.phase !== 'q' || arrowState.ended || paused || isDisplay || amSpectator()) return;
+  if (arrowState.answered || (arrowState.hearts[myId] || 0) <= 0) return;
+  if (performance.now() > arrowState.deadlineAt) return;
+  arrowState.answered = true;
+  var elapsed = clamp(Math.round(performance.now() - arrowState.shownAt), 0, arrowState.windowMs);
+  if (btn) btn.classList.add(dir === arrowState.dir ? 'right' : 'wrong');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (x) { x.disabled = true; });
+  sfx(dir === arrowState.dir ? 'click' : 'wrong');
+  broadcast({ type: 'arrow-answer', round: arrowState.round, dir: dir, elapsed: elapsed });
+  registerArrowAnswer(arrowState.round, myId, dir, elapsed);
+}
+function registerArrowAnswer(round, id, dir, elapsed) {
+  if (!game || game.kind !== 'arrow' || !arrowState || arrowState.phase !== 'q' || arrowState.round !== round) return;
+  if (!isGamePlayer(id) || (arrowState.hearts[id] || 0) <= 0 || arrowState.answers[id]) return;
+  if (!ARROW_DIRS.some(function (d) { return d.id === dir; })) return;
+  arrowState.answers[id] = { dir: dir, elapsed: clamp(Math.round(elapsed || 0), 0, arrowState.windowMs) };
+  updateArrowList();
+  if (game.hostId === myId) arrowMaybeReveal();
+}
+function arrowMaybeReveal() {
+  if (!arrowState || arrowState.phase !== 'q') return;
+  var alive = arrowAlivePresent();
+  var done = alive.filter(function (id) { return arrowState.answers[id]; }).length;
+  if (alive.length && done >= alive.length) {
+    var roundAt = arrowState.round;
+    after(350, function () { hostRevealArrow(roundAt); });
+  }
+}
+function hostRevealArrow(round) {
+  if (!game || game.kind !== 'arrow' || game.hostId !== myId || !arrowState || arrowState.ended) return;
+  if (arrowState.phase !== 'q' || arrowState.round !== round) return;
+  arrowState.phase = 'reveal';
+  var present = presentPlayers();
+  var results = game.players.map(function (id) {
+    var a = arrowState.answers[id];
+    var wasAlive = (arrowState.hearts[id] || 0) > 0;
+    var correct = !!(a && a.dir === arrowState.dir);
+    var gained = correct ? arrowPoints(a.elapsed, arrowState.windowMs) : 0;
+    if (wasAlive && present.indexOf(id) >= 0 && !correct) {
+      arrowState.hearts[id] = Math.max(0, arrowState.hearts[id] - 1);
+    }
+    arrowState.points[id] = (arrowState.points[id] || 0) + gained;
+    return { id: id, correct: correct, answered: !!a, elapsed: a ? a.elapsed : null,
+      gained: gained, hearts: arrowState.hearts[id], points: arrowState.points[id] };
+  });
+  var msg = { type: 'arrow-reveal', round: round, total: arrowState.total, dir: arrowState.dir, results: results };
+  broadcast(msg);
+  showArrowReveal(msg);
+  after(2400, arrowNextRound);
+}
+function showArrowReveal(msg) {
+  if (!arrowState) return;
+  arrowState.phase = 'reveal';
+  arrowState.round = msg.round;
+  var byId = {};
+  (msg.results || []).forEach(function (r) {
+    if (!r || !isGamePlayer(r.id)) return;
+    byId[r.id] = r;
+    arrowState.hearts[r.id] = clamp(Math.round(r.hearts || 0), 0, 3);
+    arrowState.points[r.id] = clamp(Math.round(r.points || 0), 0, 999);
+  });
+  var mine = byId[myId];
+  var correctCount = (msg.results || []).filter(function (r) { return r.correct; }).length;
+  var head = isDisplay || amSpectator()
+    ? arrowDirMeta(msg.dir).emoji + ' ' + correctCount + ' 人答對'
+    : (mine && mine.correct ? '🎉 答對 +' + mine.gained + ' 分'
+      : (mine && mine.answered ? '💔 點錯方向，扣 1 顆心'
+        : ((arrowState.hearts[myId] || 0) > 0 || (mine && mine.hearts > 0) ? '💔 太慢了，扣 1 顆心' : '💔 心用完了，旁觀中')));
+  showPanel('<div class="pTitle">⬅️ 方向反應 · 第 ' + msg.round + ' / ' + (msg.total || arrowState.total) + ' 題揭曉</div>' +
+    '<div class="arrowBig">' + arrowDirMeta(msg.dir).emoji + '</div>' +
+    '<div class="pBody">' + esc(head) + '</div>' +
+    '<div class="revealList compactList" id="arrowList"></div>' + spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  updateArrowList();
+  sfx(mine && mine.correct ? 'right' : 'reveal');
+}
+function hostEndArrow() {
+  if (!arrowState || arrowState.ended || game.hostId !== myId) return;
+  arrowState.ended = true;
+  var msg = { type: 'arrow-end', hearts: arrowState.hearts, points: arrowState.points };
+  broadcast(msg);
+  showArrowEnd(msg);
+}
+function showArrowEnd(msg) {
+  if (!arrowState) arrowState = { hearts: {}, points: {} };
+  arrowState.ended = true;
+  arrowState.phase = 'done';
+  Object.keys(msg.hearts || {}).forEach(function (id) {
+    if (isGamePlayer(id)) arrowState.hearts[id] = clamp(Math.round(msg.hearts[id] || 0), 0, 3);
+  });
+  Object.keys(msg.points || {}).forEach(function (id) {
+    if (isGamePlayer(id)) arrowState.points[id] = clamp(Math.round(msg.points[id] || 0), 0, 999);
+  });
+  var value = function (id) { return (arrowState.points[id] || 0) * 10 + (arrowState.hearts[id] || 0); };
+  var ranked = game.players.slice().sort(function (a, b) { return value(b) - value(a); });
+  var pts = tiePointsMap(ranked, value);
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + (arrowState.points[id] || 0) + ' 分 · ' +
+      ((arrowState.hearts[id] || 0) > 0 ? '❤️'.repeat(arrowState.hearts[id]) : '💔') +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!arrowState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    arrowState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('arrow', '⬅️ 方向反應', '🏆 ' + esc(playerLabel(ranked[0])) + ' 反應最快！', rows);
+}
+
+/* ---- 🃏 記憶翻牌 ----
+   Symbols flash one by one on projector and phones, then everyone taps
+   the sequence from memory. During the answer phase the projector only
+   shows per-player progress dots, never the sequence, so nobody can
+   copy it off the big screen. Sequence is seed-derived, which lets a
+   takeover host validate results without it being displayed. */
+var MEM_SYMBOLS = ['🍎', '🍌', '🍇', '🍓', '🍊', '🍍'];
+function memTotalFor(n) { return n <= 6 ? 3 : (n <= 15 ? 4 : 5); }
+function memLenFor(round) { return Math.min(7, 2 + round); }
+function memSeqFor(seed, round) {
+  var rnd = mulberry32((seed + round * 104729) | 0);
+  var out = [], len = memLenFor(round);
+  for (var i = 0; i < len; i++) out.push((rnd() * MEM_SYMBOLS.length) | 0);
+  return out;
+}
+function memRoundPoints(len, step, done, elapsedMs, timeMs) {
+  if (!done) return Math.max(0, Math.min(len, step | 0)) * 2;
+  var bonus = Math.round(20 * clamp(1 - (elapsedMs || 0) / Math.max(1, timeMs), 0, 1));
+  return len * 10 + bonus;
+}
+function startMemory() {
+  memState = { phase: 'wait', round: 0, total: memTotalFor(game.players.length), seq: [],
+    step: 0, myDone: false, myFailed: false, progress: {}, points: {},
+    phaseStartedAt: 0, answerDeadlineAt: 0, answerTimeMs: 0, tick: null, scored: false, ended: false };
+  game.players.forEach(function (id) { memState.points[id] = 0; });
+  showPanel('<div class="pTitle">🃏 記憶翻牌</div><div class="pBody">準備記圖案！</div>' +
+    setupLine(memState.total + ' 回合 · 圖案越來越長') +
+    '<div class="pSub">先看圖案依序閃爍，再憑記憶依序點出來；點錯這回合就結束</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  if (game.hostId === myId) after(2000, memNextRound);
+}
+function memNextRound() {
+  if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+  if (memState.round >= memState.total) { hostEndMemory(); return; }
+  memState.round++;
+  var seq = memSeqFor(game.seed, memState.round);
+  var showMs = seq.length * 700;
+  broadcast({ type: 'memory-show', round: memState.round, total: memState.total, seq: seq, showMs: showMs });
+  applyMemShow(memState.round, seq, memState.total, 0);
+  var roundAt = memState.round;
+  after(showMs + 600, function () { hostStartMemAnswer(roundAt); });
+}
+function applyMemShow(round, seq, total, elapsedMs) {
+  if (!memState) {
+    memState = { points: {}, progress: {}, tick: null, scored: false, ended: false };
+    game.players.forEach(function (id) { memState.points[id] = 0; });
+  }
+  memState.phase = 'show';
+  memState.round = round;
+  memState.total = total || memState.total || memTotalFor(game.players.length);
+  memState.seq = Array.isArray(seq) ? seq.map(function (v) { return clamp(v | 0, 0, MEM_SYMBOLS.length - 1); }) : memSeqFor(game.seed, round);
+  memState.step = 0;
+  memState.myDone = false;
+  memState.myFailed = false;
+  memState.progress = {};
+  game.players.forEach(function (id) { memState.progress[id] = { step: 0, done: false, failed: false }; });
+  memState.phaseStartedAt = performance.now() - (elapsedMs || 0);
+  showPanel('<div class="pTitle">🃏 記憶翻牌 · 第 ' + round + ' / ' + memState.total + ' 回合</div>' +
+    '<div class="pSub">👀 記住順序！共 ' + memState.seq.length + ' 個圖案</div>' +
+    '<div class="memFlash" id="memFlash">🃏</div>' +
+    '<div class="memDots" id="memDots"></div>' + spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  sfx('count');
+  if (memState.tick) clearInterval(memState.tick);
+  memState.tick = setInterval(memTick, 100);
+  memTick();
+}
+function memTick() {
+  if (!game || game.kind !== 'memory' || !memState || memState.ended || paused) return;
+  if (memState.phase === 'show') {
+    var el = performance.now() - memState.phaseStartedAt;
+    var idx = Math.floor(el / 700);
+    var flash = $('memFlash'), dots = $('memDots');
+    if (flash) {
+      flash.textContent = idx < memState.seq.length ? MEM_SYMBOLS[memState.seq[idx]] : '🤔';
+    }
+    if (dots) {
+      dots.textContent = memState.seq.map(function (_, i) {
+        return i < idx ? '●' : (i === idx ? '◉' : '○');
+      }).join(' ');
+    }
+  } else if (memState.phase === 'answer') {
+    var remain = Math.max(0, memState.answerDeadlineAt - performance.now());
+    var st = $('memStatus');
+    if (st && !memState.myDone && !memState.myFailed) {
+      st.innerHTML = '🧠 依序點出圖案 · 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
+        (isDisplay || amSpectator() ? '' : ' · 已點 ' + memState.step + ' / ' + memState.seq.length);
+    }
+  }
+}
+function hostStartMemAnswer(round) {
+  if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+  if (memState.phase !== 'show' || memState.round !== round) return;
+  var timeMs = memState.seq.length * 4500;
+  broadcast({ type: 'memory-answer', round: round, total: memState.total, timeMs: timeMs });
+  applyMemAnswer(round, timeMs, memState.total, null);
+  after(timeMs + 700, function () { hostRevealMemory(round); });
+}
+function applyMemAnswer(round, timeMs, total, remainMs) {
+  if (!memState) {
+    memState = { points: {}, progress: {}, tick: null, scored: false, ended: false, seq: memSeqFor(game.seed, round) };
+    game.players.forEach(function (id) { memState.points[id] = 0; });
+  }
+  if (!memState.seq || !memState.seq.length || memState.round !== round) {
+    memState.seq = memSeqFor(game.seed, round);
+  }
+  memState.phase = 'answer';
+  memState.round = round;
+  memState.total = total || memState.total || memTotalFor(game.players.length);
+  memState.answerTimeMs = timeMs || memState.seq.length * 4500;
+  var remain = remainMs == null ? memState.answerTimeMs : clamp(remainMs, 0, memState.answerTimeMs);
+  memState.answerDeadlineAt = performance.now() + remain;
+  memState.phaseStartedAt = memState.answerDeadlineAt - memState.answerTimeMs;
+  if (!memState.progress || !Object.keys(memState.progress).length) {
+    memState.progress = {};
+    game.players.forEach(function (id) { memState.progress[id] = { step: 0, done: false, failed: false }; });
+  }
+  var html = '<div class="pTitle">🃏 記憶翻牌 · 第 ' + round + ' / ' + memState.total + ' 回合</div>' +
+    '<div class="pSub" id="memStatus">🧠 依序點出圖案</div>';
+  if (isDisplay) {
+    html += '<div class="memFlash">🤔</div>' +
+      '<div class="pSub">大家用手機憑記憶作答（大螢幕不顯示答案）</div>';
+  } else if (!amSpectator()) {
+    html += '<div class="memDots" id="memMyDots">' +
+      memState.seq.map(function () { return '○'; }).join(' ') + '</div>' +
+      '<div class="memGrid">' + MEM_SYMBOLS.map(function (s, i) {
+        return '<button class="memBtn" type="button" data-sym="' + i + '">' + s + '</button>';
+      }).join('') + '</div>';
+  }
+  html += '<div class="revealList compactList" id="memList"></div>' + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  sfx('go');
+  updateMemList();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sym]'), function (b) {
+    b.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      memTap(Number(b.getAttribute('data-sym')), b);
+    });
+  });
+  if (memState.tick) clearInterval(memState.tick);
+  memState.tick = setInterval(memTick, 100);
+  memTick();
+}
+function updateMemList() {
+  var el = $('memList');
+  if (!el || !memState) return;
+  var len = memState.seq.length || memLenFor(memState.round || 1);
+  el.innerHTML = game.players.map(function (id) {
+    var p = memState.progress[id] || { step: 0, done: false, failed: false };
+    var dots = '';
+    for (var i = 0; i < len; i++) dots += i < p.step ? '●' : '○';
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' ' + dots +
+      (p.done ? ' ✅' : (p.failed ? ' ❌' : '')) +
+      '<span class="rScore">' + (memState.points[id] || 0) + ' 分</span></div>';
+  }).join('');
+}
+function memTap(sym, btn) {
+  if (!memState || memState.phase !== 'answer' || memState.ended || paused || isDisplay || amSpectator()) return;
+  if (memState.myDone || memState.myFailed) return;
+  if (performance.now() > memState.answerDeadlineAt) return;
+  var elapsed = clamp(Math.round(performance.now() - memState.phaseStartedAt), 0, memState.answerTimeMs);
+  if (sym === memState.seq[memState.step]) {
+    memState.step++;
+    sfx('click');
+    if (btn) { btn.classList.add('right'); setTimeout(function () { btn.classList.remove('right'); }, 220); }
+    if (memState.step >= memState.seq.length) memState.myDone = true;
+  } else {
+    memState.myFailed = true;
+    sfx('wrong');
+    if (btn) btn.classList.add('wrong');
+  }
+  var dots = $('memMyDots');
+  if (dots) {
+    dots.textContent = memState.seq.map(function (_, i) {
+      return i < memState.step ? '●' : '○';
+    }).join(' ') + (memState.myDone ? ' ✅' : (memState.myFailed ? ' ❌' : ''));
+  }
+  if (memState.myDone || memState.myFailed) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sym]'), function (x) { x.disabled = true; });
+    var st = $('memStatus');
+    if (st) st.innerHTML = memState.myDone ? '🎉 全部點對！等大家答完' : '❌ 點錯了，這回合結束，等大家答完';
+    if (memState.myDone) sfx('right');
+  }
+  broadcast({ type: 'memory-progress', round: memState.round, step: memState.step,
+    done: memState.myDone, failed: memState.myFailed, elapsed: elapsed });
+  applyMemProgress(myId, memState.round, memState.step, memState.myDone, memState.myFailed, elapsed);
+}
+function applyMemProgress(id, round, step, done, failed, elapsed) {
+  if (!game || game.kind !== 'memory' || !memState || memState.phase !== 'answer' || memState.round !== round) return;
+  if (!isGamePlayer(id)) return;
+  var len = memState.seq.length;
+  var cur = memState.progress[id] || { step: 0, done: false, failed: false };
+  if (cur.done || cur.failed) return;
+  var v = clamp(Math.round(step || 0), 0, len);
+  if (v < cur.step) return;
+  memState.progress[id] = {
+    step: v,
+    done: !!done && v >= len,
+    failed: !!failed && !(!!done && v >= len),
+    elapsed: clamp(Math.round(elapsed || 0), 0, memState.answerTimeMs || 60000)
+  };
+  updateMemList();
+  if (game.hostId === myId) memMaybeReveal();
+}
+function memMaybeReveal() {
+  if (!memState || memState.phase !== 'answer') return;
+  var present = presentPlayers();
+  var finished = present.filter(function (id) {
+    var p = memState.progress[id];
+    return p && (p.done || p.failed);
+  }).length;
+  if (present.length && finished >= present.length) {
+    var roundAt = memState.round;
+    after(400, function () { hostRevealMemory(roundAt); });
+  }
+}
+function hostRevealMemory(round) {
+  if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+  if (memState.phase !== 'answer' || memState.round !== round) return;
+  memState.phase = 'reveal';
+  var len = memState.seq.length;
+  var results = game.players.map(function (id) {
+    var p = memState.progress[id] || { step: 0, done: false, failed: false, elapsed: memState.answerTimeMs };
+    var gained = memRoundPoints(len, p.step, p.done, p.elapsed, memState.answerTimeMs);
+    memState.points[id] = (memState.points[id] || 0) + gained;
+    return { id: id, step: p.step, done: !!p.done, failed: !!p.failed, gained: gained, points: memState.points[id] };
+  });
+  var msg = { type: 'memory-reveal', round: round, total: memState.total, seq: memState.seq, results: results };
+  broadcast(msg);
+  showMemReveal(msg);
+  after(3400, memNextRound);
+}
+function showMemReveal(msg) {
+  if (!memState) return;
+  memState.phase = 'reveal';
+  memState.round = msg.round;
+  if (Array.isArray(msg.seq)) memState.seq = msg.seq;
+  var byId = {};
+  (msg.results || []).forEach(function (r) {
+    if (!r || !isGamePlayer(r.id)) return;
+    byId[r.id] = r;
+    memState.points[r.id] = clamp(Math.round(r.points || 0), 0, 999);
+    memState.progress[r.id] = { step: r.step | 0, done: !!r.done, failed: !!r.failed };
+  });
+  var mine = byId[myId];
+  var seqText = (memState.seq || []).map(function (i) { return MEM_SYMBOLS[i]; }).join(' ');
+  showPanel('<div class="pTitle">🃏 記憶翻牌 · 第 ' + msg.round + ' / ' + (msg.total || memState.total) + ' 回合揭曉</div>' +
+    '<div class="pSub">正確順序</div><div class="memSeq">' + seqText + '</div>' +
+    '<div class="pBody">' + (isDisplay || amSpectator()
+      ? (msg.results || []).filter(function (r) { return r.done; }).length + ' 人全部點對'
+      : (mine && mine.done ? '🎉 全部點對 +' + mine.gained + ' 分'
+        : '這回合 +' + (mine ? mine.gained : 0) + ' 分，下一回合討回來')) + '</div>' +
+    '<div class="revealList compactList" id="memList"></div>' + spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  updateMemList();
+  sfx(mine && mine.done ? 'right' : 'reveal');
+}
+function hostEndMemory() {
+  if (!memState || memState.ended || game.hostId !== myId) return;
+  memState.ended = true;
+  if (memState.tick) { clearInterval(memState.tick); memState.tick = null; }
+  var msg = { type: 'memory-end', points: memState.points };
+  broadcast(msg);
+  showMemEnd(msg);
+}
+function showMemEnd(msg) {
+  if (!memState) memState = { points: {} };
+  memState.ended = true;
+  memState.phase = 'done';
+  if (memState.tick) { clearInterval(memState.tick); memState.tick = null; }
+  Object.keys(msg.points || {}).forEach(function (id) {
+    if (isGamePlayer(id)) memState.points[id] = clamp(Math.round(msg.points[id] || 0), 0, 999);
+  });
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (memState.points[b] || 0) - (memState.points[a] || 0);
+  });
+  var pts = tiePointsMap(ranked, function (id) { return memState.points[id] || 0; });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + (memState.points[id] || 0) + ' 分 <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!memState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    memState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('memory', '🃏 記憶翻牌', '🏆 ' + esc(playerLabel(ranked[0])) + ' 記性最好！', rows);
 }
 
 /* ================= audio: sfx only =================
@@ -2608,6 +4420,25 @@ function sfx(name) {
   else if (name === 'reveal') { tone(740, t, 0.16, 'triangle', 0.5, sfxGain); tone(988, t + 0.1, 0.24, 'triangle', 0.5, sfxGain); }
   else if (name === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.34, 'triangle', 0.55, sfxGain); });
   else if (name === 'pause') tone(440, t, 0.14, 'sine', 0.45, sfxGain, 349);
+  else if (name === 'boom') {
+    tone(160, t, 0.7, 'sine', 0.9, sfxGain, 38);
+    tone(90, t, 0.9, 'triangle', 0.8, sfxGain, 30);
+    try {
+      var len = Math.floor(audioCtx.sampleRate * 0.55);
+      var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var bi = 0; bi < len; bi++) data[bi] = (Math.random() * 2 - 1) * Math.pow(1 - bi / len, 1.6);
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var filt = audioCtx.createBiquadFilter(); filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(3200, t);
+      filt.frequency.exponentialRampToValueAtTime(120, t + 0.55);
+      var bg = audioCtx.createGain();
+      bg.gain.setValueAtTime(0.85, t);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      src.connect(filt); filt.connect(bg); bg.connect(sfxGain);
+      src.start(t);
+    } catch (e) {}
+  }
 }
 ['pointerdown', 'keydown'].forEach(function (ev) {
   window.addEventListener(ev, function unlock() {
@@ -2845,18 +4676,35 @@ function setPaused(on, byId, ts) {
     freezeTimers();
     $('pauseBy').innerHTML = dotHtml(byId || myId) + esc(playerLabel(byId || myId)) + ' 按了暫停 · 全房間同步凍結';
     refreshPauseLabels();
-    pauseWrap.style.display = 'flex';
+    if (isDisplay || amSpectator()) {
+      pauseWrap.style.display = 'none';
+      showToast('⏸ 已暫停<span class="sub">' + esc(playerLabel(byId || myId)) + ' 按了暫停，等玩家繼續</span>', 3000);
+    } else {
+      pauseWrap.style.display = 'flex';
+    }
     sfx('pause');
   } else if (!on && paused) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
     pauseWrap.style.display = 'none';
-    if (reactState && reactState.greenAt) reactState.greenAt += duration;
+    if (reactState && reactState.greenAt && reactState.greenAt > pauseStartedAt) reactState.greenAt += duration;
     if (quizState && !quizState.resolved && quizState.deadlineAt) {
       quizState.deadlineAt += duration;
       quizState.shownAt += duration;
     }
     if (drawState && !drawState.resolved && drawState.shownAt) drawState.shownAt += duration;
+    if (diceState && diceState.nextAt) diceState.nextAt += duration;
+    if (raceState && raceState.startAt && !raceState.ended) raceState.startAt += duration;
+    if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = Date.now(); }
+    if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
+    if (moleState && moleState.startAt && !moleState.ended) moleState.startAt += duration;
+    if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
+      arrowState.deadlineAt += duration; arrowState.shownAt += duration;
+    }
+    if (memState && !memState.ended) {
+      if (memState.phaseStartedAt) memState.phaseStartedAt += duration;
+      if (memState.phase === 'answer' && memState.answerDeadlineAt) memState.answerDeadlineAt += duration;
+    }
     resumeTimers();
     sfx('click');
   }
@@ -3017,10 +4865,12 @@ updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
 
+var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'draw-stroke': 1,
+  'traffic-progress': 1, 'mole-progress': 1, 'memory-progress': 1 };
 function broadcast(obj) {
   if (!netClient || !netOnline) return;
   obj.id = myId;
-  try { netClient.publish(TOPIC, JSON.stringify(obj), { qos: 0 }); } catch (e) {}
+  try { netClient.publish(TOPIC, JSON.stringify(obj), { qos: QOS0_TYPES[obj.type] ? 0 : 1 }); } catch (e) {}
 }
 function sendPresence() {
   broadcast({ type: 'presence', color: myColor,
@@ -3080,7 +4930,7 @@ function gameSnapshot() {
     snap.qi = (quizState.qi == null ? -1 : quizState.qi);
     snap.resolved = !!quizState.resolved;
     snap.remainMs = snap.resolved || !quizState.deadlineAt ? 0
-      : Math.max(0, quizState.deadlineAt - (paused ? pauseStartedAt : performance.now()));
+      : Math.max(0, quizState.deadlineAt - performance.now());
   } else if (game.kind === 'draw' && drawState) {
     snap.round = drawState.round || 0;
     snap.drawer = drawState.drawer || null;
@@ -3095,34 +4945,69 @@ function gameSnapshot() {
     snap.round = rpsState.round || 0;
     snap.total = rpsState.total;
     snap.resolved = !!rpsState.revealed;
+    snap.picks = rpsState.picks || {};
   } else if (game.kind === 'reaction' && reactState) {
     snap.round = reactState.round || 0;
     snap.total = reactState.total;
     snap.resolved = !!reactState.resolved;
     snap.greenInMs = reactState.greenAt ? (reactState.greenAt - (paused ? pauseStartedAt : now)) : 0;
     snap.out = reactState.out || {};
-  } else if (game.kind === 'cards' && cardsState) {
-    snap.round = cardsState.round || 0;
-    snap.total = cardsState.total;
-    snap.msToNext = cardsState.nextAt ? clamp(cardsState.nextAt - now, 400, 6000) : 3000;
   } else if (game.kind === 'dice' && diceState) {
     snap.round = diceState.round || 0;
     snap.total = diceState.total;
     snap.msToNext = diceState.nextAt ? clamp(diceState.nextAt - now, 400, 6000) : 3000;
-  } else if (game.kind === 'tod') {
-    snap.tod = todState;
   } else if (game.kind === 'password' && pwState) {
     snap.lo = pwState.lo; snap.hi = pwState.hi; snap.max = pwState.max; snap.turn = pwState.turn;
     snap.history = pwState.history.slice(-8); snap.over = !!pwState.over;
+  } else if (game.kind === 'race' && raceState) {
+    snap.phase = raceState.phase; snap.distance = raceState.distance;
+    snap.durationMs = raceState.durationMs; snap.progress = raceState.progress;
+    snap.order = raceState.order; snap.ended = !!raceState.ended;
+    snap.startInMs = raceState.startAt ? raceState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'tilt' && tiltState) {
+    snap.phase = tiltState.phase; snap.results = tiltState.results;
+    snap.ended = !!tiltState.ended;
+    snap.startInMs = tiltState.startAt ? tiltState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'traffic' && trafficState) {
+    snap.phase = trafficState.phase; snap.distance = trafficState.distance;
+    snap.durationMs = trafficState.durationMs; snap.progress = trafficState.progress;
+    snap.order = trafficState.order; snap.ended = !!trafficState.ended; snap.seqs = trafficState.seqs;
+    snap.startInMs = trafficState.startAt ? trafficState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'mole' && moleState) {
+    snap.phase = moleState.phase; snap.durationMs = moleState.durationMs;
+    snap.progress = moleState.progress; snap.hits = moleState.hits;
+    snap.ended = !!moleState.ended; snap.seqs = moleState.seqs;
+    snap.startInMs = moleState.startAt ? moleState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'bomb' && bombState) {
+    snap.phase = bombState.phase; snap.round = bombState.round;
+    snap.totalRounds = bombState.totalRounds; snap.holder = bombState.holder;
+    snap.passes = bombState.passes; snap.passMap = bombState.passMap;
+    snap.alive = bombState.alive; snap.eliminated = bombState.eliminated;
+    snap.ended = !!bombState.ended;
+  } else if (game.kind === 'arrow' && arrowState) {
+    snap.phase = arrowState.phase; snap.round = arrowState.round; snap.total = arrowState.total;
+    snap.dir = arrowState.dir; snap.windowMs = arrowState.windowMs;
+    snap.hearts = arrowState.hearts; snap.points = arrowState.points;
+    snap.answeredIds = Object.keys(arrowState.answers || {});
+    snap.ended = !!arrowState.ended;
+    snap.remainMs = arrowState.phase === 'q' && arrowState.deadlineAt
+      ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
+  } else if (game.kind === 'memory' && memState) {
+    snap.phase = memState.phase; snap.round = memState.round; snap.total = memState.total;
+    snap.points = memState.points; snap.progress = memState.progress;
+    snap.ended = !!memState.ended;
+    /* sequence only while it is being shown or revealed; never during
+       the answer phase, so a refreshed projector cannot leak it */
+    if (memState.phase === 'show' || memState.phase === 'reveal') snap.seq = memState.seq;
+    snap.showElapsedMs = memState.phase === 'show' && memState.phaseStartedAt
+      ? Math.max(0, performance.now() - memState.phaseStartedAt) : 0;
+    snap.answerTimeMs = memState.answerTimeMs;
+    snap.remainMs = memState.phase === 'answer' && memState.answerDeadlineAt
+      ? Math.max(0, memState.answerDeadlineAt - performance.now()) : 0;
   } else if (game.kind === 'undercover' && ucState) {
     snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
     snap.ucRound = ucState.round; snap.alive = ucState.alive; snap.eliminated = ucState.eliminated;
     snap.ucResult = ucState.lastResult;
-  } else if (game.kind === 'king' && kingState) {
-    snap.revealed = kingState.revealed || null;
-    snap.kingSeed = kingState.seed; snap.kingRound = kingState.round;
-    snap.usedTargets = kingState.usedTargets; snap.usedKings = kingState.usedKings;
-    snap.kingId = kingState.kingId; snap.kingNumbers = kingState.numbers;
   }
   return snap;
 }
@@ -3141,11 +5026,18 @@ function joinResponderId() {
 function maybeSyncJoiner(id, force) {
   if (!game || !id || id === myId) return;
   var peer = peers.get(id);
-  if (peer && peer.display) return;
   if (joinResponderId() !== myId) return;
   var now = Date.now();
   if (lastJoinSync[id] && now - lastJoinSync[id] < (force ? 1000 : 2500)) return;
   lastJoinSync[id] = now;
+  if (peer && peer.display) {
+    /* projector refreshed mid-game: sync it as a pure spectator view,
+       without adding the display to the roster */
+    broadcast({ type: 'player-join', player: id, role: 'spectator',
+      players: game.players.slice(), spectators: (game.spectators || []).slice(),
+      snapshot: gameSnapshot() });
+    return;
+  }
   var roster = rosterWith(id);
   var msg = { type: 'player-join', player: id, role: roster.role,
     players: roster.players, spectators: roster.spectators, snapshot: gameSnapshot() };
@@ -3176,6 +5068,7 @@ function initLateJoin(msg) {
   broadcastScore();
   $('lobby').style.display = 'none';
   $('voteBar').style.display = 'none';
+  document.querySelector('.lobbyTools').style.display = 'none';
   updateScoreboard();
   updateQrCard();
   updatePauseBtn();
@@ -3205,9 +5098,9 @@ function initLateJoin(msg) {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
   } else if (game.kind === 'rps') {
-    rpsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), picks: {}, revealed: true, scored: 0, myPick: null };
+    rpsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), picks: snap.picks || {}, revealed: true, scored: 0, myPick: null };
     if (snap.round > 0 && !snap.resolved) {
-      showRpsRound(snap.round, snap.total);
+      showRpsRound(snap.round, snap.total, snap.picks || {});
       showToast('👀 本局已開始，觀戰等下一局', 3600);
     } else {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
@@ -3215,31 +5108,100 @@ function initLateJoin(msg) {
   } else if (game.kind === 'reaction') {
     reactState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), resolved: true, claims: [], out: snap.out || {} };
     if (snap.round > 0 && !snap.resolved && snap.greenInMs > 400) {
-      showReactRound(snap.round, Date.now() + snap.greenInMs, snap.total);
+      showReactRound(snap.round, Date.now() + snap.greenInMs, snap.total, snap.out || {});
       showToast('👀 本局已開始，觀戰等下一局', 3600);
     } else {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
-  } else if (game.kind === 'cards') {
-    cardsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), scored: 0, nextAt: Date.now() + (snap.msToNext || 3000) };
-    showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">同步看翻牌，回大廳後自動一起投票玩</span>');
-    after(snap.msToNext || 3000, cardsRound);
   } else if (game.kind === 'dice') {
     diceState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), scored: 0, nextAt: Date.now() + (snap.msToNext || 3000) };
     showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">同步看骰子，回大廳後自動一起投票玩</span>');
     after(snap.msToNext || 3000, diceRound);
-  } else if (game.kind === 'tod') {
-    todState = snap.tod || null;
-    if (todState && todState.done) todDonePanel();
-    else if (todState && todState.target) showTod(todState.target, todState.kind, todState.idx, todState.usedTargets);
-    else showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
   } else if (game.kind === 'password') {
     var pwMax = snap.max || pwRangeMax(game.players.length);
-    pwState = { secret: 1 + (hashStr('pw:' + game.seed) % pwMax),
+    pwState = { secret: pwSecretFor(game.seed, pwMax),
       lo: snap.lo || 1, hi: snap.hi || pwMax, max: pwMax, turn: snap.turn || 0,
       over: !!snap.over, history: snap.history || [] };
     if (pwState.over) showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
     else showPassword();
+  } else if (game.kind === 'race') {
+    raceState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 16000,
+      distance: snap.distance || 90, progress: snap.progress || {}, order: snap.order || [],
+      myTaps: 0, tapTimes: [], lastSent: 0, scored: true, tick: null, ended: !!snap.ended };
+    if (snap.ended) showRaceEnd(snap.progress || {}, snap.order || []);
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyRaceStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance);
+    else showRacePanel();
+  } else if (game.kind === 'tilt') {
+    tiltState = { phase: snap.phase || 'wait', startAt: 0, seed: game.seed, alive: {},
+      results: snap.results || {}, ball: { x: 0, y: 0, vx: 0, vy: 0 }, base: null,
+      outAt: 0, outsideMs: 0, lastFrame: 0, lastSent: 0, scored: true, ended: !!snap.ended,
+      tick: null, drag: null, sensorOk: false };
+    if (snap.ended) showTiltEnd(snap.results || {});
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyTiltStart(Date.now() + snap.startInMs, game.seed);
+    else showTiltPanel();
+  } else if (game.kind === 'traffic') {
+    trafficState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 30000,
+      distance: snap.distance || 60, progress: snap.progress || {}, order: snap.order || [],
+      myPos: 0, tapTimes: [], lastSent: 0, seq: 0, seqs: snap.seqs || {}, penalizedIdx: -1,
+      scored: true, ended: !!snap.ended, tick: null, lastLight: '',
+      schedule: trafficSchedule(game.seed, snap.durationMs || 30000) };
+    if (snap.ended) showTrafficEnd(snap.progress || {}, snap.order || []);
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyTrafficStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance);
+    else showTrafficPanel();
+  } else if (game.kind === 'mole') {
+    moleState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 30000, slotMs: 750,
+      progress: snap.progress || {}, hits: snap.hits || {}, seqs: snap.seqs || {},
+      myPoints: 0, myHits: 0, seq: 0, lastSlot: -1, slotDone: false, wrongCell: -1,
+      scored: true, ended: !!snap.ended, tick: null, listSig: '' };
+    if (snap.ended) showMoleEnd(snap.progress || {}, snap.hits || {});
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyMoleStart(Date.now() + snap.startInMs, snap.durationMs);
+    else showMolePanel();
+  } else if (game.kind === 'bomb') {
+    bombState = { phase: snap.phase || 'wait', round: snap.round || 0,
+      totalRounds: snap.totalRounds || bombRoundsFor(game.players.length), holder: snap.holder || null,
+      passes: snap.passes || 0, passMap: snap.passMap || {}, alive: snap.alive || game.players.slice(),
+      eliminated: snap.eliminated || [], myTaps: 0, lastPassAt: 0, fuseT: null,
+      scored: true, ended: !!snap.ended };
+    if (snap.ended) showBombEnd(snap);
+    else if (snap.phase === 'boom') {
+      var lastElim = bombState.eliminated[bombState.eliminated.length - 1];
+      applyBombBoom({ round: snap.round, totalRounds: snap.totalRounds,
+        loser: lastElim ? lastElim.id : snap.holder, passes: snap.passes,
+        passMap: snap.passMap, alive: snap.alive, eliminated: snap.eliminated });
+    } else showBombPanel();
+  } else if (game.kind === 'arrow') {
+    arrowState = { phase: snap.phase || 'wait', round: snap.round || 0,
+      total: snap.total || arrowTotalFor(game.players.length), dir: snap.dir || null,
+      windowMs: snap.windowMs || 3000, shownAt: 0, deadlineAt: 0, answers: {},
+      hearts: snap.hearts || {}, points: snap.points || {}, answered: true,
+      scored: true, ended: !!snap.ended };
+    (snap.answeredIds || []).forEach(function (id) { arrowState.answers[id] = { dir: snap.dir, elapsed: 0 }; });
+    if (snap.ended) showArrowEnd(snap);
+    else if (snap.phase === 'q' && snap.dir && snap.remainMs > 400) {
+      showArrowQuestion(snap.round, snap.dir, snap.windowMs, snap.total, snap.remainMs);
+      arrowState.answered = true;
+      (snap.answeredIds || []).forEach(function (id) { arrowState.answers[id] = { dir: snap.dir, elapsed: 0 }; });
+      updateArrowList();
+    } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+  } else if (game.kind === 'memory') {
+    memState = { phase: snap.phase || 'wait', round: snap.round || 0,
+      total: snap.total || memTotalFor(game.players.length),
+      seq: snap.seq || memSeqFor(game.seed, snap.round || 1),
+      step: 0, myDone: true, myFailed: false, progress: snap.progress || {},
+      points: snap.points || {}, phaseStartedAt: 0, answerDeadlineAt: 0,
+      answerTimeMs: snap.answerTimeMs || 0, tick: null, scored: true, ended: !!snap.ended };
+    if (snap.ended) showMemEnd(snap);
+    else if (snap.phase === 'show') applyMemShow(snap.round, snap.seq, snap.total, snap.showElapsedMs || 0);
+    else if (snap.phase === 'answer') applyMemAnswer(snap.round, snap.answerTimeMs, snap.total, snap.remainMs);
+    else if (snap.phase === 'reveal') {
+      showMemReveal({ round: snap.round, total: snap.total, seq: snap.seq,
+        results: game.players.map(function (id) {
+          var pr = (snap.progress || {})[id] || {};
+          return { id: id, step: pr.step || 0, done: !!pr.done, failed: !!pr.failed,
+            gained: 0, points: (snap.points || {})[id] || 0 };
+        }) });
+    } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+    if (memState) { memState.myDone = true; memState.scored = true; }
   } else if (game.kind === 'undercover') {
     var ucSetupLate = ucSetup(game.players, game.seed);
     ucState = { undercovers: ucSetupLate.undercovers, pairIdx: ucSetupLate.pairIdx,
@@ -3249,16 +5211,6 @@ function initLateJoin(msg) {
     if (ucState.phase === 'vote') showUcVote();
     else if ((ucState.phase === 'done' || ucState.phase === 'result') && snap.ucResult) showUcResult(snap.ucResult);
     else showUndercover();
-  } else if (game.kind === 'king') {
-    var kingSeedLate = snap.kingSeed == null ? game.seed : snap.kingSeed;
-    var kingSetupLate = kingSetup(kingSeedLate, snap.usedKings || []);
-    kingState = { seed: kingSeedLate, round: snap.kingRound || 1,
-      kingId: snap.kingId || kingSetupLate.kingId,
-      numbers: snap.kingNumbers || kingSetupLate.numbers,
-      usedTargets: (snap.usedTargets || []).slice(),
-      usedKings: (snap.usedKings || [kingSetupLate.kingId]).slice(), revealed: null };
-    if (snap.revealed) showKingReveal(snap.revealed.cmdIdx, snap.revealed.a, snap.revealed.b, snap.usedTargets);
-    else showKingDraw();
   } else {
     showJoinWait(spectating ? '👀 觀戰中' : '🎉 已加入遊戲');
   }
@@ -3274,12 +5226,14 @@ function initLateJoin(msg) {
 function applyPlayerJoin(msg) {
   if (!msg || !msg.player || !msg.snapshot || !gameMeta(msg.snapshot.kind)) return;
   var snap = msg.snapshot;
-  if (msg.player === myId && !isDisplay) {
+  if (msg.player === myId) {
     if (game && game.kind === snap.kind && game.seed === (snap.seed | 0) &&
-        (game.players.indexOf(myId) >= 0 || isSpectator(myId))) return;
+        (isDisplay || game.players.indexOf(myId) >= 0 || isSpectator(myId))) return;
     initLateJoin(msg);
     return;
   }
+  var joinPeer = peers.get(msg.player);
+  if (joinPeer && joinPeer.display) return; /* display sync is for the display only */
   if (!game || game.kind !== snap.kind || game.seed !== (snap.seed | 0)) return;
   var already = game.players.indexOf(msg.player) >= 0 || isSpectator(msg.player);
   (msg.players || []).forEach(function (id) {
@@ -3339,7 +5293,7 @@ function handleMessage(msg) {
       } else if (wasDisplay !== !!msg.display) {
         refreshDisplayAudio();
       }
-      if (game && !msg.display && game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) {
+      if (game && game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) {
         maybeSyncJoiner(msg.id, false);
       }
       break;
@@ -3369,6 +5323,7 @@ function handleMessage(msg) {
       if (!game && !settling && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
       break;
     case 'game-start':
+      if (game && !game.finished && game.players.indexOf(msg.id) < 0) break;
       if (gameMeta(msg.kind) && !(game && game.kind === msg.kind && game.seed === (msg.seed | 0) && !game.finished)) {
         paused = false; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
@@ -3385,8 +5340,6 @@ function handleMessage(msg) {
     case 'quiz-q': if (game && isQuizKind(game.kind)) showQuizQuestion(msg.round, msg.qi, null, msg.total); break;
     case 'quiz-answer': registerQuizAnswer(msg.round, msg.id, msg.choice | 0, msg.elapsed | 0); break;
     case 'quiz-reveal': showQuizReveal(msg.round, msg.results || []); break;
-    case 'tod': if (game && game.kind === 'tod') showTod(msg.target, msg.kind === 'dare' ? 'dare' : 'truth', msg.idx | 0, msg.usedTargets || null); break;
-    case 'tod-done': if (game && game.kind === 'tod') todDonePanel(); break;
     case 'rps-round': if (game && game.kind === 'rps' && !(rpsState && rpsState.round === msg.round && !rpsState.revealed)) showRpsRound(msg.round, msg.total); break;
     case 'rps-pick':
       if (game && game.kind === 'rps' && rpsState && rpsState.round === msg.round &&
@@ -3397,7 +5350,7 @@ function handleMessage(msg) {
         if (game.hostId === myId) rpsMaybeReveal();
       }
       break;
-    case 'rps-reveal': if (game && game.kind === 'rps') showRpsReveal(msg.round, msg.picks || {}); break;
+    case 'rps-reveal': if (game && game.kind === 'rps' && rpsState && msg.round === rpsState.round && !rpsState.revealed) showRpsReveal(msg.round, msg.picks || {}); break;
     case 'react-arm': if (game && game.kind === 'reaction' && !(reactState && reactState.round === msg.round && !reactState.resolved)) showReactRound(msg.round, msg.greenAt, msg.total); break;
     case 'react-false':
       if (game && game.kind === 'reaction' && reactState && reactState.round === msg.round) {
@@ -3407,8 +5360,10 @@ function handleMessage(msg) {
     case 'react-click': registerReactClaim(msg.round, msg.id, msg.ts || Date.now()); break;
     case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
     case 'pw-state':
-      if (game && game.kind === 'password' && pwState) {
-        pwState.lo = msg.lo; pwState.hi = msg.hi; if (msg.max) pwState.max = msg.max; pwState.turn = msg.turn; pwState.history = msg.history || [];
+      if (game && game.kind === 'password' && pwState && !pwState.over && msg.id === game.hostId &&
+          Number.isInteger(msg.lo) && Number.isInteger(msg.hi) && msg.hi - msg.lo >= 2) {
+        pwState.lo = msg.lo; pwState.hi = msg.hi; if (msg.max) pwState.max = msg.max;
+        pwState.turn = msg.turn | 0; pwState.history = Array.isArray(msg.history) ? msg.history : [];
         showPassword();
       }
       break;
@@ -3426,14 +5381,15 @@ function handleMessage(msg) {
       if (game && game.kind === 'undercover' && ucState && ucState.phase !== 'vote') showUcVote();
       break;
     case 'uc-vote':
-      if (game && game.kind === 'undercover' && ucState) {
+      if (game && game.kind === 'undercover' && ucState && ucState.phase === 'vote' &&
+          ucAlive().indexOf(msg.id) >= 0 && ucAlive().indexOf(msg.target) >= 0 && msg.target !== msg.id) {
         ucState.votes[msg.id] = msg.target;
         updateUcVoteStatus();
         if (game.hostId === myId) ucMaybeReveal();
       }
       break;
     case 'uc-result':
-      if (game && game.kind === 'undercover' && ucState) showUcResult(msg.result || { votes: msg.votes || {} });
+      if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId) showUcResult(msg.result || { votes: msg.votes || {} });
       break;
     case 'uc-next':
       if (game && game.kind === 'undercover' && ucState) ucNextRound(msg.round, msg.alive || [], msg.eliminated || []);
@@ -3450,16 +5406,125 @@ function handleMessage(msg) {
       if (game && game.kind === 'draw' && drawState && drawState.round === msg.round) clearDrawCanvas();
       break;
     case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.elapsed | 0); break;
-    case 'king-reveal':
-      if (game && game.kind === 'king') showKingReveal(msg.cmdIdx | 0, msg.a | 0, msg.b | 0, msg.usedTargets || null);
+    case 'race-start':
+      if (game && game.kind === 'race' && raceState && raceState.phase === 'wait') {
+        applyRaceStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0, msg.distance | 0);
+      }
       break;
-    case 'king-round':
-      if (game && game.kind === 'king') applyKingRound(msg);
+    case 'race-progress': if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps); break;
+    case 'race-end': if (game && game.kind === 'race' && raceState && !raceState.ended) showRaceEnd(msg.progress || {}, msg.order || []); break;
+    case 'tilt-start':
+      if (game && game.kind === 'tilt' && tiltState && tiltState.phase === 'wait') {
+        applyTiltStart(msg.startAt || Date.now() + 4000, msg.seed | 0);
+      }
+      break;
+    case 'tilt-alive':
+      if (game && game.kind === 'tilt' && tiltState && tiltState.results[msg.id] == null) {
+        tiltState.lastAlive = tiltState.lastAlive || {};
+        tiltState.lastAlive[msg.id] = clamp(Math.round(msg.elapsedMs || 0), 0, 120000);
+        updateTiltList();
+      }
+      break;
+    case 'tilt-out': if (game && game.kind === 'tilt') applyTiltOut(msg.id, msg.elapsedMs); break;
+    case 'tilt-end': if (game && game.kind === 'tilt' && tiltState && !tiltState.ended) showTiltEnd(msg.results || {}); break;
+    case 'traffic-start':
+      if (game && game.kind === 'traffic' && trafficState && trafficState.phase === 'wait' && msg.id === game.hostId) {
+        applyTrafficStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0, msg.distance | 0);
+      }
+      break;
+    case 'traffic-progress': if (game && game.kind === 'traffic') applyTrafficProgress(msg.id, msg.pos, msg.seq); break;
+    case 'traffic-end':
+      if (game && game.kind === 'traffic' && trafficState && !trafficState.ended && msg.id === game.hostId) {
+        showTrafficEnd(msg.progress || {}, msg.order || []);
+      }
+      break;
+    case 'mole-start':
+      if (game && game.kind === 'mole' && moleState && moleState.phase === 'wait' && msg.id === game.hostId) {
+        applyMoleStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0);
+      }
+      break;
+    case 'mole-progress': if (game && game.kind === 'mole') applyMoleProgress(msg.id, msg.points, msg.hits, msg.seq); break;
+    case 'mole-end':
+      if (game && game.kind === 'mole' && moleState && !moleState.ended && msg.id === game.hostId) {
+        showMoleEnd(msg.progress || {}, msg.hits || {});
+      }
+      break;
+    case 'bomb-state':
+      if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) applyBombState(msg);
+      break;
+    case 'bomb-pass':
+      if (game && game.kind === 'bomb' && bombState && msg.round === bombState.round) {
+        processBombPass(msg.id, msg.seq | 0);
+      }
+      break;
+    case 'bomb-boom':
+      if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) applyBombBoom(msg);
+      break;
+    case 'bomb-end':
+      if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) showBombEnd(msg);
+      break;
+    case 'arrow-q':
+      if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId &&
+          !(arrowState.phase === 'q' && arrowState.round === msg.round)) {
+        showArrowQuestion(msg.round | 0, msg.dir, msg.windowMs | 0, msg.total | 0);
+      }
+      break;
+    case 'arrow-answer':
+      if (game && game.kind === 'arrow') registerArrowAnswer(msg.round | 0, msg.id, msg.dir, msg.elapsed | 0);
+      break;
+    case 'arrow-reveal':
+      if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId &&
+          arrowState.round === msg.round && arrowState.phase === 'q') showArrowReveal(msg);
+      break;
+    case 'arrow-end':
+      if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
+      break;
+    case 'memory-show':
+      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
+          !(memState.phase === 'show' && memState.round === msg.round)) {
+        applyMemShow(msg.round | 0, msg.seq, msg.total | 0, 0);
+      }
+      break;
+    case 'memory-answer':
+      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
+          memState.round === msg.round && memState.phase === 'show') {
+        applyMemAnswer(msg.round | 0, msg.timeMs | 0, msg.total | 0, null);
+      }
+      break;
+    case 'memory-progress':
+      if (game && game.kind === 'memory') {
+        applyMemProgress(msg.id, msg.round | 0, msg.step | 0, !!msg.done, !!msg.failed, msg.elapsed | 0);
+      }
+      break;
+    case 'memory-reveal':
+      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
+          memState.round === msg.round && memState.phase === 'answer') showMemReveal(msg);
+      break;
+    case 'memory-end':
+      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
       break;
   }
 }
 function electNewHost() {
-  if (!game || game.finished) return;
+  if (!game) return;
+  if (game.finished) {
+    var finCandidates = presentPlayers().slice().sort();
+    if (!finCandidates.length) return;
+    game.hostId = finCandidates[0];
+    if (game.hostId === myId && !isDisplay && !$('againBtn')) {
+      var panelEl = $('panel');
+      if (panelEl && $('panelWrap').classList.contains('show')) {
+        var row = document.createElement('div');
+        row.className = 'pRow';
+        row.innerHTML = '<button class="pBtn primary" id="againBtn" type="button">🔁 再來一局（新主持人）</button>';
+        panelEl.appendChild(row);
+        panelBtn('againBtn', function () { startGameBroadcast(game.kind); });
+      }
+      showToast('👑 主持人離開，你接任主持<span class="sub">可以按再來一局，或回大廳重新投票</span>', 4200);
+    }
+    updateScoreboard();
+    return;
+  }
   var candidates = presentPlayers().slice().sort();
   if (!candidates.length) return;
   game.hostId = candidates[0];
@@ -3471,7 +5536,9 @@ function electNewHost() {
     if (!game || game.finished || game.hostId !== myId) return;
     if (isQuizKind(kind) && quizState) {
       if (!quizState.round || quizState.resolved) quizNextRound();
-      else {
+      else if (Object.keys(quizState.answers || {}).length >= Math.max(1, presentPlayers().length)) {
+        hostRevealQuiz(quizState.round);
+      } else {
         var remain = quizState.deadlineAt ? Math.max(0, quizState.deadlineAt - performance.now()) : 0;
         after(remain + 300, function () { hostRevealQuiz(quizState.round); });
       }
@@ -3484,15 +5551,85 @@ function electNewHost() {
     } else if (kind === 'draw' && drawState) {
       if (!drawState.round || drawState.resolved) drawNextRound();
       else after((drawState.timeMs || 60000) + 1000, function () { if (drawState && !drawState.resolved) drawNextRound(); });
-    } else if (kind === 'tod') {
-      if (!todState || !todState.target) spinTod(null);
     } else if (kind === 'password' && pwState && !pwState.over) {
+      var pwGuard = 0;
+      while (pwGuard++ < game.players.length &&
+             game.players[pwState.turn % game.players.length] !== myId &&
+             !peers.has(game.players[pwState.turn % game.players.length])) {
+        pwState.turn = (pwState.turn + 1) % game.players.length;
+      }
+      broadcastPwState();
       showPassword();
+    } else if (kind === 'race' && raceState && !raceState.ended) {
+      if (raceState.phase === 'wait') {
+        var rsAt = Date.now() + 3200;
+        broadcast({ type: 'race-start', startAt: rsAt, durationMs: raceState.durationMs, distance: raceState.distance });
+        applyRaceStart(rsAt, raceState.durationMs, raceState.distance);
+      } else raceTick();
+    } else if (kind === 'tilt' && tiltState && !tiltState.ended) {
+      if (tiltState.phase === 'wait') {
+        var tsAt = Date.now() + 4200;
+        broadcast({ type: 'tilt-start', startAt: tsAt, seed: game.seed });
+        applyTiltStart(tsAt, game.seed);
+      } else tiltTick();
     } else if (kind === 'undercover' && ucState) {
-      if (ucState.phase === 'vote') showUcVote(); else showUndercover();
-    } else if (kind === 'king' && kingState) {
-      if (kingState.revealed) showKingReveal(kingState.revealed.cmdIdx, kingState.revealed.a, kingState.revealed.b, kingState.usedTargets);
-      else showKingDraw();
+      if (ucState.phase === 'vote') showUcVote();
+      else if ((ucState.phase === 'result' || ucState.phase === 'done') && ucState.lastResult) showUcResult(ucState.lastResult);
+      else showUndercover();
+    } else if (kind === 'traffic' && trafficState && !trafficState.ended) {
+      if (trafficState.phase === 'wait') {
+        var trAt = Date.now() + 3200;
+        broadcast({ type: 'traffic-start', startAt: trAt, durationMs: trafficState.durationMs, distance: trafficState.distance });
+        applyTrafficStart(trAt, trafficState.durationMs, trafficState.distance);
+      } else trafficTick();
+    } else if (kind === 'mole' && moleState && !moleState.ended) {
+      if (moleState.phase === 'wait') {
+        var moAt = Date.now() + 3200;
+        broadcast({ type: 'mole-start', startAt: moAt, durationMs: moleState.durationMs });
+        applyMoleStart(moAt, moleState.durationMs);
+      } else moleTick();
+    } else if (kind === 'bomb' && bombState && !bombState.ended) {
+      if (bombState.phase === 'wait' || !bombState.round) hostStartBombRound(1, null);
+      else if (bombState.phase === 'boom') {
+        var bRound = bombState.round;
+        var bLoser = bombState.eliminated.length ? bombState.eliminated[bombState.eliminated.length - 1].id : null;
+        after(2000, function () {
+          if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+          var presentAlive = bombState.alive.filter(function (id) { return presentPlayers().indexOf(id) >= 0; });
+          if (bRound >= bombState.totalRounds || presentAlive.length < 2) hostEndBomb();
+          else hostStartBombRound(bRound + 1, bLoser);
+        });
+      } else {
+        /* old fuse length is unknown: light a fresh one and say so */
+        cancelAfter(bombState.fuseT);
+        bombState.lastPassAt = Date.now();
+        bombState.fuseT = after(7000 + Math.round(Math.random() * 6000), function () { hostExplodeBomb(); });
+        broadcast(bombStateMsg());
+        applyBombState(bombStateMsg());
+        showToast('👑 新主持人重新點火<span class="sub">炸彈繼續傳，不要停下來！</span>', 3600);
+      }
+    } else if (kind === 'arrow' && arrowState && !arrowState.ended) {
+      if (arrowState.phase === 'wait' || !arrowState.round) arrowNextRound();
+      else if (arrowState.phase === 'q') {
+        var aRound = arrowState.round;
+        var aRemain = arrowState.deadlineAt ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
+        arrowMaybeReveal();
+        after(aRemain + 700, function () { hostRevealArrow(aRound); });
+      } else after(1500, arrowNextRound);
+    } else if (kind === 'memory' && memState && !memState.ended) {
+      if (memState.phase === 'wait' || !memState.round) memNextRound();
+      else if (memState.phase === 'show') {
+        var mRound = memState.round;
+        var mShowRemain = Math.max(0, memState.seq.length * 700 + 600 -
+          (performance.now() - memState.phaseStartedAt));
+        after(mShowRemain, function () { hostStartMemAnswer(mRound); });
+      } else if (memState.phase === 'answer') {
+        var mRound2 = memState.round;
+        var mRemain = memState.answerDeadlineAt
+          ? Math.max(0, memState.answerDeadlineAt - performance.now()) : 0;
+        memMaybeReveal();
+        after(mRemain + 700, function () { hostRevealMemory(mRound2); });
+      } else after(1800, memNextRound);
     }
   });
   updateScoreboard();
@@ -3512,12 +5649,33 @@ function removePeer(id) {
         after(350, function () { hostRevealQuiz(quizState.round); });
       }
       if (game.kind === 'rps') rpsMaybeReveal();
-      if (game.kind === 'undercover') ucMaybeReveal();
+      if (game.kind === 'undercover' && ucState) {
+        ucMaybeReveal();
+        var ucAliveNow = ucAlive();
+        if (ucState.phase === 'describe' && ucAliveNow[ucState.turn % ucAliveNow.length] === id) ucAdvance();
+      }
       if (game.kind === 'password' && pwState && !pwState.over &&
           game.players[pwState.turn % game.players.length] === id) {
         pwState.turn = (pwState.turn + 1) % game.players.length;
         broadcastPwState(); showPassword();
       }
+      if (game.kind === 'bomb' && bombState && !bombState.ended && bombState.phase === 'pass') {
+        var bombPresentAlive = bombState.alive.filter(function (pid) {
+          return presentPlayers().indexOf(pid) >= 0;
+        });
+        if (bombPresentAlive.length < 2) hostEndBomb();
+        else if (bombState.holder === id) {
+          /* holder left: hand to next player on the same fuse */
+          bombState.holder = bombNextHolder(bombState.alive, presentPlayers(), id);
+          bombState.lastPassAt = Date.now();
+          broadcast(bombStateMsg());
+          applyBombState(bombStateMsg());
+          showToast('💣 拿炸彈的人離線<span class="sub">炸彈交給 ' +
+            esc(playerLabel(bombState.holder)) + '，引線繼續燒！</span>', 3600);
+        }
+      }
+      if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
+      if (game.kind === 'memory' && memState) memMaybeReveal();
     }
   }
   updateScoreboard();
@@ -3559,7 +5717,7 @@ function connectNet() {
   tryConnect();
   setInterval(function () { if (netOnline) sendPresence(); }, 4000);
   setInterval(function () {
-    if (isDisplay || game || !netOnline) return;
+    if (game || !netOnline) return;
     var someoneInGame = false;
     peers.forEach(function (peer) { if (peer.inGame) someoneInGame = true; });
     if (someoneInGame) broadcast({ type: 'join-request' });
