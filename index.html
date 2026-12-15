@@ -54,6 +54,10 @@
   .tile .micBadge { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%;
     display: none; align-items: center; justify-content: center; background: rgba(6,4,24,.75); color: #ffd76a; }
   .tile.micOn .micBadge { display: flex; }
+  .tile .tileName { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 38px);
+    padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff;
+    background: rgba(6,4,24,.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .tileName:empty { display: none; }
   .tile .micBadge svg { width: 12px; height: 12px; }
   @media (max-width: 640px) { .tile { border-radius: 12px; } #tiles { right: 10px; max-width: 78vw; } }
 
@@ -311,7 +315,8 @@
   body.display #pauseBtn, body.display .lobbyTools { display: none !important; }
   body.display #grid, body.display #voteBar, body.display #panelWrap, body.display #roomPill { pointer-events: none; }
   body.display #tiles { right: auto; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px));
-    max-width: 42vw; flex-direction: row; }
+    max-width: 46vw; flex-direction: row; z-index: 38; }
+  body.display .tile .tileName { font-size: 15px; padding: 3px 11px; }
   body.display .tile { width: min(var(--tile-w, 170px), 170px); }
   body.display #scoreboard { left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px));
     font-size: 20px; padding: 12px 22px; max-width: 94vw; }
@@ -461,7 +466,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v10 · 2026-12-15</div>
+<div id="version">v11 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2762,12 +2767,19 @@ var localStream = (window.MediaStream ? new MediaStream() : null);
 var videoTrack = null, audioTrack = null;
 var tilesEl = $('tiles');
 var tileEls = new Map();
+var remoteVideoTracks = new Map(); // peerId -> received video MediaStreamTrack
+var pendingIce = new Map(); // peerId -> ICE candidates arrived before remoteDescription
+var lastRestartReq = {};
 function makeTile(id, color, isSelf) {
   var el = document.createElement('div');
   el.className = 'tile' + (isSelf ? ' self' : '');
   el.style.borderColor = color;
-  el.innerHTML = '<video playsinline' + (isSelf ? ' muted' : '') + '></video>' +
+  /* Display tiles are muted: the projector only shows faces (music/sfx own
+     the speakers, no feedback), and muted+playsinline is what browsers allow
+     to autoplay without a tap — unmuted remote video was silently refused. */
+  el.innerHTML = '<video autoplay playsinline' + ((isSelf || isDisplay) ? ' muted' : '') + '></video>' +
     '<div class="avatar"><div class="ball" style="background:' + color + '"></div></div>' +
+    '<div class="tileName"></div>' +
     '<div class="micBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>';
   tilesEl.appendChild(el);
   tileEls.set(id, el);
@@ -2775,6 +2787,26 @@ function makeTile(id, color, isSelf) {
 }
 var selfTile = makeTile(myId, myColor, true);
 if (isDisplay) selfTile.style.display = 'none';
+function playTileVideo(el) {
+  var v = el && el.querySelector('video');
+  if (v && v.srcObject) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+}
+function syncTileVideo(id) {
+  var el = tileEls.get(id);
+  if (!el) return;
+  var peer = peers.get(id);
+  var track = remoteVideoTracks.get(id);
+  var live = !!(peer && peer.cam && track && track.readyState !== 'ended' && !track.muted);
+  el.classList.toggle('hasVideo', live);
+  if (peer && peer.cam) playTileVideo(el);
+}
+function retryAllTileVideos() { tileEls.forEach(playTileVideo); }
+/* Autoplay may have been refused before the first tap / remote OK; retry then. */
+window.addEventListener('pointerdown', retryAllTileVideos, true);
+window.addEventListener('keydown', retryAllTileVideos, true);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) retryAllTileVideos();
+});
 function updateSelfTile() {
   var v = selfTile.querySelector('video');
   if (camOn && videoTrack) {
@@ -2788,7 +2820,9 @@ function updateSelfTile() {
 }
 function layoutTiles() {
   var W = window.innerWidth;
-  var count = Math.max(1, Math.min(playerCount(), 6));
+  var visibleCount = 0;
+  tileEls.forEach(function (el) { if (el.style.display !== 'none') visibleCount++; });
+  var count = Math.max(1, Math.min(isDisplay ? visibleCount : playerCount(), 6));
   var base = W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138];
   var perRow = Math.min(count, 3);
   var cap = Math.floor((W * 0.80 - (perRow - 1) * 8) / perRow);
@@ -2796,7 +2830,7 @@ function layoutTiles() {
 }
 function refreshTileVisibility() {
   var order = Array.from(peers.entries())
-    .filter(function (kv) { return !kv[1].display; })
+    .filter(function (kv) { return !kv[1].display && (!isDisplay || kv[1].cam); })
     .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
   if (!isDisplay) order.push({ id: myId, joined: joinedAt });
   order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
@@ -2810,15 +2844,24 @@ function refreshTileVisibility() {
 }
 function videoAllowed(peerId) {
   var peer = peers.get(peerId);
-  if (peer && peer.display) return true; // phones may send video to the big screen
   var order = Array.from(peers.entries())
     .filter(function (kv) { return !kv[1].display; })
-    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
-  if (!isDisplay) order.push({ id: myId, joined: joinedAt });
+    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0, cam: !!kv[1].cam }; });
+  if (!isDisplay) order.push({ id: myId, joined: joinedAt, cam: camOn });
   order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
   var first6 = order.slice(0, 6).map(function (o) { return o.id; });
-  if (isDisplay) return first6.indexOf(peerId) >= 0;
+  var cam6 = order.filter(function (o) { return o.cam; }).slice(0, 6)
+    .map(function (o) { return o.id; });
+  if (peer && peer.display) {
+    /* phone -> big screen: pre-connect for the first 6 joined, and always
+       allow the first 6 cameras actually on (even if they joined later) */
+    return first6.indexOf(myId) >= 0 || cam6.indexOf(myId) >= 0;
+  }
+  if (isDisplay) return first6.indexOf(peerId) >= 0 || cam6.indexOf(peerId) >= 0;
   return first6.indexOf(myId) >= 0 && first6.indexOf(peerId) >= 0;
+}
+function ensurePeerConns() {
+  peers.forEach(function (peer, id) { if (videoAllowed(id)) ensurePC(id); });
 }
 function ensureCamera() {
   if (videoTrack && videoTrack.readyState === 'live') return Promise.resolve(videoTrack);
@@ -2859,7 +2902,9 @@ function pushLocalTracks(pc) {
 }
 function pushLocalTracksAll() { peerConns.forEach(pushLocalTracks); }
 function ensurePC(peerId) {
-  if (peerConns.has(peerId)) return peerConns.get(peerId);
+  var existing = peerConns.get(peerId);
+  if (existing && existing.signalingState !== 'closed') return existing;
+  if (existing) peerConns.delete(peerId);
   if (!window.RTCPeerConnection) return null;
   var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   peerConns.set(peerId, pc);
@@ -2867,29 +2912,39 @@ function ensurePC(peerId) {
     if (ev.candidate) broadcast({ type: 'signal', to: peerId, kind: 'ice', candidate: ev.candidate.toJSON() });
   };
   pc.ontrack = function (ev) {
-    var el = tileEls.get(peerId);
-    if (!el) return;
+    var peer = peers.get(peerId);
+    var el = tileEls.get(peerId) ||
+      makeTile(peerId, (peer && peer.color) || '#4dd8ff', false);
     var v = el.querySelector('video');
     var stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
     if (v.srcObject !== stream) v.srcObject = stream;
-    v.play().catch(function () {});
+    v.onloadedmetadata = function () { playTileVideo(el); };
+    v.oncanplay = function () { playTileVideo(el); };
+    playTileVideo(el);
     if (ev.track.kind === 'video') {
-      var syncAvatar = function () {
-        var peer = peers.get(peerId);
-        el.classList.toggle('hasVideo', !!(peer && peer.cam) && !ev.track.muted);
-      };
+      remoteVideoTracks.set(peerId, ev.track);
+      var syncAvatar = function () { syncTileVideo(peerId); };
       ev.track.onunmute = syncAvatar; ev.track.onmute = syncAvatar; ev.track.onended = syncAvatar;
+      refreshTileVisibility();
       syncAvatar();
     }
   };
   pc.onconnectionstatechange = function () {
-    if (pc.connectionState === 'failed' && myId < peerId && pc.restartIce) {
-      try { pc.restartIce(); } catch (e) {}
+    if (pc.connectionState === 'failed') {
+      if (myId < peerId && pc.restartIce) {
+        try { pc.restartIce(); } catch (e) {}
+      } else if (myId > peerId) {
+        broadcast({ type: 'signal', to: peerId, kind: 'ice-restart' });
+      }
     }
+    if (pc.connectionState === 'connected') syncTileVideo(peerId);
   };
   if (myId < peerId) {
-    pc.addTransceiver('video', { direction: 'sendrecv' });
-    pc.addTransceiver('audio', { direction: 'sendrecv' });
+    /* display only receives; a phone talking to the display only sends */
+    var peerInfo = peers.get(peerId);
+    var dir = isDisplay ? 'recvonly' : ((peerInfo && peerInfo.display) ? 'sendonly' : 'sendrecv');
+    pc.addTransceiver('video', { direction: dir });
+    pc.addTransceiver('audio', { direction: dir });
     pushLocalTracks(pc);
     pc.onnegotiationneeded = function () {
       pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); }).then(function () {
@@ -2902,13 +2957,24 @@ function ensurePC(peerId) {
 function closePC(peerId) {
   var pc = peerConns.get(peerId);
   if (pc) { try { pc.close(); } catch (e) {} peerConns.delete(peerId); }
+  pendingIce.delete(peerId);
+  remoteVideoTracks.delete(peerId);
 }
 function handleSignal(msg) {
   if (msg.to !== myId || !videoAllowed(msg.id)) return;
   var pc = ensurePC(msg.id);
   if (!pc) return;
+  if (msg.kind === 'ice-restart') {
+    if (myId < msg.id && pc.restartIce) { try { pc.restartIce(); } catch (e) {} }
+    return;
+  }
   if (msg.kind === 'desc') {
     pc.setRemoteDescription(msg.desc).then(function () {
+      /* flush ICE candidates that raced ahead of the remote description;
+         adding them earlier throws and they used to be lost for good */
+      var queued = pendingIce.get(msg.id) || [];
+      pendingIce.delete(msg.id);
+      queued.forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); });
       pushLocalTracks(pc);
       if (msg.desc.type === 'offer') {
         return pc.createAnswer().then(function (ans) { return pc.setLocalDescription(ans); }).then(function () {
@@ -2917,7 +2983,12 @@ function handleSignal(msg) {
       }
     }).catch(function () {});
   } else if (msg.kind === 'ice' && msg.candidate) {
-    pc.addIceCandidate(msg.candidate).catch(function () {});
+    if (pc.remoteDescription) {
+      pc.addIceCandidate(msg.candidate).catch(function () {});
+    } else {
+      if (!pendingIce.has(msg.id)) pendingIce.set(msg.id, []);
+      pendingIce.get(msg.id).push(msg.candidate);
+    }
   }
 }
 function setCam(on) {
@@ -2927,7 +2998,7 @@ function setCam(on) {
     ensureCamera().then(function () {
       camOn = true;
       btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
-      updateSelfTile(); pushLocalTracksAll(); sendPresence();
+      updateSelfTile(); ensurePeerConns(); pushLocalTracksAll(); sendPresence();
       showToast('鏡頭已開啟<span class="sub">小畫面即時傳給房間裡的朋友，不儲存影像</span>', 2600);
     }).catch(function () {
       showToast('鏡頭無法開啟<span class="sub">權限被拒或裝置不支援，遊戲同步不受影響</span>', 3600);
@@ -2949,7 +3020,7 @@ function setMic(on) {
         if (localStream) localStream.addTrack(audioTrack);
         micOn = true;
         btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
-        updateSelfTile(); pushLocalTracksAll(); sendPresence();
+        updateSelfTile(); ensurePeerConns(); pushLocalTracksAll(); sendPresence();
         showToast('麥克風已開啟', 1800);
       }).catch(function () {
         showToast('麥克風無法開啟<span class="sub">權限被拒或裝置不支援</span>', 3200);
@@ -3209,8 +3280,11 @@ function handleMessage(msg) {
         var el = tileEls.get(msg.id) || makeTile(msg.id, msg.color || '#4dd8ff', false);
         el.style.borderColor = msg.color || '#4dd8ff';
         el.querySelector('.ball').style.background = msg.color || '#4dd8ff';
+        el.querySelector('.tileName').textContent = sanitizeName(msg.name || '');
         el.classList.toggle('micOn', !!msg.mic);
-        if (!msg.cam) el.classList.remove('hasVideo');
+        /* re-evaluate both ways: presence cam=true may arrive after the
+           track already unmuted, and the avatar used to cover the video */
+        syncTileVideo(msg.id);
       }
       if (!game && !settling) {
         if (!msg.display && msg.vote && gameMeta(msg.vote)) {
@@ -3222,6 +3296,15 @@ function handleMessage(msg) {
         renderLobby();
       }
       refreshTileVisibility(); updateRoomPill(); updateScoreboard(); refreshDisplayAudio();
+      if (msg.cam && videoAllowed(msg.id)) {
+        var pcNow = ensurePC(msg.id);
+        if (pcNow && pcNow.connectionState === 'failed' && myId > msg.id &&
+            Date.now() - (lastRestartReq[msg.id] || 0) > 10000) {
+          lastRestartReq[msg.id] = Date.now();
+          broadcast({ type: 'signal', to: msg.id, kind: 'ice-restart' });
+        }
+        syncTileVideo(msg.id);
+      }
       if (isNew) {
         sendPresence();
         if (videoAllowed(msg.id)) ensurePC(msg.id);
