@@ -33,44 +33,7 @@
   #roomPill.offline .netDot { background: rgba(200,210,235,.5); box-shadow: none; }
   #roomPill .meDot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); flex: none; }
 
-  #tiles {
-    position: fixed; right: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 25;
-    display: flex; flex-direction: row-reverse; gap: 8px; max-width: 80vw; flex-wrap: wrap; justify-content: flex-start;
-    pointer-events: none;
-  }
-  .tile {
-    position: relative; width: var(--tile-w, 252px); aspect-ratio: 4/3; border-radius: 16px; overflow: hidden; flex: none;
-    background: rgba(14,10,40,.85); border: 2px solid rgba(0,209,255,.45);
-    box-shadow: 0 8px 26px rgba(0,0,0,.55), 0 0 18px rgba(0,209,255,.16);
-    transition: width .5s ease;
-  }
-  .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .tile.self video { transform: scaleX(-1); }
-  .tile .avatar { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 38%, rgba(124,58,237,.45), rgba(10,6,32,.95)); }
-  .tile .avatar .ball { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
-    box-shadow: 0 0 16px rgba(255,255,255,.25), inset -6px -8px 12px rgba(0,0,0,.35); }
-  .tile.hasVideo .avatar { display: none; }
-  .tile .micBadge { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%;
-    display: none; align-items: center; justify-content: center; background: rgba(6,4,24,.75); color: #ffd76a; }
-  .tile.micOn .micBadge { display: flex; }
-  .tile .tileName { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 38px);
-    padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff;
-    background: rgba(6,4,24,.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile .tileName:empty { display: none; }
-  .tile .micBadge svg { width: 12px; height: 12px; }
-  @media (max-width: 640px) { .tile { border-radius: 12px; } #tiles { right: 10px; max-width: 78vw; } }
 
-  #avBtns { position: fixed; left: 14px; z-index: 34; display: flex; flex-direction: column; gap: 8px;
-    top: calc(62px + env(safe-area-inset-top, 0px)); }
-  .avBtn { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    color: rgba(226,236,255,.8); cursor: pointer; background: rgba(16,12,44,.72);
-    border: 1px solid rgba(0,209,255,.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
-  .avBtn svg { width: 21px; height: 21px; }
-  .avBtn .slash { display: block; }
-  .avBtn.on { color: #eafff2; background: rgba(10,74,52,.78); border-color: rgba(77,255,157,.65); box-shadow: 0 0 16px rgba(77,255,157,.28); }
-  .avBtn.on .slash { display: none; }
 
   #reactions { position: fixed; left: 14px; z-index: 30; display: flex; flex-direction: column; gap: 8px;
     bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
@@ -318,13 +281,9 @@
   #nameCard .nBtn.primary { background: linear-gradient(92deg,#ff6ec7,#ffd76a); color: #20082e; font-weight: 900; border: none; }
 
   /* ---------- display (projector) mode ---------- */
-  body.display #avBtns, body.display #reactions, body.display #settleBtn,
+  body.display #reactions, body.display #settleBtn,
   body.display #pauseBtn, body.display .lobbyTools { display: none !important; }
   body.display #grid, body.display #voteBar, body.display #panelWrap, body.display #roomPill { pointer-events: none; }
-  body.display #tiles { right: auto; left: 14px; top: calc(62px + env(safe-area-inset-top, 0px));
-    max-width: 46vw; flex-direction: row; z-index: 38; }
-  body.display .tile .tileName { font-size: 15px; padding: 3px 11px; }
-  body.display .tile { width: min(var(--tile-w, 170px), 170px); }
   body.display #scoreboard { left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px));
     font-size: 20px; padding: 12px 22px; max-width: 94vw; }
   body.display #scoreboard .sbScore { font-size: 23px; }
@@ -388,24 +347,14 @@
     body.display #roomPill { left: calc(14px * var(--ds, 1)); top: calc(10px * var(--ds, 1));
       min-height: calc(38px * var(--ds, 1)); padding: calc(7px * var(--ds, 1)) calc(13px * var(--ds, 1));
       font-size: calc(13px * var(--ds, 1)); gap: calc(8px * var(--ds, 1)); max-width: 62vw; }
-    body.display #tiles { left: calc(14px * var(--ds, 1)); top: calc(54px * var(--ds, 1));
-      max-width: 40vw; gap: calc(6px * var(--ds, 1)); }
-    body.display .tile { width: var(--tile-w, 132px); border-radius: calc(14px * var(--ds, 1)); }
-    body.display .tile .tileName { font-size: calc(13px * var(--ds, 1));
-      padding: calc(2px * var(--ds, 1)) calc(9px * var(--ds, 1)); }
     body.display #scoreboard { top: calc(10px * var(--ds, 1)); font-size: calc(18px * var(--ds, 1));
       padding: calc(10px * var(--ds, 1)) calc(20px * var(--ds, 1)); max-width: 60vw;
       gap: calc(12px * var(--ds, 1)); }
-    body.display #scoreboard .sbScore { font-size: calc(21px * var(--ds, 1)); }
-    body.display.hasTiles #scoreboard { left: calc(50% + 110px * var(--ds, 1)); }
-    body.display #lobby { padding: calc(54px * var(--ds, 1)) calc(316px * var(--ds, 1))
+    body.display #scoreboard .sbScore { font-size: calc(21px * var(--ds, 1)); }    body.display #lobby { padding: calc(54px * var(--ds, 1)) calc(316px * var(--ds, 1))
       calc(84px * var(--ds, 1)) calc(36px * var(--ds, 1)); }
     body.display #lobby h1 { font-size: calc(50px * var(--ds, 1)); margin-bottom: calc(6px * var(--ds, 1)); }
     body.display #lobby .lede { font-size: calc(17px * var(--ds, 1)); max-width: none;
-      margin-bottom: calc(14px * var(--ds, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.display.hasTiles #lobby h1, body.display.hasTiles #lobby .lede {
-      margin-left: calc(420px * var(--ds, 1)); }
-    body.display #grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14px * var(--ds, 1)); }
+      margin-bottom: calc(14px * var(--ds, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }    body.display #grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14px * var(--ds, 1)); }
     body.display .card { min-height: calc(140px * var(--ds, 1));
       padding: calc(10px * var(--ds, 1)) calc(14px * var(--ds, 1)) calc(8px * var(--ds, 1));
       border-radius: calc(18px * var(--ds, 1)); }
@@ -434,12 +383,8 @@
       padding: calc(12px * var(--ds, 1)) calc(22px * var(--ds, 1)); max-width: 92vw; text-align: center; }
     body.display #ytBar.show { left: calc(14px * var(--ds, 1)); bottom: calc(28px * var(--ds, 1));
       transform: scale(var(--ds, 1)); transform-origin: bottom left; }
-    body.display #panelWrap { padding: calc(14px * var(--ds, 1)); }
-    body.display.hasTiles #panelWrap { align-items: flex-start; padding-top: calc(168px * var(--ds, 1)); }
-    body.display #panel { width: min(92vw, calc(820px * var(--ds, 1))); max-height: 94vh;
-      padding: calc(28px * var(--ds, 1)) calc(36px * var(--ds, 1)) calc(22px * var(--ds, 1)); }
-    body.display.hasTiles #panel { max-height: calc(100vh - 186px * var(--ds, 1)); }
-    body.display #panel .pTitle { font-size: calc(20px * var(--ds, 1)); }
+    body.display #panelWrap { padding: calc(14px * var(--ds, 1)); }    body.display #panel { width: min(92vw, calc(820px * var(--ds, 1))); max-height: 94vh;
+      padding: calc(28px * var(--ds, 1)) calc(36px * var(--ds, 1)) calc(22px * var(--ds, 1)); }    body.display #panel .pTitle { font-size: calc(20px * var(--ds, 1)); }
     body.display #panel .pBody { font-size: calc(44px * var(--ds, 1)); }
     body.display #panel .pSub { font-size: calc(21px * var(--ds, 1)); }
     body.display #panel .pOpts { gap: calc(10px * var(--ds, 1)); }
@@ -474,7 +419,6 @@
   <span class="meDot" id="meDot" aria-hidden="true"></span>
 </button>
 
-<div id="tiles" aria-label="玩家視訊小畫面"></div>
 <div id="scoreboard" aria-label="排行榜"></div>
 
 <main id="lobby">
@@ -535,25 +479,11 @@
   <button class="reactBtn" type="button" data-emoji="🔥" aria-label="火">🔥</button>
 </div>
 
-<div id="avBtns">
-  <button id="camBtn" class="avBtn" type="button" aria-pressed="false" aria-label="開啟或關閉鏡頭" title="鏡頭">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/>
-      <line class="slash" x1="3" y1="21" x2="21" y2="3"/>
-    </svg>
-  </button>
-  <button id="micBtn" class="avBtn" type="button" aria-pressed="false" aria-label="開啟或關閉麥克風" title="麥克風（預設關閉）">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>
-      <line class="slash" x1="3" y1="21" x2="21" y2="3"/>
-    </svg>
-  </button>
-</div>
 
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v16 · 2026-12-15</div>
+<div id="version">v17 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1544,7 +1474,7 @@ var DARES = [
   '模仿在場任何一個人說話 30 秒',
   '用台語自我介紹 1 分鐘',
   '做 15 下深蹲，大家幫你數',
-  '對鏡頭比出你最帥／最美的 pose，維持 10 秒',
+  '對大家比出你最帥／最美的 pose，維持 10 秒',
   '唱一段你最拿手的歌副歌',
   '用屁股在空中寫你的名字',
   '學貓叫並跟大家打招呼',
@@ -3049,13 +2979,11 @@ function broadcast(obj) {
   obj.id = myId;
   try { netClient.publish(TOPIC, JSON.stringify(obj), { qos: 0 }); } catch (e) {}
 }
-var camOn = false, micOn = false;
 function sendPresence() {
-  broadcast({ type: 'presence', color: myColor, cam: isDisplay ? false : camOn, mic: isDisplay ? false : micOn,
+  broadcast({ type: 'presence', color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
     display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore });
 }
-var capToastShown = false;
 function updateRoomPill() {
   var n = playerCount();
   var pill = $('roomPill');
@@ -3069,10 +2997,6 @@ function updateRoomPill() {
       : ('房間 ' + room + ' · ' + n + ' 人 · 單人模式');
   }
   updateQrCard();
-  if (netOnline && n > 6 && !capToastShown) {
-    capToastShown = true;
-    showToast('房間超過 6 人<span class="sub">新增玩家只同步遊戲，不開新視訊小畫面</span>', 4200);
-  }
 }
 $('roomPill').addEventListener('click', function () {
   var invite = joinUrl();
@@ -3088,357 +3012,6 @@ $('roomPill').addEventListener('click', function () {
   }
 });
 
-var localStream = (window.MediaStream ? new MediaStream() : null);
-var videoTrack = null, audioTrack = null;
-var tilesEl = $('tiles');
-var tileEls = new Map();
-var remoteVideoTracks = new Map(); // peerId -> received video MediaStreamTrack
-var pendingIce = new Map(); // peerId -> ICE candidates arrived before remoteDescription
-var pendingSignals = new Map(); // peerId -> signals arrived before their presence
-var pcMakingOffer = new Map();
-var pcLastRetry = {};
-var lastRestartReq = {};
-function makeTile(id, color, isSelf) {
-  var el = document.createElement('div');
-  el.className = 'tile' + (isSelf ? ' self' : '');
-  el.style.borderColor = color;
-  /* Display tiles are muted: the projector only shows faces (music/sfx own
-     the speakers, no feedback), and muted+playsinline is what browsers allow
-     to autoplay without a tap — unmuted remote video was silently refused. */
-  el.innerHTML = '<video autoplay playsinline' + ((isSelf || isDisplay) ? ' muted' : '') + '></video>' +
-    '<div class="avatar"><div class="ball" style="background:' + color + '"></div></div>' +
-    '<div class="tileName"></div>' +
-    '<div class="micBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></div>';
-  tilesEl.appendChild(el);
-  tileEls.set(id, el);
-  return el;
-}
-var selfTile = makeTile(myId, myColor, true);
-if (isDisplay) selfTile.style.display = 'none';
-function playTileVideo(el) {
-  var v = el && el.querySelector('video');
-  if (v && v.srcObject) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
-}
-function syncTileVideo(id) {
-  var el = tileEls.get(id);
-  if (!el) return;
-  var peer = peers.get(id);
-  var track = remoteVideoTracks.get(id);
-  var vid = el.querySelector('video');
-  var decoded = !!(vid && vid.readyState >= 2 && vid.videoWidth > 0);
-  var live = !!(peer && peer.cam && ((track && track.readyState !== 'ended' && !track.muted) || decoded));
-  el.classList.toggle('hasVideo', live);
-  if (peer && peer.cam) playTileVideo(el);
-}
-function retryAllTileVideos() { tileEls.forEach(playTileVideo); }
-/* Autoplay may have been refused before the first tap / remote OK; retry then. */
-window.addEventListener('pointerdown', retryAllTileVideos, true);
-window.addEventListener('keydown', retryAllTileVideos, true);
-document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) retryAllTileVideos();
-});
-function updateSelfTile() {
-  var v = selfTile.querySelector('video');
-  if (camOn && videoTrack) {
-    if (v.srcObject !== localStream) v.srcObject = localStream;
-    v.play().catch(function () {});
-    selfTile.classList.add('hasVideo');
-  } else {
-    selfTile.classList.remove('hasVideo');
-  }
-  selfTile.classList.toggle('micOn', micOn);
-}
-function layoutTiles() {
-  var W = window.innerWidth;
-  var visibleCount = 0;
-  tileEls.forEach(function (el) { if (el.style.display !== 'none') visibleCount++; });
-  var count = Math.max(1, Math.min(isDisplay ? visibleCount : playerCount(), 6));
-  var ds = parseFloat(getComputedStyle(document.body).getPropertyValue('--ds')) || 1;
-  var base = isDisplay
-    ? [150, 140, 128, 108, 98, 92].map(function (n) { return n * ds; })
-    : (W <= 640 ? [168, 152, 118, 100, 86, 76] : [280, 252, 212, 184, 158, 138]);
-  var perRow = Math.min(count, 3);
-  var cap = Math.floor(((isDisplay ? W * 0.40 : Math.min(W * 0.78, W - 24)) - (perRow - 1) * 8) / perRow);
-  tilesEl.style.setProperty('--tile-w', Math.max(64, Math.min(base[count - 1], cap)) + 'px');
-}
-function refreshTileVisibility() {
-  var order = Array.from(peers.entries())
-    .filter(function (kv) { return !kv[1].display && (!isDisplay || kv[1].cam); })
-    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0 }; });
-  if (!isDisplay) order.push({ id: myId, joined: joinedAt });
-  order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
-  var visible = {};
-  order.slice(0, 6).forEach(function (o) { visible[o.id] = true; });
-  var shownTiles = 0;
-  tileEls.forEach(function (el, id) {
-    var peer = peers.get(id);
-    el.style.display = (visible[id] && !(peer && peer.display) && !(isDisplay && id === myId)) ? '' : 'none';
-    if (el.style.display !== 'none') shownTiles++;
-  });
-  if (isDisplay) document.body.classList.toggle('hasTiles', shownTiles > 0);
-  layoutTiles();
-}
-function videoAllowed(peerId) {
-  var peer = peers.get(peerId);
-  var order = Array.from(peers.entries())
-    .filter(function (kv) { return !kv[1].display; })
-    .map(function (kv) { return { id: kv[0], joined: kv[1].joined || 0, cam: !!kv[1].cam }; });
-  if (!isDisplay) order.push({ id: myId, joined: joinedAt, cam: camOn });
-  order.sort(function (a, b) { return a.joined - b.joined || (a.id < b.id ? -1 : 1); });
-  var first6 = order.slice(0, 6).map(function (o) { return o.id; });
-  var cam6 = order.filter(function (o) { return o.cam; }).slice(0, 6)
-    .map(function (o) { return o.id; });
-  if (peer && peer.display) {
-    /* phone -> big screen: pre-connect for the first 6 joined, and always
-       allow the first 6 cameras actually on (even if they joined later) */
-    return first6.indexOf(myId) >= 0 || cam6.indexOf(myId) >= 0;
-  }
-  if (isDisplay) return first6.indexOf(peerId) >= 0 || cam6.indexOf(peerId) >= 0;
-  return first6.indexOf(myId) >= 0 && first6.indexOf(peerId) >= 0;
-}
-function ensurePeerConns() {
-  peers.forEach(function (peer, id) { if (videoAllowed(id)) ensurePC(id); });
-}
-function ensureCamera() {
-  if (videoTrack && videoTrack.readyState === 'live') return Promise.resolve(videoTrack);
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('no camera'));
-  return navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' },
-    audio: false
-  }).then(function (s) {
-    videoTrack = s.getVideoTracks()[0];
-    if (localStream && localStream.getVideoTracks().indexOf(videoTrack) < 0) localStream.addTrack(videoTrack);
-    return videoTrack;
-  });
-}
-function releaseCameraIfUnused() {
-  if (camOn || !videoTrack) return;
-  try { videoTrack.stop(); } catch (e) {}
-  if (localStream) localStream.removeTrack(videoTrack);
-  videoTrack = null;
-  updateSelfTile();
-}
-var peerConns = new Map();
-function senderFor(pc, kind) {
-  var trs = pc.getTransceivers ? pc.getTransceivers() : [];
-  for (var j = 0; j < trs.length; j++) {
-    var rk = trs[j].receiver && trs[j].receiver.track && trs[j].receiver.track.kind;
-    if (rk === kind) return trs[j].sender;
-  }
-  var senders = pc.getSenders();
-  for (var k = 0; k < senders.length; k++) {
-    if (senders[k].track && senders[k].track.kind === kind) return senders[k];
-  }
-  return null;
-}
-function pushLocalTracks(pc) {
-  var vs = senderFor(pc, 'video'), as = senderFor(pc, 'audio');
-  if (vs) vs.replaceTrack(camOn ? videoTrack : null).catch(function () {});
-  if (as) as.replaceTrack(micOn ? audioTrack : null).catch(function () {});
-}
-function pushLocalTracksAll() { peerConns.forEach(pushLocalTracks); }
-function ensurePC(peerId) {
-  var existing = peerConns.get(peerId);
-  if (existing && existing.signalingState !== 'closed') return existing;
-  if (existing) peerConns.delete(peerId);
-  if (!window.RTCPeerConnection) return null;
-  var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-  peerConns.set(peerId, pc);
-  pc.onicecandidate = function (ev) {
-    if (ev.candidate) broadcast({ type: 'signal', to: peerId, kind: 'ice', candidate: ev.candidate.toJSON() });
-  };
-  pc.ontrack = function (ev) {
-    var peer = peers.get(peerId);
-    var el = tileEls.get(peerId) ||
-      makeTile(peerId, (peer && peer.color) || '#4dd8ff', false);
-    var v = el.querySelector('video');
-    var stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
-    if (v.srcObject !== stream) v.srcObject = stream;
-    v.onloadedmetadata = function () { playTileVideo(el); };
-    v.oncanplay = function () { playTileVideo(el); };
-    playTileVideo(el);
-    if (ev.track.kind === 'video') {
-      remoteVideoTracks.set(peerId, ev.track);
-      var syncAvatar = function () { syncTileVideo(peerId); };
-      ev.track.onunmute = syncAvatar; ev.track.onmute = syncAvatar; ev.track.onended = syncAvatar;
-      refreshTileVisibility();
-      syncAvatar();
-    }
-  };
-  pc.onconnectionstatechange = function () {
-    if (pc.connectionState === 'failed') {
-      if (myId < peerId && pc.restartIce) {
-        try { pc.restartIce(); } catch (e) {}
-      } else if (myId > peerId) {
-        broadcast({ type: 'signal', to: peerId, kind: 'ice-restart' });
-      }
-    }
-    if (pc.connectionState === 'connected') syncTileVideo(peerId);
-  };
-  /* v16 perfect negotiation: BOTH sides create transceivers and may offer;
-     the polite side (larger id) rolls back on glare. Previously only the
-     smaller id offered, so a dropped/ignored first offer (e.g. signal
-     arriving before presence) left the display tile black forever.
-     Display only receives; a phone talking to the display only sends. */
-  var peerInfo = peers.get(peerId);
-  var dir = isDisplay ? 'recvonly' : ((peerInfo && peerInfo.display) ? 'sendonly' : 'sendrecv');
-  try {
-    pc.addTransceiver('video', { direction: dir });
-    pc.addTransceiver('audio', { direction: dir });
-  } catch (e) {}
-  pushLocalTracks(pc);
-  pc.onnegotiationneeded = function () {
-    if (pc.signalingState === 'closed') return;
-    pcMakingOffer.set(peerId, true);
-    pc.createOffer().then(function (offer) {
-      if (pc.signalingState !== 'stable') return null;
-      return pc.setLocalDescription(offer);
-    }).then(function () {
-      if (pc.localDescription && pc.localDescription.type === 'offer') {
-        broadcast({ type: 'signal', to: peerId, kind: 'desc', desc: pc.localDescription.toJSON() });
-      }
-    }).catch(function () {}).then(function () { pcMakingOffer.set(peerId, false); });
-  };
-  return pc;
-}
-function closePC(peerId) {
-  var pc = peerConns.get(peerId);
-  if (pc) { try { pc.close(); } catch (e) {} peerConns.delete(peerId); }
-  pendingIce.delete(peerId);
-  pcMakingOffer.delete(peerId);
-  remoteVideoTracks.delete(peerId);
-}
-function handleSignal(msg) {
-  if (msg.to !== myId) return;
-  if (!peers.has(msg.id)) {
-    /* signal raced ahead of presence: queue instead of dropping the offer */
-    if (!pendingSignals.has(msg.id)) pendingSignals.set(msg.id, []);
-    var q = pendingSignals.get(msg.id);
-    if (q.length < 30) q.push(msg);
-    return;
-  }
-  if (!videoAllowed(msg.id)) return;
-  var pc = ensurePC(msg.id);
-  if (!pc) return;
-  if (msg.kind === 'ice-restart') {
-    if (pc.restartIce) { try { pc.restartIce(); } catch (e) {} }
-    return;
-  }
-  if (msg.kind === 'desc') {
-    var polite = myId > msg.id;
-    var collision = msg.desc.type === 'offer' &&
-      (pcMakingOffer.get(msg.id) || pc.signalingState !== 'stable');
-    if (collision && !polite) return; /* impolite side keeps its own offer */
-    var rollback = (collision && pc.signalingState !== 'stable')
-      ? pc.setLocalDescription({ type: 'rollback' }).catch(function () {})
-      : Promise.resolve();
-    rollback.then(function () { return pc.setRemoteDescription(msg.desc); }).then(function () {
-      /* flush ICE candidates that raced ahead of the remote description;
-         adding them earlier throws and they used to be lost for good */
-      var queued = pendingIce.get(msg.id) || [];
-      pendingIce.delete(msg.id);
-      queued.forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); });
-      pushLocalTracks(pc);
-      if (msg.desc.type === 'offer') {
-        return pc.createAnswer().then(function (ans) { return pc.setLocalDescription(ans); }).then(function () {
-          broadcast({ type: 'signal', to: msg.id, kind: 'desc', desc: pc.localDescription.toJSON() });
-        });
-      }
-    }).catch(function () {});
-  } else if (msg.kind === 'ice' && msg.candidate) {
-    if (pc.remoteDescription) {
-      pc.addIceCandidate(msg.candidate).catch(function () {});
-    } else {
-      if (!pendingIce.has(msg.id)) pendingIce.set(msg.id, []);
-      pendingIce.get(msg.id).push(msg.candidate);
-    }
-  }
-}
-var camPending = false, micPending = false;
-function setCam(on) {
-  if (isDisplay || camPending) return;
-  var btn = $('camBtn');
-  if (on) {
-    camPending = true; btn.disabled = true;
-    ensureCamera().then(function () {
-      camPending = false; btn.disabled = false;
-      camOn = true;
-      if (videoTrack) videoTrack.onended = function () { if (camOn) setCam(false); };
-      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
-      updateSelfTile(); ensurePeerConns(); pushLocalTracksAll(); sendPresence();
-      showToast('鏡頭已開啟<span class="sub">小畫面即時傳給房間裡的朋友，不儲存影像</span>', 2600);
-    }).catch(function () {
-      camPending = false; btn.disabled = false;
-      showToast('鏡頭無法開啟<span class="sub">權限被拒或裝置不支援，遊戲同步不受影響</span>', 3600);
-    });
-  } else {
-    camOn = false;
-    btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
-    updateSelfTile(); pushLocalTracksAll(); sendPresence(); releaseCameraIfUnused();
-  }
-}
-function setMic(on) {
-  if (isDisplay || micPending) return;
-  var btn = $('micBtn');
-  if (on) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('這台裝置不支援麥克風', 2600); return; }
-    micPending = true; btn.disabled = true;
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false })
-      .then(function (s) {
-        micPending = false; btn.disabled = false;
-        if (audioTrack) { try { audioTrack.stop(); } catch (e) {} if (localStream) localStream.removeTrack(audioTrack); }
-        audioTrack = s.getAudioTracks()[0];
-        if (audioTrack) audioTrack.onended = function () { if (micOn) setMic(false); };
-        if (localStream && audioTrack) localStream.addTrack(audioTrack);
-        micOn = true;
-        btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
-        updateSelfTile(); ensurePeerConns(); pushLocalTracksAll(); sendPresence();
-        showToast('麥克風已開啟', 1800);
-      }).catch(function () {
-        micPending = false; btn.disabled = false;
-        showToast('麥克風無法開啟<span class="sub">權限被拒或裝置不支援</span>', 3200);
-      });
-  } else {
-    micOn = false;
-    if (audioTrack) { try { audioTrack.stop(); } catch (e) {} if (localStream) localStream.removeTrack(audioTrack); audioTrack = null; }
-    btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false');
-    updateSelfTile(); pushLocalTracksAll(); sendPresence();
-  }
-}
-$('camBtn').addEventListener('click', function () { setCam(!camOn); });
-$('micBtn').addEventListener('click', function () { setMic(!micOn); });
-
-/* v16: display video watchdog. If a phone has cam on but no live track
-   reaches the big screen within ~10s, rebuild that peer connection and
-   say so on screen instead of silently showing an avatar forever. */
-var rtcUnsupportedShown = false;
-function checkRtcSupport() {
-  if (!isDisplay || rtcUnsupportedShown) return;
-  if (!window.RTCPeerConnection || !window.MediaStream) {
-    rtcUnsupportedShown = true;
-    showToast('⚠️ 此瀏覽器不支援視訊顯示<span class="sub">玩家鏡頭畫面無法出現在大螢幕；改用電腦 Chrome 或小雲盒子 HDMI 開投影頁</span>', 9000);
-  }
-}
-setInterval(function () {
-  if (!isDisplay) return;
-  checkRtcSupport();
-  peers.forEach(function (peer, id) {
-    if (peer.display || !peer.cam) return;
-    syncTileVideo(id);
-    var el = tileEls.get(id);
-    if (el && el.classList.contains('hasVideo')) return;
-    var pc = peerConns.get(id);
-    var now = Date.now();
-    if (pc && pc.connectionState === 'connected') return;
-    if (now - (pcLastRetry[id] || 0) < 10000) return;
-    pcLastRetry[id] = now;
-    if (pc) closePC(id);
-    ensurePC(id);
-    if (el) el.querySelector('.tileName').textContent =
-      (peer.name || '玩家') + ' · 視訊連線中…';
-  });
-}, 5000);
-checkRtcSupport();
 
 /* ================= mid-game join =================
    Newcomer sends presence (+ join-request retries). Exactly one responder
@@ -3689,28 +3262,10 @@ function handleMessage(msg) {
     case 'presence': {
       var isNew = !peers.has(msg.id);
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
-      peers.set(msg.id, { color: safeColor(msg.color), cam: !!msg.cam, mic: !!msg.mic,
+      peers.set(msg.id, { color: safeColor(msg.color),
         joined: msg.joined || Date.now(), lastSeen: Date.now(), inGame: !!msg.inGame,
         display: !!msg.display, name: sanitizeName(msg.name || '') });
-      var queuedSignals = pendingSignals.get(msg.id);
-      if (queuedSignals) {
-        pendingSignals.delete(msg.id);
-        queuedSignals.forEach(function (m) { handleSignal(m); });
-      }
-      if (msg.display) {
-        var staleTile = tileEls.get(msg.id);
-        if (staleTile) { staleTile.remove(); tileEls.delete(msg.id); }
-        votes.delete(msg.id);
-      } else {
-        var el = tileEls.get(msg.id) || makeTile(msg.id, safeColor(msg.color), false);
-        el.style.borderColor = safeColor(msg.color);
-        el.querySelector('.ball').style.background = safeColor(msg.color);
-        el.querySelector('.tileName').textContent = sanitizeName(msg.name || '');
-        el.classList.toggle('micOn', !!msg.mic);
-        /* re-evaluate both ways: presence cam=true may arrive after the
-           track already unmuted, and the avatar used to cover the video */
-        syncTileVideo(msg.id);
-      }
+      if (msg.display) votes.delete(msg.id);
       if (typeof msg.score === 'number' && isFinite(msg.score)) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
@@ -3723,19 +3278,9 @@ function handleMessage(msg) {
         }
         renderLobby();
       }
-      refreshTileVisibility(); updateRoomPill(); updateScoreboard(); refreshDisplayAudio();
-      if (msg.cam && videoAllowed(msg.id)) {
-        var pcNow = ensurePC(msg.id);
-        if (pcNow && pcNow.connectionState === 'failed' && myId > msg.id &&
-            Date.now() - (lastRestartReq[msg.id] || 0) > 10000) {
-          lastRestartReq[msg.id] = Date.now();
-          broadcast({ type: 'signal', to: msg.id, kind: 'ice-restart' });
-        }
-        syncTileVideo(msg.id);
-      }
+      updateRoomPill(); updateScoreboard(); refreshDisplayAudio();
       if (isNew) {
         sendPresence();
-        if (videoAllowed(msg.id)) ensurePC(msg.id);
         if (msg.display) {
           if (!isDisplay) showToast('📽️ 投影大螢幕已連線<span class="sub">手機音效自動靜音，聲音由大螢幕播放</span>', 3200);
         } else {
@@ -3759,7 +3304,7 @@ function handleMessage(msg) {
         ytCommand(msg.cmd);
       }
       break;
-    case 'signal': handleSignal(msg); break;
+    /* old clients may still send 'signal' (removed video): ignore */
     case 'reaction':
       if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
       break;
@@ -3906,11 +3451,8 @@ function electNewHost() {
 function removePeer(id) {
   if (!peers.has(id)) return;
   peers.delete(id);
-  closePC(id);
-  var el = tileEls.get(id);
-  if (el) { el.remove(); tileEls.delete(id); }
   votes.delete(id);
-  refreshTileVisibility(); updateRoomPill(); refreshDisplayAudio();
+  updateRoomPill(); refreshDisplayAudio();
   if (!game) renderLobby();
   if (game && !game.finished) {
     if (game.hostId === id) electNewHost();
@@ -3980,15 +3522,12 @@ function connectNet() {
     });
   }, 2500);
 }
-window.addEventListener('resize', function () { fitDisplayScale(); layoutTiles(); });
+window.addEventListener('resize', function () { fitDisplayScale(); });
 window.addEventListener('orientationchange', function () {
-  setTimeout(function () { fitDisplayScale(); layoutTiles(); }, 120);
+  setTimeout(function () { fitDisplayScale(); }, 120);
 });
 window.addEventListener('beforeunload', function () {
   broadcast({ type: 'bye' });
-  peerConns.forEach(function (pc) { try { pc.close(); } catch (e) {} });
-  if (videoTrack) videoTrack.stop();
-  if (audioTrack) audioTrack.stop();
 });
 
 /* ================= ❄️ display snow ================= */
@@ -4036,7 +3575,6 @@ window.addEventListener('beforeunload', function () {
 })();
 
 renderLobby();
-refreshTileVisibility();
 updateQrCard();
 connectNet();
 if (!isDisplay) {
