@@ -345,6 +345,8 @@
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)); color: rgba(200,214,250,.5); font-size: 11px; letter-spacing: .08em; }
   #confetti { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+  #snow { position: fixed; inset: 0; z-index: 4; pointer-events: none; display: none; }
+  body.display #snow { display: block; }
 </style>
 </head>
 <body>
@@ -419,9 +421,10 @@
   </button>
 </div>
 
+<canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v5 · 2026-12-15</div>
+<div id="version">v6 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -452,6 +455,7 @@ if (isDisplay) myName = '';
 
 var GAMES = [
   { id: 'quiz',     emoji: '🧠', name: '搶答王',       desc: '8 題，答對依速度得分，越快越高，最高 1000 分' },
+  { id: 'xmas',     emoji: '🎄', name: '聖誕搶答',     desc: '8 題全聖誕主題，答對依速度得分，最高 1000 分' },
   { id: 'tod',      emoji: '🎡', name: '真心話大冒險', desc: '轉盤抽人加抽題，換題要罰深蹲' },
   { id: 'cards',    emoji: '🃏', name: '撲克比大小',   desc: '10 回合同時翻牌，最大的人得分，A 最大' },
   { id: 'rps',      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，10 回合' },
@@ -805,7 +809,7 @@ function initGame(kind, hostId, seed, players) {
     musicGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.6);
   }
   var starters = {
-    quiz: startQuiz, tod: startTod, cards: startCards, rps: startRps,
+    quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, tod: startTod, cards: startCards, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startDice,
     undercover: startUndercover, draw: startDraw, king: startKing
   };
@@ -969,10 +973,43 @@ var QUIZ = [
   ['英文單字 rainbow 是什麼意思？', ['彩虹', '雨傘', '雲朵', '閃電'], 0],
   ['英文單字 bicycle 是什麼意思？', ['腳踏車', '公車', '火車', '飛機'], 0]
 ];
+/* ================= 🎄 聖誕搶答題庫 ================= */
+var XMAS_QUIZ = [
+  ['平安夜是每年的哪一天？', ['12 月 24 日', '12 月 25 日', '12 月 23 日', '1 月 1 日'], 0],
+  ['傳說中聖誕老人住在哪裡？', ['北極', '南極', '冰島', '格陵蘭島'], 0],
+  ['傳說中幫聖誕老人拉雪橇的是什麼動物？', ['馴鹿', '麋鹿', '馬', '哈士奇'], 0],
+  ['鼻子紅紅、會發光的馴鹿叫什麼名字？', ['魯道夫', '唐納', '閃電', '彗星'], 0],
+  ['聖誕樹的最頂端傳統上放什麼？', ['星星', '月亮', '鈴鐺', '雪人'], 0],
+  ['傳說中聖誕襪通常掛在哪裡等禮物？', ['壁爐旁', '屋頂上', '門把上', '窗台上'], 0],
+  ['傳說中聖誕老人怎麼進到屋子裡送禮？', ['從煙囪爬進來', '從窗戶飛進來', '敲門進來', '從地下室進來'], 0],
+  ['薑餅屋主要是用什麼做的？', ['薑餅', '巧克力', '棉花糖', '餅乾屑'], 0],
+  ['拐杖糖的形狀像什麼？', ['拐杖', '雨傘', '鑰匙', '湯匙'], 0],
+  ['聖誕歌曲 Jingle Bells 的中文歌名是？', ['鈴兒響叮噹', '平安夜', '聖誕快樂', '小星星'], 0],
+  ['英文 Merry Christmas 是什麼意思？', ['聖誕快樂', '新年快樂', '生日快樂', '晚安'], 0],
+  ['聖誕節交換禮物的傳統源自哪個節日？', ['聖尼古拉斯節', '感恩節', '復活節', '萬聖節'], 0],
+  ['澳洲的聖誕節是在什麼季節？', ['夏天', '冬天', '秋天', '雨季'], 0],
+  ['芬蘭的聖誕老人村位在哪個城市？', ['羅瓦涅米', '赫爾辛基', '坦佩雷', '奧盧'], 0],
+  ['堆雪人時，雪人的鼻子常用什麼蔬菜？', ['紅蘿蔔', '小黃瓜', '玉米', '茄子'], 0],
+  ['日本人聖誕節常吃什麼食物，變成特別的傳統？', ['炸雞', '壽司', '拉麵', '章魚燒'], 0],
+  ['德國傳統的聖誕麵包叫什麼？', ['史多倫', '可頌', '貝果', '法國麵包'], 0],
+  ['英國聖誕大餐的傳統甜點是？', ['聖誕布丁', '提拉米蘇', '馬卡龍', '蘋果派'], 0],
+  ['雪花通常是幾角形的結晶？', ['六角形', '五角形', '四角形', '八角形'], 0],
+  ['聖誕老人最經典的衣服是什麼顏色？', ['紅色', '綠色', '藍色', '金色'], 0],
+  ['傳說中幫聖誕老人準備禮物的小幫手是？', ['小精靈', '小矮人礦工', '天使', '麋鹿寶寶'], 0],
+  ['傳說中耶穌出生在哪個地方？', ['伯利恆', '耶路撒冷', '拿撒勒', '羅馬'], 0],
+  ['聖誕歌曲《平安夜》最早來自哪個國家？', ['奧地利', '英國', '美國', '法國'], 0],
+  ['傳說中義大利在主顯節前夜送禮物給小孩的是？', ['貝法娜女巫', '聖誕老人', '牙仙子', '復活節兔子'], 0]
+];
+var QUIZ_BANKS = {
+  quiz: { bank: QUIZ, seenKey: 'partyQuizSeen', title: '🧠 搶答王' },
+  xmas: { bank: XMAS_QUIZ, seenKey: 'partyXmasQuizSeen', title: '🎄 聖誕搶答' }
+};
+function isQuizKind(kind) { return kind === 'quiz' || kind === 'xmas'; }
+function quizCfg() { return QUIZ_BANKS[game && game.kind] || QUIZ_BANKS.quiz; }
 var quizState = null;
 var QUIZ_TIME_MS = 10000;
 function quizOptions(qi) {
-  var q = QUIZ[qi];
+  var q = quizCfg().bank[qi];
   var opts = q[1].map(function (t, idx) { return { t: t, right: idx === q[2] }; });
   return shuffled(opts, mulberry32(qi * 7919 + 13));
 }
@@ -980,52 +1017,53 @@ function quizPoints(elapsedMs) {
   var e = clamp(elapsedMs || 0, 0, QUIZ_TIME_MS);
   return Math.round(1000 * (1 - e / QUIZ_TIME_MS * 0.5));
 }
-function loadQuizSeen() {
+function loadQuizSeen(cfg) {
   try {
-    var raw = localStorage.getItem('partyQuizSeen');
+    var raw = localStorage.getItem(cfg.seenKey);
     var arr = raw ? JSON.parse(raw) : [];
     var seen = {};
     if (Array.isArray(arr)) arr.forEach(function (t) { if (typeof t === 'string') seen[t] = true; });
     return seen;
   } catch (e) { return {}; }
 }
-function saveQuizSeen(seen) {
-  try { localStorage.setItem('partyQuizSeen', JSON.stringify(Object.keys(seen))); } catch (e) {}
+function saveQuizSeen(cfg, seen) {
+  try { localStorage.setItem(cfg.seenKey, JSON.stringify(Object.keys(seen))); } catch (e) {}
 }
-function markQuizSeen(qi) {
-  if (!QUIZ[qi]) return;
-  var seen = loadQuizSeen();
-  if (!seen[QUIZ[qi][0]]) { seen[QUIZ[qi][0]] = true; saveQuizSeen(seen); }
+function markQuizSeen(cfg, qi) {
+  if (!cfg.bank[qi]) return;
+  var seen = loadQuizSeen(cfg);
+  if (!seen[cfg.bank[qi][0]]) { seen[cfg.bank[qi][0]] = true; saveQuizSeen(cfg, seen); }
 }
-function quizPickIndex(seen, used, rndValue) {
+function quizPickIndex(cfg, seen, used, rndValue) {
   var fresh = [], anyLeft = [];
-  for (var i = 0; i < QUIZ.length; i++) {
+  for (var i = 0; i < cfg.bank.length; i++) {
     if (used[i]) continue;
     anyLeft.push(i);
-    if (!seen[QUIZ[i][0]]) fresh.push(i);
+    if (!seen[cfg.bank[i][0]]) fresh.push(i);
   }
   var pool = fresh.length ? fresh : anyLeft;
   if (!pool.length) return 0;
   return pool[Math.min(pool.length - 1, Math.floor(rndValue * pool.length))];
 }
-function startQuiz() {
+function startQuiz(kind) {
   if (quizState && quizState.tick) clearInterval(quizState.tick);
   quizState = { round: 0, used: {}, qi: -1, answers: {}, answered: false, resolved: false, scored: false, tick: null };
-  showPanel('<div class="pTitle">🧠 搶答王</div><div class="pBody">準備搶答！</div>' +
+  showPanel('<div class="pTitle">' + quizCfg().title + '</div><div class="pBody">準備搶答！</div>' +
     '<div class="pSub">8 題 · 每題 10 秒 · 答對依速度得分，越快越高，最高 1000 分<br>每人每題只能答一次，答錯 0 分不能改</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2400, quizNextRound);
 }
 function quizNextRound() {
-  if (!game || game.kind !== 'quiz' || game.hostId !== myId || !quizState) return;
+  if (!game || !isQuizKind(game.kind) || game.hostId !== myId || !quizState) return;
   if (quizState.round >= 8) { hidePanel(); finishGame(); return; }
+  var cfg = quizCfg();
   var rnd = mulberry32(game.seed + quizState.round * 131);
-  var seen = loadQuizSeen();
+  var seen = loadQuizSeen(cfg);
   if (quizState.round === 0) {
-    var unseen = QUIZ.filter(function (q) { return !seen[q[0]]; }).length;
-    if (unseen < 8) { seen = {}; saveQuizSeen(seen); }
+    var unseen = cfg.bank.filter(function (q) { return !seen[q[0]]; }).length;
+    if (unseen < 8) { seen = {}; saveQuizSeen(cfg, seen); }
   }
-  var qi = quizPickIndex(seen, quizState.used, rnd());
+  var qi = quizPickIndex(cfg, seen, quizState.used, rnd());
   quizState.used[qi] = true;
   quizState.round++;
   broadcast({ type: 'quiz-q', round: quizState.round, qi: qi });
@@ -1037,16 +1075,16 @@ function showQuizQuestion(round, qi) {
   if (!quizState) quizState = { used: {} };
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.qi = qi; quizState.round = round;
-  markQuizSeen(qi);
+  markQuizSeen(quizCfg(), qi);
   quizState.answers = {}; quizState.answered = false; quizState.resolved = false; quizState.scored = false;
   quizState.shownAt = performance.now();
   quizState.deadlineAt = quizState.shownAt + QUIZ_TIME_MS;
   quizState.lastBeepSec = 99;
   var opts = quizOptions(qi);
-  var html = '<div class="pTitle">🧠 搶答王 · 第 ' + round + ' / 8 題</div>' +
+  var html = '<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / 8 題</div>' +
     '<div class="countText">⏱️ 剩 <b id="quizSecs">10</b> 秒 · 已答 <b id="quizAnswered">0</b> / ' + game.players.length + ' 人</div>' +
     '<div class="countBar"><div class="countFill" id="quizFill"></div></div>' +
-    '<div class="pBody">' + esc(QUIZ[qi][0]) + '</div><div class="pOpts">';
+    '<div class="pBody">' + esc(quizCfg().bank[qi][0]) + '</div><div class="pOpts">';
   opts.forEach(function (o, idx) {
     html += '<button class="pBtn" type="button" data-idx="' + idx + '">' + esc(o.t) + '</button>';
   });
@@ -1086,7 +1124,7 @@ function showQuizQuestion(round, qi) {
   });
 }
 function registerQuizAnswer(round, playerId, choice, elapsed) {
-  if (!game || game.kind !== 'quiz' || !quizState || quizState.round !== round || quizState.resolved) return;
+  if (!game || !isQuizKind(game.kind) || !quizState || quizState.round !== round || quizState.resolved) return;
   if (game.players.indexOf(playerId) < 0) return;
   if (quizState.answers[playerId]) return;
   var opts = quizOptions(quizState.qi);
@@ -1101,7 +1139,7 @@ function registerQuizAnswer(round, playerId, choice, elapsed) {
   }
 }
 function hostRevealQuiz(round) {
-  if (!game || game.kind !== 'quiz' || game.hostId !== myId || !quizState) return;
+  if (!game || !isQuizKind(game.kind) || game.hostId !== myId || !quizState) return;
   if (quizState.round !== round || quizState.resolved) return;
   quizState.resolved = true;
   var results = game.players.map(function (id) {
@@ -1113,11 +1151,11 @@ function hostRevealQuiz(round) {
   after(3400, quizNextRound);
 }
 function showQuizReveal(round, results) {
-  if (!game || game.kind !== 'quiz' || !quizState || quizState.round !== round) return;
+  if (!game || !isQuizKind(game.kind) || !quizState || quizState.round !== round) return;
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.resolved = true;
   var qi = quizState.qi;
-  var correctText = QUIZ[qi][1][QUIZ[qi][2]];
+  var correctText = quizCfg().bank[qi][1][quizCfg().bank[qi][2]];
   var byId = {};
   (results || []).forEach(function (r) { byId[r.id] = r; });
   var correctOnes = (results || []).filter(function (r) { return r.correct; })
@@ -1143,8 +1181,8 @@ function showQuizReveal(round, results) {
     : (mine && mine.correct
       ? '🎉 你答對了 +' + mine.points + ' 分（' + (mine.elapsed / 1000).toFixed(1) + ' 秒）'
       : (mine ? '這題你得 0 分，下一題討回來！' : '這題你沒作答，0 分'));
-  showPanel('<div class="pTitle">🧠 搶答王 · 第 ' + round + ' / 8 題揭曉</div>' +
-    '<div class="pSub">' + esc(QUIZ[qi][0]) + '</div>' +
+  showPanel('<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / 8 題揭曉</div>' +
+    '<div class="pSub">' + esc(quizCfg().bank[qi][0]) + '</div>' +
     '<div class="bigWord">✅ ' + esc(correctText) + '</div>' +
     '<div class="pSub">' + fastHtml + '<br>' + esc(myHtml) + '</div>' +
     '<div class="pTitle">🏆 目前排行榜</div>' +
@@ -1638,7 +1676,9 @@ var UC_PAIRS = [
   ['啤酒', '香檳'], ['火鍋', '燒烤'], ['貓', '狗'], ['蘋果', '水梨'],
   ['游泳', '泡溫泉'], ['唱歌', '跳舞'], ['老師', '教授'], ['醫生', '護士'],
   ['沙發', '床'], ['冰箱', '冷凍庫'], ['籃球', '排球'], ['吉他', '烏克麗麗'],
-  ['珍珠奶茶', '冬瓜茶'], ['滷肉飯', '雞肉飯'], ['夜市', '百貨公司'], ['露營', '野餐']
+  ['珍珠奶茶', '冬瓜茶'], ['滷肉飯', '雞肉飯'], ['夜市', '百貨公司'], ['露營', '野餐'],
+  ['雪球', '雪人'], ['梅花鹿', '麋鹿'], ['松樹', '聖誕樹'], ['餅乾屋', '薑餅屋'],
+  ['襪子', '聖誕襪'], ['滑雪板', '雪橇'], ['棒棒糖', '拐杖糖'], ['生日禮物', '聖誕禮物']
 ];
 var ucState = null;
 function startUndercover() {
@@ -1788,7 +1828,8 @@ var DRAW_WORDS = [
   '大象', '飛機', '雨傘', '香蕉', '眼鏡', '吉他', '城堡', '機器人', '冰淇淋', '火山',
   '燈塔', '腳踏車', '螃蟹', '太空人', '雪人', '漢堡', '鑰匙', '蝴蝶', '鯊魚', '帳篷',
   '風箏', '橋', '蠟燭', '章魚', '直升機', '蘑菇', '皇冠', '企鵝', '火箭', '西瓜',
-  '鬧鐘', '帆船', '蜘蛛', '蛋糕', '眼鏡蛇', '摩天輪'
+  '鬧鐘', '帆船', '蜘蛛', '蛋糕', '眼鏡蛇', '摩天輪',
+  '聖誕樹', '麋鹿', '薑餅屋', '聖誕襪', '雪橇', '鈴鐺', '禮物盒', '聖誕帽', '拐杖糖', '聖誕老人'
 ];
 var drawState = null;
 function startDraw() {
@@ -2705,7 +2746,7 @@ function handleMessage(msg) {
     case 'pause': setPaused(true, msg.id, msg.ts); break;
     case 'resume': setPaused(false, msg.id, msg.ts); break;
     case 'score': peerScores[msg.id] = msg.score | 0; updateScoreboard(); break;
-    case 'quiz-q': if (game && game.kind === 'quiz') showQuizQuestion(msg.round, msg.qi); break;
+    case 'quiz-q': if (game && isQuizKind(game.kind)) showQuizQuestion(msg.round, msg.qi); break;
     case 'quiz-answer': registerQuizAnswer(msg.round, msg.id, msg.choice | 0, msg.elapsed | 0); break;
     case 'quiz-reveal': showQuizReveal(msg.round, msg.results || []); break;
     case 'tod': if (game && game.kind === 'tod') showTod(msg.target, msg.kind === 'dare' ? 'dare' : 'truth', msg.idx | 0); break;
@@ -2838,6 +2879,50 @@ window.addEventListener('beforeunload', function () {
   if (videoTrack) videoTrack.stop();
   if (audioTrack) audioTrack.stop();
 });
+
+/* ================= ❄️ display snow ================= */
+(function initSnow() {
+  if (!isDisplay) return; // phones: no snow, save battery / keep answering smooth
+  var c = $('snow');
+  if (!c || !c.getContext) return;
+  var ctx = c.getContext('2d');
+  var flakes = [];
+  var MAX_FLAKES = 90;
+  function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  for (var i = 0; i < MAX_FLAKES; i++) {
+    flakes.push({
+      x: Math.random(), y: Math.random(),
+      r: 1 + Math.random() * 2.6,
+      speed: 0.00035 + Math.random() * 0.0009,
+      sway: Math.random() * 6.28,
+      swaySpeed: 0.4 + Math.random() * 0.9,
+      alpha: 0.25 + Math.random() * 0.55
+    });
+  }
+  var last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; } // paused while hidden
+    var dt = Math.min(50, now - last); last = now;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#ffffff';
+    for (var j = 0; j < flakes.length; j++) {
+      var f = flakes[j];
+      f.y += f.speed * dt;
+      f.sway += f.swaySpeed * dt / 1000;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      var x = (f.x + Math.sin(f.sway) * 0.012) * c.width;
+      ctx.globalAlpha = f.alpha;
+      ctx.beginPath();
+      ctx.arc(x, f.y * c.height, f.r, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+})();
 
 renderLobby();
 refreshTileVisibility();
