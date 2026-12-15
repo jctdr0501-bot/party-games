@@ -390,6 +390,8 @@
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
     <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
+    <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
+    <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
   </div>
   <div id="grid"></div>
 </main>
@@ -406,7 +408,7 @@
   <div id="qrUrl"></div>
 </div>
 
-<button id="musicHint" type="button">🔊 點一下畫面開啟音樂音效</button>
+<button id="musicHint" type="button">🔊 開啟音樂音效（手機 🎵 或遙控器 OK 也可播放）</button>
 
 <div id="ytBar" aria-label="YouTube 派對音樂">
   <div id="ytClip">
@@ -458,7 +460,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v7 · 2026-12-15</div>
+<div id="version">v8 · 2026-12-15</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -501,6 +503,34 @@ var GAMES = [
   { id: 'king',     emoji: '👑', name: '國王遊戲',     desc: '抽籤決定國王與號碼，國王抽指令卡指定號碼執行' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
+
+/* Mid-game join: joinable kinds add the newcomer to game.players right away
+   (effective next round/question, or current one where state can sync);
+   spectate kinds keep identities/order fixed, newcomer goes to
+   game.spectators and becomes a normal player back in the lobby. */
+var SPECTATE_KINDS = { tod: 1, password: 1, undercover: 1, king: 1 };
+function isSpectator(id) { return !!(game && game.spectators && game.spectators.indexOf(id) >= 0); }
+function amSpectator() { return isSpectator(myId); }
+function rosterWith(id) {
+  var players = game.players.slice();
+  var spectators = (game.spectators || []).slice();
+  var role;
+  if (players.indexOf(id) >= 0) role = 'player';
+  else if (spectators.indexOf(id) >= 0) role = 'spectator';
+  else if (SPECTATE_KINDS[game.kind] || game.finished || players.length >= 40) { spectators.push(id); role = 'spectator'; }
+  else { players.push(id); role = 'player'; }
+  return { players: players, spectators: spectators, role: role };
+}
+function addToGameRoster(id) {
+  if (!game || !id) return null;
+  game.spectators = game.spectators || [];
+  if (game.players.indexOf(id) >= 0) return 'player';
+  if (game.spectators.indexOf(id) >= 0) return 'spectator';
+  var r = rosterWith(id);
+  game.players = r.players;
+  game.spectators = r.spectators;
+  return r.role;
+}
 
 function $(id) { return document.getElementById(id); }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -615,7 +645,7 @@ function confetti() {
 /* ================= panel ================= */
 function showPanel(html) { $('panel').innerHTML = html; $('panelWrap').classList.add('show'); }
 function hidePanel() { $('panelWrap').classList.remove('show'); }
-function lobbyBtnHtml() { return '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>'; }
+function lobbyBtnHtml() { return amSpectator() ? '' : '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>'; }
 function bindLobbyBtn() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-act="lobby"]'), function (b) {
     b.addEventListener('click', function () { toLobby(false); });
@@ -625,7 +655,7 @@ function panelBtn(id, fn) { var b = $(id); if (b) b.addEventListener('click', fn
 
 /* ================= scoreboard ================= */
 function scoreEntries() {
-  var ids = game && game.players ? game.players.slice() : allPlayerIds();
+  var ids = game && game.players ? game.players.concat(game.spectators || []) : allPlayerIds();
   ids = ids.filter(function (id) {
     if (isDisplay && id === myId) return false;
     var p = peers.get(id);
@@ -817,6 +847,7 @@ $('settleBtn').addEventListener('click', function () {
 
 function startGameBroadcast(kind) {
   if (isDisplay) return;
+  if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
   var players = allPlayerIds().slice(0, 40);
   broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId });
@@ -830,7 +861,7 @@ function initGame(kind, hostId, seed, players) {
     var p = peers.get(id);
     return !(p && p.display);
   }).slice(0, 40);
-  game = { kind: kind, hostId: hostId, players: players.slice(), seed: seed, finished: false };
+  game = { kind: kind, hostId: hostId, players: players.slice(), spectators: [], seed: seed, finished: false };
   updateQrCard();
   $('lobby').style.display = 'none';
   $('voteBar').style.display = 'none';
@@ -851,6 +882,7 @@ function initGame(kind, hostId, seed, players) {
 }
 function toLobby(remote) {
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
+  lastJoinSync = {};
   clearTimers();
   clearInterval(voteTick);
   game = null;
@@ -859,6 +891,7 @@ function toLobby(remote) {
   myVote = null;
   voteEndsAt = null;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = kingState = null;
+  todState = cardsState = null;
   hidePanel();
   $('scoreboard').classList.remove('show');
   $('lobby').style.display = '';
@@ -1105,18 +1138,19 @@ function quizNextRound() {
   var round = quizState.round;
   after(QUIZ_TIME_MS, function () { hostRevealQuiz(round); });
 }
-function showQuizQuestion(round, qi) {
+function showQuizQuestion(round, qi, remainMs) {
   if (!quizState) quizState = { used: {} };
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.qi = qi; quizState.round = round;
   markQuizSeen(quizCfg(), qi);
   quizState.answers = {}; quizState.answered = false; quizState.resolved = false; quizState.scored = false;
-  quizState.shownAt = performance.now();
-  quizState.deadlineAt = quizState.shownAt + QUIZ_TIME_MS;
+  var remain = (remainMs == null) ? QUIZ_TIME_MS : clamp(remainMs, 0, QUIZ_TIME_MS);
+  quizState.deadlineAt = performance.now() + remain;
+  quizState.shownAt = quizState.deadlineAt - QUIZ_TIME_MS;
   quizState.lastBeepSec = 99;
   var opts = quizOptions(qi);
   var html = '<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / 8 題</div>' +
-    '<div class="countText">⏱️ 剩 <b id="quizSecs">10</b> 秒 · 已答 <b id="quizAnswered">0</b> / ' + game.players.length + ' 人</div>' +
+    '<div class="countText">⏱️ 剩 <b id="quizSecs">' + Math.ceil(remain / 1000) + '</b> 秒 · 已答 <b id="quizAnswered">0</b> / <b id="quizTotal">' + game.players.length + '</b> 人</div>' +
     '<div class="countBar"><div class="countFill" id="quizFill"></div></div>' +
     '<div class="pBody">' + esc(quizCfg().bank[qi][0]) + '</div><div class="pOpts">';
   opts.forEach(function (o, idx) {
@@ -1127,7 +1161,7 @@ function showQuizQuestion(round, qi) {
   bindLobbyBtn();
   sfx('count');
   quizState.tick = setInterval(function () {
-    if (!quizState || quizState.resolved || quizState.round !== round) return;
+    if (!quizState || quizState.resolved || quizState.round !== round || paused) return;
     var remain = Math.max(0, quizState.deadlineAt - performance.now());
     var secs = Math.ceil(remain / 1000);
     var secsEl = $('quizSecs'), fill = $('quizFill');
@@ -1276,6 +1310,7 @@ function startTod() {
   else showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">轉盤轉動中…</div>' + lobbyBtnHtml()), bindLobbyBtn();
 }
 function spinTod(targetId) {
+  if (amSpectator()) return;
   var ids = game && game.players && game.players.length ? game.players : allPlayerIds();
   var target = targetId || ids[(Math.random() * ids.length) | 0];
   var kind = Math.random() < 0.5 ? 'truth' : 'dare';
@@ -1285,6 +1320,7 @@ function spinTod(targetId) {
   showTod(target, kind, idx);
 }
 function showTod(target, kind, idx) {
+  todState = { target: target, kind: kind, idx: idx, done: false };
   var list = kind === 'truth' ? TRUTHS : DARES;
   var mine = target === myId;
   sfx('reveal');
@@ -1298,6 +1334,7 @@ function showTod(target, kind, idx) {
   } else {
     html += '<div class="pSub">等 ' + esc(playerLabel(target)) + ' 完成…大家盯著他 👀</div>';
   }
+  if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
@@ -1308,9 +1345,12 @@ function showTod(target, kind, idx) {
   panelBtn('todReroll', function () { spinTod(myId); });
 }
 function todDonePanel() {
+  if (todState) todState.done = true;
   sfx('win'); confetti();
   showPanel('<div class="pTitle">🎡 真心話大冒險</div><div class="pBody">🎉 完成挑戰！</div>' +
-    '<div class="pRow"><button class="pBtn primary" id="todNext" type="button">🎡 再抽一位</button></div>' + lobbyBtnHtml());
+    (amSpectator()
+      ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
+      : '<div class="pRow"><button class="pBtn primary" id="todNext" type="button">🎡 再抽一位</button></div>') + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('todNext', function () { spinTod(null); });
 }
@@ -1318,6 +1358,7 @@ function todDonePanel() {
 /* ================= 🃏 撲克比大小 ================= */
 var SUITS = ['♠', '♥', '♦', '♣'];
 var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+var todState = null;
 var cardsState = null;
 function cardFor(seed, round, id) {
   var h = hashStr(seed + ':' + round + ':' + id);
@@ -1325,7 +1366,7 @@ function cardFor(seed, round, id) {
 }
 function cardPower(c) { return c.rank === 1 ? 14 : c.rank; }
 function startCards() {
-  cardsState = { round: 0, scored: 0 };
+  cardsState = { round: 0, scored: 0, nextAt: Date.now() + 2000 };
   showPanel('<div class="pTitle">🃏 撲克比大小</div><div class="pBody">洗牌中…</div>' +
     '<div class="pSub">10 回合，每回合同時翻牌，最大的人得 1 分（A 最大）</div>' + lobbyBtnHtml());
   bindLobbyBtn();
@@ -1334,6 +1375,7 @@ function startCards() {
 function cardsRound() {
   if (!game || game.kind !== 'cards' || !cardsState) return;
   cardsState.round++;
+  cardsState.nextAt = Date.now() + 4200;
   if (cardsState.round > 10) { hidePanel(); finishGame(); return; }
   var round = cardsState.round;
   var cards = game.players.map(function (id) { return { id: id, card: cardFor(game.seed, round, id) }; });
@@ -1545,6 +1587,7 @@ function updateReactStatus() {
 }
 function registerReactClaim(round, claimantId, ts) {
   if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
+  if (game.players.indexOf(claimantId) < 0) return;
   if (reactState.out[claimantId] || ts < reactState.greenAt) return;
   if (!reactState.claims.some(function (c) { return c.id === claimantId; })) reactState.claims.push({ id: claimantId, ts: ts });
   if (reactState.resolving) return;
@@ -1587,6 +1630,7 @@ function showPassword() {
     html += '<div><button class="pClose" id="pwSkip" type="button">⏭️ 跳過這位（主持人）</button></div>';
   }
   if (hist) html += '<div class="revealList" style="margin-top:12px">' + hist + '</div>';
+  if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
@@ -1628,7 +1672,8 @@ function showPasswordEnd(loser, secret) {
   showPanel('<div class="pTitle">🔢 終極密碼</div>' +
     '<div class="pBody">💥 密碼是 ' + secret + '！</div>' +
     '<div class="pSub">' + dotHtml(loser) + '<b>' + esc(playerLabel(loser)) + '</b> 猜中密碼，受罰：喝一杯 🍺 或做 15 下深蹲，大家監督！</div>' +
-    '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
+    (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
+      : '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局</button></div>') + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('pwAgain', function () { startGameBroadcast('password'); });
 }
@@ -1656,7 +1701,7 @@ function diceScore(dice) {
   return { total: sum + bonus, sum: sum, bonus: bonus, label: label };
 }
 function startDice() {
-  diceState = { round: 0, scored: 0 };
+  diceState = { round: 0, scored: 0, nextAt: Date.now() + 2000 };
   showPanel('<div class="pTitle">🎲 骰子對決</div><div class="pBody">搖骰子中…</div>' +
     '<div class="pSub">8 回合，每人 5 顆骰子，總點最大得 3 分；豹子 +20、順子 +15、四條 +10、葫蘆 +8</div>' + lobbyBtnHtml());
   bindLobbyBtn();
@@ -1665,6 +1710,7 @@ function startDice() {
 function diceRound() {
   if (!game || game.kind !== 'dice' || !diceState) return;
   diceState.round++;
+  diceState.nextAt = Date.now() + 4500;
   if (diceState.round > 8) { hidePanel(); finishGame(); return; }
   var round = diceState.round;
   var rows = game.players.map(function (id) {
@@ -1735,6 +1781,12 @@ function myUcWord() {
 function showUndercover() {
   if (!ucState) return;
   var turnId = game.players[ucState.turn % game.players.length];
+  if (amSpectator()) {
+    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' +
+      '<div class="pBody">輪到 ' + dotHtml(turnId) + esc(playerLabel(turnId)) + ' 描述</div>' +
+      '<div class="pSub">👀 觀戰中（看不到任何人的詞），這局結束回大廳自動一起玩</div>');
+    return;
+  }
   if (isDisplay) {
     showPanel('<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' +
       '<div class="pBody">輪到 ' + dotHtml(turnId) + esc(playerLabel(turnId)) + ' 描述</div>' +
@@ -1778,6 +1830,14 @@ function ucStartVote() {
 function showUcVote() {
   if (!ucState) return;
   ucState.phase = 'vote';
+  if (amSpectator()) {
+    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' +
+      '<div class="pBody">誰的詞跟大家不一樣？</div>' +
+      '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' +
+      '<div class="pSub" id="ucVoteStatus"></div>');
+    updateUcVoteStatus();
+    return;
+  }
   if (isDisplay) {
     showPanel('<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' +
       '<div class="pBody">誰的詞跟大家不一樣？</div>' +
@@ -1849,10 +1909,12 @@ function showUcResult(votes) {
     '<div class="pBody">' + (caught ? '🎉 抓到臥底了！' : '😈 臥底逃過一劫！') + '</div>' +
     '<div class="pSub">平民詞「' + esc(pair[1]) + '」· 臥底詞「' + esc(pair[0]) + '」</div>' +
     '<div class="revealList">' + rows + '</div>' +
-    '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局</button></div>' + lobbyBtnHtml());
+    (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
+      : '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局</button></div>') + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('ucAgain', function () { startGameBroadcast('undercover'); });
-  if (caught && myId !== ucState.undercover) { addScore(2); sfx('win'); confetti(); }
+  if (amSpectator()) sfx('reveal');
+  else if (caught && myId !== ucState.undercover) { addScore(2); sfx('win'); confetti(); }
   else if (!caught && myId === ucState.undercover) { addScore(4); sfx('win'); confetti(); }
   else sfx('reveal');
 }
@@ -1902,7 +1964,7 @@ function showDrawRound(round, drawer, wordIdx, options) {
   var keepTotal = drawState && drawState.total ? drawState.total : Math.min(game.players.length, 4);
   drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal,
     claims: [], resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0,
-    shownAt: performance.now() };
+    strokes: [], shownAt: performance.now() };
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     (iAmDrawer
@@ -1987,8 +2049,12 @@ function setupDrawCanvas(iAmDrawer) {
     canvas.addEventListener(ev, function () { drawState.lastPt = null; });
   });
 }
-function drawSegment(seg) {
+function drawSegment(seg, record) {
   if (!drawState || !drawState.ctx) return;
+  if (record !== false && drawState.strokes) {
+    drawState.strokes.push(seg);
+    if (drawState.strokes.length > 3000) drawState.strokes.shift();
+  }
   var ctx = drawState.ctx;
   ctx.strokeStyle = seg.color || '#22306e';
   ctx.lineWidth = 7;
@@ -1998,6 +2064,7 @@ function drawSegment(seg) {
   ctx.stroke();
 }
 function clearDrawCanvas() {
+  if (drawState) drawState.strokes = [];
   if (drawState && drawState.ctx) drawState.ctx.clearRect(0, 0, 800, 600);
 }
 function drawPoints(elapsedMs) {
@@ -2055,6 +2122,13 @@ function startKing() {
   showKingDraw();
 }
 function showKingDraw() {
+  if (amSpectator()) {
+    showPanel('<div class="pTitle">👑 國王遊戲</div>' +
+      '<div class="bigWord">🎴 抽籤完成</div>' +
+      '<div class="pSub">👀 觀戰中，號碼只在各人手機上<br>這局結束回大廳自動一起玩</div>');
+    sfx('reveal');
+    return;
+  }
   if (isDisplay) {
     showPanel('<div class="pTitle">👑 國王遊戲</div>' +
       '<div class="bigWord">🎴 抽籤完成</div>' +
@@ -2088,6 +2162,7 @@ function showKingDraw() {
 }
 function showKingReveal(cmdIdx, a, b) {
   if (!kingState) return;
+  kingState.revealed = { cmdIdx: cmdIdx, a: a, b: b };
   var byNumber = {};
   Object.keys(kingState.numbers).forEach(function (id) { byNumber[kingState.numbers[id]] = id; });
   var cmd = KING_CMDS[cmdIdx].replace('{A}', a).replace('{B}', b);
@@ -2098,7 +2173,8 @@ function showKingReveal(cmdIdx, a, b) {
     '<div class="pSub">' + a + ' 號是 ' + (whoA ? dotHtml(whoA) + '<b>' + esc(playerLabel(whoA)) + '</b>' : '（國王本人）') +
     (b !== a ? ' · ' + b + ' 號是 ' + (whoB ? dotHtml(whoB) + '<b>' + esc(playerLabel(whoB)) + '</b>' : '（國王本人）') : '') + '</div>' +
     '<div class="pSub">國王是 ' + dotHtml(kingState.kingId) + '<b>' + esc(playerLabel(kingState.kingId)) + '</b>，執行吧！</div>' +
-    '<div class="pRow"><button class="pBtn primary" id="kingAgain" type="button">🔁 再抽一輪</button></div>' + lobbyBtnHtml());
+    (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
+      : '<div class="pRow"><button class="pBtn primary" id="kingAgain" type="button">🔁 再抽一輪</button></div>') + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('kingAgain', function () { startGameBroadcast('king'); });
 }
@@ -2251,8 +2327,47 @@ var YT_MIXES = [
   { id: 'aZ_Oo_uShko', label: '⚡ NCS EDM' }
 ];
 function ytSrc(id) {
+  var origin = (window.location.origin && window.location.origin !== 'null')
+    ? '&origin=' + encodeURIComponent(window.location.origin) : '';
   return 'https://www.youtube-nocookie.com/embed/' + id +
-    '?autoplay=1&loop=1&playlist=' + id + '&playsinline=1&rel=0';
+    '?autoplay=1&loop=1&playlist=' + id + '&playsinline=1&rel=0&enablejsapi=1' + origin;
+}
+var ytPaused = false;
+function ytCommand(cmd) {
+  if (!isDisplay) return;
+  if (cmd === 'next') {
+    if (!ytOn) { initAudio(); $('musicHint').classList.add('done'); startYtMusic(); ytPaused = false; return; }
+    ytIdx = (ytIdx + 1) % YT_MIXES.length;
+    ytPaused = false;
+    loadYtMix();
+    showToast('⏭ 換 mix：' + YT_MIXES[ytIdx].label, 2200);
+    return;
+  }
+  if (!ytOn) {
+    initAudio();
+    $('musicHint').classList.add('done');
+    startYtMusic();
+    ytPaused = false;
+    return;
+  }
+  var func = (cmd === 'pause' || (cmd === 'toggle' && !ytPaused)) ? 'pauseVideo' : 'playVideo';
+  try {
+    $('ytFrame').contentWindow.postMessage(
+      JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+    ytPaused = (func === 'pauseVideo');
+    showToast(ytPaused ? '⏸ 投影音樂已暫停' : '▶ 投影音樂播放中', 1800);
+  } catch (e) {
+    showToast('⚠️ 音樂控制失敗<span class="sub">請點左下角 YouTube 播放鍵</span>', 3000);
+  }
+}
+function sendYtRemote(cmd) {
+  if (isDisplay) { ytCommand(cmd); return; }
+  if (!displayOnline()) {
+    showToast('📽️ 還沒開投影模式<span class="sub">先用投影機/電腦開投影連結，手機就能遙控音樂</span>', 3600);
+    return;
+  }
+  broadcast({ type: 'yt-remote', cmd: cmd });
+  showToast(cmd === 'next' ? '⏭ 已送出換歌' : '🎵 已送出投影音樂播放/暫停', 1800);
 }
 function ytFallback() {
   if (!ytOn) return;
@@ -2275,7 +2390,7 @@ function startYtMusic() {
   ytOn = true;
   $('ytBar').classList.add('show');
   loadYtMix();
-  showToast('🎧 YouTube 派對音樂<span class="sub">沒自動播放就點左下角播放鍵，⏭ 可換 mix</span>', 3600);
+  showToast('🎧 YouTube 派對音樂<span class="sub">手機按 🎵 或遙控器 OK 播放/暫停，→ 換 mix；沒聲音就點左下角播放鍵</span>', 4200);
 }
 if (isDisplay) {
   $('ytFrame').addEventListener('load', function () {
@@ -2284,11 +2399,20 @@ if (isDisplay) {
     stopMusic(); /* YouTube takes over; sfx stays */
   });
   $('ytFrame').addEventListener('error', ytFallback);
-  $('ytNext').addEventListener('click', function () {
-    if (!ytOn) return;
-    ytIdx = (ytIdx + 1) % YT_MIXES.length;
-    sfx('click');
-    loadYtMix();
+  $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
+  document.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      ytCommand(e.target && e.target.id === 'ytNext' ? 'next' : 'toggle');
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      ytCommand('next');
+    }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.key === ' ' || e.key === 'Spacebar') e.preventDefault();
   });
   $('musicHint').addEventListener('click', function () {
     initAudio();
@@ -2328,12 +2452,16 @@ pauseWrap.innerHTML =
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
   '<button class="pBtn" id="pauseMusic" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
   '<button class="pBtn" id="pauseSfx" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
+  '</div>' +
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+  '<button class="pBtn" id="pauseYtToggle" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">🎵 投影音樂 播放/暫停</button>' +
+  '<button class="pBtn" id="pauseYtNext" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">⏭ 投影換歌</button>' +
   '</div></div>' +
   '<div style="margin-top:14px;font-size:12.5px;color:rgba(190,206,240,.75)">音樂／音效只影響自己的裝置</div></div>';
 document.body.appendChild(pauseWrap);
 
 function updatePauseBtn() {
-  pauseBtn.style.display = (!isDisplay && game && !game.finished) ? 'block' : 'none';
+  pauseBtn.style.display = (!isDisplay && game && !game.finished && !amSpectator()) ? 'block' : 'none';
 }
 function refreshPauseLabels() {
   $('pauseMusic').textContent = '🎵 音樂 ' + (musicOn ? '開' : '關');
@@ -2404,6 +2532,8 @@ $('pauseMusic').addEventListener('click', function () {
   if (musicOn) startMusic(); else stopMusic();
   refreshPauseLabels();
 });
+$('pauseYtToggle').addEventListener('click', function () { sendYtRemote('toggle'); });
+$('pauseYtNext').addEventListener('click', function () { sendYtRemote('next'); });
 $('pauseSfx').addEventListener('click', function () {
   sfxOn = !sfxOn;
   try { localStorage.setItem('partySfx', sfxOn ? 'on' : 'off'); } catch (e) {}
@@ -2449,7 +2579,7 @@ function updateQrCard() {
   var card = $('qrCard');
   card.classList.toggle('mini', !!(game || settling));
   $('qrCount').textContent = game
-    ? playerCount() + ' 人參賽中 · 晚到的掃我加入'
+    ? playerCount() + ' 人已加入 · 晚到的掃我中途加入'
     : '已加入 ' + playerCount() + ' 人';
   if (qrRendered) return;
   qrRendered = true;
@@ -2507,6 +2637,8 @@ $('projBtn').addEventListener('click', function () {
   }
 });
 updateNameBtn();
+$('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
+$('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
 
 function broadcast(obj) {
   if (!netClient || !netOnline) return;
@@ -2758,6 +2890,233 @@ function setMic(on) {
 $('camBtn').addEventListener('click', function () { setCam(!camOn); });
 $('micBtn').addEventListener('click', function () { setMic(!micOn); });
 
+/* ================= mid-game join =================
+   Newcomer sends presence (+ join-request retries). Exactly one responder
+   (host if present, else smallest in-game player id present, else display)
+   broadcasts player-join with a state snapshot; everyone adds the newcomer
+   to game.players (joinable kinds) or game.spectators (spectate kinds).
+   Applying player-join is idempotent, so duplicates never double-add. */
+var lastJoinSync = {};
+function gameSnapshot() {
+  var snap = { kind: game.kind, host: game.hostId, seed: game.seed, finished: !!game.finished,
+    paused: !!paused, hostOnline: game.hostId === myId || peers.has(game.hostId), scores: {} };
+  scoreEntries().forEach(function (e) { snap.scores[e.id] = e.score; });
+  var now = Date.now();
+  if (isQuizKind(game.kind) && quizState) {
+    snap.round = quizState.round || 0;
+    snap.qi = (quizState.qi == null ? -1 : quizState.qi);
+    snap.resolved = !!quizState.resolved;
+    snap.remainMs = snap.resolved || !quizState.deadlineAt ? 0
+      : Math.max(0, quizState.deadlineAt - (paused ? pauseStartedAt : performance.now()));
+  } else if (game.kind === 'draw' && drawState) {
+    snap.round = drawState.round || 0;
+    snap.drawer = drawState.drawer || null;
+    snap.wordIdx = drawState.wordIdx;
+    snap.options = drawState.options || [];
+    snap.total = drawState.total;
+    snap.resolved = !!drawState.resolved;
+    snap.elapsedMs = drawState.shownAt ? clamp(Math.round(performance.now() - drawState.shownAt), 0, 60000) : 0;
+    snap.strokes = (drawState.strokes || []).slice(-3000);
+  } else if (game.kind === 'rps' && rpsState) {
+    snap.round = rpsState.round || 0;
+    snap.resolved = !!rpsState.revealed;
+  } else if (game.kind === 'reaction' && reactState) {
+    snap.round = reactState.round || 0;
+    snap.resolved = !!reactState.resolved;
+    snap.greenInMs = reactState.greenAt ? (reactState.greenAt - (paused ? pauseStartedAt : now)) : 0;
+    snap.out = reactState.out || {};
+  } else if (game.kind === 'cards' && cardsState) {
+    snap.round = cardsState.round || 0;
+    snap.msToNext = cardsState.nextAt ? clamp(cardsState.nextAt - now, 400, 6000) : 3000;
+  } else if (game.kind === 'dice' && diceState) {
+    snap.round = diceState.round || 0;
+    snap.msToNext = diceState.nextAt ? clamp(diceState.nextAt - now, 400, 6000) : 3000;
+  } else if (game.kind === 'tod') {
+    snap.tod = todState;
+  } else if (game.kind === 'password' && pwState) {
+    snap.lo = pwState.lo; snap.hi = pwState.hi; snap.turn = pwState.turn;
+    snap.history = pwState.history.slice(-8); snap.over = !!pwState.over;
+  } else if (game.kind === 'undercover' && ucState) {
+    snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
+  } else if (game.kind === 'king' && kingState) {
+    snap.revealed = kingState.revealed || null;
+  }
+  return snap;
+}
+function joinResponderId() {
+  if (!game) return null;
+  if (game.hostId === myId) return myId;
+  if (peers.has(game.hostId)) return game.hostId;
+  var candidates = [];
+  if (!isDisplay && game.players.indexOf(myId) >= 0) candidates.push(myId);
+  peers.forEach(function (peer, id) {
+    if (!peer.display && game.players.indexOf(id) >= 0) candidates.push(id);
+  });
+  if (candidates.length) return candidates.sort()[0];
+  return isDisplay ? myId : null;
+}
+function maybeSyncJoiner(id, force) {
+  if (!game || !id || id === myId) return;
+  var peer = peers.get(id);
+  if (peer && peer.display) return;
+  if (joinResponderId() !== myId) return;
+  var now = Date.now();
+  if (lastJoinSync[id] && now - lastJoinSync[id] < (force ? 1000 : 2500)) return;
+  lastJoinSync[id] = now;
+  var roster = rosterWith(id);
+  var msg = { type: 'player-join', player: id, role: roster.role,
+    players: roster.players, spectators: roster.spectators, snapshot: gameSnapshot() };
+  broadcast(msg);
+  applyPlayerJoin(msg);
+}
+function showJoinWait(body) {
+  var meta = gameMeta(game.kind);
+  showPanel('<div class="pTitle">' + (meta ? meta.emoji + ' ' + meta.name : '🎉 派對遊戲') + '</div>' +
+    '<div class="pBody">' + body + '</div>' +
+    '<div class="pSub">你的分數從 0 開始，排行榜已經有你的名字了</div>');
+}
+function initLateJoin(msg) {
+  var snap = msg.snapshot;
+  clearTimers();
+  settling = false;
+  votes.clear(); myVote = null; voteEndsAt = null;
+  clearInterval(voteTick);
+  game = { kind: snap.kind, hostId: snap.host,
+    players: (msg.players || []).slice(0, 40),
+    spectators: (msg.spectators || []).slice(),
+    seed: snap.seed | 0, finished: !!snap.finished };
+  myScore = 0;
+  peerScores = {};
+  Object.keys(snap.scores || {}).forEach(function (id) {
+    if (id !== myId) peerScores[id] = snap.scores[id] | 0;
+  });
+  broadcastScore();
+  $('lobby').style.display = 'none';
+  $('voteBar').style.display = 'none';
+  updateScoreboard();
+  updateQrCard();
+  updatePauseBtn();
+  var meta = gameMeta(game.kind);
+  var spectating = msg.role === 'spectator';
+  if (snap.finished) {
+    showJoinWait('🏁 這局剛結束<br><span style="font-size:17px">等大家回大廳或再來一局，你自動一起玩</span>');
+  } else if (isQuizKind(game.kind)) {
+    quizState = { round: snap.round || 0, used: {}, qi: -1, answers: {}, answered: false,
+      resolved: true, scored: false, tick: null };
+    if (snap.round > 0 && snap.qi >= 0 && !snap.resolved && snap.remainMs > 1200) {
+      showQuizQuestion(snap.round, snap.qi, snap.remainMs);
+      showToast('🎉 已中途加入<span class="sub">本題還能作答，越快答對分越高</span>', 3000);
+    } else {
+      showJoinWait('🎉 已加入 ' + (meta ? meta.name : '') + '<br><span style="font-size:17px">下一題開始作答</span>');
+    }
+  } else if (game.kind === 'draw') {
+    drawState = { round: snap.round || 0, used: {}, total: snap.total || Math.min(game.players.length, 4),
+      claims: [], resolving: false, resolved: true, answered: false, strokes: [] };
+    if (snap.round > 0 && snap.drawer && !snap.resolved) {
+      showDrawRound(snap.round, snap.drawer, snap.wordIdx, snap.options || []);
+      drawState.shownAt = performance.now() - (snap.elapsedMs || 0);
+      (snap.strokes || []).forEach(function (seg) { drawSegment(seg, false); });
+      drawState.strokes = (snap.strokes || []).slice();
+      showToast('🎉 已中途加入<span class="sub">本回合就能猜，越快猜對分越高</span>', 3000);
+    } else {
+      showJoinWait('🎉 已加入你畫我猜<br><span style="font-size:17px">下一回合開始猜</span>');
+    }
+  } else if (game.kind === 'rps') {
+    rpsState = { round: snap.round || 0, picks: {}, revealed: true, scored: 0, myPick: null };
+    if (snap.round > 0 && !snap.resolved) {
+      showRpsRound(snap.round);
+      showToast('🎉 已中途加入<span class="sub">本回合就能出拳</span>', 3000);
+    } else {
+      showJoinWait('🎉 已加入猜拳大賽<br><span style="font-size:17px">下一回合開始出拳</span>');
+    }
+  } else if (game.kind === 'reaction') {
+    reactState = { round: snap.round || 0, resolved: true, claims: [], out: snap.out || {} };
+    if (snap.round > 0 && !snap.resolved && snap.greenInMs > 400) {
+      showReactRound(snap.round, Date.now() + snap.greenInMs);
+      showToast('🎉 已中途加入<span class="sub">本回合就能搶按，等綠燈！</span>', 3000);
+    } else {
+      showJoinWait('🎉 已加入反應速度<br><span style="font-size:17px">下一回合開始搶按</span>');
+    }
+  } else if (game.kind === 'cards') {
+    cardsState = { round: snap.round || 0, scored: 0, nextAt: Date.now() + (snap.msToNext || 3000) };
+    showJoinWait('🎉 已加入撲克比大小<br><span style="font-size:17px">下一回合開始翻牌</span>');
+    after(snap.msToNext || 3000, cardsRound);
+  } else if (game.kind === 'dice') {
+    diceState = { round: snap.round || 0, scored: 0, nextAt: Date.now() + (snap.msToNext || 3000) };
+    showJoinWait('🎉 已加入骰子對決<br><span style="font-size:17px">下一回合開始搖骰子</span>');
+    after(snap.msToNext || 3000, diceRound);
+  } else if (game.kind === 'tod') {
+    todState = snap.tod || null;
+    if (todState && todState.done) todDonePanel();
+    else if (todState) showTod(todState.target, todState.kind, todState.idx);
+    else showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
+  } else if (game.kind === 'password') {
+    pwState = { secret: 1 + (hashStr('pw:' + game.seed) % 100),
+      lo: snap.lo || 1, hi: snap.hi || 100, turn: snap.turn || 0,
+      over: !!snap.over, history: snap.history || [] };
+    if (pwState.over) showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
+    else showPassword();
+  } else if (game.kind === 'undercover') {
+    var rnd = mulberry32(game.seed);
+    var undercover = game.players[(rnd() * game.players.length) | 0];
+    var pairIdx = (rnd() * UC_PAIRS.length) | 0;
+    ucState = { undercover: undercover, pairIdx: pairIdx,
+      phase: snap.phase || 'describe', turn: snap.turn || 0,
+      votes: snap.votes || {}, voted: false };
+    if (ucState.phase === 'vote') showUcVote();
+    else if (ucState.phase === 'done') showUcResult(ucState.votes);
+    else showUndercover();
+  } else if (game.kind === 'king') {
+    var order = shuffled(game.players, mulberry32(game.seed));
+    kingState = { kingId: order[0], numbers: {} };
+    order.slice(1).forEach(function (id, idx) { kingState.numbers[id] = idx + 1; });
+    if (snap.revealed) showKingReveal(snap.revealed.cmdIdx, snap.revealed.a, snap.revealed.b);
+    else showKingDraw();
+  } else {
+    showJoinWait(spectating ? '👀 觀戰中' : '🎉 已加入遊戲');
+  }
+  if (spectating && !snap.finished) {
+    showToast('👀 觀戰中<span class="sub">這局身分/順序已分配，結束回大廳自動一起玩</span>', 3600);
+  }
+  if (!snap.hostOnline && !snap.finished) {
+    showToast('⚠️ 主持人目前離線<span class="sub">先觀戰，等主持人回來或回大廳重新投票</span>', 4200);
+  }
+  if (snap.paused && !snap.finished) setPaused(true, snap.host, Date.now());
+  sendPresence();
+}
+function applyPlayerJoin(msg) {
+  if (!msg || !msg.player || !msg.snapshot || !gameMeta(msg.snapshot.kind)) return;
+  var snap = msg.snapshot;
+  if (msg.player === myId && !isDisplay) {
+    if (game && game.kind === snap.kind && game.seed === (snap.seed | 0) &&
+        (game.players.indexOf(myId) >= 0 || isSpectator(myId))) return;
+    initLateJoin(msg);
+    return;
+  }
+  if (!game || game.kind !== snap.kind || game.seed !== (snap.seed | 0)) return;
+  var already = game.players.indexOf(msg.player) >= 0 || isSpectator(msg.player);
+  (msg.players || []).forEach(function (id) {
+    if (game.players.indexOf(id) < 0 && !isSpectator(id) && game.players.length < 40) game.players.push(id);
+  });
+  (msg.spectators || []).forEach(function (id) {
+    if (game.players.indexOf(id) < 0 && !isSpectator(id)) game.spectators.push(id);
+  });
+  var role = addToGameRoster(msg.player);
+  if (peerScores[msg.player] == null) peerScores[msg.player] = 0;
+  updateScoreboard();
+  updateQrCard();
+  updateRoomPill();
+  var qt = $('quizTotal');
+  if (qt) qt.textContent = game.players.length;
+  if (game.kind === 'rps') updateRpsStatus();
+  if (game.kind === 'undercover') updateUcVoteStatus();
+  if (!already && msg.player !== myId) {
+    showToast('🎉 ' + esc(playerLabel(msg.player)) + (role === 'spectator' ? ' 加入觀戰' : ' 中途加入遊戲') +
+      '<span class="sub">現在 ' + playerCount() + ' 人</span>', 2800);
+    sfx('vote');
+  }
+}
+
 /* ================= message router ================= */
 function handleMessage(msg) {
   if (!msg || msg.id === myId) return;
@@ -2766,7 +3125,7 @@ function handleMessage(msg) {
       var isNew = !peers.has(msg.id);
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
       peers.set(msg.id, { color: msg.color || '#4dd8ff', cam: !!msg.cam, mic: !!msg.mic,
-        joined: msg.joined || Date.now(), lastSeen: Date.now(),
+        joined: msg.joined || Date.now(), lastSeen: Date.now(), inGame: !!msg.inGame,
         display: !!msg.display, name: sanitizeName(msg.name || '') });
       if (msg.display) {
         var staleTile = tileEls.get(msg.id);
@@ -2801,9 +3160,17 @@ function handleMessage(msg) {
       } else if (wasDisplay !== !!msg.display) {
         refreshDisplayAudio();
       }
+      if (game && !msg.display && game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) {
+        maybeSyncJoiner(msg.id, false);
+      }
       break;
     }
     case 'bye': removePeer(msg.id); break;
+    case 'join-request': if (game) maybeSyncJoiner(msg.id, true); break;
+    case 'player-join': applyPlayerJoin(msg); break;
+    case 'yt-remote':
+      if (isDisplay && ['toggle', 'next', 'pause', 'play'].indexOf(msg.cmd) >= 0) ytCommand(msg.cmd);
+      break;
     case 'signal': handleSignal(msg); break;
     case 'reaction':
       if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
@@ -2952,6 +3319,16 @@ function connectNet() {
   }
   tryConnect();
   setInterval(function () { if (netOnline) sendPresence(); }, 4000);
+  var joinReqCount = 0;
+  var joinReqTimer = setInterval(function () {
+    if (isDisplay || game || !netOnline) { if (game) clearInterval(joinReqTimer); return; }
+    var someoneInGame = false;
+    peers.forEach(function (peer) { if (peer.inGame) someoneInGame = true; });
+    if (!someoneInGame) return;
+    joinReqCount++;
+    broadcast({ type: 'join-request' });
+    if (joinReqCount >= 20) clearInterval(joinReqTimer);
+  }, 3000);
   setInterval(function () {
     var now = Date.now();
     Array.from(peers.entries()).forEach(function (kv) {
