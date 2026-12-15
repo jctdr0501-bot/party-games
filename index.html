@@ -265,20 +265,58 @@
   .arrowBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
   .arrowBtn:disabled { opacity: .75; cursor: default; }
   .arrowCenter { display: flex; align-items: center; justify-content: center; font-size: 34px; }
-  .memFlash { font-size: clamp(72px, 18vw, 110px); line-height: 1.2; margin: 4px 0; min-height: 1.2em; }
-  body.display .memFlash { font-size: clamp(150px, 18vw, 230px); }
-  .memDots { font-size: 24px; letter-spacing: .35em; color: #ffd76a; margin: 6px 0 12px; }
-  body.display .memDots { font-size: 34px; }
-  .memSeq { font-size: clamp(40px, 9vw, 64px); letter-spacing: .12em; margin: 4px 0 12px; }
-  body.display .memSeq { font-size: clamp(64px, 8vw, 96px); }
-  .memGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto 12px; }
-  .memBtn { min-height: 76px; border-radius: 18px; cursor: pointer; font-size: 48px; line-height: 1;
-    background: rgba(38,52,118,.85); border: 1.5px solid rgba(120,180,255,.45);
-    touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform .08s, background .12s; }
-  .memBtn:active { transform: scale(.93); }
-  .memBtn.right { background: rgba(14,96,58,.95); border-color: #4dff9d; }
-  .memBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
-  .memBtn:disabled { opacity: .7; cursor: default; }
+  .memBoard { display: grid; gap: 6px; width: 100%; max-width: 560px;
+    height: min(56dvh, 540px); margin: 2px auto 10px; }
+  .memCard { position: relative; min-height: 0; min-width: 0; border-radius: 12px; cursor: pointer;
+    font-size: clamp(20px, 5.6vw, 34px); line-height: 1; color: #ffe9a3;
+    background: linear-gradient(160deg, #3b2a7a, #1c1445);
+    border: 1.5px solid rgba(196,154,255,.55);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4);
+    touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    transition: transform .18s, background .18s, border-color .18s; }
+  .memCard::after { content: attr(data-pos); position: absolute; right: 3px; bottom: 2px;
+    font-size: 8px; font-weight: 700; color: rgba(220,228,255,.45); letter-spacing: .02em; }
+  .memCard:not(:disabled):active { transform: scale(.92); }
+  .memCard.open { background: linear-gradient(160deg, #fff7e0, #ffe1a8); border-color: #ffd76a;
+    transform: rotateY(180deg); box-shadow: 0 0 20px rgba(255,200,80,.55); }
+  .memCard.matched { background: linear-gradient(160deg, rgba(20,110,64,.95), rgba(10,64,38,.95));
+    border-color: #4dff9d; opacity: .82; }
+  .memCard.sel { border-color: #ff6ec7; box-shadow: 0 0 0 3px rgba(255,110,199,.75), 0 0 22px rgba(255,110,199,.6);
+    transform: scale(1.14); z-index: 2; }
+  .memCard:disabled { cursor: default; }
+  body.display .memBoard { max-width: 860px; height: min(62dvh, 620px); gap: 8px; }
+  body.display .memCard { font-size: clamp(30px, 4.4vw, 52px); border-radius: 14px; }
+  /* memory board needs the full phone width (100 cards): hide the
+     reaction rail while it is open so cards stay tappable */
+  body.memOpen #reactions { display: none; }
+  @media (max-width: 640px) {
+    body.memOpen #panelWrap { padding-left: 8px; padding-right: 8px; }
+    body.memOpen #panel { width: 100%; padding-left: 10px; padding-right: 10px; }
+    .memBoard { height: min(58dvh, 560px); gap: 4px; }
+    .memCard { font-size: clamp(17px, 5.2vw, 28px); border-radius: 9px; }
+  }
+  /* v22 phone panel fit: reserve the left reaction rail + top
+     scoreboard so game buttons are never covered or below the fold */
+  @media (max-width: 640px) {
+    #panelWrap { padding: calc(112px + env(safe-area-inset-top, 0px)) 10px 10px 66px;
+      align-items: flex-start; }
+    #panel { width: 100%; max-height: calc(100dvh - 124px - env(safe-area-inset-top, 0px));
+      padding: 16px 14px 12px; }
+    #panel .pTitle { margin-bottom: 6px; }
+    #panel .pSub { margin-bottom: 8px; font-size: 13.5px; }
+    #panel .pBody { margin-bottom: 8px; }
+    #panel .pClose { margin-top: 8px; }
+    .compactList { max-height: 13dvh; font-size: 14px; line-height: 1.7; }
+    .raceLanes { max-height: 24dvh; }
+    .lightBanner { font-size: 27px; padding: 9px 12px; margin-bottom: 8px; }
+    #trafficTapBtn, #bombTapBtn { min-height: 104px; font-size: 27px; }
+    .moleGrid { gap: 8px; margin-bottom: 8px; }
+    .moleCell { min-height: 62px; font-size: 38px; }
+    .bombBig { font-size: 64px; }
+    .arrowBig { font-size: 62px; margin-bottom: 2px; }
+    .arrowPad { grid-template-columns: repeat(3, 68px); gap: 8px; margin-bottom: 8px; }
+    .arrowBtn { width: 68px; height: 68px; font-size: 40px; }
+  }
 
   #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -598,7 +636,7 @@
     body.display .podium .medal { font-size: calc(40px * var(--ds, 1)); }
     body.display .podium .podName { font-size: calc(20px * var(--ds, 1)); }
     body.display .podium .podScore { font-size: calc(24px * var(--ds, 1)); }
-    body.display .arrowBig, body.display .memFlash { font-size: calc(128px * var(--ds, 1)); }
+    body.display .arrowBig { font-size: calc(128px * var(--ds, 1)); }
     body.display .bombBig { font-size: calc(118px * var(--ds, 1)); }
     body.display .lightBanner { font-size: calc(52px * var(--ds, 1)); }
   }
@@ -683,7 +721,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v21 · 2026-12-16</div>
+<div id="version">v22 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -744,7 +782,7 @@ var GAMES = [
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠冒出來快敲，敲越快分越高，金地鼠 30 分，時間依人數' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
-  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '記住圖案閃爍順序再依序點出，回合與長度依人數增加' }
+  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -906,8 +944,9 @@ function confetti() {
 }
 
 /* ================= panel ================= */
-function showPanel(html) { $('panel').innerHTML = html; $('panelWrap').classList.add('show'); }
-function hidePanel() { $('panelWrap').classList.remove('show'); }
+function showPanel(html) { var p = $('panel'); p.innerHTML = html; p.scrollTop = 0;
+  document.body.classList.remove('memOpen'); $('panelWrap').classList.add('show'); }
+function hidePanel() { document.body.classList.remove('memOpen'); $('panelWrap').classList.remove('show'); }
 function lobbyBtnHtml() {
   return amSpectator()
     ? '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 離開觀戰回大廳（只影響自己）</button></div>'
@@ -3155,7 +3194,7 @@ function showGameEndPanel(kind, title, head, rows) {
   after(3800, function () { if (game && game.kind === kind && !game.finished) finishGame(); });
 }
 function spectatorNote() {
-  return amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : '';
+  return amSpectator() ? '<div class="pSub">👀 你是觀戰身分（本局開始後才加入），不能操作；這局結束回大廳自動一起玩</div>' : '';
 }
 
 /* ---- 🚦 紅綠燈木頭人 ----
@@ -4068,294 +4107,313 @@ function showArrowEnd(msg) {
   showGameEndPanel('arrow', '⬅️ 方向反應', '🏆 ' + esc(playerLabel(ranked[0])) + ' 反應最快！', rows);
 }
 
-/* ---- 🃏 記憶翻牌 ----
-   Symbols flash one by one on projector and phones, then everyone taps
-   the sequence from memory. During the answer phase the projector only
-   shows per-player progress dots, never the sequence, so nobody can
-   copy it off the big screen. Sequence is seed-derived, which lets a
-   takeover host validate results without it being displayed. */
-var MEM_SYMBOLS = ['🍎', '🍌', '🍇', '🍓', '🍊', '🍍'];
-function memTotalFor(n) { return n <= 6 ? 3 : (n <= 15 ? 4 : 5); }
-function memLenFor(round) { return Math.min(7, 2 + round); }
-function memSeqFor(seed, round) {
-  var rnd = mulberry32((seed + round * 104729) | 0);
-  var out = [], len = memLenFor(round);
-  for (var i = 0; i < len; i++) out.push((rnd() * MEM_SYMBOLS.length) | 0);
-  return out;
+/* ---- 🃏 記憶翻牌（v22 經典輪流配對）----
+   One shared face-down board. Players take turns flipping two cards on
+   their phone; the projector mirrors every flip. A match scores the pair
+   and the same player flips again; a miss flips back after a beat and the
+   turn passes. Host is authoritative for turn/flip validation and
+   broadcasts the full board state after each flip. Pairs scale with the
+   player count: <=6 -> 24 pairs (48 cards), 7-15 -> 36 (72), 16+ -> 50 (100, 10x10). */
+var MEM_SYMBOLS = ['🍎','🍌','🍇','🍓','🍊','🍍','🍑','🍒','🥝','🍉',
+  '🍋','🥭','🫐','🍐','🎄','⛄','🎁','🔔','⭐','🦌',
+  '🐶','🐱','🐰','🦊','🐼','🐸','🦁','🐷','🍩','🍦','⚽','🎸',
+  '🍔','🍕','🌮','🍣','🍰','🧁','🍭','🍪','🏀','🏈','🎾','🏸',
+  '🎤','🎧','🚗','✈️','🚀','🏠'];
+function memPairsFor(n) { return n <= 6 ? 24 : (n <= 15 ? 36 : 50); }
+function memDeckFor(seed, pairs) {
+  var rnd = mulberry32((seed ^ 0x6d656d) | 0);
+  var deck = [];
+  for (var i = 0; i < pairs; i++) { deck.push(i); deck.push(i); }
+  return shuffled(deck, rnd);
 }
-function memRoundPoints(len, step, done, elapsedMs, timeMs) {
-  if (!done) return Math.max(0, Math.min(len, step | 0)) * 2;
-  var bonus = Math.round(20 * clamp(1 - (elapsedMs || 0) / Math.max(1, timeMs), 0, 1));
-  return len * 10 + bonus;
+function memColsFor(pairs, display) {
+  if (display) return pairs >= 50 ? 10 : 8;
+  return pairs <= 24 ? 6 : (pairs <= 36 ? 8 : 10);
 }
+function memTurnMs() { return 30000; }
+function newMemState() {
+  var pairs = memPairsFor(game.players.length);
+  var st = { phase: 'wait', pairs: pairs, deck: memDeckFor(game.seed, pairs),
+    matched: {}, open: [], turnIdx: 0, scores: {}, flips: {},
+    turnDeadlineAt: 0, sel: -1, seq: 0, tick: null, scored: false, ended: false, listSig: '' };
+  game.players.forEach(function (id) { st.scores[id] = 0; st.flips[id] = 0; });
+  return st;
+}
+function memTurnId() {
+  if (!memState || !game.players.length) return null;
+  return game.players[((memState.turnIdx % game.players.length) + game.players.length) % game.players.length];
+}
+function memMatchedCount() { return memState ? Object.keys(memState.matched).length / 2 : 0; }
 function startMemory() {
-  memState = { phase: 'wait', round: 0, total: memTotalFor(game.players.length), seq: [],
-    step: 0, myDone: false, myFailed: false, progress: {}, points: {},
-    phaseStartedAt: 0, answerDeadlineAt: 0, answerTimeMs: 0, tick: null, scored: false, ended: false };
-  game.players.forEach(function (id) { memState.points[id] = 0; });
-  showPanel('<div class="pTitle">🃏 記憶翻牌</div><div class="pBody">準備記圖案！</div>' +
-    setupLine(memState.total + ' 回合 · 圖案越來越長') +
-    '<div class="pSub">先看圖案依序閃爍，再憑記憶依序點出來；點錯這回合就結束</div>' + lobbyBtnHtml());
-  bindLobbyBtn();
-  if (game.hostId === myId) after(2000, memNextRound);
+  memState = newMemState();
+  showMemPanel();
+  if (game.hostId === myId) after(1800, function () { hostStartMemory(); });
 }
-function memNextRound() {
+function hostStartMemory() {
   if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
-  if (memState.round >= memState.total) { hostEndMemory(); return; }
-  memState.round++;
-  var seq = memSeqFor(game.seed, memState.round);
-  var showMs = seq.length * 700;
-  broadcast({ type: 'memory-show', round: memState.round, total: memState.total, seq: seq, showMs: showMs });
-  applyMemShow(memState.round, seq, memState.total, 0);
-  var roundAt = memState.round;
-  after(showMs + 600, function () { hostStartMemAnswer(roundAt); });
+  if (memState.phase !== 'wait') return;
+  memState.phase = 'play';
+  memState.turnIdx = 0;
+  /* skip to first present player */
+  var present = presentPlayers();
+  while (present.length && present.indexOf(memTurnId()) < 0) memState.turnIdx++;
+  memState.turnDeadlineAt = performance.now() + memTurnMs();
+  broadcastMemState();
+  applyMemState(memStateMsg());
+  scheduleMemTurnTimeout();
 }
-function applyMemShow(round, seq, total, elapsedMs) {
-  if (!memState) {
-    memState = { points: {}, progress: {}, tick: null, scored: false, ended: false };
-    game.players.forEach(function (id) { memState.points[id] = 0; });
+function memStateMsg() {
+  return { type: 'memory-state', phase: memState.phase, pairs: memState.pairs,
+    matched: Object.keys(memState.matched).map(Number), open: memState.open.slice(),
+    turnIdx: memState.turnIdx, scores: memState.scores, flips: memState.flips,
+    turnRemainMs: memState.phase === 'play'
+      ? Math.max(0, Math.round(memState.turnDeadlineAt - performance.now())) : 0 };
+}
+function broadcastMemState() { broadcast(memStateMsg()); }
+function applyMemState(msg) {
+  if (!memState) memState = newMemState();
+  if (memState.ended) return;
+  memState.phase = msg.phase || 'play';
+  if (msg.pairs && msg.pairs !== memState.pairs) {
+    memState.pairs = clamp(msg.pairs | 0, 1, MEM_SYMBOLS.length);
+    memState.deck = memDeckFor(game.seed, memState.pairs);
   }
-  memState.phase = 'show';
-  memState.round = round;
-  memState.total = total || memState.total || memTotalFor(game.players.length);
-  memState.seq = Array.isArray(seq) ? seq.map(function (v) { return clamp(v | 0, 0, MEM_SYMBOLS.length - 1); }) : memSeqFor(game.seed, round);
-  memState.step = 0;
-  memState.myDone = false;
-  memState.myFailed = false;
-  memState.progress = {};
-  game.players.forEach(function (id) { memState.progress[id] = { step: 0, done: false, failed: false }; });
-  memState.phaseStartedAt = performance.now() - (elapsedMs || 0);
-  showPanel('<div class="pTitle">🃏 記憶翻牌 · 第 ' + round + ' / ' + memState.total + ' 回合</div>' +
-    '<div class="pSub">👀 記住順序！共 ' + memState.seq.length + ' 個圖案</div>' +
-    '<div class="memFlash" id="memFlash">🃏</div>' +
-    '<div class="memDots" id="memDots"></div>' + spectatorNote() + lobbyBtnHtml());
-  bindLobbyBtn();
-  sfx('count');
+  memState.matched = {};
+  (msg.matched || []).forEach(function (i) {
+    i = i | 0;
+    if (i >= 0 && i < memState.deck.length) memState.matched[i] = 1;
+  });
+  memState.open = (msg.open || []).map(function (i) { return i | 0; })
+    .filter(function (i) { return i >= 0 && i < memState.deck.length && !memState.matched[i]; })
+    .slice(0, 2);
+  memState.turnIdx = msg.turnIdx | 0;
+  if (msg.scores) Object.keys(msg.scores).forEach(function (id) {
+    if (isGamePlayer(id)) memState.scores[id] = clamp(Math.round(msg.scores[id] || 0), 0, memState.pairs);
+  });
+  if (msg.flips) Object.keys(msg.flips).forEach(function (id) {
+    if (isGamePlayer(id)) memState.flips[id] = clamp(Math.round(msg.flips[id] || 0), 0, 999);
+  });
+  memState.turnDeadlineAt = performance.now() + clamp(msg.turnRemainMs || 0, 0, memTurnMs());
+  memState.sel = -1;
+  showMemPanel();
   if (memState.tick) clearInterval(memState.tick);
-  memState.tick = setInterval(memTick, 100);
+  memState.tick = setInterval(memTick, 250);
   memTick();
 }
-function memTick() {
-  if (!game || game.kind !== 'memory' || !memState || memState.ended || paused) return;
-  if (memState.phase === 'show') {
-    var el = performance.now() - memState.phaseStartedAt;
-    var idx = Math.floor(el / 700);
-    var flash = $('memFlash'), dots = $('memDots');
-    if (flash) {
-      flash.textContent = idx < memState.seq.length ? MEM_SYMBOLS[memState.seq[idx]] : '🤔';
-    }
-    if (dots) {
-      dots.textContent = memState.seq.map(function (_, i) {
-        return i < idx ? '●' : (i === idx ? '◉' : '○');
-      }).join(' ');
-    }
-  } else if (memState.phase === 'answer') {
-    var remain = Math.max(0, memState.answerDeadlineAt - performance.now());
-    var st = $('memStatus');
-    if (st && !memState.myDone && !memState.myFailed) {
-      st.innerHTML = '🧠 依序點出圖案 · 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
-        (isDisplay || amSpectator() ? '' : ' · 已點 ' + memState.step + ' / ' + memState.seq.length);
-    }
-  }
-}
-function hostStartMemAnswer(round) {
-  if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
-  if (memState.phase !== 'show' || memState.round !== round) return;
-  var timeMs = memState.seq.length * 4500;
-  broadcast({ type: 'memory-answer', round: round, total: memState.total, timeMs: timeMs });
-  applyMemAnswer(round, timeMs, memState.total, null);
-  after(timeMs + 700, function () { hostRevealMemory(round); });
-}
-function applyMemAnswer(round, timeMs, total, remainMs) {
-  if (!memState) {
-    memState = { points: {}, progress: {}, tick: null, scored: false, ended: false, seq: memSeqFor(game.seed, round) };
-    game.players.forEach(function (id) { memState.points[id] = 0; });
-  }
-  if (!memState.seq || !memState.seq.length || memState.round !== round) {
-    memState.seq = memSeqFor(game.seed, round);
-  }
-  memState.phase = 'answer';
-  memState.round = round;
-  memState.total = total || memState.total || memTotalFor(game.players.length);
-  memState.answerTimeMs = timeMs || memState.seq.length * 4500;
-  var remain = remainMs == null ? memState.answerTimeMs : clamp(remainMs, 0, memState.answerTimeMs);
-  memState.answerDeadlineAt = performance.now() + remain;
-  memState.phaseStartedAt = memState.answerDeadlineAt - memState.answerTimeMs;
-  if (!memState.progress || !Object.keys(memState.progress).length) {
-    memState.progress = {};
-    game.players.forEach(function (id) { memState.progress[id] = { step: 0, done: false, failed: false }; });
-  }
-  var html = '<div class="pTitle">🃏 記憶翻牌 · 第 ' + round + ' / ' + memState.total + ' 回合</div>' +
-    '<div class="pSub" id="memStatus">🧠 依序點出圖案</div>';
-  if (isDisplay) {
-    html += '<div class="memFlash">🤔</div>' +
-      '<div class="pSub">大家用手機憑記憶作答（大螢幕不顯示答案）</div>';
-  } else if (!amSpectator()) {
-    html += '<div class="memDots" id="memMyDots">' +
-      memState.seq.map(function () { return '○'; }).join(' ') + '</div>' +
-      '<div class="memGrid">' + MEM_SYMBOLS.map(function (s, i) {
-        return '<button class="memBtn" type="button" data-sym="' + i + '">' + s + '</button>';
-      }).join('') + '</div>';
-  }
-  html += '<div class="revealList compactList" id="memList"></div>' + spectatorNote() + lobbyBtnHtml();
+function showMemPanel() {
+  if (!memState) return;
+  var turnId = memTurnId();
+  var myTurn = memState.phase === 'play' && turnId === myId && !isDisplay && !amSpectator();
+  var cols = memColsFor(memState.pairs, isDisplay);
+  var rows = Math.ceil(memState.deck.length / cols);
+  var cards = memState.deck.map(function (sym, idx) {
+    var isMatched = !!memState.matched[idx];
+    var isOpen = memState.open.indexOf(idx) >= 0;
+    var face = isMatched || isOpen;
+    var posLabel = (Math.floor(idx / cols) + 1) + '-' + (idx % cols + 1);
+    return '<button class="memCard' + (isMatched ? ' matched' : '') + (isOpen ? ' open' : '') +
+      (memState.sel === idx ? ' sel' : '') +
+      '" type="button" data-card="' + idx + '" data-pos="' + posLabel + '"' +
+      ((myTurn && !face && memState.open.length < 2) ? '' : ' disabled') +
+      ' aria-label="' + (face ? '已翻開' : '蓋著的牌') + '">' +
+      (face ? MEM_SYMBOLS[sym] : '✦') + '</button>';
+  }).join('');
+  var status;
+  if (memState.phase === 'wait') status = '🃏 準備洗牌…大家輪流翻兩張，湊成一對得分並再翻一次！';
+  else if (myTurn) status = memState.open.length
+    ? '👉 輪到你！再翻一張湊對（已翻 ' + memState.open.length + ' / 2）'
+    : '👉 輪到你！點兩張牌翻開湊對';
+  else status = '👀 現在輪到 <b>' + esc(playerLabel(turnId)) + '</b>' +
+    (amSpectator() ? '（你本局觀戰，結束回大廳自動一起玩）' : '，看他翻牌');
+  var html = '<div class="pTitle">🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
+    memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' + memState.pairs + ' 對</div>' +
+    '<div class="pSub" id="memStatus">' + status + '</div>' +
+    '<div class="memBoard" style="grid-template-columns:repeat(' + cols + ',1fr);' +
+    'grid-template-rows:repeat(' + rows + ',1fr)">' + cards + '</div>' +
+    '<div class="revealList compactList" id="memList"></div>' +
+    spectatorNote() + lobbyBtnHtml();
   showPanel(html);
+  document.body.classList.add('memOpen');
   bindLobbyBtn();
-  sfx('go');
+  memState.listSig = '';
   updateMemList();
-  Array.prototype.forEach.call(document.querySelectorAll('[data-sym]'), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-card]'), function (b) {
     b.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
-      memTap(Number(b.getAttribute('data-sym')), b);
+      memTap(Number(b.getAttribute('data-card')));
     });
   });
-  if (memState.tick) clearInterval(memState.tick);
-  memState.tick = setInterval(memTick, 100);
-  memTick();
 }
 function updateMemList() {
   var el = $('memList');
   if (!el || !memState) return;
-  var len = memState.seq.length || memLenFor(memState.round || 1);
-  el.innerHTML = game.players.map(function (id) {
-    var p = memState.progress[id] || { step: 0, done: false, failed: false };
-    var dots = '';
-    for (var i = 0; i < len; i++) dots += i < p.step ? '●' : '○';
-    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' ' + dots +
-      (p.done ? ' ✅' : (p.failed ? ' ❌' : '')) +
-      '<span class="rScore">' + (memState.points[id] || 0) + ' 分</span></div>';
+  var turnId = memTurnId();
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (memState.scores[b] || 0) - (memState.scores[a] || 0) ||
+      (memState.flips[a] || 0) - (memState.flips[b] || 0);
+  });
+  var sig = ranked.map(function (id) {
+    return id + ':' + (memState.scores[id] || 0) + ':' + (id === turnId ? 1 : 0);
+  }).join('|');
+  if (sig === memState.listSig) return;
+  memState.listSig = sig;
+  el.innerHTML = ranked.map(function (id) {
+    return '<div>' + (id === turnId && memState.phase === 'play' ? '👉 ' : '') +
+      dotHtml(id) + esc(playerLabel(id)) +
+      '<span class="rScore">' + (memState.scores[id] || 0) + ' 對</span></div>';
   }).join('');
 }
-function memTap(sym, btn) {
-  if (!memState || memState.phase !== 'answer' || memState.ended || paused || isDisplay || amSpectator()) return;
-  if (memState.myDone || memState.myFailed) return;
-  if (performance.now() > memState.answerDeadlineAt) return;
-  var elapsed = clamp(Math.round(performance.now() - memState.phaseStartedAt), 0, memState.answerTimeMs);
-  if (sym === memState.seq[memState.step]) {
-    memState.step++;
+function memTick() {
+  if (!game || game.kind !== 'memory' || !memState || memState.ended || paused) return;
+  if (memState.phase !== 'play') return;
+  var st = $('memStatus');
+  var remain = Math.max(0, memState.turnDeadlineAt - performance.now());
+  if (st && remain < 10000) {
+    var turnId = memTurnId();
+    st.innerHTML = (turnId === myId && !isDisplay && !amSpectator()
+      ? '👉 輪到你！剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>，快翻牌'
+      : '👀 現在輪到 <b>' + esc(playerLabel(turnId)) + '</b> · 剩 ' + Math.ceil(remain / 1000) + ' 秒');
+  }
+  /* host: current player went offline -> pass the turn */
+  if (game.hostId === myId) {
+    var present = presentPlayers();
+    if (present.length && present.indexOf(memTurnId()) < 0) {
+      memState.open = [];
+      advanceMemTurn();
+      broadcastMemState();
+      applyMemState(memStateMsg());
+      scheduleMemTurnTimeout();
+    }
+  }
+}
+function memTap(idx) {
+  if (!memState || memState.phase !== 'play' || memState.ended || paused || isDisplay || amSpectator()) return;
+  if (memTurnId() !== myId) return;
+  if (memState.matched[idx] || memState.open.indexOf(idx) >= 0 || memState.open.length >= 2) return;
+  /* dense boards (72/100 cards): first tap selects + magnifies the
+     position in the status line, second tap on the same card flips it,
+     so a fat-finger tap on a tiny cell cannot waste the turn */
+  if (memState.pairs >= 36 && memState.sel !== idx) {
+    memState.sel = idx;
     sfx('click');
-    if (btn) { btn.classList.add('right'); setTimeout(function () { btn.classList.remove('right'); }, 220); }
-    if (memState.step >= memState.seq.length) memState.myDone = true;
-  } else {
-    memState.myFailed = true;
-    sfx('wrong');
-    if (btn) btn.classList.add('wrong');
-  }
-  var dots = $('memMyDots');
-  if (dots) {
-    dots.textContent = memState.seq.map(function (_, i) {
-      return i < memState.step ? '●' : '○';
-    }).join(' ') + (memState.myDone ? ' ✅' : (memState.myFailed ? ' ❌' : ''));
-  }
-  if (memState.myDone || memState.myFailed) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-sym]'), function (x) { x.disabled = true; });
+    showMemPanel();
+    var cols = memColsFor(memState.pairs, false);
     var st = $('memStatus');
-    if (st) st.innerHTML = memState.myDone ? '🎉 全部點對！等大家答完' : '❌ 點錯了，這回合結束，等大家答完';
-    if (memState.myDone) sfx('right');
+    if (st) st.innerHTML = '🔍 已選第 <b>' + (Math.floor(idx / cols) + 1) + ' 排第 ' +
+      (idx % cols + 1) + ' 張</b>，再點一次翻開（點別張改選）';
+    return;
   }
-  broadcast({ type: 'memory-progress', round: memState.round, step: memState.step,
-    done: memState.myDone, failed: memState.myFailed, elapsed: elapsed });
-  applyMemProgress(myId, memState.round, memState.step, memState.myDone, memState.myFailed, elapsed);
+  memState.sel = -1;
+  sfx('click');
+  if (game.hostId === myId) processMemFlip(myId, idx);
+  else broadcast({ type: 'memory-flip', idx: idx });
 }
-function applyMemProgress(id, round, step, done, failed, elapsed) {
-  if (!game || game.kind !== 'memory' || !memState || memState.phase !== 'answer' || memState.round !== round) return;
-  if (!isGamePlayer(id)) return;
-  var len = memState.seq.length;
-  var cur = memState.progress[id] || { step: 0, done: false, failed: false };
-  if (cur.done || cur.failed) return;
-  var v = clamp(Math.round(step || 0), 0, len);
-  if (v < cur.step) return;
-  memState.progress[id] = {
-    step: v,
-    done: !!done && v >= len,
-    failed: !!failed && !(!!done && v >= len),
-    elapsed: clamp(Math.round(elapsed || 0), 0, memState.answerTimeMs || 60000)
-  };
-  updateMemList();
-  if (game.hostId === myId) memMaybeReveal();
-}
-function memMaybeReveal() {
-  if (!memState || memState.phase !== 'answer') return;
-  var present = presentPlayers();
-  var finished = present.filter(function (id) {
-    var p = memState.progress[id];
-    return p && (p.done || p.failed);
-  }).length;
-  if (present.length && finished >= present.length) {
-    var roundAt = memState.round;
-    after(400, function () { hostRevealMemory(roundAt); });
-  }
-}
-function hostRevealMemory(round) {
+function processMemFlip(by, idx) {
   if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
-  if (memState.phase !== 'answer' || memState.round !== round) return;
-  memState.phase = 'reveal';
-  var len = memState.seq.length;
-  var results = game.players.map(function (id) {
-    var p = memState.progress[id] || { step: 0, done: false, failed: false, elapsed: memState.answerTimeMs };
-    var gained = memRoundPoints(len, p.step, p.done, p.elapsed, memState.answerTimeMs);
-    memState.points[id] = (memState.points[id] || 0) + gained;
-    return { id: id, step: p.step, done: !!p.done, failed: !!p.failed, gained: gained, points: memState.points[id] };
-  });
-  var msg = { type: 'memory-reveal', round: round, total: memState.total, seq: memState.seq, results: results };
-  broadcast(msg);
-  showMemReveal(msg);
-  after(3400, memNextRound);
+  if (memState.phase !== 'play' || by !== memTurnId()) return;
+  idx = idx | 0;
+  if (idx < 0 || idx >= memState.deck.length) return;
+  if (memState.matched[idx] || memState.open.indexOf(idx) >= 0 || memState.open.length >= 2) return;
+  memState.open.push(idx);
+  memState.flips[by] = (memState.flips[by] || 0) + 1;
+  if (memState.open.length === 2) {
+    var a = memState.open[0], b = memState.open[1];
+    if (memState.deck[a] === memState.deck[b]) {
+      memState.matched[a] = 1;
+      memState.matched[b] = 1;
+      memState.scores[by] = (memState.scores[by] || 0) + 1;
+      memState.open = [];
+      memState.turnDeadlineAt = performance.now() + memTurnMs();
+      broadcastMemState();
+      applyMemState(memStateMsg());
+      sfx('right');
+      if (memMatchedCount() >= memState.pairs) { hostEndMemory(); return; }
+      scheduleMemTurnTimeout();
+      return;
+    }
+    memState.phase = 'resolving';
+    broadcastMemState();
+    applyMemState(memStateMsg());
+    sfx('wrong');
+    after(1300, function () {
+      if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+      if (memState.phase !== 'resolving') return;
+      memState.open = [];
+      memState.phase = 'play';
+      advanceMemTurn();
+      broadcastMemState();
+      applyMemState(memStateMsg());
+      scheduleMemTurnTimeout();
+    });
+    return;
+  }
+  broadcastMemState();
+  applyMemState(memStateMsg());
 }
-function showMemReveal(msg) {
-  if (!memState) return;
-  memState.phase = 'reveal';
-  memState.round = msg.round;
-  if (Array.isArray(msg.seq)) memState.seq = msg.seq;
-  var byId = {};
-  (msg.results || []).forEach(function (r) {
-    if (!r || !isGamePlayer(r.id)) return;
-    byId[r.id] = r;
-    memState.points[r.id] = clamp(Math.round(r.points || 0), 0, 999);
-    memState.progress[r.id] = { step: r.step | 0, done: !!r.done, failed: !!r.failed };
+function advanceMemTurn() {
+  var present = presentPlayers();
+  for (var i = 0; i < game.players.length; i++) {
+    memState.turnIdx = (memState.turnIdx + 1) % game.players.length;
+    if (!present.length || present.indexOf(memTurnId()) >= 0) break;
+  }
+  memState.turnDeadlineAt = performance.now() + memTurnMs();
+}
+function scheduleMemTurnTimeout() {
+  if (game.hostId !== myId || !memState) return;
+  var turnAt = memState.turnIdx;
+  var remain = Math.max(500, memState.turnDeadlineAt - performance.now());
+  after(remain, function () {
+    if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+    if (memState.phase !== 'play' || memState.turnIdx !== turnAt) return;
+    if (performance.now() < memState.turnDeadlineAt - 200) { scheduleMemTurnTimeout(); return; }
+    memState.open = [];
+    advanceMemTurn();
+    broadcastMemState();
+    applyMemState(memStateMsg());
+    scheduleMemTurnTimeout();
   });
-  var mine = byId[myId];
-  var seqText = (memState.seq || []).map(function (i) { return MEM_SYMBOLS[i]; }).join(' ');
-  showPanel('<div class="pTitle">🃏 記憶翻牌 · 第 ' + msg.round + ' / ' + (msg.total || memState.total) + ' 回合揭曉</div>' +
-    '<div class="pSub">正確順序</div><div class="memSeq">' + seqText + '</div>' +
-    '<div class="pBody">' + (isDisplay || amSpectator()
-      ? (msg.results || []).filter(function (r) { return r.done; }).length + ' 人全部點對'
-      : (mine && mine.done ? '🎉 全部點對 +' + mine.gained + ' 分'
-        : '這回合 +' + (mine ? mine.gained : 0) + ' 分，下一回合討回來')) + '</div>' +
-    '<div class="revealList compactList" id="memList"></div>' + spectatorNote() + lobbyBtnHtml());
-  bindLobbyBtn();
-  updateMemList();
-  sfx(mine && mine.done ? 'right' : 'reveal');
 }
 function hostEndMemory() {
   if (!memState || memState.ended || game.hostId !== myId) return;
   memState.ended = true;
+  memState.phase = 'done';
   if (memState.tick) { clearInterval(memState.tick); memState.tick = null; }
-  var msg = { type: 'memory-end', points: memState.points };
+  var msg = { type: 'memory-end', pairs: memState.pairs,
+    scores: memState.scores, flips: memState.flips };
   broadcast(msg);
   showMemEnd(msg);
 }
 function showMemEnd(msg) {
-  if (!memState) memState = { points: {} };
+  if (!memState) memState = newMemState();
   memState.ended = true;
   memState.phase = 'done';
   if (memState.tick) { clearInterval(memState.tick); memState.tick = null; }
-  Object.keys(msg.points || {}).forEach(function (id) {
-    if (isGamePlayer(id)) memState.points[id] = clamp(Math.round(msg.points[id] || 0), 0, 999);
+  if (msg.pairs) memState.pairs = clamp(msg.pairs | 0, 1, MEM_SYMBOLS.length);
+  if (msg.scores) Object.keys(msg.scores).forEach(function (id) {
+    if (isGamePlayer(id)) memState.scores[id] = clamp(Math.round(msg.scores[id] || 0), 0, memState.pairs);
+  });
+  if (msg.flips) Object.keys(msg.flips).forEach(function (id) {
+    if (isGamePlayer(id)) memState.flips[id] = clamp(Math.round(msg.flips[id] || 0), 0, 999);
   });
   var ranked = game.players.slice().sort(function (a, b) {
-    return (memState.points[b] || 0) - (memState.points[a] || 0);
+    return (memState.scores[b] || 0) - (memState.scores[a] || 0) ||
+      (memState.flips[a] || 0) - (memState.flips[b] || 0);
   });
-  var pts = tiePointsMap(ranked, function (id) { return memState.points[id] || 0; });
+  var pts = tiePointsMap(ranked, function (id) {
+    return (memState.scores[id] || 0) * 100 - (memState.flips[id] || 0);
+  });
   var medals = ['🥇', '🥈', '🥉'];
   var rows = ranked.map(function (id, idx) {
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
-      ' — ' + (memState.points[id] || 0) + ' 分 <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+      ' — ' + (memState.scores[id] || 0) + ' 對（翻 ' + (memState.flips[id] || 0) + ' 張）' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
   }).join('');
   if (!memState.scored && !isDisplay && !amSpectator() && pts[myId]) {
     memState.scored = true;
     addScore(pts[myId]);
   }
-  showGameEndPanel('memory', '🃏 記憶翻牌', '🏆 ' + esc(playerLabel(ranked[0])) + ' 記性最好！', rows);
+  showGameEndPanel('memory', '🃏 記憶翻牌',
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 配到最多對！', rows);
 }
 
 /* ================= audio: sfx only =================
@@ -4701,9 +4759,8 @@ function setPaused(on, byId, ts) {
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
       arrowState.deadlineAt += duration; arrowState.shownAt += duration;
     }
-    if (memState && !memState.ended) {
-      if (memState.phaseStartedAt) memState.phaseStartedAt += duration;
-      if (memState.phase === 'answer' && memState.answerDeadlineAt) memState.answerDeadlineAt += duration;
+    if (memState && !memState.ended && memState.turnDeadlineAt) {
+      memState.turnDeadlineAt += duration;
     }
     resumeTimers();
     sfx('click');
@@ -4866,7 +4923,7 @@ $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle');
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'draw-stroke': 1,
-  'traffic-progress': 1, 'mole-progress': 1, 'memory-progress': 1 };
+  'traffic-progress': 1, 'mole-progress': 1 };
 function broadcast(obj) {
   if (!netClient || !netOnline) return;
   obj.id = myId;
@@ -4993,17 +5050,13 @@ function gameSnapshot() {
     snap.remainMs = arrowState.phase === 'q' && arrowState.deadlineAt
       ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
   } else if (game.kind === 'memory' && memState) {
-    snap.phase = memState.phase; snap.round = memState.round; snap.total = memState.total;
-    snap.points = memState.points; snap.progress = memState.progress;
+    snap.phase = memState.phase; snap.pairs = memState.pairs;
+    snap.matched = Object.keys(memState.matched).map(Number);
+    snap.open = memState.open.slice(); snap.turnIdx = memState.turnIdx;
+    snap.scores = memState.scores; snap.flips = memState.flips;
     snap.ended = !!memState.ended;
-    /* sequence only while it is being shown or revealed; never during
-       the answer phase, so a refreshed projector cannot leak it */
-    if (memState.phase === 'show' || memState.phase === 'reveal') snap.seq = memState.seq;
-    snap.showElapsedMs = memState.phase === 'show' && memState.phaseStartedAt
-      ? Math.max(0, performance.now() - memState.phaseStartedAt) : 0;
-    snap.answerTimeMs = memState.answerTimeMs;
-    snap.remainMs = memState.phase === 'answer' && memState.answerDeadlineAt
-      ? Math.max(0, memState.answerDeadlineAt - performance.now()) : 0;
+    snap.turnRemainMs = memState.phase === 'play'
+      ? Math.max(0, Math.round(memState.turnDeadlineAt - performance.now())) : 0;
   } else if (game.kind === 'undercover' && ucState) {
     snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
     snap.ucRound = ucState.round; snap.alive = ucState.alive; snap.eliminated = ucState.eliminated;
@@ -5184,24 +5237,15 @@ function initLateJoin(msg) {
       updateArrowList();
     } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
   } else if (game.kind === 'memory') {
-    memState = { phase: snap.phase || 'wait', round: snap.round || 0,
-      total: snap.total || memTotalFor(game.players.length),
-      seq: snap.seq || memSeqFor(game.seed, snap.round || 1),
-      step: 0, myDone: true, myFailed: false, progress: snap.progress || {},
-      points: snap.points || {}, phaseStartedAt: 0, answerDeadlineAt: 0,
-      answerTimeMs: snap.answerTimeMs || 0, tick: null, scored: true, ended: !!snap.ended };
+    memState = newMemState();
+    memState.scored = true;
     if (snap.ended) showMemEnd(snap);
-    else if (snap.phase === 'show') applyMemShow(snap.round, snap.seq, snap.total, snap.showElapsedMs || 0);
-    else if (snap.phase === 'answer') applyMemAnswer(snap.round, snap.answerTimeMs, snap.total, snap.remainMs);
-    else if (snap.phase === 'reveal') {
-      showMemReveal({ round: snap.round, total: snap.total, seq: snap.seq,
-        results: game.players.map(function (id) {
-          var pr = (snap.progress || {})[id] || {};
-          return { id: id, step: pr.step || 0, done: !!pr.done, failed: !!pr.failed,
-            gained: 0, points: (snap.points || {})[id] || 0 };
-        }) });
-    } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
-    if (memState) { memState.myDone = true; memState.scored = true; }
+    else if (snap.phase === 'play' || snap.phase === 'resolving') {
+      applyMemState({ phase: snap.phase, pairs: snap.pairs, matched: snap.matched,
+        open: snap.open, turnIdx: snap.turnIdx, scores: snap.scores,
+        flips: snap.flips, turnRemainMs: snap.turnRemainMs });
+    } else showMemPanel();
+    if (memState) memState.scored = true;
   } else if (game.kind === 'undercover') {
     var ucSetupLate = ucSetup(game.players, game.seed);
     ucState = { undercovers: ucSetupLate.undercovers, pairIdx: ucSetupLate.pairIdx,
@@ -5479,26 +5523,13 @@ function handleMessage(msg) {
     case 'arrow-end':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
       break;
-    case 'memory-show':
-      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
-          !(memState.phase === 'show' && memState.round === msg.round)) {
-        applyMemShow(msg.round | 0, msg.seq, msg.total | 0, 0);
-      }
+    case 'memory-flip':
+      if (game && game.kind === 'memory') processMemFlip(msg.id, msg.idx | 0);
       break;
-    case 'memory-answer':
-      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
-          memState.round === msg.round && memState.phase === 'show') {
-        applyMemAnswer(msg.round | 0, msg.timeMs | 0, msg.total | 0, null);
+    case 'memory-state':
+      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) {
+        applyMemState(msg);
       }
-      break;
-    case 'memory-progress':
-      if (game && game.kind === 'memory') {
-        applyMemProgress(msg.id, msg.round | 0, msg.step | 0, !!msg.done, !!msg.failed, msg.elapsed | 0);
-      }
-      break;
-    case 'memory-reveal':
-      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId &&
-          memState.round === msg.round && memState.phase === 'answer') showMemReveal(msg);
       break;
     case 'memory-end':
       if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
@@ -5617,19 +5648,23 @@ function electNewHost() {
         after(aRemain + 700, function () { hostRevealArrow(aRound); });
       } else after(1500, arrowNextRound);
     } else if (kind === 'memory' && memState && !memState.ended) {
-      if (memState.phase === 'wait' || !memState.round) memNextRound();
-      else if (memState.phase === 'show') {
-        var mRound = memState.round;
-        var mShowRemain = Math.max(0, memState.seq.length * 700 + 600 -
-          (performance.now() - memState.phaseStartedAt));
-        after(mShowRemain, function () { hostStartMemAnswer(mRound); });
-      } else if (memState.phase === 'answer') {
-        var mRound2 = memState.round;
-        var mRemain = memState.answerDeadlineAt
-          ? Math.max(0, memState.answerDeadlineAt - performance.now()) : 0;
-        memMaybeReveal();
-        after(mRemain + 700, function () { hostRevealMemory(mRound2); });
-      } else after(1800, memNextRound);
+      if (memState.phase === 'wait') hostStartMemory();
+      else if (memState.phase === 'resolving') {
+        after(900, function () {
+          if (!game || game.kind !== 'memory' || game.hostId !== myId || !memState || memState.ended) return;
+          if (memState.phase !== 'resolving') return;
+          memState.open = [];
+          memState.phase = 'play';
+          advanceMemTurn();
+          broadcastMemState();
+          applyMemState(memStateMsg());
+          scheduleMemTurnTimeout();
+        });
+      } else {
+        broadcastMemState();
+        applyMemState(memStateMsg());
+        scheduleMemTurnTimeout();
+      }
     }
   });
   updateScoreboard();
@@ -5675,7 +5710,7 @@ function removePeer(id) {
         }
       }
       if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
-      if (game.kind === 'memory' && memState) memMaybeReveal();
+      if (game.kind === 'memory' && memState) memTick();
     }
   }
   updateScoreboard();
