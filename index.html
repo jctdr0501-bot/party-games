@@ -173,7 +173,8 @@
   .raceFinish { position: absolute; right: 0; top: 0; bottom: 0; width: 16px;
     background: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; opacity: .9; }
   .raceCar { position: absolute; top: 50%; left: 0; transform: translate(0,-50%) scaleX(-1);
-    font-size: 26px; line-height: 1; transition: left .22s linear; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+    font-size: 26px; line-height: 1; transition: transform .3s cubic-bezier(.25,.8,.35,1); will-change: transform;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
   .racePct { flex: 0 0 52px; font-size: 13.5px; font-weight: 900; color: #ffd76a; }
   .raceLane.me .raceTrack { border-color: #ffd76a; box-shadow: 0 0 16px rgba(255,200,80,.45); }
   #raceTapBtn { width: 100%; min-height: 150px; border: none; border-radius: 22px; cursor: pointer;
@@ -274,27 +275,122 @@
   .arrowBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
   .arrowBtn:disabled { opacity: .75; cursor: default; }
   .arrowCenter { display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  /* v24 game animations: transform/opacity only, animate changed items */
+  .die { display: inline-block; }
+  .die.rolling { animation: dieRoll .5s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i, 0) * 55ms); }
+  @keyframes dieRoll {
+    from { transform: rotateX(0) rotateY(0) translateY(0) rotate(-14deg); }
+    50% { transform: rotateX(150deg) translateY(-7px) scale(1.18) rotate(8deg); }
+    to { transform: rotateY(160deg) translateY(-2px) rotate(16deg); } }
+  .die.revealed { animation: dieLand .5s cubic-bezier(.34,1.56,.64,1) both;
+    animation-delay: calc(var(--i, 0) * 70ms); }
+  @keyframes dieLand {
+    from { transform: rotateX(92deg) scale(.55); opacity: 0; }
+    60% { transform: rotateX(-12deg) scale(1.28); opacity: 1; }
+    to { transform: rotateX(0) scale(1); opacity: 1; } }
+  #panel .diceRow.win { animation: diceWinGlow 1s ease-in-out infinite alternate; }
+  @keyframes diceWinGlow {
+    from { box-shadow: 0 0 10px rgba(255,200,80,.25); }
+    to { box-shadow: 0 0 28px rgba(255,200,80,.65); } }
+  .rpsHand { display: inline-block; animation: rpsPop .55s cubic-bezier(.34,1.8,.64,1) both; }
+  @keyframes rpsPop {
+    from { transform: scale(.2) rotate(-38deg) translateY(14px); opacity: 0; }
+    60% { transform: scale(1.45) rotate(10deg); opacity: 1; }
+    to { transform: scale(1) rotate(0); opacity: 1; } }
+  #panel .rpsPick.right { animation: rpsPunch .45s cubic-bezier(.34,1.8,.64,1); }
+  @keyframes rpsPunch {
+    0% { transform: scale(1); } 40% { transform: scale(1.22) rotate(-4deg); }
+    100% { transform: scale(1.06); } }
+  .moleCell { overflow: hidden; }
+  .moleFace { display: inline-block; }
+  .moleCell.up .moleFace { animation: moleUp .3s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes moleUp {
+    from { transform: translateY(72%) scale(.7); opacity: .4; }
+    65% { transform: translateY(-9%) scale(1.14); opacity: 1; }
+    to { transform: translateY(0) scale(1); opacity: 1; } }
+  .moleFace.hit { animation: moleHit .32s ease both; }
+  @keyframes moleHit {
+    0% { transform: scale(1.5) rotate(-12deg); }
+    100% { transform: scale(1) rotate(0); } }
+  .moleCell.wrongCell { animation: moleShake .3s ease; }
+  @keyframes moleShake {
+    0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); }
+    55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  .bombBig.passIn { animation: bombPass .55s cubic-bezier(.3,1.4,.5,1) both,
+    bombWobble .45s ease-in-out .55s infinite alternate; }
+  @keyframes bombPass {
+    from { transform: translate(-110px,-46px) rotate(-52deg) scale(.62); opacity: .35; }
+    62% { transform: translate(16px,8px) rotate(12deg) scale(1.12); opacity: 1; }
+    to { transform: translate(0,0) rotate(0) scale(1); opacity: 1; } }
+  .bombHolderPop { display: inline-block; animation: rpsPop .5s cubic-bezier(.34,1.8,.64,1) both; }
+  .aliveChip.holding { animation: chipPulse .6s ease-in-out infinite alternate; }
+  @keyframes chipPulse {
+    from { box-shadow: 0 0 8px rgba(255,77,94,.4); }
+    to { box-shadow: 0 0 24px rgba(255,77,94,.9); } }
+  .quizRevealOpts { perspective: 700px; }
+  .quizRevealOpts .pBtn:disabled { opacity: .62; }
+  .quizRevealOpts .pBtn.right:disabled, .quizRevealOpts .pBtn.wrong:disabled { opacity: 1; }
+  .quizRevealOpts .pBtn { animation: quizFlip .55s cubic-bezier(.34,1.4,.64,1) both;
+    animation-delay: calc(var(--i, 0) * 95ms); }
+  @keyframes quizFlip {
+    from { transform: rotateX(94deg) scale(.92); opacity: 0; }
+    62% { transform: rotateX(-10deg) scale(1.04); opacity: 1; }
+    to { transform: rotateX(0) scale(1); opacity: 1; } }
+  .ucElimRow { animation: ucFlip .75s cubic-bezier(.34,1.4,.64,1) both;
+    background: rgba(200,31,60,.22); border: 1px solid rgba(255,106,122,.65);
+    border-radius: 12px; padding: 2px 12px; margin: 4px 0; }
+  @keyframes ucFlip {
+    from { transform: rotateX(96deg) scale(.94); opacity: 0; }
+    60% { transform: rotateX(-9deg) scale(1.03); opacity: 1; }
+    to { transform: rotateX(0) scale(1); opacity: 1; } }
+  .ucHeadPop { animation: rpsPop .6s cubic-bezier(.34,1.7,.64,1) both; }
+  .arrowBig.slide-left { animation: arrowFromRight .34s cubic-bezier(.25,1.4,.5,1) both; }
+  .arrowBig.slide-right { animation: arrowFromLeft .34s cubic-bezier(.25,1.4,.5,1) both; }
+  .arrowBig.slide-up { animation: arrowFromBottom .34s cubic-bezier(.25,1.4,.5,1) both; }
+  .arrowBig.slide-down { animation: arrowFromTop .34s cubic-bezier(.25,1.4,.5,1) both; }
+  @keyframes arrowFromRight { from { transform: translateX(96px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes arrowFromLeft { from { transform: translateX(-96px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes arrowFromBottom { from { transform: translateY(72px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes arrowFromTop { from { transform: translateY(-72px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .arrowBig.revealPop { animation: rpsPop .5s cubic-bezier(.34,1.8,.64,1) both; }
+  .lightBanner { transition: background .15s, box-shadow .15s; }
   .memBoard { display: grid; gap: 6px; width: 100%; max-width: 560px;
     height: min(56dvh, 540px); margin: 2px auto 10px; }
   .memCard { position: relative; min-height: 0; min-width: 0; border-radius: 12px; cursor: pointer;
+    padding: 0; background: none; border: none;
     font-size: clamp(20px, 5.6vw, 34px); line-height: 1; color: #ffe9a3;
-    background: linear-gradient(160deg, #3b2a7a, #1c1445);
-    border: 1.5px solid rgba(196,154,255,.55);
-    box-shadow: inset 0 0 0 3px rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4);
     touch-action: manipulation; -webkit-user-select: none; user-select: none;
-    transition: transform .18s, background .18s, border-color .18s; }
-  .memCard::after { content: attr(data-pos); position: absolute; right: 3px; bottom: 2px;
+    perspective: 520px; transition: transform .18s; }
+  .memInner { position: absolute; inset: 0; transform-style: preserve-3d;
+    transition: transform .48s cubic-bezier(.34,1.3,.5,1); }
+  .memCard.is-open .memInner { transform: rotateY(180deg); }
+  .memCard.flipping .memInner { will-change: transform; }
+  .memFace { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border: 1.5px solid rgba(196,154,255,.55);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4); }
+  .memFront { background: linear-gradient(160deg, #3b2a7a, #1c1445); }
+  .memFront::after { content: attr(data-pos); position: absolute; right: 3px; bottom: 2px;
     font-size: 8px; font-weight: 700; color: rgba(220,228,255,.45); letter-spacing: .02em; }
+  .memBack { transform: rotateY(180deg);
+    background: linear-gradient(160deg, #fff7e0, #ffe1a8); border-color: #ffd76a;
+    box-shadow: 0 0 20px rgba(255,200,80,.55); }
   .memCard:not(:disabled):active { transform: scale(.92); }
-  .memCard.open { background: linear-gradient(160deg, #fff7e0, #ffe1a8); border-color: #ffd76a;
-    transform: rotateY(180deg); box-shadow: 0 0 20px rgba(255,200,80,.55); }
-  .memCard.matched { background: linear-gradient(160deg, rgba(20,110,64,.95), rgba(10,64,38,.95));
-    border-color: #4dff9d; opacity: .82; }
-  .memCard.sel { border-color: #ff6ec7; box-shadow: 0 0 0 3px rgba(255,110,199,.75), 0 0 22px rgba(255,110,199,.6);
-    transform: scale(1.14); z-index: 2; }
+  .memCard.matched .memBack { background: linear-gradient(160deg, rgba(20,110,64,.95), rgba(10,64,38,.95));
+    border-color: #4dff9d; opacity: .9; }
+  .memCard.justMatched .memBack { animation: memMatchPop .65s ease; }
+  @keyframes memMatchPop {
+    0% { box-shadow: 0 0 0 rgba(77,255,157,0); }
+    35% { box-shadow: 0 0 34px rgba(77,255,157,.95), inset 0 0 18px rgba(77,255,157,.7); }
+    100% { box-shadow: 0 0 14px rgba(77,255,157,.45); } }
+  .memCard.sel { z-index: 2; transform: scale(1.14); }
+  .memCard.sel .memFace { border-color: #ff6ec7;
+    box-shadow: 0 0 0 3px rgba(255,110,199,.75), 0 0 22px rgba(255,110,199,.6); }
   .memCard:disabled { cursor: default; }
   body.display .memBoard { max-width: 860px; height: min(62dvh, 620px); gap: 8px; }
-  body.display .memCard { font-size: clamp(30px, 4.4vw, 52px); border-radius: 14px; }
+  body.display .memCard { font-size: clamp(30px, 4.4vw, 52px); }
+  body.display .memFace { border-radius: 14px; }
   /* memory board needs the full phone width (100 cards): hide the
      reaction rail while it is open so cards stay tappable */
   body.memOpen #reactions { display: none; }
@@ -302,7 +398,8 @@
     body.memOpen #panelWrap { padding-left: 8px; padding-right: 8px; }
     body.memOpen #panel { width: 100%; padding-left: 10px; padding-right: 10px; }
     .memBoard { height: min(58dvh, 560px); gap: 4px; }
-    .memCard { font-size: clamp(17px, 5.2vw, 28px); border-radius: 9px; }
+    .memCard { font-size: clamp(17px, 5.2vw, 28px); }
+    .memFace { border-radius: 9px; }
   }
   /* v22 phone panel fit: reserve the left reaction rail + top
      scoreboard so game buttons are never covered or below the fold */
@@ -330,21 +427,16 @@
   #voteBar { position: fixed; left: 50%; transform: translateX(-50%); z-index: 32;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 264px);
-    padding: 10px 12px 10px 20px; border-radius: 999px;
+    padding: 12px 20px; border-radius: 999px;
     background: rgba(14,10,44,.86); border: 1px solid rgba(255,110,199,.5);
     box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 26px rgba(255,45,149,.25);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
   #voteInfo { font-size: 14px; color: rgba(224,234,255,.92); white-space: nowrap; }
   #voteInfo b { color: #ffd76a; }
-  #settleBtn { flex: none; min-height: 50px; padding: 12px 24px; border: none; border-radius: 999px; cursor: pointer;
-    font-size: 16.5px; font-weight: 900; letter-spacing: .05em; color: #20082e;
-    background: linear-gradient(92deg, #ff6ec7, #ffd76a); box-shadow: 0 6px 22px rgba(255,110,199,.45);
-    transition: transform .14s; }
-  #settleBtn:active { transform: scale(.95); }
   @media (max-width: 640px) { #voteBar { left: 68px; right: 12px; transform: none; max-width: none;
-      padding: 8px 10px 8px 14px; gap: 9px; }
+      padding: 10px 14px; gap: 9px; }
     #voteInfo { font-size: 12.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    #settleBtn { padding: 11px 17px; font-size: 15px; } }
+  }
 
   /* ---------- game panel ---------- */
   #panelWrap { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
@@ -487,7 +579,7 @@
   #nameCard .nBtn.primary { background: linear-gradient(92deg,#ff6ec7,#ffd76a); color: #20082e; font-weight: 900; border: none; }
 
   /* ---------- display (projector) mode ---------- */
-  body.display #reactions, body.display #settleBtn,
+  body.display #reactions,
   body.display #pauseBtn, body.display .lobbyTools { display: none !important; }
   body.display #grid, body.display #voteBar, body.display #panelWrap, body.display #roomPill { pointer-events: none; }
   body.display #scoreboard { left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px));
@@ -682,7 +774,6 @@
 
 <div id="voteBar">
   <span id="voteInfo">還沒人投票</span>
-  <button id="settleBtn" type="button">🎲 結算開局</button>
 </div>
 
 <div id="qrCard" aria-label="掃 QR 加入房間">
@@ -730,7 +821,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v23 · 2026-12-16</div>
+<div id="version">v24 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1283,12 +1374,6 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   sfx('win');
   confetti();
 }
-$('settleBtn').addEventListener('click', function () {
-  if (isDisplay) return;
-  if (game || settling) { showToast('遊戲進行中<span class="sub">等這一局結束</span>', 2000); return; }
-  settleVote('manual');
-});
-
 function startGameBroadcast(kind) {
   if (isDisplay) return;
   if (!game && someoneElseInGame()) {
@@ -1749,8 +1834,15 @@ function showQuizReveal(round, results) {
     : (mine && mine.correct
       ? '🎉 你答對了 +' + mine.points + ' 分（' + (mine.elapsed / 1000).toFixed(1) + ' 秒）'
       : (mine ? '這題你得 0 分，下一題討回來！' : '這題你沒作答，0 分'));
+  var revealOpts = quizOptions(qi).map(function (o, oIdx) {
+    var mineChoice = quizState.answers[myId] && quizState.answers[myId].choice === oIdx;
+    return '<button class="pBtn' + (o.right ? ' right' : (mineChoice ? ' wrong' : '')) +
+      '" type="button" disabled style="--i:' + oIdx + '">' +
+      (o.right ? '✅ ' : (mineChoice ? '❌ ' : '')) + esc(o.t) + '</button>';
+  }).join('');
   showPanel('<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / ' + (quizState.total || 8) + ' 題揭曉</div>' +
     '<div class="pSub">' + esc(quizCfg().bank[qi][0]) + '</div>' +
+    '<div class="pOpts quizRevealOpts">' + revealOpts + '</div>' +
     '<div class="bigWord">✅ ' + esc(correctText) + '</div>' +
     '<div class="pSub">' + fastHtml + '<br>' + esc(myHtml) + '</div>' +
     '<div class="pTitle">🏆 目前排行榜</div>' +
@@ -1879,9 +1971,11 @@ function showRpsReveal(round, picks) {
       if (other !== id && picks[other] && beatsMap[mine] === picks[other]) points[id]++;
     });
   });
-  var rows = game.players.map(function (id) {
+  var rows = game.players.map(function (id, rpsIdx) {
     var r = RPS.filter(function (x) { return x.id === picks[id]; })[0];
-    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' + (r ? r.emoji + ' ' + r.name : '（沒出拳）') +
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' + (r
+      ? '<span class="rpsHand" style="animation-delay:' + (rpsIdx * 75) + 'ms">' + r.emoji + '</span> ' + r.name
+      : '（沒出拳）') +
       (points[id] ? ' <b style="color:#ffd76a">+' + points[id] + ' 分</b>' : '') + '</div>';
   }).join('');
   showPanel('<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合揭曉</div>' +
@@ -2201,7 +2295,13 @@ function diceRound() {
       var win = revealed && r.sc.total === best;
       html += '<div class="diceRow' + (win ? ' win' : '') + '">' +
         '<span>' + dotHtml(r.id) + esc(playerLabel(r.id)) + '</span>' +
-        '<span class="diceFaces">' + (revealed ? r.dice.map(function (d) { return DICE_FACES[d - 1]; }).join('') : '🎲🎲🎲🎲🎲') + '</span>' +
+        '<span class="diceFaces">' + (revealed
+          ? r.dice.map(function (d, di) {
+              return '<span class="die revealed" style="--i:' + di + '">' + DICE_FACES[d - 1] + '</span>';
+            }).join('')
+          : [0,1,2,3,4].map(function (di) {
+              return '<span class="die rolling" style="--i:' + di + '">🎲</span>';
+            }).join('')) + '</span>' +
         '<span class="diceTotal">' + (revealed ? (win ? '👑 ' : '') + r.sc.total + ' 點' + (r.sc.label ? '<div style="font-size:11px">' + r.sc.label + '</div>' : '') : '…') + '</span></div>';
     });
     if (revealed) {
@@ -2454,7 +2554,8 @@ function showUcResult(result) {
   var pair = UC_PAIRS[ucState.pairIdx] || ['臥底詞', '平民詞'];
   var rows = game.players.map(function (id) {
     var gone = ucState.eliminated.indexOf(id) >= 0;
-    return '<div>' + dotHtml(id) + esc(playerLabel(id)) +
+    var flipRow = id === result.elim || (result.winner && ucIsUnder(id));
+    return '<div' + (flipRow ? ' class="ucElimRow"' : '') + '>' + dotHtml(id) + esc(playerLabel(id)) +
       (result.winner && ucIsUnder(id) ? ' 🕵️ <b style="color:#ff8fa3">臥底</b>' : '') +
       (gone ? '（已淘汰）' : '') + ' — ' + (tally[id] || 0) + ' 票</div>';
   }).join('');
@@ -2480,7 +2581,7 @@ function showUcResult(result) {
   else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪描述</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
   showPanel('<div class="pTitle">🕵️ 誰是臥底 · 第 ' + ucState.round + ' 輪結果</div>' + ucSetupText() +
-    '<div class="pBody">' + esc(head) + '</div>' +
+    '<div class="pBody ucHeadPop">' + esc(head) + '</div>' +
     '<div class="pSub">' + esc(sub) + '</div>' +
     '<div class="revealList">' + rows + '</div>' + action + lobbyBtnHtml());
   bindLobbyBtn();
@@ -2849,7 +2950,11 @@ function updateRaceLanes() {
     var pct = raceState.distance ? clamp(taps / raceState.distance, 0, 1) : 0;
     var car = lane.querySelector('.raceCar');
     var label = lane.querySelector('.racePct');
-    if (car) car.style.left = 'calc(' + Math.round(pct * 100) + '% - ' + Math.round(pct * 40) + 'px)';
+    if (car) {
+      var track = lane.querySelector('.raceTrack');
+      var maxX = track ? Math.max(0, track.clientWidth - 42) : 0;
+      car.style.transform = 'translate(' + Math.round(pct * maxX) + 'px,-50%) scaleX(-1)';
+    }
     if (label) label.textContent = (pct >= 1 ? '🏁 ' : '') + Math.round(pct * 100) + '%';
   });
 }
@@ -3510,7 +3615,11 @@ function updateTrafficLanes() {
     var pct = trafficState.distance ? clamp(pos / trafficState.distance, 0, 1) : 0;
     var car = lane.querySelector('.raceCar');
     var label = lane.querySelector('.racePct');
-    if (car) car.style.left = 'calc(' + Math.round(pct * 100) + '% - ' + Math.round(pct * 40) + 'px)';
+    if (car) {
+      var track = lane.querySelector('.raceTrack');
+      var maxX = track ? Math.max(0, track.clientWidth - 42) : 0;
+      car.style.transform = 'translate(' + Math.round(pct * maxX) + 'px,-50%) scaleX(-1)';
+    }
     if (label) label.textContent = (pct >= 1 ? '🏁 ' : '') + Math.round(pct * 100) + '%';
   });
 }
@@ -3712,7 +3821,7 @@ function showMolePanel() {
   if (!isDisplay && !amSpectator()) {
     html += '<div class="moleGrid" id="moleGrid">' +
       [0,1,2,3,4,5,6,7,8].map(function (c) {
-        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞">🕳️</button>';
+        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞"><span class="moleFace">🕳️</span></button>';
       }).join('') + '</div>' +
       '<div class="pSub">地鼠冒出來就敲！敲錯洞這一隻就跑掉囉</div>';
   }
@@ -3776,7 +3885,7 @@ function moleTick() {
       Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
         var c = Number(b.getAttribute('data-cell'));
         var up = c === mole.cell;
-        b.textContent = up ? (mole.golden ? '🌟' : '🐹') : '🕳️';
+        b.innerHTML = '<span class="moleFace">' + (up ? (mole.golden ? '🌟' : '🐹') : '🕳️') + '</span>';
         b.classList.toggle('up', up);
         b.classList.toggle('golden', up && mole.golden);
         b.classList.remove('wrongCell');
@@ -3807,7 +3916,7 @@ function moleTap(cell) {
     broadcast({ type: 'mole-progress', points: moleState.myPoints, hits: moleState.myHits, seq: moleState.seq });
     sfx(mole.golden ? 'right' : 'click');
     var b = document.querySelector('[data-cell="' + cell + '"]');
-    if (b) { b.textContent = '💥'; b.classList.remove('up'); }
+    if (b) { b.innerHTML = '<span class="moleFace hit">💥</span>'; b.classList.remove('up', 'golden'); }
     updateMoleList();
   } else {
     moleState.wrongCell = cell;
@@ -3941,7 +4050,10 @@ function applyBombState(msg) {
   if (Array.isArray(msg.eliminated)) {
     bombState.eliminated = msg.eliminated.filter(function (e) { return e && isGamePlayer(e.id); });
   }
-  if (holderChanged) bombState.myTaps = 0;
+  if (holderChanged) {
+    bombState.myTaps = 0;
+    bombState.passAnimKey = bombState.round + ':' + bombState.passes;
+  }
   showBombPanel();
 }
 function showBombPanel() {
@@ -3957,8 +4069,10 @@ function showBombPanel() {
   if (bombState.phase === 'wait' || !holder) {
     html += '<div class="bombBig">💣</div><div class="pBody">準備點火…</div>';
   } else {
-    html += '<div class="bombBig">💣</div>' +
-      '<div class="pBody">現在在 ' + dotHtml(holder) + '<b style="color:' + playerColor(holder) + '">' +
+    var passAnim = bombState.passes > 0 &&
+      bombState.passAnimKey === bombState.round + ':' + bombState.passes;
+    html += '<div class="bombBig' + (passAnim ? ' passIn' : '') + '">💣</div>' +
+      '<div class="pBody">現在在 ' + dotHtml(holder) + '<b class="bombHolderPop" style="color:' + playerColor(holder) + '">' +
       esc(playerLabel(holder)) + '</b> 手上！</div>' +
       '<div class="pSub">已傳 <b>' + bombState.passes + '</b> 次 · 還剩 ' + bombState.alive.length + ' 人</div>';
     if (mine) {
@@ -4169,7 +4283,7 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
   var meta = arrowDirMeta(dir);
   var myHearts = arrowState.hearts[myId] || 0;
   var html = '<div class="pTitle">⬅️ 方向反應 · 第 ' + round + ' / ' + arrowState.total + ' 題</div>' +
-    '<div class="arrowBig">' + meta.emoji + '</div>' +
+    '<div class="arrowBig slide-' + dir + '">' + meta.emoji + '</div>' +
     '<div class="pSub" id="arrowStatus">點「' + meta.label + '」！剩 ' + (arrowState.windowMs / 1000).toFixed(1) + ' 秒' +
     (isDisplay || amSpectator() ? '' : ' · 我的心 ' + '❤️'.repeat(Math.max(0, myHearts))) + '</div>';
   if (!isDisplay && !amSpectator()) {
@@ -4298,7 +4412,7 @@ function showArrowReveal(msg) {
       : (mine && mine.answered ? '💔 點錯方向，扣 1 顆心'
         : ((arrowState.hearts[myId] || 0) > 0 || (mine && mine.hearts > 0) ? '💔 太慢了，扣 1 顆心' : '💔 心用完了，旁觀中')));
   showPanel('<div class="pTitle">⬅️ 方向反應 · 第 ' + msg.round + ' / ' + (msg.total || arrowState.total) + ' 題揭曉</div>' +
-    '<div class="arrowBig">' + arrowDirMeta(msg.dir).emoji + '</div>' +
+    '<div class="arrowBig revealPop">' + arrowDirMeta(msg.dir).emoji + '</div>' +
     '<div class="pBody">' + esc(head) + '</div>' +
     '<div class="revealList compactList" id="arrowList"></div>' + spectatorNote() + lobbyBtnHtml());
   bindLobbyBtn();
@@ -4367,7 +4481,8 @@ function newMemState() {
   var pairs = memPairsFor(game.players.length);
   var st = { phase: 'wait', pairs: pairs, deck: memDeckFor(game.seed, pairs),
     matched: {}, open: [], turnIdx: 0, scores: {}, flips: {},
-    turnDeadlineAt: 0, sel: -1, seq: 0, tick: null, scored: false, ended: false, listSig: '' };
+    turnDeadlineAt: 0, sel: -1, seq: 0, tick: null, scored: false, ended: false, listSig: '',
+    renderedFace: null, renderedMatched: null };
   game.players.forEach(function (id) { st.scores[id] = 0; st.flips[id] = 0; });
   return st;
 }
@@ -4438,18 +4553,40 @@ function showMemPanel() {
   var myTurn = memState.phase === 'play' && turnId === myId && !isDisplay && !amSpectator();
   var cols = memColsFor(memState.pairs, isDisplay);
   var rows = Math.ceil(memState.deck.length / cols);
+  /* v24 flip animation: the panel is rebuilt on every state change, so a
+     card whose face changed is first rendered in its PREVIOUS face state
+     (data-flip-to = target), then flipped on the next frame so the CSS
+     rotateY transition actually runs. Unchanged cards render at their
+     final state directly — only the (at most two) changed cards animate,
+     keeping a 100-card board cheap. */
+  var prevFace = memState.renderedFace, prevMatched = memState.renderedMatched;
   var cards = memState.deck.map(function (sym, idx) {
     var isMatched = !!memState.matched[idx];
     var isOpen = memState.open.indexOf(idx) >= 0;
     var face = isMatched || isOpen;
     var posLabel = (Math.floor(idx / cols) + 1) + '-' + (idx % cols + 1);
-    return '<button class="memCard' + (isMatched ? ' matched' : '') + (isOpen ? ' open' : '') +
+    var flipping = prevFace && prevFace[idx] !== face;
+    var justMatched = isMatched && prevMatched && !prevMatched[idx];
+    var renderOpen = flipping ? !face : face;
+    return '<button class="memCard' + (isMatched ? ' matched' : '') +
+      (renderOpen ? ' is-open' : '') + (flipping ? ' flipping' : '') +
+      (justMatched ? ' justMatched' : '') +
       (memState.sel === idx ? ' sel' : '') +
-      '" type="button" data-card="' + idx + '" data-pos="' + posLabel + '"' +
+      '" type="button" data-card="' + idx + '"' +
+      (flipping ? ' data-flip-to="' + (face ? 'open' : 'closed') + '"' : '') +
       ((myTurn && !face && memState.open.length < 2) ? '' : ' disabled') +
       ' aria-label="' + (face ? '已翻開' : '蓋著的牌') + '">' +
-      (face ? MEM_SYMBOLS[sym] : '✦') + '</button>';
+      '<span class="memInner">' +
+      '<span class="memFace memFront" data-pos="' + posLabel + '">✦</span>' +
+      '<span class="memFace memBack">' + MEM_SYMBOLS[sym] + '</span>' +
+      '</span></button>';
   }).join('');
+  memState.renderedFace = memState.deck.map(function (_, idx) {
+    return !!(memState.matched[idx] || memState.open.indexOf(idx) >= 0);
+  });
+  memState.renderedMatched = memState.deck.map(function (_, idx) {
+    return !!memState.matched[idx];
+  });
   var status;
   if (memState.phase === 'wait') status = '🃏 準備洗牌…大家輪流翻兩張，湊成一對得分並再翻一次！';
   else if (myTurn) status = memState.open.length
@@ -4466,6 +4603,19 @@ function showMemPanel() {
     spectatorNote() + lobbyBtnHtml();
   showPanel(html);
   document.body.classList.add('memOpen');
+  /* start the flip transitions for cards rendered in their old face state */
+  var flipCards = document.querySelectorAll('.memCard[data-flip-to]');
+  if (flipCards.length) {
+    void document.body.offsetHeight; /* commit the starting transform */
+    requestAnimationFrame(function () {
+      Array.prototype.forEach.call(flipCards, function (b) {
+        if (!b.isConnected) return;
+        if (b.getAttribute('data-flip-to') === 'open') b.classList.add('is-open');
+        else b.classList.remove('is-open');
+        setTimeout(function () { b.classList.remove('flipping'); }, 540);
+      });
+    });
+  }
   bindLobbyBtn();
   memState.listSig = '';
   updateMemList();
