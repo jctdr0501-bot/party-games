@@ -1153,7 +1153,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v36 · 2026-12-16</div>
+<div id="version">v37 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -7870,19 +7870,15 @@ var YT_MIXES = [
   { id: 'S3wH92v3A3k', label: '🌌 Nostalgia' },
   { id: '3nQNiWdeH2Q', label: '🦸 Heroes Tonight' },
   { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10' },
-  { id: 'K4DyBUG242c', label: '🎧 On & On' },
-  { id: 'yJg-Y5byMMw', label: '⚔️ Mortals' },
-  { id: 'J2X5mJ3HDYE', label: '🛡️ Invincible' },
-  { id: 'TW9d8vYrVFQ', label: '☁️ Sky High' },
-  { id: 'zyXmsVwZqX4', label: '💔 Why We Lose' },
-  { id: '__CRWE-L45k', label: '🔺 Symbolism' },
-  { id: 'q1ULJ92aldE', label: '😊 Feel Good' }
+  { id: 'PLRBp0Fe2Gpgn8Y9qI-p0aTxVtw8onBSFj', label: '📈 NCS Top 50', playlist: true }
 ];
-function ytSrc(id) {
+function ytSrc(mix) {
   var origin = (window.location.origin && window.location.origin !== 'null')
     ? '&origin=' + encodeURIComponent(window.location.origin) : '';
-  return 'https://www.youtube-nocookie.com/embed/' + id +
-    '?autoplay=1&loop=1&playlist=' + id + '&playsinline=1&rel=0&enablejsapi=1' + origin;
+  if (mix.playlist) return 'https://www.youtube-nocookie.com/embed/videoseries?list=' + mix.id +
+    '&autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
+  return 'https://www.youtube-nocookie.com/embed/' + mix.id +
+    '?autoplay=1&loop=1&playlist=' + mix.id + '&playsinline=1&rel=0&enablejsapi=1' + origin;
 }
 var ytPaused = false;
 /* ---- projector fullscreen (display mode only) ----
@@ -7968,7 +7964,7 @@ function loadYtMix() {
   $('ytLabel').textContent = mix.label;
   if (ytLoadTimer) clearTimeout(ytLoadTimer);
   ytLoadTimer = setTimeout(ytFallback, 9000);
-  $('ytFrame').src = ytSrc(mix.id);
+  $('ytFrame').src = ytSrc(mix);
 }
 function startYtMusic() {
   if (!isDisplay || ytOn) return;
