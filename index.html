@@ -159,24 +159,77 @@
     28% { transform: translate(10px,-6px) rotate(.8deg); } 44% { transform: translate(-8px,-4px); }
     60% { transform: translate(7px,5px) rotate(.5deg); } 78% { transform: translate(-4px,2px); } }
 
-  /* v20 tap race */
-  .raceLanes { text-align: left; margin: 4px auto 12px; max-width: 780px; max-height: 46dvh; overflow-y: auto; padding-right: 2px; }
-  .raceLane { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  /* v20 tap race · v64 scene: grandstand banner, asphalt lanes with
+     moving dashes, item pickups on the track, rank badges, boost
+     flames / banana spin, overtake flash */
+  .raceScene { position: relative; max-width: 780px; margin: 2px auto 8px; height: 52px;
+    border-radius: 14px; overflow: hidden; border: 1.5px solid rgba(255,215,106,.55);
+    background: linear-gradient(180deg, #2b6cb0 0%, #7ec8f7 52%, #f6d365 78%, #3f9e4d 79%, #2e7d3a 100%); }
+  .raceScene .rsFlags { position: absolute; top: 2px; left: 0; right: 0; font-size: 15px;
+    letter-spacing: 6px; text-align: center; white-space: nowrap; overflow: hidden; }
+  .raceScene .rsCrowd { position: absolute; left: 0; right: 0; bottom: 13px; font-size: 13px;
+    letter-spacing: 3px; text-align: center; white-space: nowrap; overflow: hidden;
+    animation: rsCrowdBounce .7s ease-in-out infinite alternate; }
+  @keyframes rsCrowdBounce { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  .raceScene .rsBoard { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-58%);
+    background: rgba(10,10,40,.82); color: #ffd76a; font-weight: 900; font-size: 15px;
+    padding: 3px 14px; border-radius: 999px; border: 1.5px solid rgba(255,215,106,.8);
+    white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis; }
+  body.display .raceScene { height: 64px; max-width: 980px; }
+  body.display .raceScene .rsBoard { font-size: 21px; }
+  body.manyPlayers .raceScene { height: 38px; margin-bottom: 5px; }
+  body.manyPlayers .raceScene .rsCrowd { display: none; }
+  body.manyPlayers .raceScene .rsBoard { font-size: 13px; }
+  .raceLanes { text-align: left; margin: 4px auto 12px; max-width: 780px; max-height: 42dvh; overflow-y: auto; padding-right: 2px; }
+  .raceLane { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; border-radius: 12px; }
+  .raceLane.rankUp { animation: raceRankUp .8s ease; }
+  @keyframes raceRankUp { 0% { background: rgba(255,215,106,.45); } 100% { background: transparent; } }
   .raceName { flex: 0 0 92px; font-size: 14px; font-weight: 800; text-align: right; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
+  .raceRank { display: inline-block; min-width: 22px; text-align: center; font-size: 12px;
+    background: rgba(255,255,255,.14); border-radius: 7px; padding: 1px 3px; margin-right: 3px; }
+  .raceLane.leader .raceRank { background: linear-gradient(160deg,#ffd76a,#ff9d3c); color: #3a1c00; }
   .raceTrack { position: relative; flex: 1; height: 34px; border-radius: 10px; overflow: hidden;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 46px, rgba(255,255,255,.03) 46px 92px),
-      linear-gradient(180deg, #2a2f45, #171b2e);
-    border: 1px solid rgba(150,170,255,.3); }
-  .raceTrack::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,.75) 0 16px, transparent 16px 30px); }
+    background: linear-gradient(180deg, #4a5064 0%, #333949 18%, #232836 82%, #171b2e 100%);
+    border: 1px solid rgba(150,170,255,.35);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset 0 -3px 0 rgba(0,0,0,.45); }
+  .raceTrack::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.9) 0 18px, transparent 18px 34px);
+    background-size: 34px 100%; animation: raceDash .45s linear infinite; }
+  .raceTrack::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: repeating-linear-gradient(90deg, #e33 0 14px, #fff 14px 28px); opacity: .85; }
+  @keyframes raceDash { from { background-position-x: 0; } to { background-position-x: -34px; } }
+  .raceStart { position: absolute; left: 0; top: 0; bottom: 0; width: 9px;
+    background: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 6px 6px; opacity: .75; }
   .raceFinish { position: absolute; right: 0; top: 0; bottom: 0; width: 16px;
-    background: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; opacity: .9; }
-  .raceCar { position: absolute; top: 50%; left: 0; transform: translate(0,-50%) scaleX(-1);
-    font-size: 26px; line-height: 1; transition: transform .3s cubic-bezier(.25,.8,.35,1); will-change: transform;
+    background: repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; opacity: .95; }
+  .raceItem { position: absolute; top: 50%; transform: translate(-50%,-50%); font-size: 17px;
+    line-height: 1; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7));
+    animation: raceItemBob .8s ease-in-out infinite alternate; }
+  @keyframes raceItemBob { from { margin-top: -2px; } to { margin-top: 2px; } }
+  .raceItem.used { opacity: .18; filter: grayscale(1); animation: none; }
+  .raceCar { position: absolute; top: 50%; left: 0; z-index: 3; transform: translate(0,-50%);
+    font-size: 26px; line-height: 1; transition: transform .28s cubic-bezier(.25,.8,.35,1); will-change: transform;
     filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .raceCarInner { display: inline-block; transform: scaleX(-1); animation: raceBob .32s ease-in-out infinite alternate; }
+  @keyframes raceBob { from { translate: 0 0; } to { translate: 0 -2px; } }
+  .raceCar .raceFlame { position: absolute; right: 100%; top: 46%; transform: translateY(-50%) scaleX(-1);
+    font-size: 19px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .raceCar.boosting .raceFlame { opacity: 1; animation: raceFlameFlick .16s ease-in-out infinite alternate; }
+  @keyframes raceFlameFlick { from { scale: .85; } to { scale: 1.25; } }
+  .raceCar.boosting .raceCarInner { animation-duration: .14s; }
+  .raceCar.spinning .raceCarInner { animation: raceSpin .85s cubic-bezier(.2,.7,.3,1); }
+  @keyframes raceSpin { 0% { transform: scaleX(-1) rotate(0); } 100% { transform: scaleX(-1) rotate(-720deg); } }
+  .racePop { position: absolute; top: 2px; z-index: 4; font-size: 13px; font-weight: 900; color: #ffd76a;
+    text-shadow: 0 2px 6px rgba(0,0,0,.9); pointer-events: none; white-space: nowrap;
+    animation: racePopUp 1.1s ease-out forwards; }
+  .racePop.bad { color: #ff8a94; }
+  @keyframes racePopUp { 0% { opacity: 0; transform: translateY(6px) scale(.8); }
+    25% { opacity: 1; transform: translateY(0) scale(1.12); }
+    100% { opacity: 0; transform: translateY(-12px) scale(1); } }
   .racePct { flex: 0 0 52px; font-size: 13.5px; font-weight: 900; color: #ffd76a; }
   .raceLane.me .raceTrack { border-color: #ffd76a; box-shadow: 0 0 16px rgba(255,200,80,.45); }
+  .raceLane.leader .raceTrack { border-color: rgba(255,215,106,.75); }
   #raceTapBtn { width: 100%; min-height: 150px; border: none; border-radius: 22px; cursor: pointer;
     font-size: 34px; font-weight: 900; letter-spacing: .05em; color: #20082e; touch-action: manipulation;
     -webkit-user-select: none; user-select: none;
@@ -224,6 +277,15 @@
     text-shadow: 0 1px 6px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.95); }
   .tiltWind { position: absolute; left: 10px; top: 8px; z-index: 3; font-size: 14px; font-weight: 900; color: #bfefff;
     text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
+  /* v64: tilt is portrait-only. Browsers only honour orientation.lock
+     in fullscreen (Android) or not at all (iPhone Safari), so also show
+     a clear rotate-back prompt whenever a phone goes landscape. */
+  #tiltRotate { display: none; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    body.tiltGame:not(.display) #tiltRotate { display: block; position: fixed; inset: 0; z-index: 60;
+      background: rgba(5,3,20,.94); color: #fff; text-align: center;
+      padding: 18vh 24px 0; font-size: 26px; font-weight: 900; line-height: 1.6; }
+  }
 
 
   /* v27 spectator live feed: compact strip, never blocks controls */
@@ -1824,7 +1886,7 @@
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
     <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
-    <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
+    <button class="toolPill" id="ytRemoteBtn" type="button">▶ 播放投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
     <button class="toolPill" id="settingsBtn" type="button" aria-expanded="false">⚙️ 設定</button>
@@ -1902,7 +1964,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v63 · 2026-12-16</div>
+<div id="version">v65 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1960,7 +2022,7 @@ var GAMES = [
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，第一人猜對立即結束' },
-  { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
+  { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，撿加速/氮氣衝刺、小心香蕉皮，先到終點得分最高' },
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
@@ -2233,6 +2295,12 @@ function feedFromMessage(msg) {
       msg.winner, 'drawr:' + msg.round); break;
     case 'race-start': addFeed('🏎️ 賽車開始，狂點加速！', null, 'races:' + msg.startAt); break;
     case 'race-progress':
+      if (msg.item && RACE_ITEMS[msg.item]) {
+        addFeed('🏎️ ' + name + ' ' + RACE_ITEMS[msg.item].emoji + RACE_ITEMS[msg.item].label +
+          (RACE_ITEMS[msg.item].delta > 0 ? ' +' + RACE_ITEMS[msg.item].delta : ' ' + RACE_ITEMS[msg.item].delta),
+          id, 'raceitem:' + id + ':' + Date.now());
+        break;
+      }
       if (!feedThrottled('race:' + id, 4000)) {
         var rd = (typeof raceState !== 'undefined' && raceState && raceState.distance) || 0;
         addFeed('🏎️ ' + name + ' 跑了 ' + (msg.taps | 0) + ' 下' +
@@ -2826,6 +2894,7 @@ function initGame(kind, hostId, seed, players, opts) {
     seed: seed, finished: false, startedAt: Date.now() };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
   document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
+  document.body.classList.toggle('tiltGame', kind === 'tilt'); /* v64 portrait prompt */
   document.body.classList.toggle('wwMid', kind === 'werewolf' &&
     players.length > 9 && players.length <= 16);
   document.body.classList.toggle('wwBig', kind === 'werewolf' &&
@@ -2852,6 +2921,7 @@ function initGame(kind, hostId, seed, players, opts) {
     undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace, tilt: startTilt,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory 
   };
+  requestClockSync(hostId);
   if (starters[kind]) starters[kind]();
 }
 function toLobby(remote, selfOnly) {
@@ -2877,7 +2947,8 @@ function toLobby(remote, selfOnly) {
   trafficState = moleState = bombState = arrowState = memState = null;
   wwState = null;
   demoMode = false;
-  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig');
+  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig', 'tiltGame');
+  tiltUnlockOrientation();
   wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
@@ -3596,22 +3667,63 @@ function registerRpsReady(round, id) {
   if (game.hostId === myId) rpsMaybeNextRound();
 }
 
+
+/* ================= v64 clock sync =================
+   Devices' wall clocks differ by up to ~1s, so a host-scheduled
+   greenAt used to light the projector and phones at different real
+   moments (phone half a beat late). Non-host devices measure their
+   offset to the host with NTP-style ping/pong over MQTT (lowest-RTT
+   sample wins) and convert host timestamps to local time before
+   scheduling; reaction clicks report elapsed ms since the local
+   green, so scoring compares reaction time, not clock error. */
+var clockOffsets = {}; /* hostId -> {offset, rtt, at} offset = host - local */
+var clockSyncAt = {};
+function clockOffsetFor(id) {
+  if (!id || id === myId) return 0;
+  var c = clockOffsets[id];
+  return c ? c.offset : 0;
+}
+function hostToLocal(ts, hostId) { return ts - clockOffsetFor(hostId || (game && game.hostId)); }
+function requestClockSync(hostId) {
+  if (!hostId || hostId === myId || needsRoom) return;
+  var now = Date.now();
+  if (clockSyncAt[hostId] && now - clockSyncAt[hostId] < 4000) return;
+  clockSyncAt[hostId] = now;
+  for (var i = 0; i < 4; i++) {
+    (function (delay) {
+      setTimeout(function () {
+        broadcast({ type: 'clock-ping', to: hostId, t0: Date.now() });
+      }, delay);
+    })(i * 280);
+  }
+}
+function noteClockSample(hostId, offset, rtt) {
+  if (!isFinite(offset) || !isFinite(rtt) || rtt < 0 || rtt > 4000) return;
+  var old = clockOffsets[hostId];
+  if (!old || rtt <= old.rtt || Date.now() - old.at > 25000) {
+    clockOffsets[hostId] = { offset: Math.round(offset), rtt: Math.round(rtt), at: Date.now() };
+  }
+}
+
 /* ================= ⚡ 反應速度 ================= */
 var reactState = null;
 function startReaction() {
   reactState = { round: 0, total: tierRounds(game.players.length) };
   showPanel('<div class="pTitle">⚡ 反應速度</div><div class="pBody">準備…</div>' +
-    setupLine(reactState.total + ' 回合') + '<div class="pSub">紅燈時等，綠燈一亮最快點擊得分，搶跑扣 1 分並出局該回合</div>' + lobbyBtnHtml());
+    setupLine(reactState.total + ' 回合') + '<div class="pSub">紅燈時等，綠燈一亮最快點擊得分，搶跑扣 1 分並出局該回合<br>投影與手機已同步校正，同一時間變綠</div>' + lobbyBtnHtml());
   bindLobbyBtn();
+  requestClockSync(game.hostId);
   if (game.hostId === myId) after(2200, reactNextRound);
 }
 function reactNextRound() {
   if (!game || game.kind !== 'reaction' || game.hostId !== myId || !reactState) return;
   if (reactState.round >= (reactState.total || 3)) { broadcast({ type: 'game-end', kind: 'reaction' }); hidePanel(); finishGame(); return; }
   reactState.round++;
-  var greenAt = Date.now() + 2200 + Math.round(Math.random() * 3300);
+  /* scheduled on the HOST clock with enough lead time for the message
+     to arrive everywhere before green; receivers convert to local */
+  var greenAt = Date.now() + 2600 + Math.round(Math.random() * 3200);
   broadcast({ type: 'react-arm', round: reactState.round, greenAt: greenAt, total: reactState.total });
-  showReactRound(reactState.round, greenAt);
+  showReactRound(reactState.round, greenAt, reactState.total);
   var reactRoundAt = reactState.round;
   after(greenAt - Date.now() + 4000, function () {
     if (game && game.kind === 'reaction' && reactState && reactState.round === reactRoundAt && !reactState.resolved) {
@@ -3621,32 +3733,47 @@ function reactNextRound() {
     }
   });
 }
-function showReactRound(round, greenAt, total, keepOut) {
+/* greenAt is a HOST-clock timestamp; greenLocal is the same instant on
+   this device's clock. greenInMs (snapshot) is already relative. */
+function showReactRound(round, greenAt, total, keepOut, greenInMs) {
   var keepTotal = total || (reactState && reactState.total) || tierRounds(game.players.length);
-  reactState = { round: round, total: keepTotal, greenAt: greenAt, claims: [], resolving: false, resolved: false, out: keepOut || {}, clicked: false };
+  requestClockSync(game.hostId);
+  var greenLocal = greenInMs != null ? Date.now() + greenInMs : hostToLocal(greenAt, game.hostId);
+  reactState = { round: round, total: keepTotal, greenAt: greenAt, greenLocal: greenLocal,
+    claims: [], resolving: false, resolved: false, out: keepOut || {}, clicked: false, greenShown: false };
   showPanel('<div class="pTitle">⚡ 反應速度 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
     '<button id="reactBtn" class="wait" type="button">🔴 等綠燈…<br><span style="font-size:15px;font-weight:600">搶跑扣 1 分</span></button>' +
     '<div class="pSub" id="reactStatus" style="margin-top:12px">🔴 等綠燈亮起…綠燈一亮最快按的人得分</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   var btn = $('reactBtn');
-  var goTimer = setInterval(function () {
-    if (!reactState || reactState.round !== round) { clearInterval(goTimer); return; }
-    if (paused) return; // greenAt is shifted on resume
-    if (Date.now() >= reactState.greenAt) {
-      clearInterval(goTimer);
+  var lightGreen = function () {
+    if (!reactState || reactState.round !== round || reactState.greenShown) return;
+    reactState.greenShown = true;
+    if (btn && !reactState.clicked) {
       btn.classList.remove('wait'); btn.classList.add('go');
       btn.innerHTML = '🟢 按！！！';
-      var rs = $('reactStatus');
-      if (rs) rs.innerHTML = '🟢 <b>綠燈！快按！</b>';
-      sfx('go');
     }
-  }, 30);
-  btn.addEventListener('click', function () {
+    var rs = $('reactStatus');
+    if (rs && !(reactState.claims || []).length) rs.innerHTML = '🟢 <b>綠燈！快按！</b>';
+    sfx('go');
+  };
+  /* precise local scheduling: one timeout to the converted instant,
+     re-checked so pause shifts (greenLocal += pause) are honoured */
+  var armGreen = function () {
+    if (!reactState || reactState.round !== round || reactState.greenShown) return;
+    if (paused) { setTimeout(armGreen, 120); return; }
+    var wait = reactState.greenLocal - Date.now();
+    if (wait <= 0) { lightGreen(); return; }
+    setTimeout(armGreen, Math.min(wait, 250));
+  };
+  armGreen();
+  btn.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
     if (amSpectator() || isDisplay || !reactState || reactState.clicked || reactState.resolved || paused) return;
     var now = Date.now();
     reactState.clicked = true;
     btn.disabled = true;
-    if (now < reactState.greenAt) {
+    if (now < reactState.greenLocal) {
       reactState.out[myId] = true;
       addScore(-1);
       sfx('wrong');
@@ -3654,11 +3781,11 @@ function showReactRound(round, greenAt, total, keepOut) {
       broadcast({ type: 'react-false', round: round });
       updateReactStatus();
     } else {
-      var ms = now - reactState.greenAt;
-      btn.innerHTML = '⚡ ' + fmtMs(ms);
+      var elapsed = now - reactState.greenLocal;
+      btn.innerHTML = '⚡ ' + fmtMs(elapsed);
       sfx('click');
-      broadcast({ type: 'react-click', round: round, ts: now });
-      registerReactClaim(round, myId, now);
+      broadcast({ type: 'react-click', round: round, elapsed: elapsed });
+      registerReactClaim(round, myId, elapsed);
     }
   });
 }
@@ -3669,34 +3796,36 @@ function updateReactStatus() {
   var claims = reactState.claims || [];
   var parts = [];
   if (claims.length) parts.push('已按下：' + claims.map(function (c) {
-    return dotHtml(c.id) + esc(playerLabel(c.id));
+    return dotHtml(c.id) + esc(playerLabel(c.id)) + ' ' + fmtMs(c.elapsed);
   }).join('　'));
   if (outs.length) parts.push('🚫 搶跑出局：' + outs.map(function (id) {
     return dotHtml(id) + esc(playerLabel(id));
   }).join('　'));
   if (parts.length) el.innerHTML = parts.join('<br>');
 }
-function registerReactClaim(round, claimantId, ts) {
+function registerReactClaim(round, claimantId, elapsed) {
   if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
   if (game.players.indexOf(claimantId) < 0) return;
-  if (reactState.out[claimantId] || ts < reactState.greenAt || ts > Date.now() + 2000) return;
-  if (!reactState.claims.some(function (c) { return c.id === claimantId; })) reactState.claims.push({ id: claimantId, ts: ts });
+  elapsed = Math.round(elapsed);
+  if (reactState.out[claimantId] || !isFinite(elapsed) || elapsed < 0 || elapsed > 4500) return;
+  if (!reactState.claims.some(function (c) { return c.id === claimantId; }))
+    reactState.claims.push({ id: claimantId, elapsed: elapsed });
   updateReactStatus();
   if (reactState.resolving) return;
   reactState.resolving = true;
-  after(420, function () {
+  /* wait a beat so a faster claim still in flight can arrive */
+  after(650, function () {
     if (!reactState || reactState.round !== round || reactState.resolved) return;
     reactState.resolved = true;
-    var winner = reactState.claims.slice().sort(function (a, b) { return a.ts - b.ts; })[0];
+    var winner = reactState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
     if (winner) {
       var rBtn = $('reactBtn'), rStatus = $('reactStatus');
       if (rBtn) { rBtn.disabled = true; rBtn.classList.remove('wait'); rBtn.classList.add('go');
         rBtn.innerHTML = '🏆 ' + esc(playerLabel(winner.id)); }
       if (rStatus) rStatus.innerHTML = '⚡ 最快：' + dotHtml(winner.id) + '<b>' +
-        esc(playerLabel(winner.id)) + '</b> · ' + fmtMs(winner.ts - reactState.greenAt) + ' · +2 分';
-      var ms = winner.ts - reactState.greenAt;
-      if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + fmtMs(ms) + '，+2 分', 2200); }
-      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + fmtMs(ms) + '）', 2200); }
+        esc(playerLabel(winner.id)) + '</b> · ' + fmtMs(winner.elapsed) + ' · +2 分';
+      if (winner.id === myId) { addScore(2); sfx('right'); confetti(); showToast('⚡ 最快！' + fmtMs(winner.elapsed) + '，+2 分', 2200); }
+      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + fmtMs(winner.elapsed) + '）', 2200); }
     }
     if (game && game.hostId === myId) after(2400, reactNextRound);
   });
@@ -5242,28 +5371,91 @@ function rankPoints(rank, total) {
   var table = [10, 8, 6, 5, 4, 3, 2];
   return rank < table.length ? table[rank] : 1;
 }
+/* v64 items: three pickup zones per lane (25/50/75%). Type is seeded
+   per player+zone so every device renders the same track. The owner
+   device applies the effect when crossing and broadcasts the new
+   progress + item event; everyone else just plays the effect. */
+var RACE_ZONES = [0.25, 0.5, 0.75];
+var RACE_ITEMS = {
+  boost:  { emoji: '🚀', label: '加速', delta: 5 },
+  nitro:  { emoji: '🔥', label: '氮氣', delta: 9 },
+  banana: { emoji: '🍌', label: '香蕉皮', delta: -6 }
+};
+function raceItemFor(id, zone) {
+  var r = hashStr('raceItem:' + (game ? game.seed : 0) + ':' + id + ':' + zone) % 100;
+  return r < 40 ? 'boost' : (r < 65 ? 'nitro' : 'banana');
+}
+function raceNewState(cfg) {
+  var st = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, distance: cfg.distance,
+    progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false,
+    tick: null, ended: false, itemsUsed: {}, prevRanks: {}, leaderId: null };
+  game.players.forEach(function (id) { st.progress[id] = 0; });
+  return st;
+}
+/* apply any zones crossed moving prev->next for an owner-controlled
+   racer (me or my bots); returns {taps, item} item = last effect hit */
+function raceApplyItems(id, prev, next) {
+  var item = null;
+  for (var z = 0; z < RACE_ZONES.length; z++) {
+    var at = Math.round(RACE_ZONES[z] * raceState.distance);
+    var key = id + ':' + z;
+    if (prev < at && next >= at && !raceState.itemsUsed[key]) {
+      raceState.itemsUsed[key] = true;
+      var kind = raceItemFor(id, z);
+      next = clamp(next + RACE_ITEMS[kind].delta, 0, raceState.distance);
+      item = kind;
+      /* a boost can jump straight into the next zone: keep checking
+         with the boosted position (loop continues), banana drops back
+         but the zone stays used so it cannot retrigger */
+      prev = at;
+    }
+  }
+  return { taps: next, item: item };
+}
+function raceItemFx(id, kind) {
+  if (!kind || !RACE_ITEMS[kind]) return;
+  var lane = document.querySelector('[data-lane="' + id + '"]');
+  if (!lane) return;
+  var car = lane.querySelector('.raceCar');
+  var track = lane.querySelector('.raceTrack');
+  var it = RACE_ITEMS[kind];
+  if (car) {
+    car.classList.remove('boosting', 'spinning');
+    void car.offsetWidth; /* restart animation */
+    car.classList.add(kind === 'banana' ? 'spinning' : 'boosting');
+    setTimeout(function () { car.classList.remove('boosting', 'spinning'); }, kind === 'banana' ? 900 : 1100);
+  }
+  if (track) {
+    var pop = document.createElement('div');
+    pop.className = 'racePop' + (kind === 'banana' ? ' bad' : '');
+    var pct = raceState.distance ? clamp((raceState.progress[id] || 0) / raceState.distance, 0, 1) : 0;
+    pop.style.left = 'calc(' + Math.round(pct * 100) + '% - 24px)';
+    pop.textContent = it.emoji + ' ' + it.label + (it.delta > 0 ? ' +' + it.delta : ' ' + it.delta);
+    track.appendChild(pop);
+    setTimeout(function () { if (pop.parentNode) pop.parentNode.removeChild(pop); }, 1150);
+  }
+  if (id === myId || isDisplay) sfx(kind === 'banana' ? 'wrong' : 'right');
+  if (id === myId && navigator.vibrate) navigator.vibrate(kind === 'banana' ? [60, 40, 60] : 35);
+}
 function startRace() {
   var cfg = raceCfg(game.players.length);
-  raceState = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, distance: cfg.distance,
-    progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false, tick: null, ended: false };
-  game.players.forEach(function (id) { raceState.progress[id] = 0; });
+  raceState = raceNewState(cfg);
   showRacePanel();
+  requestClockSync(game.hostId);
   if (game.hostId === myId) {
     after(1600, function () {
       if (!game || game.kind !== 'race' || !raceState || raceState.phase !== 'wait') return;
       var startAt = Date.now() + 3200;
       broadcast({ type: 'race-start', startAt: startAt, durationMs: cfg.durationMs, distance: cfg.distance });
-      applyRaceStart(startAt, cfg.durationMs, cfg.distance);
+      applyRaceStart(startAt, cfg.durationMs, cfg.distance, true);
     });
   }
 }
-function applyRaceStart(startAt, durationMs, distance) {
-  if (!raceState) {
-    raceState = { progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false, tick: null, ended: false };
-    game.players.forEach(function (id) { raceState.progress[id] = 0; });
-  }
+/* startAt is host-clock unless localClock (host itself / snapshot) */
+function applyRaceStart(startAt, durationMs, distance, localClock) {
+  if (!raceState) raceState = raceNewState(raceCfg(game.players.length));
   raceState.phase = 'count';
-  raceState.startAt = startAt;
+  raceState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
   raceState.durationMs = durationMs || raceState.durationMs || 16000;
   raceState.distance = distance || raceState.distance || 90;
   showRacePanel();
@@ -5276,14 +5468,24 @@ function raceElapsed() {
   var now = paused ? pauseStartedAt : Date.now();
   return now - raceState.startAt;
 }
+function raceRanks() {
+  var sorted = game.players.slice().sort(function (a, b) {
+    return (raceState.progress[b] || 0) - (raceState.progress[a] || 0);
+  });
+  var ranks = {};
+  sorted.forEach(function (id, i) { ranks[id] = i; });
+  return { sorted: sorted, ranks: ranks };
+}
 function raceTick() {
   if (!game || game.kind !== 'race' || !raceState || raceState.ended) return;
   var el = raceElapsed();
   var status = $('raceStatus');
   var btn = $('raceTapBtn');
+  var board = $('raceBoard');
   if (el < 0) {
     var secs = Math.ceil(-el / 1000);
-    if (status) status.innerHTML = '🚦 準備… <b style="font-size:26px;color:#ffd76a">' + secs + '</b>';
+    if (status) status.innerHTML = '🚦 準備… <b style="font-size:26px;color:#ffd76a">' + secs + '</b> · 撿 🚀加速 🔥氮氣，避開 🍌香蕉皮';
+    if (board) board.textContent = '🏁 ' + secs + ' 秒後出發！';
     if (btn) { btn.disabled = true; btn.textContent = '🚦 等綠燈…'; }
     return;
   }
@@ -5293,12 +5495,21 @@ function raceTick() {
     if (btn && !isDisplay && !amSpectator()) { btn.disabled = false; btn.textContent = '🏎️ 快速點我加速！'; }
   }
   var remain = Math.max(0, raceState.durationMs - el);
+  var rr = raceRanks();
+  var leader = rr.sorted[0];
+  if (board) {
+    var leadPct = raceState.distance ? Math.round(clamp((raceState.progress[leader] || 0) / raceState.distance, 0, 1) * 100) : 0;
+    board.textContent = (raceState.progress[leader] || 0) > 0
+      ? '👑 領先 ' + playerLabel(leader) + ' · ' + leadPct + '%'
+      : '🏎️ 狂點加速，衝向終點！';
+  }
   if (status) {
     var myPct = raceState.distance ? Math.round(clamp((raceState.progress[myId] || 0) / raceState.distance, 0, 1) * 100) : 0;
+    var myRank = rr.ranks[myId];
     status.innerHTML = isDisplay
       ? '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 先到終點得分最高'
-      : '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 我的進度 <b>' + myPct + '%</b>（' +
-        (raceState.progress[myId] || 0) + ' / ' + raceState.distance + ' 下）';
+      : '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 我的進度 <b>' + myPct + '%</b>' +
+        (myRank != null ? ' · 目前第 <b>' + (myRank + 1) + '</b> 名' : '');
   }
   updateRaceLanes();
   if (!raceState.finalSent && el >= raceState.durationMs && !isDisplay && !amSpectator()) {
@@ -5317,18 +5528,28 @@ function raceTick() {
 }
 function showRacePanel() {
   var lanes = game.players.map(function (id) {
+    var items = RACE_ZONES.map(function (z, zi) {
+      return '<div class="raceItem" data-item="' + esc(id) + ':' + zi + '" style="left:' +
+        Math.round(z * 100) + '%">' + RACE_ITEMS[raceItemFor(id, zi)].emoji + '</div>';
+    }).join('');
     return '<div class="raceLane' + (id === myId ? ' me' : '') + '" data-lane="' + esc(id) + '">' +
-      '<div class="raceName">' + dotHtml(id) + esc(playerLabel(id)) + '</div>' +
-      '<div class="raceTrack"><div class="raceFinish"></div><div class="raceCar">🏎️</div></div>' +
+      '<div class="raceName"><span class="raceRank">–</span>' + dotHtml(id) + esc(playerLabel(id)) + '</div>' +
+      '<div class="raceTrack"><div class="raceStart"></div>' + items +
+      '<div class="raceFinish"></div>' +
+      '<div class="raceCar"><span class="raceFlame">🔥</span><span class="raceCarInner">🏎️</span></div></div>' +
       '<div class="racePct">0%</div></div>';
   }).join('');
+  var crowd = '🎉👏🙌🎊👏🎉🙌👏🎊🎉👏🙌🎊👏🎉🙌';
   var html = '<div class="pTitle">🏎️ 快速點賽車</div>' +
-    setupLine('距離 ' + raceState.distance + ' 下 · ' + Math.round(raceState.durationMs / 1000) + ' 秒') +
+    setupLine('距離 ' + raceState.distance + ' 下 · ' + Math.round(raceState.durationMs / 1000) + ' 秒 · 🚀加速+5 🔥氮氣+9 🍌香蕉皮-6') +
+    '<div class="raceScene"><div class="rsFlags">🏁🚩🏁🚩🏁🚩🏁🚩🏁🚩🏁</div>' +
+    '<div class="rsCrowd">' + crowd + '</div>' +
+    '<div class="rsBoard" id="raceBoard">🏁 準備出發！</div></div>' +
     '<div class="pSub" id="raceStatus">準備中…</div>' +
     '<div class="raceLanes' + (game.players.length > 6 ? ' many' : '') + '">' + lanes + '</div>';
   if (!isDisplay && !amSpectator()) {
     html += '<button id="raceTapBtn" type="button" disabled>🚦 等綠燈…</button>' +
-      '<div class="pSub" style="margin-top:10px">用手指快速點按鈕加速（人類點速上限保護，連點器無效）</div>';
+      '<div class="pSub" style="margin-top:10px">用手指快速點按鈕加速，衝過道具區自動撿道具（連點器無效）</div>';
   } else if (amSpectator()) {
     html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   }
@@ -5346,19 +5567,37 @@ function showRacePanel() {
   }
 }
 function updateRaceLanes() {
-  if (!raceState) return;
+  if (!raceState || !game) return;
+  var rr = raceRanks();
+  var medals = ['🥇', '🥈', '🥉'];
   Array.prototype.forEach.call(document.querySelectorAll('[data-lane]'), function (lane) {
     var id = lane.getAttribute('data-lane');
     var taps = raceState.progress[id] || 0;
     var pct = raceState.distance ? clamp(taps / raceState.distance, 0, 1) : 0;
     var car = lane.querySelector('.raceCar');
     var label = lane.querySelector('.racePct');
+    var rankEl = lane.querySelector('.raceRank');
+    var rank = rr.ranks[id];
+    if (rankEl) rankEl.textContent = medals[rank] || (rank + 1);
+    lane.classList.toggle('leader', rank === 0 && taps > 0);
+    var prevRank = raceState.prevRanks[id];
+    if (prevRank != null && rank < prevRank && taps > 0 && raceState.phase === 'go') {
+      lane.classList.remove('rankUp');
+      void lane.offsetWidth;
+      lane.classList.add('rankUp');
+    }
+    raceState.prevRanks[id] = rank;
     if (car) {
       var track = lane.querySelector('.raceTrack');
-      var maxX = track ? Math.max(0, track.clientWidth - 42) : 0;
-      car.style.transform = 'translate(' + Math.round(pct * maxX) + 'px,-50%) scaleX(-1)';
+      var maxX = track ? Math.max(0, track.clientWidth - 44) : 0;
+      car.style.transform = 'translate(' + Math.round(pct * maxX) + 'px,-50%)';
     }
     if (label) label.textContent = (pct >= 1 ? '🏁 ' : '') + Math.round(pct * 100) + '%';
+    RACE_ZONES.forEach(function (z, zi) {
+      var el = lane.querySelector('[data-item="' + id + ':' + zi + '"]');
+      if (el) el.classList.toggle('used',
+        !!raceState.itemsUsed[id + ':' + zi] || taps >= Math.round(z * raceState.distance));
+    });
   });
 }
 function raceTap() {
@@ -5369,33 +5608,42 @@ function raceTap() {
   if (raceState.tapTimes.length >= 12) return; /* human cap: 12 taps/sec */
   if (raceState.myTaps >= raceState.distance) return;
   raceState.tapTimes.push(now);
-  raceState.myTaps++;
+  var prev = raceState.myTaps;
+  var res = raceApplyItems(myId, prev, prev + 1);
+  raceState.myTaps = res.taps;
   raceState.progress[myId] = raceState.myTaps;
-  if (raceState.myTaps % 10 === 0) sfx('click');
+  if (raceState.myTaps % 10 === 0 && !res.item) sfx('click');
   updateRaceLanes();
-  if (now - raceState.lastSent > 220 || raceState.myTaps >= raceState.distance) {
+  if (res.item) raceItemFx(myId, res.item);
+  var btn = $('raceTapBtn');
+  if (btn && raceState.myTaps < raceState.distance) {
+    var rate = raceState.tapTimes.length;
+    btn.textContent = rate >= 9 ? '🔥🔥 狂點中 ' + rate + '/秒！'
+      : rate >= 6 ? '🔥 加速中 ' + rate + '/秒' : '🏎️ 快速點我加速！';
+  }
+  if (now - raceState.lastSent > 220 || raceState.myTaps >= raceState.distance || res.item) {
     raceState.lastSent = now;
-    broadcast({ type: 'race-progress', taps: raceState.myTaps });
+    broadcast({ type: 'race-progress', taps: raceState.myTaps, item: res.item || undefined });
   }
   if (raceState.myTaps >= raceState.distance) {
     if (raceState.order.indexOf(myId) < 0) raceState.order.push(myId);
-    var btn = $('raceTapBtn');
     if (btn) { btn.disabled = true; btn.textContent = '🏁 到終點了！'; }
     sfx('win');
     if (game.hostId === myId) raceTick();
   }
 }
-function applyRaceProgress(id, taps) {
+function applyRaceProgress(id, taps, item) {
   if (!raceState || raceState.ended || game.players.indexOf(id) < 0) return;
   var el = Math.max(0, raceElapsed());
-  /* validate: nobody can tap faster than the human cap */
-  var maxLegal = Math.min(raceState.distance, Math.floor(el / 1000 * 13) + 6);
+  /* validate: human tap cap + max item bonuses (5+9, banana only hurts) */
+  var maxLegal = Math.min(raceState.distance, Math.floor(el / 1000 * 13) + 6 + 14);
   var v = clamp(Math.round(taps || 0), 0, maxLegal);
-  if (v > (raceState.progress[id] || 0)) {
-    raceState.progress[id] = v;
-    if (v >= raceState.distance && raceState.order.indexOf(id) < 0) raceState.order.push(id);
-    updateRaceLanes();
-  }
+  var changed = v !== (raceState.progress[id] || 0);
+  /* banana can move a racer backwards: accept decreases too */
+  raceState.progress[id] = v;
+  if (v >= raceState.distance && raceState.order.indexOf(id) < 0) raceState.order.push(id);
+  if (changed) updateRaceLanes();
+  if (item && id !== myId) raceItemFx(id, item);
 }
 function hostEndRace() {
   if (!raceState || raceState.ended || game.hostId !== myId) return;
@@ -5405,7 +5653,7 @@ function hostEndRace() {
   showRaceEnd(raceState.progress, raceState.order);
 }
 function showRaceEnd(progress, order) {
-  if (!raceState) raceState = { progress: {}, order: [] };
+  if (!raceState) raceState = raceNewState(raceCfg(game.players.length));
   raceState.ended = true;
   raceState.phase = 'done';
   if (raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
@@ -5443,7 +5691,9 @@ function showRaceEnd(progress, order) {
   }
   sfx('win'); confetti();
   showPanel('<div class="pTitle">🏎️ 快速點賽車 · 結果</div>' +
-    '<div class="pBody">🏆 ' + esc(playerLabel(ranked[0])) + ' 最快！</div>' +
+    '<div class="raceScene"><div class="rsFlags">🏁🚩🏁🚩🏁🚩🏁🚩🏁🚩🏁</div>' +
+    '<div class="rsCrowd">🎉👏🙌🎊👏🎉🙌👏🎊🎉👏🙌</div>' +
+    '<div class="rsBoard">🏆 ' + esc(playerLabel(ranked[0])) + ' 奪冠！</div></div>' +
     '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   after(3800, function () { if (game && game.kind === 'race' && !game.finished) finishGame(); });
@@ -5456,36 +5706,55 @@ function showRaceEnd(progress, order) {
    DeviceOrientation permission tap; drag fallback if no sensor. */
 var tiltState = null;
 var lastOrientation = { beta: null, gamma: null, at: 0, src: '' };
+var tiltEventCount = 0;
 function tiltOnOrientation(ev) {
   if (ev && ev.beta !== null && ev.beta !== undefined &&
       ev.gamma !== null && ev.gamma !== undefined &&
       isFinite(ev.beta) && isFinite(ev.gamma)) {
+    tiltEventCount++;
     lastOrientation = { beta: ev.beta, gamma: ev.gamma, at: Date.now(), src: 'orientation' };
   }
 }
-window.addEventListener('deviceorientation', tiltOnOrientation, true);
-window.addEventListener('deviceorientationabsolute', tiltOnOrientation, true);
-/* v51 fallback: some Android WebViews never fire deviceorientation but do
-   fire devicemotion. Derive equivalent beta/gamma from the gravity vector
-   (only used when orientation data is stale, so it never fights it). */
-window.addEventListener('devicemotion', function (ev) {
+function tiltOnMotion(ev) {
   if (Date.now() - lastOrientation.at < 900 && lastOrientation.src === 'orientation') return;
   var g = ev && ev.accelerationIncludingGravity;
   if (!g || g.x === null || g.y === null || g.z === null) return;
   var mag = Math.hypot(g.x, g.y, g.z);
   if (!(mag > 4 && mag < 16)) return;
+  tiltEventCount++;
   var gamma = -Math.asin(clamp(g.x / mag, -1, 1)) * 180 / Math.PI;
   var beta = Math.asin(clamp(g.y / mag, -1, 1)) * 180 / Math.PI;
   lastOrientation = { beta: beta, gamma: gamma, at: Date.now(), src: 'motion' };
-}, true);
+}
+/* re-attaching the same listener is a no-op in browsers, but some
+   Android WebViews only start delivering after a user gesture, so we
+   call this again from the panel / permission button */
+function tiltAttachSensors() {
+  window.addEventListener('deviceorientation', tiltOnOrientation, true);
+  window.addEventListener('deviceorientationabsolute', tiltOnOrientation, true);
+  window.addEventListener('devicemotion', tiltOnMotion, true);
+}
+tiltAttachSensors();
+function tiltLockPortrait() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      var pr = screen.orientation.lock('portrait');
+      if (pr && pr.catch) pr.catch(function () {});
+    }
+  } catch (e) {}
+}
+function tiltUnlockOrientation() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+}
 function tiltSensorFresh(ms) {
   return lastOrientation.at > 0 && Date.now() - lastOrientation.at < (ms || 1500);
 }
-function tiltCalibrate() {
-  if (!tiltSensorFresh(1500)) return false;
+function tiltCalibrate(manual) {
+  if (!tiltState || !tiltSensorFresh(1500)) return false;
   tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
   tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
   tiltState.sensorOk = true;
+  if (manual) tiltState.manualBase = true;
   return true;
 }
 function tiltWindAt(elapsedMs, seed) {
@@ -5498,9 +5767,9 @@ function tiltSafeAt(elapsedMs, seed) {
   var t = elapsedMs / 1000;
   var ph = (seed % 628) / 100;
   return {
-    x: Math.sin(t * 0.42 + ph) * 0.34,
-    y: Math.cos(t * 0.36 + ph * 1.7) * 0.34,
-    r: Math.max(0.34, 0.64 - t * 0.005)
+    x: Math.sin(t * 0.42 + ph) * 0.30,
+    y: Math.cos(t * 0.36 + ph * 1.7) * 0.30,
+    r: Math.max(0.38, 0.68 - t * 0.005)
   };
 }
 function newTiltState() {
@@ -5508,9 +5777,9 @@ function newTiltState() {
     ball: { x: 0, y: 0, vx: 0, vy: 0 }, renderBall: { x: 0, y: 0 },
     base: null, smooth: null, outAt: null, outsideMs: 0,
     lastFrame: 0, lastSent: 0, lastPosSent: 0, lastListAt: 0, lastStatusAt: 0,
-    lastAlive: {}, remoteBalls: {}, els: null, arenaW: 0, arenaH: 0,
+    lastAlive: {}, remoteBalls: {}, hostOutsideSince: {}, els: null, arenaW: 0, arenaH: 0,
     physAcc: 0, raf: null, scored: false, ended: false, tick: null, drag: null, sensorOk: false,
-    panelAt: Date.now(), lastTiltDeg: null };
+    panelAt: Date.now(), lastTiltDeg: null, manualBase: false };
   game.players.forEach(function (id) { st.alive[id] = true; });
   return st;
 }
@@ -5531,6 +5800,9 @@ function startTiltLoop() {
 }
 function startTilt() {
   tiltState = newTiltState();
+  tiltAttachSensors();
+  tiltLockPortrait();
+  requestClockSync(game.hostId);
   showTiltPanel();
   startTiltLoop(); /* v51: ball already responds during wait/countdown */
   if (game.hostId === myId) {
@@ -5538,14 +5810,24 @@ function startTilt() {
       if (!game || game.kind !== 'tilt' || !tiltState || tiltState.phase !== 'wait') return;
       var startAt = Date.now() + 4200;
       broadcast({ type: 'tilt-start', startAt: startAt, seed: game.seed });
-      applyTiltStart(startAt, game.seed);
+      applyTiltStart(startAt, game.seed, true);
+      [900, 2000, 3400].forEach(function (d) {
+        setTimeout(function () {
+          if (game && game.kind === 'tilt' && tiltState && !tiltState.ended &&
+              game.hostId === myId) {
+            broadcast({ type: 'tilt-start', startAt: startAt, seed: game.seed });
+          }
+        }, d);
+      });
     });
   }
 }
-function applyTiltStart(startAt, seed) {
+function applyTiltStart(startAt, seed, localClock) {
   if (!tiltState) tiltState = newTiltState();
+  tiltAttachSensors();
+  tiltLockPortrait();
   tiltState.phase = 'count';
-  tiltState.startAt = startAt;
+  tiltState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
   tiltState.seed = seed;
   tiltState.physAcc = 0;
   tiltState.ball.x = 0; tiltState.ball.y = 0; tiltState.ball.vx = 0; tiltState.ball.vy = 0;
@@ -5560,25 +5842,22 @@ function tiltElapsed() {
   return now - tiltState.startAt;
 }
 function showTiltPanel() {
-  var needPerm = !isDisplay && !amSpectator() && (
-    (typeof DeviceOrientationEvent !== 'undefined' &&
-      typeof DeviceOrientationEvent.requestPermission === 'function') ||
-    (typeof DeviceMotionEvent !== 'undefined' &&
-      typeof DeviceMotionEvent.requestPermission === 'function'));
+  var needPerm = !isDisplay && !amSpectator() && !tiltSensorFresh(2500);
   var html = '<div class="pTitle">📱 傾斜平衡</div>' +
     setupLine('安全區會移動、風越來越大，撐最久贏') +
     '<div class="pSub" id="tiltStatus">準備中…</div>';
   if (!isDisplay && !amSpectator()) {
     if (needPerm) {
-      html += '<div class="pRow"><button class="pBtn primary" id="tiltPerm" type="button">📱 允許傾斜感應</button></div>';
+      html += '<div class="pRow"><button class="pBtn primary" id="tiltPerm" type="button">📱 允許／啟用傾斜感應</button></div>';
     }
+    html += '<div id="tiltRotate">📱 請把手機轉回直向<br><span style="font-size:17px;font-weight:700">傾斜平衡只用直向玩，轉回來小球就繼續</span></div>';
     html += '<div class="pSub" id="tiltSensor">📡 感應偵測中…傾斜手機看看小球會不會動</div>' +
       '<div class="pRow"><button class="pBtn" id="tiltCalib" type="button">🎯 重新校準水平</button></div>';
     html += '<div class="tiltArena" id="tiltArena">' +
       '<div class="tiltSafe" id="tiltSafe"></div>' +
       '<div class="tiltBall" id="tiltBall"></div>' +
       '<div class="tiltWind" id="tiltWind"></div></div>' +
-      '<div class="pSub tiltDesc">傾斜手機控制小球留在綠色安全區；沒感應器也可以用手指拖曳小球</div>';
+      '<div class="pSub tiltDesc">手機保持直向，傾斜控制小球留在綠色安全區；倒數結束會以你拿手機的姿勢自動校準，沒感應器也可以用手指拖曳小球</div>';
   } else {
     /* projector / spectator: every player's ball, live */
     html += '<div class="tiltArena" id="tiltArena">' +
@@ -5597,6 +5876,8 @@ function showTiltPanel() {
   bindLobbyBtn();
   tiltState.els = null; /* re-cache against the fresh panel */
   panelBtn('tiltPerm', function () {
+    tiltAttachSensors();
+    tiltLockPortrait();
     var reqs = [];
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' &&
@@ -5613,16 +5894,24 @@ function showTiltPanel() {
         if (res.indexOf('granted') >= 0) {
           tiltState.sensorOk = true;
           tiltState.panelAt = Date.now();
-          setTimeout(function () { tiltCalibrate(); }, 350);
+          setTimeout(function () { tiltCalibrate(true); }, 350);
           showToast('📱 傾斜感應已開啟<span class="sub">傾斜手機，小球應該跟著動</span>', 2400);
           var b = $('tiltPerm'); if (b) b.style.display = 'none';
-        } else {
+        } else if (reqs.length) {
           showToast('未允許感應<span class="sub">改用手指拖曳小球玩</span>', 2600);
+        } else {
+          /* Android has no requestPermission: events should flow after
+             this tap; if still nothing, it is the browser/site sensor
+             setting or an in-app WebView blocking sensors */
+          setTimeout(function () {
+            if (tiltSensorFresh(1500)) { tiltCalibrate(true); return; }
+            showToast('⚠️ 還沒收到傾斜感應<span class="sub">Android 請用 Chrome 開啟並允許網站感應器；LINE／Messenger 內建瀏覽器可能擋感應，先用手指拖曳小球也可以玩</span>', 5200);
+          }, 900);
         }
       });
   });
   panelBtn('tiltCalib', function () {
-    if (tiltCalibrate()) {
+    if (tiltCalibrate(true)) {
       tiltState.ball.x = 0; tiltState.ball.y = 0;
       tiltState.ball.vx = 0; tiltState.ball.vy = 0;
       showToast('🎯 已校準<span class="sub">目前姿勢當作水平</span>', 1600);
@@ -5695,9 +5984,13 @@ function tiltPhysicsStep(dt, el, preview) {
   var wind = preview ? { x: 0, y: 0, strength: 0 } : tiltWindAt(el, tiltState.seed);
   var safe = tiltSafeAt(Math.max(0, el), tiltState.seed);
   var ball = tiltState.ball;
-  var ax = wind.x * 1.55, ay = wind.y * 1.55;
-  if (!tiltState.base) tiltCalibrate();
-  var hasSensor = tiltState.base && tiltSensorFresh(1500);
+  var ax = wind.x * 1.15, ay = wind.y * 1.15;
+  /* v64 root-cause fix: do NOT capture the calibration base from the
+     first reading (phone may be flat / just picked up, ball then pins
+     to an edge and looks frozen). Before the start, use a natural
+     holding neutral (gamma 0, beta 50) so the preview ball always
+     responds; at GO the current comfortable pose becomes neutral. */
+  var hasSensor = tiltSensorFresh(1500);
   if (tiltState.drag) {
     ax += (tiltState.drag.x - ball.x) * 9;
     ay += (tiltState.drag.y - ball.y) * 9;
@@ -5708,18 +6001,20 @@ function tiltPhysicsStep(dt, el, preview) {
     var dGamma = ((lastOrientation.gamma - tiltState.smooth.gamma + 540) % 360) - 180;
     tiltState.smooth.beta += dBeta * k;
     tiltState.smooth.gamma += dGamma * k;
-    var dg = clamp(tiltState.smooth.gamma - tiltState.base.gamma, -38, 38);
-    var db = clamp(((tiltState.smooth.beta - tiltState.base.beta + 540) % 360) - 180, -38, 38);
+    var baseGamma = tiltState.base ? tiltState.base.gamma : 0;
+    var baseBeta = tiltState.base ? tiltState.base.beta : 50;
+    var dg = clamp(((tiltState.smooth.gamma - baseGamma + 540) % 360) - 180, -38, 38);
+    var db = clamp(((tiltState.smooth.beta - baseBeta + 540) % 360) - 180, -38, 38);
     var angle = 0;
     try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
     tiltState.lastTiltDeg = { dg: Math.round(dg), db: Math.round(db) };
-    var gain = 0.11; /* v51: a 10-degree tilt is clearly visible */
+    var gain = 0.13; /* v64: tilt clearly overpowers wind */
     if (angle === 90) { ax += db * gain; ay += -dg * gain; }
     else if (angle === -90 || angle === 270) { ax += -db * gain; ay += dg * gain; }
     else if (angle === 180) { ax += -dg * gain; ay += -db * gain; }
     else { ax += dg * gain; ay += db * gain; }
   }
-  var damp = Math.pow(0.28, dt);
+  var damp = Math.pow(0.16, dt); /* v64: less sliding, ball stays controllable */
   ball.vx = (ball.vx + ax * dt) * damp;
   ball.vy = (ball.vy + ay * dt) * damp;
   ball.x += ball.vx * dt;
@@ -5735,7 +6030,7 @@ function tiltPhysicsStep(dt, el, preview) {
   } else {
     tiltState.outsideMs = 0;
   }
-  if (tiltState.outsideMs > 800 && tiltState.outAt === null) {
+  if (tiltState.outsideMs > 1000 && tiltState.outAt === null) {
     tiltState.outAt = Math.round(el);
     tiltState.results[myId] = tiltState.outAt;
     delete tiltState.alive[myId];
@@ -5790,13 +6085,53 @@ function tiltSensorStatus(els) {
     var d = tiltState.lastTiltDeg;
     txt = '✅ 已偵測傾斜' + (d ? '（左右 ' + d.dg + '° · 前後 ' + d.db + '°）' : '') +
       '，小球跟著手機動';
+    var pb = $('tiltPerm'); if (pb) pb.style.display = 'none';
   } else if (Date.now() - tiltState.panelAt > 2500) {
-    txt = '⚠️ 未偵測到傾斜感應：iPhone 請點「允許傾斜感應」；' +
-      'Android 請確認瀏覽器感應器權限。也可以直接用手指拖曳小球';
+    txt = '⚠️ 未偵測到傾斜感應（事件 ' + tiltEventCount + ' 次）：請點「允許／啟用傾斜感應」；' +
+      'Android 請用 Chrome 並允許網站感應器，內建瀏覽器可能擋感應。也可以直接用手指拖曳小球';
   } else {
     txt = '📡 感應偵測中…傾斜手機看看小球會不會動';
   }
   if (els.sensor.textContent !== txt) els.sensor.textContent = txt;
+}
+/* v64 host adjudication: the projector/host no longer trusts each
+   phone to eliminate itself. Any ball (human or bot) seen outside the
+   safe circle for over a second is eliminated by the host and
+   broadcast, so a corner ball can never sit there alive. Stale
+   positions (>1.5s, e.g. disconnected) are not adjudicated. */
+function tiltHostAdjudicate(el) {
+  if (game.hostId !== myId || tiltState.ended || paused) return;
+  var safe = tiltSafeAt(Math.max(0, el), tiltState.seed);
+  var now = Date.now();
+  game.players.forEach(function (id) {
+    if (tiltState.results[id] != null) return;
+    var pos = null;
+    if (id === myId && !isDisplay && !amSpectator()) pos = tiltState.ball;
+    else {
+      var rb = tiltState.remoteBalls[id];
+      if (rb && now - (rb.at || 0) < 1500) pos = rb;
+    }
+    if (!pos) { delete tiltState.hostOutsideSince[id]; return; }
+    var outside = Math.hypot(pos.x - safe.x, pos.y - safe.y) > safe.r ||
+      Math.abs(pos.x) > 1 || Math.abs(pos.y) > 1;
+    if (!outside) { delete tiltState.hostOutsideSince[id]; return; }
+    if (!tiltState.hostOutsideSince[id]) {
+      tiltState.hostOutsideSince[id] = now;
+      return;
+    }
+    if (now - tiltState.hostOutsideSince[id] > 1000) {
+      delete tiltState.hostOutsideSince[id];
+      var outMs = Math.round(Math.max(0, el));
+      tiltState.results[id] = outMs;
+      delete tiltState.alive[id];
+      if (id === myId) tiltState.outAt = outMs;
+      if (isBot(id)) botEmit(id, { type: 'tilt-out', elapsedMs: outMs });
+      else broadcast({ type: 'tilt-out', forId: id, elapsedMs: outMs });
+      updateTiltList();
+      showToast('💨 ' + esc(playerLabel(id)) + ' 出安全區出局<span class="sub">撐了 ' +
+        (outMs / 1000).toFixed(1) + ' 秒</span>', 2400);
+    }
+  });
 }
 function tiltFrame(now) {
   if (!game || game.kind !== 'tilt' || !tiltState || tiltState.ended) return;
@@ -5807,9 +6142,9 @@ function tiltFrame(now) {
   if (el < 0 || tiltState.phase === 'wait') {
     if (els && els.status) {
       var cd = tiltState.phase === 'wait'
-        ? '🚦 準備中…先傾斜手機試試小球'
-        : '🚦 拿好手機… <b style="font-size:26px;color:#ffd76a">' +
-          Math.ceil(-el / 1000) + '</b>';
+        ? '🚦 準備中…手機直向拿好，傾斜試試小球'
+        : '🚦 直向拿好手機保持舒服姿勢… <b style="font-size:26px;color:#ffd76a">' +
+          Math.ceil(-el / 1000) + '</b><br><span style="font-size:13px">開始瞬間自動以目前姿勢校準</span>';
       if (els.status.innerHTML !== cd) els.status.innerHTML = cd;
     }
     /* v51 preview: ball responds to tilt/drag before the start, and the
@@ -5826,6 +6161,7 @@ function tiltFrame(now) {
       tiltState.renderBall.x += (tiltState.ball.x - tiltState.renderBall.x) * prk;
       tiltState.renderBall.y += (tiltState.ball.y - tiltState.renderBall.y) * prk;
     }
+    if (els) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
     tiltRender();
     tiltSensorStatus(els);
     if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
@@ -5834,6 +6170,14 @@ function tiltFrame(now) {
   if (tiltState.phase === 'count') {
     tiltState.phase = 'go';
     tiltState.physAcc = 0;
+    /* v64: neutral = how the player is comfortably holding the phone
+       right now (unless they calibrated manually); ball recentres */
+    if (!isDisplay && !amSpectator() && !tiltState.manualBase) tiltCalibrate();
+    var safe0 = tiltSafeAt(0, tiltState.seed);
+    tiltState.ball.x = safe0.x; tiltState.ball.y = safe0.y;
+    tiltState.ball.vx = 0; tiltState.ball.vy = 0;
+    tiltState.renderBall.x = safe0.x; tiltState.renderBall.y = safe0.y;
+    tiltState.outsideMs = 0;
     sfx('go');
   }
   var iPlay = !isDisplay && !amSpectator() && tiltState.outAt === null;
@@ -5880,6 +6224,7 @@ function tiltFrame(now) {
     tiltSensorStatus(els);
   }
   if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
+  tiltHostAdjudicate(el);
   if (game.hostId === myId && !tiltState.ended) {
     var present = presentPlayers();
     var allOut = present.length && present.every(function (id) { return tiltState.results[id] != null; });
@@ -5889,11 +6234,12 @@ function tiltFrame(now) {
 function tiltTick() { tiltFrame(performance.now()); } /* host-takeover shim */
 function applyTiltPos(id, x, y, elapsedMs) {
   if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
+  if (tiltState.results[id] != null) return; /* already out: no resurrection */
   x = clamp(Number(x) || 0, -1.2, 1.2);
   y = clamp(Number(y) || 0, -1.2, 1.2);
   var rb = tiltState.remoteBalls[id];
-  if (!rb) tiltState.remoteBalls[id] = { x: x, y: y, rx: x, ry: y };
-  else { rb.x = x; rb.y = y; }
+  if (!rb) tiltState.remoteBalls[id] = { x: x, y: y, rx: x, ry: y, at: Date.now() };
+  else { rb.x = x; rb.y = y; rb.at = Date.now(); }
   tiltState.lastAlive = tiltState.lastAlive || {};
   tiltState.lastAlive[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
 }
@@ -5903,7 +6249,11 @@ function applyTiltOut(id, elapsedMs) {
     tiltState.results[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
     delete tiltState.alive[id];
     updateTiltList();
-    if (id !== myId) showToast('💨 ' + esc(playerLabel(id)) + ' 出局<span class="sub">撐了 ' +
+    if (id === myId && tiltState.outAt === null) {
+      tiltState.outAt = tiltState.results[id];
+      showToast('💨 你被吹出安全區了<span class="sub">撐了 ' +
+        (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
+    } else if (id !== myId) showToast('💨 ' + esc(playerLabel(id)) + ' 出局<span class="sub">撐了 ' +
       (tiltState.results[id] / 1000).toFixed(1) + ' 秒</span>', 2200);
   }
 }
@@ -9066,12 +9416,11 @@ function botActTick() {
           pick: Math.random() < 0.45 ? fav : botPick(['rock', 'paper', 'scissors']) });
       }
     } else if (kind === 'reaction' && reactState && reactState.round > 0 &&
-        !reactState.resolved && reactState.greenAt) {
+        !reactState.resolved && (reactState.greenLocal || reactState.greenAt)) {
       var delay = 180 + (hashStr(id + reactState.round) % 320);
-      if (Date.now() >= reactState.greenAt + delay &&
+      if (Date.now() >= (reactState.greenLocal || reactState.greenAt) + delay &&
           !(reactState.claims || []).some(function (c) { return c.id === id; })) {
-        botEmit(id, { type: 'react-click', round: reactState.round,
-          ts: reactState.greenAt + delay });
+        botEmit(id, { type: 'react-click', round: reactState.round, elapsed: delay });
       }
     } else if (kind === 'password' && pwState && !pwState.over &&
         game.players[pwState.turn % game.players.length] === id) {
@@ -9129,8 +9478,9 @@ function botActTick() {
         var cur = raceState.progress[id] || 0;
         if (cur < raceState.distance) {
           var burst = Math.random() < 0.18 + botTrait(id, 'raceBurst') * 0.3 ? 2 : 1;
-          botEmit(id, { type: 'race-progress',
-            taps: Math.min(raceState.distance, cur + burst) });
+          var resB = raceApplyItems(id, cur, Math.min(raceState.distance, cur + burst));
+          botEmit(id, { type: 'race-progress', taps: resB.taps,
+            item: resB.item || undefined });
         }
       }
     } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
@@ -9190,11 +9540,19 @@ function botActTick() {
       if (tiltState.results[id] == null) {
         if (elapsedT >= outAt) {
           botEmit(id, { type: 'tilt-out', elapsedMs: outAt });
-        } else if (botEvery(keyBase + 'tilt', 500)) {
+        } else if (botEvery(keyBase + 'tilt', 400)) {
           botEmit(id, { type: 'tilt-alive', elapsedMs: Math.max(0, elapsedT) });
+          /* v64: bot balls use the same -1..1 coords as humans and
+             hover inside the moving safe circle, drifting toward its
+             edge as their limit approaches (was 0..1 coords, which
+             pinned every bot ball in a corner outside the circle) */
+          var safeB = tiltSafeAt(Math.max(0, elapsedT), tiltState.seed);
+          var frac = clamp(elapsedT / outAt, 0, 1);
+          var off = safeB.r * (0.30 + 0.72 * frac * frac);
+          var angB = elapsedT / 1100 + bIdx * 2.1;
           botEmit(id, { type: 'tilt-pos',
-            x: 0.5 + 0.28 * Math.sin(elapsedT / 900 + bIdx * 2),
-            y: 0.5 + 0.28 * Math.cos(elapsedT / 1100 + bIdx),
+            x: Math.round(clamp(safeB.x + Math.cos(angB) * off, -1, 1) * 1000) / 1000,
+            y: Math.round(clamp(safeB.y + Math.sin(angB) * off, -1, 1) * 1000) / 1000,
             elapsedMs: Math.max(0, elapsedT) });
         }
       }
@@ -9688,6 +10046,7 @@ function refreshDisplayAudio() {
   var on = displayOnline();
   if (on === displayDucked) return;
   displayDucked = on;
+  updateYtRemoteButtons();
   if (on) showToast('📽️ 投影大螢幕已連線<span class="sub">手機音效自動靜音，聲音由大螢幕播放</span>', 3200);
 }
 
@@ -9795,6 +10154,70 @@ var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
    paused / never started stays off in the lobby. */
 var ytWwAutoPaused = false;
 var ytResumeAfterWw = false;
+/* v65 phone remote: explicit play/pause (idempotent), same-uid retries
+   until the projector acks, and projector state synced back to phones.
+   Root causes fixed: yt-remote was a single QoS0-delivered shot (the
+   subscription was QoS0), the phone hard-blocked sending when display
+   presence looked stale (>15s / peer pruned at 11s) even though the
+   projector was still in the room, toggle depended on possibly stale
+   local state, and there was no ack so a dropped/blocked command
+   looked identical to success. */
+var ytWantPlay = false;      /* display: last desired state */
+var ytPlayRetryTimer = null; /* display: re-issue playVideo after load */
+var remoteYt = null;         /* phone: last projector state {on,state,idx,label,wwPaused,wantPlay,at} */
+var pendingYtRemote = null;  /* phone: {cmd, uid, timers:[], expiresAt} awaiting ack */
+function ytStatePayload() {
+  return { on: !!ytOn, state: ytState, idx: ytIdx,
+    label: YT_MIXES[ytIdx] ? YT_MIXES[ytIdx].label : '',
+    wwPaused: !!ytWwAutoPaused, wantPlay: !!ytWantPlay, at: Date.now() };
+}
+function broadcastYtState(extra) {
+  if (!isDisplay) return;
+  var msg = { type: 'yt-state', yt: ytStatePayload() };
+  if (extra) { for (var k in extra) msg[k] = extra[k]; }
+  broadcast(msg);
+}
+function ytRemoteLabel() {
+  if (!remoteYt) return displayOnline() ? '🎵 投影音樂（狀態同步中…）' : '▶ 播放投影音樂（等投影連線）';
+  if (remoteYt.wwPaused) return '🐺 狼人殺中 · 音樂自動暫停';
+  if (remoteYt.state === 1) return '⏸ 暫停投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
+  if (remoteYt.on && remoteYt.wantPlay && remoteYt.state !== 3)
+    return '⚠️ 投影音樂未播 · 點投影左下 ▶ 一次';
+  if (remoteYt.state === 3) return '⏳ 投影音樂載入中…';
+  return '▶ 播放投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
+}
+function updateYtRemoteButtons() {
+  if (isDisplay) return;
+  var label = ytRemoteLabel();
+  var b = $('ytRemoteBtn'); if (b) b.textContent = label;
+  var pb = $('pauseYtToggle'); if (pb) pb.textContent = label;
+  var nb = $('ytRemoteNextBtn');
+  if (nb) nb.textContent = '⏭ 投影換歌' + (remoteYt && remoteYt.label ? '（' + remoteYt.label + '）' : '');
+}
+function applyRemoteYtState(yt, msg) {
+  if (!yt || typeof yt !== 'object') return;
+  remoteYt = { on: !!yt.on, state: (typeof yt.state === 'number' ? yt.state : -1),
+    idx: yt.idx | 0, label: String(yt.label || ''), wwPaused: !!yt.wwPaused,
+    wantPlay: !!yt.wantPlay, at: Date.now() };
+  updateYtRemoteButtons();
+  if (msg && msg.ackUid && pendingYtRemote && msg.ackUid === pendingYtRemote.uid) {
+    var cmd = pendingYtRemote.cmd;
+    pendingYtRemote.timers.forEach(clearTimeout);
+    pendingYtRemote = null;
+    if (remoteYt.wwPaused) {
+      showToast('🐺 狼人殺中<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
+    } else if (cmd === 'next') {
+      showToast('⏭ 投影已換歌：' + esc(remoteYt.label) +
+        (remoteYt.state === 1 ? '' : '<span class="sub">載入中，沒聲音請點投影左下 ▶ 一次</span>'), 3000);
+    } else if (cmd === 'pause') {
+      showToast('⏸ 投影音樂已暫停', 2200);
+    } else if (remoteYt.state === 1) {
+      showToast('🎧 投影音樂播放中 · ' + esc(remoteYt.label), 2600);
+    } else {
+      showToast('▶ 已送到投影，音樂載入中<span class="sub">若一直沒聲音，瀏覽器擋自動播放：點投影左下 ▶ 一次，之後手機遙控即時生效</span>', 4200);
+    }
+  }
+}
 function ytPostCommand(func) {
   try {
     $('ytFrame').contentWindow.postMessage(
@@ -9813,10 +10236,12 @@ function ytSuspendForWerewolf() {
   if (!isDisplay || ytWwAutoPaused) return; /* re-entry keeps original state */
   ytWwAutoPaused = true;
   ytResumeAfterWw = !!(ytOn && ytState !== 2 && !ytPaused);
+  ytWantPlay = false;
   if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
   if (ytOn) ytPostCommand('pauseVideo');
   setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
   ytWwHint();
+  broadcastYtState();
 }
 function ytResumeAfterWerewolf() {
   if (!isDisplay || !ytWwAutoPaused) return;
@@ -9824,7 +10249,7 @@ function ytResumeAfterWerewolf() {
   ytWwAutoPaused = false;
   ytResumeAfterWw = false;
   if (shouldResume && ytOn) {
-    ytPaused = false;
+    ytPaused = false; ytWantPlay = true;
     if (ytPostCommand('playVideo')) {
       setYtStatus('▶ 音樂自動繼續中…沒聲音點左下 ▶', false);
       ytHintShow('🔊 回大廳，音樂自動繼續…沒聲音請點左下角 YouTube ▶');
@@ -9842,6 +10267,7 @@ function ytResumeAfterWerewolf() {
     setYtStatus('⏸ 音樂未播放 · 點左下 ▶', false);
     ytHintShow('🔊 開啟音效與投影音樂（點左下播放鍵播放，遙控器 OK 全螢幕）');
   }
+  broadcastYtState();
 }
 function setYtStatus(text, playing) {
   var el = $('ytStatus'); if (!el) return;
@@ -9895,50 +10321,98 @@ function toggleDisplayFullscreen() {
     if (p && p.catch) p.catch(function () {});
   } catch (e) { /* ignore */ }
 }
-function ytCommand(cmd) {
+function ytCommand(cmd, ack) {
   if (!isDisplay) return;
+  function done() { broadcastYtState(ack || null); }
   if (ytWwAutoPaused) {
     /* Music stays off for the whole werewolf game (voice clarity);
        OK/tap during the game only authorizes the projector voice. */
     setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
     ytWwHint();
+    done();
     return;
   }
   if (cmd === 'next') {
-    if (!ytOn) { initAudio(); startYtMusic(); return; }
+    ytWantPlay = true;
+    if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
     ytIdx = (ytIdx + 1) % YT_MIXES.length;
     ytPaused = false; ytState = -1;
     loadYtMix();
     showToast('⏭ 換 mix：' + YT_MIXES[ytIdx].label +
       '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2200);
+    done();
     return;
   }
-  if (!ytOn) { initAudio(); startYtMusic(); return; }
-  /* Toggle from the player's REAL state: before anything has played
-     ytState is not 1, so the first OK press plays instead of pausing. */
-  var func = (cmd === 'pause' || (cmd === 'toggle' && ytState === 1)) ? 'pauseVideo' : 'playVideo';
-  if (ytPostCommand(func)) {
-    if (func === 'pauseVideo') { setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false); }
-    else setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
+  if (cmd === 'pause') {
+    ytWantPlay = false;
+    if (ytPlayRetryTimer) { clearTimeout(ytPlayRetryTimer); ytPlayRetryTimer = null; }
+    if (ytOn) ytPostCommand('pauseVideo');
+    ytPaused = true; if (ytOn) ytState = 2;
+    if (ytOn) {
+      setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
+      ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
+    }
+    done();
+    return;
+  }
+  /* play / toggle: toggle resolves against the player's REAL state */
+  if (cmd === 'toggle' && ytOn && ytState === 1) { ytCommand('pause', ack); return; }
+  ytWantPlay = true;
+  if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
+  if (ytPostCommand('playVideo')) {
+    setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
+    /* iframe may still be loading / autoplay-blocked: retry a few
+       times; if it stays paused the phone label says to tap ▶ once */
+    if (ytPlayRetryTimer) clearTimeout(ytPlayRetryTimer);
+    var tries = 0;
+    (function retryPlay() {
+      ytPlayRetryTimer = setTimeout(function () {
+        if (!ytWantPlay || ytWwAutoPaused || ytState === 1) { broadcastYtState(); return; }
+        ytPostCommand('playVideo');
+        if (++tries < 3) retryPlay(); else broadcastYtState();
+      }, 900);
+    })();
   } else {
     setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
     ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
   }
+  done();
 }
 function sendYtRemote(cmd) {
   if (isDisplay) { ytCommand(cmd); return; }
-  if (!displayOnline()) {
-    showToast('📽️ 還沒開投影模式<span class="sub">先用投影機/電腦開投影連結，手機就能遙控音樂</span>', 3600);
-    return;
-  }
-  broadcast({ type: 'yt-remote', cmd: cmd });
-  showToast(cmd === 'next' ? '⏭ 已送出換歌' : '🎵 已送出投影音樂播放/暫停', 1800);
+  /* toggle -> explicit play/pause from last synced projector state,
+     so same-uid retries can never double-toggle */
+  if (cmd === 'toggle') cmd = (remoteYt && remoteYt.state === 1) ? 'pause' : 'play';
+  if (pendingYtRemote) pendingYtRemote.timers.forEach(clearTimeout);
+  var msg = { type: 'yt-remote', cmd: cmd,
+    uid: myId + ':yt:' + Date.now() + ':' + (++msgUidSeq) };
+  pendingYtRemote = { cmd: cmd, uid: msg.uid, msg: msg, timers: [],
+    expiresAt: Date.now() + 30000 };
+  broadcast(msg);
+  /* same uid: projector dedups if the first copy arrived, executes a
+     later copy only if earlier ones were lost */
+  [700, 1800, 4000].forEach(function (ms) {
+    pendingYtRemote.timers.push(setTimeout(function () {
+      if (pendingYtRemote && pendingYtRemote.uid === msg.uid) broadcast(msg);
+    }, ms));
+  });
+  pendingYtRemote.timers.push(setTimeout(function () {
+    if (pendingYtRemote && pendingYtRemote.uid === msg.uid) {
+      pendingYtRemote = null;
+      showToast('📽️ 投影還沒回應<span class="sub">確認投影模式開的是同一個房間（掃大螢幕 QR），再按一次</span>', 4200);
+      updateYtRemoteButtons();
+    }
+  }, 6500));
+  showToast(displayOnline()
+    ? (cmd === 'next' ? '⏭ 換歌送到投影…' : cmd === 'pause' ? '⏸ 暫停送到投影…' : '▶ 播放送到投影…')
+    : '📽️ 還沒偵測到投影<span class="sub">指令已送出，投影進同房間後會收到；先開投影連結/掃 QR</span>', 2600);
 }
 function ytFallback() {
   if (!ytOn || ytState === 1 || ytWwAutoPaused) return;
   if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
   setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
   ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
+  broadcastYtState();
   showToast('⚠️ YouTube 音樂還沒播出來<span class="sub">點左下角播放鍵，或按 ⏭ 換一首；音效照常</span>', 5200);
 }
 function loadYtMix() {
@@ -9949,10 +10423,11 @@ function loadYtMix() {
   if (ytLoadTimer) clearTimeout(ytLoadTimer);
   ytLoadTimer = setTimeout(ytFallback, 6000);
   $('ytFrame').src = ytSrc(mix);
+  broadcastYtState();
 }
 function startYtMusic() {
   if (!isDisplay || ytOn) return;
-  ytOn = true;
+  ytOn = true; ytWantPlay = true;
   $('ytBar').classList.add('show');
   loadYtMix();
   ytHintShow('🔊 音樂載入中…沒聲音請點左下角 YouTube ▶ 播放鍵');
@@ -9967,6 +10442,10 @@ if (isDisplay) {
       $('ytFrame').contentWindow.postMessage(
         JSON.stringify({ event: 'listening', id: 'ytFrame' }), '*');
     } catch (e) {}
+    if (ytWantPlay && !ytWwAutoPaused) {
+      setTimeout(function () { if (ytWantPlay && ytState !== 1) ytPostCommand('playVideo'); }, 400);
+    }
+    broadcastYtState();
   });
   window.addEventListener('message', function (ev) {
     if (!ytOn || !/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\//, ''))) return;
@@ -9982,6 +10461,7 @@ if (isDisplay) {
       if (st === 1 || st === 3) ytPostCommand('pauseVideo');
       setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
       ytWwHint();
+      broadcastYtState();
       return;
     }
     if (st === 1) {
@@ -9994,6 +10474,8 @@ if (isDisplay) {
     } else if (st === 3) {
       setYtStatus('⏳ 音樂緩衝中…', false);
     }
+    if (st === 1) ytWantPlay = true;
+    broadcastYtState();
   });
   $('ytFrame').addEventListener('error', ytFallback);
   $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
@@ -10090,7 +10572,7 @@ pauseWrap.innerHTML =
   '<button class="pBtn" id="pauseEnd" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer">🏠 結束遊戲（回大廳）</button>' +
   '<button class="pBtn" id="pauseSfx" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-  '<button class="pBtn" id="pauseYtToggle" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">🎵 投影音樂 播放/暫停</button>' +
+  '<button class="pBtn" id="pauseYtToggle" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">▶ 播放投影音樂</button>' +
   '<button class="pBtn" id="pauseYtNext" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">⏭ 投影換歌</button>' +
   '</div></div>' +
   '<div style="margin-top:14px;font-size:12.5px;color:rgba(190,206,240,.75)">音效只影響自己的裝置；背景音樂由投影 YouTube 播放</div></div>';
@@ -10124,7 +10606,7 @@ function setPaused(on, byId, ts) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
     pauseWrap.style.display = 'none';
-    if (reactState && reactState.greenAt && reactState.greenAt > pauseStartedAt) reactState.greenAt += duration;
+    if (reactState && reactState.greenLocal && reactState.greenLocal > pauseStartedAt) { reactState.greenLocal += duration; reactState.greenAt += duration; }
     if (quizState && !quizState.resolved && quizState.deadlineAt) {
       quizState.deadlineAt += duration;
       quizState.shownAt += duration;
@@ -10337,6 +10819,7 @@ $('projBtn').addEventListener('click', function () {
 });
 updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
+updateYtRemoteButtons();
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
 function setSettingsOpen(open) {
   var panel = $('settingsPanel');
@@ -10357,7 +10840,7 @@ $('botCheck').addEventListener('click', checkStart);
 $('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
 updateWwVoiceButtons();
 
-var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
+var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
 /* v27 sync fix: connect to BOTH brokers at once and publish to both.
    Before, each device fell back independently, so phone and projector
@@ -10366,9 +10849,11 @@ var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1
    uid. Important messages queue while offline and flush on connect. */
 var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
 var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
-  'ww-voice': 1, 'ww-voice-ready': 1, 'ww-voice-skip': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1 };
+  'ww-voice': 1, 'ww-voice-ready': 1, 'ww-voice-skip': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1,
+  'yt-remote': 1, 'yt-state': 1 };
 function broadcast(obj) {
   obj.id = myId;
+  if (!obj.sentAt) obj.sentAt = Date.now();
   if (!obj.uid) obj.uid = myId + ':' + Date.now() + ':' + (++msgUidSeq);
   feedFromMessage(obj);
   var payload = JSON.stringify(obj);
@@ -10407,7 +10892,8 @@ function sendPresence() {
       bots.forEach(function (b) { if (votes.has(b.id)) m[b.id] = votes.get(b.id); });
       return m;
     })() : undefined,
-    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked });
+    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked,
+    yt: isDisplay ? ytStatePayload() : undefined });
 }
 function updateRoomPill() {
   var n = playerCount();
@@ -10498,7 +10984,7 @@ function gameSnapshot() {
     snap.round = reactState.round || 0;
     snap.total = reactState.total;
     snap.resolved = !!reactState.resolved;
-    snap.greenInMs = reactState.greenAt ? (reactState.greenAt - (paused ? pauseStartedAt : now)) : 0;
+    snap.greenInMs = reactState.greenLocal ? (reactState.greenLocal - (paused ? pauseStartedAt : now)) : 0;
     snap.out = reactState.out || {};
   } else if (game.kind === 'dice' && diceState) {
     /* public liar state only: commitments are hashes, hands never leak
@@ -10514,7 +11000,7 @@ function gameSnapshot() {
   } else if (game.kind === 'race' && raceState) {
     snap.phase = raceState.phase; snap.distance = raceState.distance;
     snap.durationMs = raceState.durationMs; snap.progress = raceState.progress;
-    snap.order = raceState.order; snap.ended = !!raceState.ended;
+    snap.order = raceState.order; snap.ended = !!raceState.ended; snap.itemsUsed = raceState.itemsUsed || {};
     snap.startInMs = raceState.startAt ? raceState.startAt - (paused ? pauseStartedAt : now) : 0;
   } else if (game.kind === 'tilt' && tiltState) {
     snap.phase = tiltState.phase; snap.results = tiltState.results;
@@ -10666,7 +11152,7 @@ function initLateJoin(msg) {
   } else if (game.kind === 'reaction') {
     reactState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), resolved: true, claims: [], out: snap.out || {} };
     if (snap.round > 0 && !snap.resolved && snap.greenInMs > 400) {
-      showReactRound(snap.round, Date.now() + snap.greenInMs, snap.total, snap.out || {});
+      showReactRound(snap.round, 0, snap.total, snap.out || {}, snap.greenInMs);
       showToast('👀 本局已開始，觀戰等下一局', 3600);
     } else {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
@@ -10696,11 +11182,14 @@ function initLateJoin(msg) {
     if (pwState.over) showJoinWait('👀 觀戰中<br><span style="font-size:17px">這局結束回大廳自動一起玩</span>');
     else showPassword();
   } else if (game.kind === 'race') {
-    raceState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 16000,
-      distance: snap.distance || 90, progress: snap.progress || {}, order: snap.order || [],
-      myTaps: 0, tapTimes: [], lastSent: 0, scored: true, tick: null, ended: !!snap.ended };
+    raceState = raceNewState({ durationMs: snap.durationMs || 16000, distance: snap.distance || 90 });
+    raceState.phase = snap.phase || 'wait';
+    raceState.progress = snap.progress || {};
+    raceState.order = snap.order || [];
+    raceState.itemsUsed = snap.itemsUsed || {};
+    raceState.scored = true; raceState.ended = !!snap.ended;
     if (snap.ended) showRaceEnd(snap.progress || {}, snap.order || []);
-    else if (snap.startInMs != null && snap.phase !== 'wait') applyRaceStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance);
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyRaceStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance, true);
     else showRacePanel();
   } else if (game.kind === 'tilt') {
     tiltState = newTiltState();
@@ -10708,7 +11197,7 @@ function initLateJoin(msg) {
     tiltState.results = snap.results || {};
     tiltState.outAt = 0; tiltState.scored = true; tiltState.ended = !!snap.ended;
     if (snap.ended) showTiltEnd(snap.results || {});
-    else if (snap.startInMs != null && snap.phase !== 'wait') applyTiltStart(Date.now() + snap.startInMs, game.seed);
+    else if (snap.startInMs != null && snap.phase !== 'wait') applyTiltStart(Date.now() + snap.startInMs, game.seed, true);
     else showTiltPanel();
   } else if (game.kind === 'traffic') {
     trafficState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 30000,
@@ -10839,7 +11328,12 @@ function applyPlayerJoin(msg) {
 function handleMessage(msg) {
   if (!msg) return;
   if (msg.uid) {
-    if (seenMsgUids[msg.uid]) return;
+    if (seenMsgUids[msg.uid]) {
+      if (isDisplay && msg.type === 'yt-remote') {
+        broadcastYtState({ ackUid: msg.uid, to: msg.id });
+      }
+      return;
+    }
     seenMsgUids[msg.uid] = Date.now();
     var uidKeys = Object.keys(seenMsgUids);
     if (uidKeys.length > 800) {
@@ -10895,6 +11389,11 @@ function handleMessage(msg) {
         return;
       }
       if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
+      if (msg.display && msg.yt) applyRemoteYtState(msg.yt, null);
+      if (msg.display && pendingYtRemote && Date.now() < pendingYtRemote.expiresAt) {
+        broadcast(pendingYtRemote.msg); /* same uid, deduped if already executed */
+      }
+      updateYtRemoteButtons();
       updateRoomPill(); updateScoreboard(); refreshDisplayAudio(); updateWwVoiceButtons();
       if (isNew) {
         sendPresence();
@@ -10933,12 +11432,29 @@ function handleMessage(msg) {
       break;
     }
     case 'join-request': if (game) maybeSyncJoiner(msg.id, true); break;
+    case 'clock-ping':
+      if (msg.to === myId) {
+        var pingRecvAt = Date.now();
+        broadcast({ type: 'clock-pong', to: msg.id, t0: msg.t0, t1: pingRecvAt, t2: Date.now() });
+      }
+      break;
+    case 'clock-pong':
+      if (msg.to === myId && isFinite(msg.t0)) {
+        var pongNow = Date.now();
+        noteClockSample(msg.id,
+          ((msg.t1 - msg.t0) + (msg.t2 - pongNow)) / 2,
+          (pongNow - msg.t0) - (msg.t2 - msg.t1));
+      }
+      break;
     case 'player-join': applyPlayerJoin(msg); break;
     case 'yt-remote':
       if (isDisplay && ['toggle', 'next', 'pause', 'play'].indexOf(msg.cmd) >= 0) {
         requestDisplayFullscreen(); /* not a local gesture: may be refused silently */
-        ytCommand(msg.cmd);
+        ytCommand(msg.cmd, { ackUid: msg.uid || null, to: msg.id });
       }
+      break;
+    case 'yt-state':
+      if (!isDisplay) applyRemoteYtState(msg.yt, msg);
       break;
     /* old clients may still send 'signal' (removed video): ignore */
     case 'reaction':
@@ -11011,7 +11527,7 @@ function handleMessage(msg) {
         reactState.out[msg.id] = true; updateReactStatus();
       }
       break;
-    case 'react-click': registerReactClaim(msg.round, msg.id, msg.ts || Date.now()); break;
+    case 'react-click': registerReactClaim(msg.round, msg.id, msg.elapsed != null ? msg.elapsed : (reactState && reactState.greenLocal ? (msg.ts || Date.now()) - reactState.greenLocal : 9999)); break;
     case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
     case 'pw-state':
       if (game && game.kind === 'password' && pwState && !pwState.over && msg.id === game.hostId &&
@@ -11079,7 +11595,7 @@ function handleMessage(msg) {
         applyRaceStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0, msg.distance | 0);
       }
       break;
-    case 'race-progress': if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps); break;
+    case 'race-progress': if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps, msg.item); break;
     case 'race-end': if (game && game.kind === 'race' && raceState && !raceState.ended) showRaceEnd(msg.progress || {}, msg.order || []); break;
     case 'tilt-start':
       if (game && game.kind === 'tilt' && tiltState && tiltState.phase === 'wait') {
@@ -11094,7 +11610,7 @@ function handleMessage(msg) {
       }
       break;
     case 'tilt-pos': if (game && game.kind === 'tilt') applyTiltPos(msg.id, msg.x, msg.y, msg.elapsedMs); break;
-    case 'tilt-out': if (game && game.kind === 'tilt') applyTiltOut(msg.id, msg.elapsedMs); break;
+    case 'tilt-out': if (game && game.kind === 'tilt') applyTiltOut(msg.forId || msg.id, msg.elapsedMs); break;
     case 'tilt-end': if (game && game.kind === 'tilt' && tiltState && !tiltState.ended) showTiltEnd(msg.results || {}); break;
     case 'traffic-start':
       if (game && game.kind === 'traffic' && trafficState && trafficState.phase === 'wait' && msg.id === game.hostId) {
@@ -11289,13 +11805,13 @@ function electNewHost() {
       if (raceState.phase === 'wait') {
         var rsAt = Date.now() + 3200;
         broadcast({ type: 'race-start', startAt: rsAt, durationMs: raceState.durationMs, distance: raceState.distance });
-        applyRaceStart(rsAt, raceState.durationMs, raceState.distance);
+        applyRaceStart(rsAt, raceState.durationMs, raceState.distance, true);
       } else raceTick();
     } else if (kind === 'tilt' && tiltState && !tiltState.ended) {
       if (tiltState.phase === 'wait') {
         var tsAt = Date.now() + 4200;
         broadcast({ type: 'tilt-start', startAt: tsAt, seed: game.seed });
-        applyTiltStart(tsAt, game.seed);
+        applyTiltStart(tsAt, game.seed, true);
       } else tiltTick();
     } else if (kind === 'undercover' && ucState) {
       if (ucState.phase === 'vote') showUcVote();
@@ -11435,7 +11951,7 @@ function connectNet() {
     });
     client.on('connect', function () {
       netOnline = true; netEverOnline = true;
-      client.subscribe(TOPIC, { qos: 0 });
+      client.subscribe(TOPIC, { qos: 1 }); /* v65: QoS0 sub downgraded QoS1 commands (yt-remote could drop) */
       sendPresence();
       flushNetOutbox();
       if (bots.length && botOwnerId === myId) broadcastBots();
