@@ -1153,7 +1153,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v34 · 2026-12-16</div>
+<div id="version">v35 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -6196,7 +6196,7 @@ var WW_PROMPTS = {
   role: '遊戲開始，請長按手機上的按鈕查看自己的身分，不要讓別人看到',
   wolf: '天黑請閉眼。狼人請睜眼，請選擇今晚要襲擊的玩家',
   seer: '狼人請閉眼。預言家請睜眼，請選擇要查驗的玩家',
-  witch: '預言家請閉眼。女巫請睜眼，今晚有人被襲擊，要救他嗎？還是要用毒藥？',
+  witch: '預言家請閉眼。女巫請睜眼，請決定是否使用解藥或毒藥',
   guard: '女巫請閉眼。守衛請睜眼，請選擇今晚要守護的玩家',
   dawn: '天亮了',
   speech: '請依序發言',
@@ -6236,36 +6236,107 @@ function updateWwVoiceButtons() {
     : wwVoiceMode === 'display' ? '🔊 狼人殺語音由投影播放'
     : '🔊 狼人殺語音由主持手機播放' + (wwVoiceUnlocked ? '' : '（主持人請點開啟語音）');
 }
-function wwSpeakRaw(text) {
+/* v35 TTS reliability: keep a reference to the utterance (Chrome can
+   garbage-collect it mid-speech), never cancel+speak in the same tick
+   (Android Chrome swallows that utterance), resume() around speak
+   (Chrome's paused-queue bug), preload voices, and retry once on a
+   transient error. wwCancelVoice invalidates pending retries so a
+   pause / mode-off never resurrects speech. */
+var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey = '';
+try {
+  if (window.speechSynthesis) {
+    speechSynthesis.getVoices();
+    if (speechSynthesis.addEventListener) {
+      speechSynthesis.addEventListener('voiceschanged', function () {
+        try { speechSynthesis.getVoices(); } catch (e) {}
+      });
+    }
+  }
+} catch (e) {}
+function wwCancelVoice() {
+  wwSpeakToken++;
+  wwUtterance = null;
+  if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+}
+function wwSpeakRaw(text, isRetry) {
   try {
-    if (!window.speechSynthesis) return false;
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-TW';
-    u.rate = 0.95;
-    var voices = speechSynthesis.getVoices() || [];
-    var zh = voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
-    if (zh) u.voice = zh;
-    speechSynthesis.speak(u);
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+    var token = ++wwSpeakToken;
+    function enqueue() {
+      if (token !== wwSpeakToken) return;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = 0.95;
+      var voices = speechSynthesis.getVoices() || [];
+      var zh = voices.filter(function (v) { return /^zh[-_]?(tw|hk|cn)?/i.test(v.lang || ''); })[0] ||
+        voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
+      if (zh) u.voice = zh;
+      wwUtterance = u;
+      u.onstart = function () {
+        wwVoiceUnlocked = true;
+        if (wwResumeTimer) clearInterval(wwResumeTimer);
+        wwResumeTimer = setInterval(function () {
+          try {
+            if (speechSynthesis.speaking) speechSynthesis.resume();
+            else { clearInterval(wwResumeTimer); wwResumeTimer = null; }
+          } catch (e) {}
+        }, 4000);
+      };
+      u.onend = function () {
+        if (wwUtterance === u) wwUtterance = null;
+        if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
+      };
+      u.onerror = function (ev) {
+        if (wwUtterance === u) wwUtterance = null;
+        if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
+        if (token !== wwSpeakToken) return;
+        var err = ev && ev.error;
+        if (err === 'not-allowed') {
+          wwVoiceUnlocked = false;
+          updateWwVoiceButtons();
+          return;
+        }
+        if (!isRetry && err !== 'canceled') {
+          setTimeout(function () {
+            if (token === wwSpeakToken) wwSpeakRaw(text, true);
+          }, 180);
+        }
+      };
+      try { speechSynthesis.resume(); } catch (e) {}
+      speechSynthesis.speak(u);
+      try { speechSynthesis.resume(); } catch (e) {}
+    }
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      setTimeout(enqueue, 90);
+    } else enqueue();
     return true;
   } catch (e) { return false; }
 }
 function wwUnlockVoice(test) {
   wwVoiceUnlocked = true;
   updateWwVoiceButtons();
-  if (test) {
-    if (!wwSpeakRaw('狼人殺語音已開啟')) {
-      showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
-    }
+  if (!test) return;
+  /* Mid-game unlock: confirm AND read the current public phase, so the
+     host does not miss the stage already in progress. */
+  if (game && game.kind === 'werewolf' && wwState && wwVoiceThisDevice()) {
+    if (wwAnnouncePhase(true, '狼人殺語音已開啟。')) return;
+  }
+  if (!wwSpeakRaw('狼人殺語音已開啟')) {
+    showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
   }
 }
 function wwSetVoiceMode(mode, remote) {
   if (['phone', 'display', 'off'].indexOf(mode) < 0) return;
   wwVoiceMode = mode;
   try { localStorage.setItem('partyWwVoice', mode); } catch (e) {}
-  if (mode === 'off') { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (mode === 'off') wwCancelVoice();
   updateWwVoiceButtons();
   if (!remote) broadcast({ type: 'ww-voice', mode: mode });
+  /* Became the speaker via a remote switch: read the current phase if
+     this device has not announced it yet. */
+  else if (mode !== 'off') wwAnnouncePhase(false);
 }
 function wwCycleVoiceMode() {
   var next = wwVoiceMode === 'phone' ? 'display' : (wwVoiceMode === 'display' ? 'off' : 'phone');
@@ -6274,15 +6345,57 @@ function wwCycleVoiceMode() {
   else showToast('🐺 狼人殺語音：' + wwVoiceModeLabel() +
     '<span class="sub">語音只播公開流程，全員一致，不播角色內容</span>', 3200);
 }
-function wwSpeak(text) {
-  if (!text || !wwVoiceThisDevice()) return;
+function wwSpeak(text, warnKey) {
+  if (!text || !wwVoiceThisDevice() || paused) return false;
   if (!wwVoiceUnlocked) {
-    if (!isDisplay) {
+    if (!isDisplay && wwVoiceWarnedKey !== warnKey) {
+      wwVoiceWarnedKey = warnKey || '';
       showToast('🔊 主持人請點「開啟語音」<span class="sub">瀏覽器需要點一下才准手機發聲；投影文字照常</span>', 4200);
     }
-    return;
+    return false;
   }
-  wwSpeakRaw(text);
+  return wwSpeakRaw(text);
+}
+/* Public prompt for the current phase — identical for every role. */
+function wwPromptForState() {
+  if (!wwState) return '';
+  var say = WW_PROMPTS[wwState.phase] || '';
+  if (wwState.phase === 'dawn') {
+    say = wwState.lastDeaths.length
+      ? '天亮了。昨晚 ' + wwState.lastDeaths.map(function (id) { return playerLabel(id); }).join('、') + ' 死亡'
+      : '天亮了。昨晚是平安夜，沒有人死亡';
+  } else if (wwState.phase === 'speech') {
+    var sp = wwState.speechOrder[wwState.speechIdx];
+    say = sp ? '請 ' + playerLabel(sp) + ' 發言' : say;
+  } else if (wwState.phase === 'voteResult' && wwState.voteResult) {
+    say = wwState.voteResult.elim
+      ? playerLabel(wwState.voteResult.elim) + ' 被投票淘汰'
+      : '平票，沒有人被淘汰';
+  } else if (wwState.phase === 'end') {
+    say = wwState.winner === 'wolf' ? '遊戲結束，狼人獲勝' : '遊戲結束，好人獲勝';
+  }
+  return say;
+}
+/* v35 root-cause fix: the host mutates wwState.phase/seq BEFORE calling
+   applyWwState locally, so phaseChanged was always false on the host
+   phone — the one device meant to speak. Announce by dedupe key
+   instead: every distinct phase instance is spoken exactly once on
+   the speaking device, whoever applied it (host local, remote state,
+   snapshot, host takeover). Not marked when this device is not the
+   speaker / not unlocked / paused, so unlocking or taking over as
+   host mid-phase still reads the current stage. */
+function wwAnnouncePhase(force, prefix) {
+  if (!game || game.kind !== 'werewolf' || !wwState) return false;
+  var key = [game.seed, wwState.night, wwState.seq, wwState.phase,
+    wwState.speechIdx, wwState.winner || ''].join(':');
+  if (!force && wwState.announced === key) return true;
+  var say = wwPromptForState();
+  if (!say) return false;
+  if (wwSpeak((prefix || '') + say, key)) {
+    wwState.announced = key;
+    return true;
+  }
+  return false;
 }
 function newWwState() {
   var roles = wwRolesFor(game.players, game.seed);
@@ -6317,6 +6430,8 @@ function wwSetPhase(phase) {
   if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState || wwState.winner) return;
   wwState.phase = phase;
   wwState.seq++;
+  wwState.myActed = false;
+  wwState.seerNote = '';
   wwState.actions = {};
   if (phase === 'vote') wwState.votes = {};
   wwState.deadlineAt = Date.now() + wwPhaseMs(phase);
@@ -6351,24 +6466,7 @@ function applyWwState(msg, local) {
   wwState.deadlineAt = Date.now() + clamp(msg.remainMs || 0, 0, 120000);
   if (phaseChanged) { wwState.myActed = false; wwState.seerNote = ''; }
   showWerewolf();
-  if (phaseChanged) {
-    var say = WW_PROMPTS[wwState.phase] || '';
-    if (wwState.phase === 'dawn') {
-      say = wwState.lastDeaths.length
-        ? '天亮了。昨晚 ' + wwState.lastDeaths.map(function (id) { return playerLabel(id); }).join('、') + ' 死亡'
-        : '天亮了。昨晚是平安夜，沒有人死亡';
-    } else if (wwState.phase === 'speech') {
-      var sp = wwState.speechOrder[wwState.speechIdx];
-      say = sp ? '請 ' + playerLabel(sp) + ' 發言' : say;
-    } else if (wwState.phase === 'voteResult' && wwState.voteResult) {
-      say = wwState.voteResult.elim
-        ? playerLabel(wwState.voteResult.elim) + ' 被投票淘汰'
-        : '平票，沒有人被淘汰';
-    } else if (wwState.phase === 'end') {
-      say = wwState.winner === 'wolf' ? '遊戲結束，狼人獲勝' : '遊戲結束，好人獲勝';
-    }
-    wwSpeak(say);
-  }
+  wwAnnouncePhase(false);
   if (wwState.winner) wwScoreOnce();
 }
 function wwScoreOnce() {
@@ -6425,6 +6523,8 @@ function wwEndGame(winner) {
   wwState.winner = winner;
   wwState.phase = 'end';
   wwState.seq++;
+  wwState.myActed = false;
+  wwState.seerNote = '';
   wwState.deadlineAt = Date.now();
   broadcast(wwPublicState());
   applyWwState(wwPublicState(), true);
@@ -7807,6 +7907,7 @@ function requestDisplayFullscreen() {
 }
 function firstInteractionFullscreen() {
   wwVoiceUnlocked = true; /* any tap on projector authorizes its TTS too */
+  if (wwVoiceMode === 'display') wwAnnouncePhase(false);
   if (fsLocalTried) return;
   fsLocalTried = true;
   requestDisplayFullscreen();
@@ -7937,6 +8038,7 @@ if (isDisplay) {
   });
   $('musicHint').addEventListener('click', function () {
     wwVoiceUnlocked = true;
+    if (wwVoiceMode === 'display') wwAnnouncePhase(false);
     initAudio();
     $('musicHint').classList.add('done');
     sfx('click');
@@ -7999,7 +8101,7 @@ function setPaused(on, byId, ts) {
       pauseWrap.style.display = 'flex';
     }
     sfx('pause');
-    try { speechSynthesis.cancel(); } catch (e) {}
+    wwCancelVoice();
   } else if (!on && paused) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
@@ -8025,6 +8127,7 @@ function setPaused(on, byId, ts) {
     }
     resumeTimers();
     sfx('click');
+    if (game && game.kind === 'werewolf') wwAnnouncePhase(true);
   }
 }
 pauseBtn.addEventListener('click', function () {
@@ -8064,11 +8167,14 @@ $('pauseSfx').addEventListener('click', function () {
 });
 
 /* ================= room / network / video ================= */
-/* v19: every display session opens a fresh private room (old links die).
-   Refreshing the projector tab reuses this session's room via
-   sessionStorage; closing and reopening the tab mints a new one.
-   Players must arrive via the QR/invite link (room param); opening the
-   bare player URL shows a scan-the-QR prompt instead of an empty room. */
+/* v19/v35: opening the bare display link (no room param) mints a fresh
+   private room and writes it into the URL, so refreshing the projector
+   tab reuses the same room. A display link WITH ?room=xxx joins THAT
+   room as the projector (phone lobby copies such a link) — it must
+   never be ignored in favour of a new room, or phone and projector
+   end up in different rooms. Players must arrive via the QR/invite
+   link (room param); opening the bare player URL shows a scan-the-QR
+   prompt instead of an empty room. */
 var roomParam = urlParams ? (urlParams.get('room') || '') : '';
 var room = '';
 var needsRoom = false;
@@ -8080,20 +8186,18 @@ function mintRoomCode() {
 }
 function validRoomCode(c) { return /^[a-zA-Z0-9_-]{4,24}$/.test(c || ''); }
 if (isDisplay) {
-  var sessionRoom = '';
-  try { sessionRoom = sessionStorage.getItem('partyDisplayRoom') || ''; } catch (e) {}
-  if (validRoomCode(roomParam) && roomParam === sessionRoom) {
-    room = roomParam; // projector tab refresh: same room, QR stays valid
+  if (validRoomCode(roomParam)) {
+    room = roomParam; // join this room as projector (incl. tab refresh)
   } else {
-    room = mintRoomCode();
-    try { sessionStorage.setItem('partyDisplayRoom', room); } catch (e) {}
-    try {
-      var u = new URL(window.location.href);
-      u.searchParams.set('room', room);
-      u.searchParams.set('display', '1');
-      window.history.replaceState(null, '', u.toString());
-    } catch (e) {}
+    room = mintRoomCode(); // bare display link: fresh private room
   }
+  try { sessionStorage.setItem('partyDisplayRoom', room); } catch (e) {}
+  try {
+    var u = new URL(window.location.href);
+    u.searchParams.set('room', room);
+    u.searchParams.set('display', '1');
+    window.history.replaceState(null, '', u.toString());
+  } catch (e) {}
 } else if (validRoomCode(roomParam)) {
   room = roomParam;
 } else {
@@ -8169,7 +8273,7 @@ $('nameBtn').addEventListener('click', showNamePrompt);
 $('projBtn').addEventListener('click', function () {
   var url = displayUrl();
   function done() {
-    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結會產生新房間，大螢幕顯示 QR code，大家掃碼加入（舊房間連結失效）。' + esc(url) + '</span>', 7000);
+    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結會進目前這個房間投影，大螢幕顯示 QR code，大家掃碼加入。' + esc(url) + '</span>', 7000);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(done, function () {
@@ -8259,7 +8363,7 @@ function updateRoomPill() {
 }
 $('roomPill').addEventListener('click', function () {
   if (needsRoom) {
-    showToast('📱 請掃投影大螢幕的 QR code 加入<span class="sub">每次開投影都是新房間，舊連結會失效</span>', 5200);
+    showToast('📱 請掃投影大螢幕的 QR code 加入<span class="sub">直接開投影連結會產生新房間，舊 QR 會失效</span>', 5200);
     return;
   }
   var invite = joinUrl();
@@ -8668,7 +8772,10 @@ function handleMessage(msg) {
         });
         if (Object.keys(msg.botVotes).length) ensureVoteClock(msg.voteDeadline || null);
       }
-      if (msg.wwVoice && msg.wwVoice !== wwVoiceMode) wwSetVoiceMode(msg.wwVoice, true);
+      if (msg.wwVoice && msg.wwVoice !== wwVoiceMode &&
+          game && game.kind === 'werewolf' && msg.id === game.hostId) {
+        wwSetVoiceMode(msg.wwVoice, true);
+      }
       if (typeof msg.score === 'number' && isFinite(msg.score)) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
@@ -9279,7 +9386,7 @@ window.addEventListener('beforeunload', function () {
 })();
 
 if (needsRoom) {
-  $('lede').textContent = '📱 請掃投影大螢幕上的 QR code 加入露營派對房。每次開啟投影模式都會產生新房間，舊連結會失效，這樣陌生人就不能亂入。';
+  $('lede').textContent = '📱 請掃投影大螢幕上的 QR code 加入露營派對房。直接開啟投影連結會產生新房間，舊 QR 會失效，這樣陌生人就不能亂入。';
   $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800;line-height:1.7;padding:28px 12px">📱 掃大螢幕 QR code 加入<br><span style="font-size:15px;opacity:.85">或請朋友傳這次的邀請連結給你</span></div>';
   $('voteBar').style.display = 'none';
   updateRoomPill();
