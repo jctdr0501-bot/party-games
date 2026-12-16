@@ -252,41 +252,6 @@
   body.display .raceLanes.many .raceTrack { height: 32px; }
   body.display .raceLanes.many .raceCar { font-size: 26px; }
 
-  /* v20 tilt balance */
-  .tiltArena { position: relative; width: min(78vw, 340px); aspect-ratio: 1; margin: 6px auto 12px;
-    border-radius: 22px; overflow: hidden; touch-action: none; cursor: grab;
-    background: radial-gradient(circle at 50% 42%, rgba(0,209,255,.20), transparent 62%),
-      linear-gradient(165deg, rgba(24,32,84,.92), rgba(8,12,40,.95));
-    border: 1.5px solid rgba(120,180,255,.5); box-shadow: inset 0 0 44px rgba(0,0,0,.55); }
-  .tiltSafe { position: absolute; left: 0; top: 0; width: 200px; height: 200px;
-    will-change: transform; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, rgba(77,255,157,.30), rgba(77,255,157,.10) 68%, transparent 72%);
-    border: 3px dashed rgba(77,255,157,.9); box-shadow: 0 0 30px rgba(77,255,157,.35); }
-  .tiltBall { position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%;
-    will-change: transform; pointer-events: none;
-    background: radial-gradient(circle at 32% 28%, #ffffff, #ffd76a 42%, #ff8a3c 78%, #c8541e);
-    box-shadow: 0 8px 20px rgba(0,0,0,.55), 0 0 22px rgba(255,190,70,.55); }
-  .tiltBall.danger { background: radial-gradient(circle at 32% 28%, #fff, #ffb3ba 40%, #ff4d5e 78%, #a3122a);
-    box-shadow: 0 0 30px rgba(255,60,80,.9); }
-  .tiltDot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
-    will-change: transform; pointer-events: none; border: 2.5px solid rgba(255,255,255,.9);
-    box-shadow: 0 4px 14px rgba(0,0,0,.55); }
-  .tiltDot.out { opacity: .25; filter: grayscale(1); }
-  .tiltDot span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-    font-size: 12px; font-weight: 900; color: #fff; white-space: nowrap;
-    text-shadow: 0 1px 6px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.95); }
-  .tiltWind { position: absolute; left: 10px; top: 8px; z-index: 3; font-size: 14px; font-weight: 900; color: #bfefff;
-    text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
-  /* v64: tilt is portrait-only. Browsers only honour orientation.lock
-     in fullscreen (Android) or not at all (iPhone Safari), so also show
-     a clear rotate-back prompt whenever a phone goes landscape. */
-  #tiltRotate { display: none; }
-  @media (orientation: landscape) and (max-height: 600px) {
-    body.tiltGame:not(.display) #tiltRotate { display: block; position: fixed; inset: 0; z-index: 60;
-      background: rgba(5,3,20,.94); color: #fff; text-align: center;
-      padding: 18vh 24px 0; font-size: 26px; font-weight: 900; line-height: 1.6; }
-  }
-
 
   /* v27 spectator live feed: compact strip, never blocks controls */
   #liveFeed { position: fixed; left: 50%; transform: translateX(-50%);
@@ -1449,7 +1414,6 @@
       margin-bottom: 0; font-size: calc(14px * var(--ds, 1)); gap: calc(5px * var(--ds, 1)); }
     body.display.manyPlayers .dieFace.sm { width: calc(26px * var(--ds, 1)); height: calc(26px * var(--ds, 1)); }
     body.display.manyPlayers .liarHistory { font-size: calc(14px * var(--ds, 1)); line-height: 1.45; max-width: none; }
-    body.display.manyPlayers .tiltArena { width: min(calc(340px * var(--ds, 1)), 44vh); margin-bottom: calc(6px * var(--ds, 1)); }
     body.display.manyPlayers #drawCanvas { width: min(100%, 42vh); }
     body.display.manyPlayers .arrowBig { font-size: calc(84px * var(--ds, 1)); }
     body.display.manyPlayers .bombBig { font-size: calc(76px * var(--ds, 1)); }
@@ -1486,7 +1450,6 @@
     body.display.manyPlayers .liarRevealList { display: grid; grid-template-columns: 1fr 1fr;
       gap: 5px; max-height: none; overflow: visible; max-width: none; }
     body.display.manyPlayers .dieFace.sm { width: 26px; height: 26px; }
-    body.display.manyPlayers .tiltArena { width: min(78vw, 300px); }
     body.display.manyPlayers #drawCanvas { width: min(100%, 40vh); }
     body.display.manyPlayers .arrowBig { font-size: 84px; }
     body.display.manyPlayers .bombBig { font-size: 76px; }
@@ -1517,16 +1480,15 @@
   }
 
   @media (orientation: landscape) {
-    body.display.manyPlayers #tiltList, body.display.manyPlayers #memList,
+    body.display.manyPlayers #memList,
     body.display.manyPlayers #moleList, body.display.manyPlayers #arrowList {
       columns: 5; column-gap: calc(18px * var(--ds, 1)); }
-    body.display.manyPlayers .tiltArena { width: min(calc(300px * var(--ds, 1)), 36vh); }
     /* liar reveal: chips already show everyone; keep reveal grid dominant */
     body.display.manyPlayers .liarRevealList { grid-template-columns: repeat(5, 1fr); }
     body.display.manyPlayers .liarRevealList .diceRow { flex-wrap: wrap; justify-content: center; }
   }
   @media (orientation: portrait) {
-    body.display.manyPlayers #tiltList, body.display.manyPlayers #memList { columns: 3; }
+    body.display.manyPlayers #memList { columns: 3; }
     body.display.manyPlayers .liarRevealList { grid-template-columns: repeat(3, 1fr); }
   }
 
@@ -1577,8 +1539,6 @@
     body.display #ytMeta { max-width: calc(204px * var(--ds, 1)); }
     body.display #drawCanvas, body.display.manyPlayers #drawCanvas {
       width: min(100%, calc((100vh - 475px * var(--ds, 1)) * 1.3333)); }
-    body.display.manyPlayers .tiltArena { width: min(30vh, calc(260px * var(--ds, 1))); }
-    body.display #tiltList { font-size: calc(13px * var(--ds, 1)); line-height: 1.4; }
     body.display.manyPlayers .memBoard { height: min(30vh, calc(330px * var(--ds, 1))); }
     body.display .rpsScoreBody { font-size: calc(26px * var(--ds, 1)); margin-bottom: calc(6px * var(--ds, 1)); }
     body.display #panel .rpsScoreList { columns: 5; column-gap: calc(18px * var(--ds, 1));
@@ -1616,8 +1576,6 @@
     body.manyPlayers:not(.display) .raceLanes.many .raceTrack { height: 20px; }
     body.manyPlayers:not(.display) .raceLanes.many .raceCar { font-size: 16px; }
     body.manyPlayers:not(.display) .raceLanes.many .racePct { flex-basis: 32px; font-size: 11px; }
-    body.manyPlayers:not(.display) .tiltArena { width: min(52vw, 190px); margin-bottom: 6px; }
-    body.manyPlayers:not(.display) .tiltDesc { display: none; }
     body.manyPlayers:not(.display) .memBoard { height: min(36dvh, 320px); }
     body.manyPlayers:not(.display) .wwScene { display: none; }
     body.manyPlayers:not(.display) .wwOpts { grid-template-columns: repeat(4, 1fr);
@@ -1642,9 +1600,8 @@
   /* v44c: measured fixes round 2 (list rows wrapping to 2 lines and
      #panel .pOpts specificity beating .wwOpts were the root causes) */
   @media (orientation: landscape) {
-    body.display.manyPlayers .tiltArena { width: min(26vh, calc(230px * var(--ds, 1))); }
     body.display.manyPlayers .memBoard { height: min(28vh, calc(300px * var(--ds, 1))); }
-    body.display #arrowList div, body.display #tiltList div,
+    body.display #arrowList div,
     body.display #moleList div, body.display #memList div {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
@@ -1668,7 +1625,6 @@
     body.manyPlayers:not(.display) .wwVoiceBar { font-size: 12px; padding: 6px 8px; }
     body.manyPlayers:not(.display) #raceTapBtn { min-height: 104px; font-size: 27px; }
     body.manyPlayers:not(.display) .raceLanes.many .raceTrack { height: 18px; }
-    body.manyPlayers:not(.display) .tiltArena { width: min(44vw, 150px); }
     body.manyPlayers:not(.display) .memBoard { height: min(25dvh, 230px); }
     body.manyPlayers:not(.display) .moleCell { min-height: 62px; font-size: 36px; }
     body.manyPlayers:not(.display) .arrowPad { grid-template-columns: repeat(3, 48px); }
@@ -1684,7 +1640,7 @@
     body.display.manyPlayers #panel .compactList {
       display: grid; grid-template-columns: repeat(3, 1fr); column-gap: calc(20px * var(--ds, 1));
       columns: auto; }
-    body.display.manyPlayers #panel #tiltList, body.display.manyPlayers #panel #memList,
+    body.display.manyPlayers #panel #memList,
     body.display.manyPlayers #panel #moleList, body.display.manyPlayers #panel #arrowList,
     body.display.manyPlayers #panel .rpsScoreList {
       grid-template-columns: repeat(5, 1fr); }
@@ -1719,7 +1675,6 @@
     body.manyPlayers:not(.display) .liarChips .aliveChip { font-size: 10.5px; padding: 2px 5px; }
     body.manyPlayers:not(.display) .liarBidBanner { font-size: 20px; padding: 7px 10px; }
     body.manyPlayers:not(.display) .memBoard { height: min(22dvh, 200px); }
-    body.manyPlayers:not(.display) .tiltArena { width: min(40vw, 140px); }
     body.manyPlayers:not(.display) #arrowList { max-width: 100%; }
   }
 
@@ -1770,13 +1725,6 @@
     body.manyPlayers:not(.display) .moleCell { min-height: 56px; font-size: 32px; }
     body.manyPlayers:not(.display) .memBoard { height: min(20dvh, 180px); }
     body.manyPlayers:not(.display) .raceLanes { max-height: none; overflow: visible; }
-    body.manyPlayers:not(.display) .tiltArena { width: min(38vw, 132px); }
-    body.manyPlayers:not(.display) .tiltBall { width: 26px; height: 26px; }
-    body.manyPlayers:not(.display) .tiltDot { width: 18px; height: 18px; }
-    body.manyPlayers:not(.display) .tiltDot span { font-size: 9px;
-      background: rgba(5,8,30,.72); padding: 0 3px; border-radius: 6px; }
-    body.manyPlayers:not(.display) .tiltDot:nth-child(even) span {
-      top: auto; bottom: 100%; }
     body.manyPlayers:not(.display) #panel .quizRevealOpts { grid-template-columns: 1fr 1fr; }
     body.manyPlayers:not(.display) #panel .quizRevealOpts .pBtn { min-height: 38px; font-size: 13px; }
     body.manyPlayers:not(.display) #panel .bigWord { font-size: 26px; margin: 2px 0 4px; }
@@ -1919,7 +1867,7 @@
   body.manyPlayers .raceLanes.many { display: grid; grid-template-columns: 1fr 1fr; }
   body.manyPlayers #panel .revealList, body.manyPlayers #panel .rankList {
     display: grid; grid-template-columns: repeat(3, 1fr); columns: auto; }
-  body.manyPlayers #panel #tiltList, body.manyPlayers #panel #memList,
+  body.manyPlayers #panel #memList,
   body.manyPlayers #panel #moleList, body.manyPlayers #panel #arrowList,
   body.manyPlayers #panel .rpsScoreList {
     display: grid; grid-template-columns: repeat(5, 1fr); columns: auto; }
@@ -2026,7 +1974,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v68 · 2026-12-16</div>
+<div id="version">v69 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2085,7 +2033,6 @@ var GAMES = [
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，第一人猜對立即結束' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，撿加速/氮氣衝刺、小心香蕉皮，先到終點得分最高' },
-  { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
@@ -2370,10 +2317,6 @@ function feedFromMessage(msg) {
       }
       break;
     case 'race-end': addFeed('🏁 賽車結束，看名次', null, 'racee:' + Date.now()); break;
-    case 'tilt-start': addFeed('📱 傾斜平衡開始，撐住小球！', null, 'tilts:' + msg.startAt); break;
-    case 'tilt-out': addFeed('📱 ' + name + ' 出局（撐了 ' +
-      (Math.round((msg.elapsedMs || 0) / 100) / 10) + ' 秒）', id, 'tilto:' + id); break;
-    case 'tilt-end': addFeed('📱 傾斜平衡結束，看誰撐最久', null, 'tilte:' + Date.now()); break;
     case 'traffic-start': addFeed('🚦 紅綠燈木頭人開始', null, 'trafs:' + msg.startAt); break;
     case 'traffic-progress':
       if (!feedThrottled('traffic:' + id, 4000)) {
@@ -2928,7 +2871,6 @@ function initGame(kind, hostId, seed, players, opts) {
   if (botOwnerId === myId) { botMem = {}; botScoredKeys = {}; botScores = {}; }
   clearTimers();
   if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
-  stopTiltLoop();
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   clearNewGameTicks();
   clearInterval(voteTick); voteTick = null; voteEndsAt = null; voteFullEndsAt = null;
@@ -2955,7 +2897,6 @@ function initGame(kind, hostId, seed, players, opts) {
     seed: seed, finished: false, startedAt: Date.now() };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
   document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
-  document.body.classList.toggle('tiltGame', kind === 'tilt'); /* v64 portrait prompt */
   document.body.classList.toggle('wwMid', kind === 'werewolf' &&
     players.length > 9 && players.length <= 16);
   document.body.classList.toggle('wwBig', kind === 'werewolf' &&
@@ -2979,7 +2920,7 @@ function initGame(kind, hostId, seed, players, opts) {
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
-    undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace, tilt: startTilt,
+    undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory 
   };
   requestClockSync(hostId);
@@ -2993,7 +2934,6 @@ function toLobby(remote, selfOnly) {
   if (typeof pauseWrap !== 'undefined' && pauseWrap) pauseWrap.style.display = 'none';
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
-  stopTiltLoop();
   clearNewGameTicks();
   lastJoinSync = {};
   clearTimers();
@@ -3004,12 +2944,11 @@ function toLobby(remote, selfOnly) {
   myVote = null;
   voteEndsAt = null; voteFullEndsAt = null;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
-  raceState = tiltState = null;
+  raceState = null;
   trafficState = moleState = bombState = arrowState = memState = null;
   wwState = null;
   demoMode = false;
-  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig', 'tiltGame');
-  tiltUnlockOrientation();
+  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig');
   wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
@@ -5791,619 +5730,6 @@ function showRaceEnd(progress, order) {
     '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   after(3800, function () { if (game && game.kind === 'race' && !game.finished) finishGame(); });
-}
-
-/* ================= 📱 傾斜平衡 =================
-   Tilt the phone to keep the ball inside a moving safe zone while wind
-   gusts push it out (a phone left flat on the table gets blown out).
-   Wind grows over time; last one alive wins. iOS needs an explicit
-   DeviceOrientation permission tap; drag fallback if no sensor. */
-var tiltState = null;
-var lastOrientation = { beta: null, gamma: null, at: 0, src: '' };
-var tiltEventCount = 0;
-function tiltOnOrientation(ev) {
-  if (ev && ev.beta !== null && ev.beta !== undefined &&
-      ev.gamma !== null && ev.gamma !== undefined &&
-      isFinite(ev.beta) && isFinite(ev.gamma)) {
-    tiltEventCount++;
-    lastOrientation = { beta: ev.beta, gamma: ev.gamma, at: Date.now(), src: 'orientation' };
-  }
-}
-function tiltOnMotion(ev) {
-  if (Date.now() - lastOrientation.at < 900 && lastOrientation.src === 'orientation') return;
-  var g = ev && ev.accelerationIncludingGravity;
-  if (!g || g.x === null || g.y === null || g.z === null) return;
-  var mag = Math.hypot(g.x, g.y, g.z);
-  if (!(mag > 4 && mag < 16)) return;
-  tiltEventCount++;
-  var gamma = -Math.asin(clamp(g.x / mag, -1, 1)) * 180 / Math.PI;
-  var beta = Math.asin(clamp(g.y / mag, -1, 1)) * 180 / Math.PI;
-  lastOrientation = { beta: beta, gamma: gamma, at: Date.now(), src: 'motion' };
-}
-/* re-attaching the same listener is a no-op in browsers, but some
-   Android WebViews only start delivering after a user gesture, so we
-   call this again from the panel / permission button */
-function tiltAttachSensors() {
-  window.addEventListener('deviceorientation', tiltOnOrientation, true);
-  window.addEventListener('deviceorientationabsolute', tiltOnOrientation, true);
-  window.addEventListener('devicemotion', tiltOnMotion, true);
-}
-tiltAttachSensors();
-function tiltLockPortrait() {
-  try {
-    if (screen.orientation && screen.orientation.lock) {
-      var pr = screen.orientation.lock('portrait');
-      if (pr && pr.catch) pr.catch(function () {});
-    }
-  } catch (e) {}
-}
-function tiltUnlockOrientation() {
-  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
-}
-function tiltSensorFresh(ms) {
-  return lastOrientation.at > 0 && Date.now() - lastOrientation.at < (ms || 1500);
-}
-function tiltCalibrate(manual) {
-  if (!tiltState || !tiltSensorFresh(1500)) return false;
-  tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-  tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-  tiltState.sensorOk = true;
-  if (manual) tiltState.manualBase = true;
-  return true;
-}
-function tiltWindAt(elapsedMs, seed) {
-  var t = elapsedMs / 1000;
-  var strength = Math.min(1.15, 0.22 + t * 0.022); /* grows: ~full at 42s */
-  var ang = Math.sin(t * 0.55 + (seed % 628) / 100) * 2.4 + Math.sin(t * 1.7) * 0.8;
-  return { x: Math.cos(ang) * strength, y: Math.sin(ang) * strength, strength: strength };
-}
-function tiltSafeAt(elapsedMs, seed) {
-  var t = elapsedMs / 1000;
-  var ph = (seed % 628) / 100;
-  return {
-    x: Math.sin(t * 0.42 + ph) * 0.30,
-    y: Math.cos(t * 0.36 + ph * 1.7) * 0.30,
-    r: Math.max(0.38, 0.68 - t * 0.005)
-  };
-}
-function newTiltState() {
-  var st = { phase: 'wait', startAt: 0, seed: game.seed, alive: {}, results: {},
-    ball: { x: 0, y: 0, vx: 0, vy: 0 }, renderBall: { x: 0, y: 0 },
-    base: null, smooth: null, outAt: null, outsideMs: 0,
-    lastFrame: 0, lastSent: 0, lastPosSent: 0, lastListAt: 0, lastStatusAt: 0,
-    lastAlive: {}, remoteBalls: {}, hostOutsideSince: {}, els: null, arenaW: 0, arenaH: 0,
-    physAcc: 0, raf: null, scored: false, ended: false, tick: null, drag: null, sensorOk: false,
-    panelAt: Date.now(), lastTiltDeg: null, manualBase: false };
-  game.players.forEach(function (id) { st.alive[id] = true; });
-  return st;
-}
-function stopTiltLoop() {
-  if (!tiltState) return;
-  if (tiltState.raf) { cancelAnimationFrame(tiltState.raf); tiltState.raf = null; }
-  if (tiltState.tick) { clearInterval(tiltState.tick); tiltState.tick = null; }
-}
-function startTiltLoop() {
-  stopTiltLoop();
-  tiltState.lastFrame = performance.now();
-  var frame = function (now) {
-    if (!tiltState || tiltState.ended || !game || game.kind !== 'tilt') return;
-    tiltState.raf = requestAnimationFrame(frame);
-    tiltFrame(now);
-  };
-  tiltState.raf = requestAnimationFrame(frame);
-}
-function startTilt() {
-  tiltState = newTiltState();
-  tiltAttachSensors();
-  tiltLockPortrait();
-  requestClockSync(game.hostId);
-  showTiltPanel();
-  startTiltLoop(); /* v51: ball already responds during wait/countdown */
-  if (game.hostId === myId) {
-    after(1600, function () {
-      if (!game || game.kind !== 'tilt' || !tiltState || tiltState.phase !== 'wait') return;
-      var startAt = Date.now() + 4200;
-      broadcast({ type: 'tilt-start', startAt: startAt, seed: game.seed });
-      applyTiltStart(startAt, game.seed, true);
-      [900, 2000, 3400].forEach(function (d) {
-        setTimeout(function () {
-          if (game && game.kind === 'tilt' && tiltState && !tiltState.ended &&
-              game.hostId === myId) {
-            broadcast({ type: 'tilt-start', startAt: startAt, seed: game.seed });
-          }
-        }, d);
-      });
-    });
-  }
-}
-function applyTiltStart(startAt, seed, localClock) {
-  if (!tiltState) tiltState = newTiltState();
-  tiltAttachSensors();
-  tiltLockPortrait();
-  tiltState.phase = 'count';
-  tiltState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
-  tiltState.seed = seed;
-  tiltState.physAcc = 0;
-  tiltState.ball.x = 0; tiltState.ball.y = 0; tiltState.ball.vx = 0; tiltState.ball.vy = 0;
-  tiltState.renderBall.x = 0; tiltState.renderBall.y = 0;
-  tiltState.panelAt = Date.now();
-  showTiltPanel();
-  startTiltLoop();
-}
-function tiltElapsed() {
-  if (!tiltState || !tiltState.startAt) return 0;
-  var now = paused ? pauseStartedAt : Date.now();
-  return now - tiltState.startAt;
-}
-function showTiltPanel() {
-  var needPerm = !isDisplay && !amSpectator() && !tiltSensorFresh(2500);
-  var html = '<div class="pTitle">📱 傾斜平衡</div>' +
-    setupLine('安全區會移動、風越來越大，撐最久贏') +
-    '<div class="pSub" id="tiltStatus">準備中…</div>';
-  if (!isDisplay && !amSpectator()) {
-    if (needPerm) {
-      html += '<div class="pRow"><button class="pBtn primary" id="tiltPerm" type="button">📱 允許／啟用傾斜感應</button></div>';
-    }
-    html += '<div id="tiltRotate">📱 請把手機轉回直向<br><span style="font-size:17px;font-weight:700">傾斜平衡只用直向玩，轉回來小球就繼續</span></div>';
-    html += '<div class="pSub" id="tiltSensor">📡 感應偵測中…傾斜手機看看小球會不會動</div>' +
-      '<div class="pRow"><button class="pBtn" id="tiltCalib" type="button">🎯 重新校準水平</button></div>';
-    html += '<div class="tiltArena" id="tiltArena">' +
-      '<div class="tiltSafe" id="tiltSafe"></div>' +
-      game.players.filter(function (id) { return id !== myId; }).map(function (id) {
-        return '<div class="tiltDot" data-tilt-dot="' + esc(id) + '" style="background:' +
-          playerColor(id) + '"><span>' + esc(playerLabel(id)) + '</span></div>';
-      }).join('') +
-      '<div class="tiltBall" id="tiltBall"></div>' +
-      '<div class="tiltWind" id="tiltWind"></div></div>' +
-      '<div class="pSub tiltDesc">手機保持直向，傾斜控制小球留在綠色安全區；倒數結束會以你拿手機的姿勢自動校準，沒感應器也可以用手指拖曳小球</div>';
-  } else {
-    /* projector / spectator: every player's ball, live */
-    html += '<div class="tiltArena" id="tiltArena">' +
-      '<div class="tiltSafe" id="tiltSafe"></div>' +
-      game.players.map(function (id) {
-        return '<div class="tiltDot" data-tilt-dot="' + esc(id) + '" style="background:' +
-          playerColor(id) + '"><span>' + esc(playerLabel(id)) + '</span></div>';
-      }).join('') +
-      '<div class="tiltWind" id="tiltWind"></div></div>' +
-      '<div class="pSub">綠色安全區會移動，風越來越大；每顆球是一位玩家，掉出安全區就出局</div>';
-  }
-  html += '<div class="revealList" id="tiltList"></div>';
-  if (amSpectator()) html += '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  html += lobbyBtnHtml();
-  showPanel(html);
-  bindLobbyBtn();
-  tiltState.els = null; /* re-cache against the fresh panel */
-  panelBtn('tiltPerm', function () {
-    tiltAttachSensors();
-    tiltLockPortrait();
-    var reqs = [];
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof DeviceOrientationEvent.requestPermission === 'function')
-        reqs.push(DeviceOrientationEvent.requestPermission());
-    } catch (e) {}
-    try {
-      if (typeof DeviceMotionEvent !== 'undefined' &&
-          typeof DeviceMotionEvent.requestPermission === 'function')
-        reqs.push(DeviceMotionEvent.requestPermission());
-    } catch (e) {}
-    Promise.all(reqs.map(function (r) { return r.catch(function () { return 'denied'; }); }))
-      .then(function (res) {
-        if (res.indexOf('granted') >= 0) {
-          tiltState.sensorOk = true;
-          tiltState.panelAt = Date.now();
-          setTimeout(function () { tiltCalibrate(true); }, 350);
-          showToast('📱 傾斜感應已開啟<span class="sub">傾斜手機，小球應該跟著動</span>', 2400);
-          var b = $('tiltPerm'); if (b) b.style.display = 'none';
-        } else if (reqs.length) {
-          showToast('未允許感應<span class="sub">改用手指拖曳小球玩</span>', 2600);
-        } else {
-          /* Android has no requestPermission: events should flow after
-             this tap; if still nothing, it is the browser/site sensor
-             setting or an in-app WebView blocking sensors */
-          setTimeout(function () {
-            if (tiltSensorFresh(1500)) { tiltCalibrate(true); return; }
-            showToast('⚠️ 還沒收到傾斜感應<span class="sub">Android 請用 Chrome 開啟並允許網站感應器；LINE／Messenger 內建瀏覽器可能擋感應，先用手指拖曳小球也可以玩</span>', 5200);
-          }, 900);
-        }
-      });
-  });
-  panelBtn('tiltCalib', function () {
-    if (tiltCalibrate(true)) {
-      tiltState.ball.x = 0; tiltState.ball.y = 0;
-      tiltState.ball.vx = 0; tiltState.ball.vy = 0;
-      showToast('🎯 已校準<span class="sub">目前姿勢當作水平</span>', 1600);
-    } else {
-      showToast('還沒偵測到感應<span class="sub">先允許感應，或用手指拖曳小球</span>', 2400);
-    }
-  });
-  var arena = $('tiltArena');
-  if (arena && !isDisplay && !amSpectator()) {
-    var setDrag = function (ev) {
-      var rect = arena.getBoundingClientRect();
-      var cx = (ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX);
-      var cy = (ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY);
-      tiltState.drag = {
-        x: clamp(((cx - rect.left) / rect.width) * 2 - 1, -1, 1),
-        y: clamp(((cy - rect.top) / rect.height) * 2 - 1, -1, 1)
-      };
-    };
-    arena.addEventListener('pointerdown', function (ev) {
-      try { arena.setPointerCapture(ev.pointerId); } catch (e) {}
-      setDrag(ev);
-    });
-    arena.addEventListener('pointermove', function (ev) { if (ev.buttons || ev.pointerType === 'touch') setDrag(ev); });
-    arena.addEventListener('pointerup', function () { tiltState.drag = null; });
-    arena.addEventListener('pointercancel', function () { tiltState.drag = null; });
-  }
-  updateTiltList();
-  tiltRender();
-}
-function tiltEls() {
-  if (tiltState.els && tiltState.els.arena && document.contains(tiltState.els.arena)) return tiltState.els;
-  var arena = $('tiltArena');
-  if (!arena) { tiltState.els = null; return null; }
-  var dots = {};
-  Array.prototype.forEach.call(arena.querySelectorAll('[data-tilt-dot]'), function (d) {
-    dots[d.getAttribute('data-tilt-dot')] = d;
-  });
-  tiltState.els = { arena: arena, safe: $('tiltSafe'), ball: $('tiltBall'),
-    wind: $('tiltWind'), status: $('tiltStatus'), sensor: $('tiltSensor'), dots: dots };
-  tiltState.arenaW = arena.clientWidth;
-  tiltState.arenaH = arena.clientHeight;
-  return tiltState.els;
-}
-function updateTiltList() {
-  var el = $('tiltList');
-  if (!el || !tiltState) return;
-  var elMs = Math.max(0, tiltElapsed());
-  var rows = game.players.slice().sort(function (a, b) {
-    var ra = tiltState.results[a], rb = tiltState.results[b];
-    if (ra == null && rb == null) return 0;
-    if (ra == null) return -1;
-    if (rb == null) return 1;
-    return rb - ra;
-  }).map(function (id) {
-    var out = tiltState.results[id];
-    var secs = ((out == null ? elMs : out) / 1000).toFixed(1);
-    return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' +
-      (out == null ? '🟢 存活中 ' + secs + ' 秒' : '💨 出局 ' + secs + ' 秒') + '</div>';
-  }).join('');
-  el.innerHTML = rows;
-}
-function tiltWindText(wind) {
-  var arrows = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
-  var ai = Math.round(Math.atan2(wind.y, wind.x) / (Math.PI / 4));
-  return '💨 ' + arrows[((ai % 8) + 8) % 8] + ' 風力 ' + Math.round(wind.strength * 100) + '%';
-}
-/* one fixed physics step (120 Hz): sensor input is low-pass smoothed so
-   jittery deviceorientation events never reach the ball directly */
-function tiltPhysicsStep(dt, el, preview) {
-  var wind = preview ? { x: 0, y: 0, strength: 0 } : tiltWindAt(el, tiltState.seed);
-  var safe = tiltSafeAt(Math.max(0, el), tiltState.seed);
-  var ball = tiltState.ball;
-  var ax = wind.x * 1.15, ay = wind.y * 1.15;
-  /* v64 root-cause fix: do NOT capture the calibration base from the
-     first reading (phone may be flat / just picked up, ball then pins
-     to an edge and looks frozen). Before the start, use a natural
-     holding neutral (gamma 0, beta 50) so the preview ball always
-     responds; at GO the current comfortable pose becomes neutral. */
-  var hasSensor = tiltSensorFresh(1500);
-  if (tiltState.drag) {
-    ax += (tiltState.drag.x - ball.x) * 9;
-    ay += (tiltState.drag.y - ball.y) * 9;
-  } else if (hasSensor) {
-    if (!tiltState.smooth) tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-    var k = 1 - Math.exp(-dt * 16); /* ~60ms time constant */
-    var dBeta = ((lastOrientation.beta - tiltState.smooth.beta + 540) % 360) - 180;
-    var dGamma = ((lastOrientation.gamma - tiltState.smooth.gamma + 540) % 360) - 180;
-    tiltState.smooth.beta += dBeta * k;
-    tiltState.smooth.gamma += dGamma * k;
-    var baseGamma = tiltState.base ? tiltState.base.gamma : 0;
-    var baseBeta = tiltState.base ? tiltState.base.beta : 50;
-    var dg = clamp(((tiltState.smooth.gamma - baseGamma + 540) % 360) - 180, -38, 38);
-    var db = clamp(((tiltState.smooth.beta - baseBeta + 540) % 360) - 180, -38, 38);
-    var angle = 0;
-    try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
-    tiltState.lastTiltDeg = { dg: Math.round(dg), db: Math.round(db) };
-    var gain = 0.13; /* v64: tilt clearly overpowers wind */
-    if (angle === 90) { ax += db * gain; ay += -dg * gain; }
-    else if (angle === -90 || angle === 270) { ax += -db * gain; ay += dg * gain; }
-    else if (angle === 180) { ax += -dg * gain; ay += -db * gain; }
-    else { ax += dg * gain; ay += db * gain; }
-  }
-  var damp = Math.pow(0.16, dt); /* v64: less sliding, ball stays controllable */
-  ball.vx = (ball.vx + ax * dt) * damp;
-  ball.vy = (ball.vy + ay * dt) * damp;
-  ball.x += ball.vx * dt;
-  ball.y += ball.vy * dt;
-  if (preview) {
-    ball.x = clamp(ball.x, -0.92, 0.92); ball.y = clamp(ball.y, -0.92, 0.92);
-    tiltState.outsideMs = 0;
-    return;
-  }
-  var distSafe = Math.hypot(ball.x - safe.x, ball.y - safe.y);
-  if (distSafe > safe.r || Math.abs(ball.x) > 1 || Math.abs(ball.y) > 1) {
-    tiltState.outsideMs += dt * 1000;
-  } else {
-    tiltState.outsideMs = 0;
-  }
-  if (tiltState.outsideMs > 1000 && tiltState.outAt === null) {
-    tiltState.outAt = Math.round(el);
-    tiltState.results[myId] = tiltState.outAt;
-    delete tiltState.alive[myId];
-    broadcast({ type: 'tilt-out', elapsedMs: tiltState.outAt });
-    sfx('wrong');
-    if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) {} }
-    showToast('💨 你被吹出安全區了<span class="sub">撐了 ' + (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
-    updateTiltList();
-  }
-}
-/* render only: transform-based, no layout reads in the hot path */
-function tiltRender() {
-  if (!tiltState) return;
-  var els = tiltEls();
-  if (!els) return;
-  if (!tiltState.arenaW) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
-  var w = tiltState.arenaW, h = tiltState.arenaH;
-  if (!w || !h) return;
-  var el = Math.max(0, tiltElapsed());
-  var safe = tiltSafeAt(el, tiltState.seed);
-  if (els.safe) {
-    var sr = safe.r / 2 * Math.min(w, h);
-    els.safe.style.transform = 'translate(' + ((safe.x + 1) / 2 * w).toFixed(1) + 'px,' +
-      ((safe.y + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%) scale(' + (sr / 100).toFixed(3) + ')';
-  }
-  if (els.ball) {
-    var rb = tiltState.renderBall;
-    els.ball.style.transform = 'translate(' + ((clamp(rb.x, -1, 1) + 1) / 2 * w).toFixed(1) + 'px,' +
-      ((clamp(rb.y, -1, 1) + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%)';
-    els.ball.classList.toggle('danger', tiltState.outsideMs > 0);
-  }
-  /* projector / spectator: interpolate every remote ball toward its
-     latest broadcast position so 10 Hz updates still glide */
-  Object.keys(els.dots).forEach(function (id) {
-    var dot = els.dots[id];
-    var rb2 = tiltState.remoteBalls[id];
-    if (!rb2) { dot.style.opacity = '0'; return; }
-    dot.style.opacity = '';
-    dot.classList.toggle('out', tiltState.results[id] != null);
-    dot.style.transform = 'translate(' + ((clamp(rb2.rx, -1, 1) + 1) / 2 * w).toFixed(1) + 'px,' +
-      ((clamp(rb2.ry, -1, 1) + 1) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%)';
-  });
-  if (els.wind) {
-    var wt = tiltWindText(tiltWindAt(el, tiltState.seed));
-    if (els.wind.textContent !== wt) els.wind.textContent = wt;
-  }
-}
-function tiltSensorStatus(els) {
-  if (!els || !els.sensor || isDisplay || amSpectator()) return;
-  var txt;
-  if (tiltSensorFresh(1500)) {
-    var d = tiltState.lastTiltDeg;
-    txt = '✅ 已偵測傾斜' + (d ? '（左右 ' + d.dg + '° · 前後 ' + d.db + '°）' : '') +
-      '，小球跟著手機動';
-    var pb = $('tiltPerm'); if (pb) pb.style.display = 'none';
-  } else if (Date.now() - tiltState.panelAt > 2500) {
-    txt = '⚠️ 未偵測到傾斜感應（事件 ' + tiltEventCount + ' 次）：請點「允許／啟用傾斜感應」；' +
-      'Android 請用 Chrome 並允許網站感應器，內建瀏覽器可能擋感應。也可以直接用手指拖曳小球';
-  } else {
-    txt = '📡 感應偵測中…傾斜手機看看小球會不會動';
-  }
-  if (els.sensor.textContent !== txt) els.sensor.textContent = txt;
-}
-/* v64 host adjudication: the projector/host no longer trusts each
-   phone to eliminate itself. Any ball (human or bot) seen outside the
-   safe circle for over a second is eliminated by the host and
-   broadcast, so a corner ball can never sit there alive. Stale
-   positions (>1.5s, e.g. disconnected) are not adjudicated. */
-function tiltHostAdjudicate(el) {
-  if (game.hostId !== myId || tiltState.ended || paused) return;
-  var safe = tiltSafeAt(Math.max(0, el), tiltState.seed);
-  var now = Date.now();
-  game.players.forEach(function (id) {
-    if (tiltState.results[id] != null) return;
-    var pos = null;
-    if (id === myId && !isDisplay && !amSpectator()) pos = tiltState.ball;
-    else {
-      var rb = tiltState.remoteBalls[id];
-      if (rb && now - (rb.at || 0) < 1500) pos = rb;
-    }
-    if (!pos) { delete tiltState.hostOutsideSince[id]; return; }
-    var outside = Math.hypot(pos.x - safe.x, pos.y - safe.y) > safe.r ||
-      Math.abs(pos.x) > 1 || Math.abs(pos.y) > 1;
-    if (!outside) { delete tiltState.hostOutsideSince[id]; return; }
-    if (!tiltState.hostOutsideSince[id]) {
-      tiltState.hostOutsideSince[id] = now;
-      return;
-    }
-    if (now - tiltState.hostOutsideSince[id] > 1000) {
-      delete tiltState.hostOutsideSince[id];
-      var outMs = Math.round(Math.max(0, el));
-      tiltState.results[id] = outMs;
-      delete tiltState.alive[id];
-      if (id === myId) tiltState.outAt = outMs;
-      if (isBot(id)) botEmit(id, { type: 'tilt-out', elapsedMs: outMs });
-      else broadcast({ type: 'tilt-out', forId: id, elapsedMs: outMs });
-      updateTiltList();
-      showToast('💨 ' + esc(playerLabel(id)) + ' 出安全區出局<span class="sub">撐了 ' +
-        (outMs / 1000).toFixed(1) + ' 秒</span>', 2400);
-    }
-  });
-}
-function tiltFrame(now) {
-  if (!game || game.kind !== 'tilt' || !tiltState || tiltState.ended) return;
-  var frameDt = clamp((now - (tiltState.lastFrame || now)) / 1000, 0, 0.1);
-  tiltState.lastFrame = now;
-  var el = tiltElapsed();
-  var els = tiltEls();
-  if (el < 0 || tiltState.phase === 'wait') {
-    if (els && els.status) {
-      var cd = tiltState.phase === 'wait'
-        ? '🚦 準備中…手機直向拿好，傾斜試試小球'
-        : '🚦 直向拿好手機保持舒服姿勢… <b style="font-size:26px;color:#ffd76a">' +
-          Math.ceil(-el / 1000) + '</b><br><span style="font-size:13px">開始瞬間自動以目前姿勢校準</span>';
-      if (els.status.innerHTML !== cd) els.status.innerHTML = cd;
-    }
-    /* v51 preview: ball responds to tilt/drag before the start, and the
-       calibration base no longer follows the phone every frame (that made
-       the ball look frozen). Base = first reading or the calibrate button. */
-    if (!isDisplay && !amSpectator() && !paused) {
-      tiltState.physAcc = Math.min(tiltState.physAcc + frameDt, 0.12);
-      var pstep = 1 / 120;
-      while (tiltState.physAcc >= pstep) {
-        tiltPhysicsStep(pstep, 0, true);
-        tiltState.physAcc -= pstep;
-      }
-      var prk = 1 - Math.exp(-frameDt * 22);
-      tiltState.renderBall.x += (tiltState.ball.x - tiltState.renderBall.x) * prk;
-      tiltState.renderBall.y += (tiltState.ball.y - tiltState.renderBall.y) * prk;
-    }
-    if (els) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
-    tiltRender();
-    tiltSensorStatus(els);
-    if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
-    return;
-  }
-  if (tiltState.phase === 'count') {
-    tiltState.phase = 'go';
-    tiltState.physAcc = 0;
-    /* v64: neutral = how the player is comfortably holding the phone
-       right now (unless they calibrated manually); ball recentres */
-    if (!isDisplay && !amSpectator() && !tiltState.manualBase) tiltCalibrate();
-    var safe0 = tiltSafeAt(0, tiltState.seed);
-    tiltState.ball.x = safe0.x; tiltState.ball.y = safe0.y;
-    tiltState.ball.vx = 0; tiltState.ball.vy = 0;
-    tiltState.renderBall.x = safe0.x; tiltState.renderBall.y = safe0.y;
-    tiltState.outsideMs = 0;
-    sfx('go');
-  }
-  var iPlay = !isDisplay && !amSpectator() && tiltState.outAt === null;
-  if (iPlay && !paused) {
-    /* fixed-step physics, decoupled from display refresh rate */
-    tiltState.physAcc = Math.min(tiltState.physAcc + frameDt, 0.12);
-    var step = 1 / 120;
-    var stepEl = el - tiltState.physAcc * 1000;
-    while (tiltState.physAcc >= step) {
-      stepEl += step * 1000;
-      tiltPhysicsStep(step, stepEl);
-      tiltState.physAcc -= step;
-      if (tiltState.outAt !== null) break;
-    }
-  }
-  /* render interpolation: ease the drawn ball toward the physics ball */
-  var rk = 1 - Math.exp(-frameDt * 22);
-  tiltState.renderBall.x += (tiltState.ball.x - tiltState.renderBall.x) * rk;
-  tiltState.renderBall.y += (tiltState.ball.y - tiltState.renderBall.y) * rk;
-  Object.keys(tiltState.remoteBalls).forEach(function (id) {
-    var rb = tiltState.remoteBalls[id];
-    rb.rx += (rb.x - rb.rx) * rk;
-    rb.ry += (rb.y - rb.ry) * rk;
-  });
-  tiltRender();
-  var wallNow = Date.now();
-  if (iPlay && wallNow - tiltState.lastPosSent > 100) {
-    tiltState.lastPosSent = wallNow;
-    broadcast({ type: 'tilt-pos', x: Math.round(tiltState.ball.x * 1000) / 1000,
-      y: Math.round(tiltState.ball.y * 1000) / 1000, elapsedMs: Math.round(el) });
-  }
-  if (iPlay && wallNow - tiltState.lastSent > 1000) {
-    tiltState.lastSent = wallNow;
-    broadcast({ type: 'tilt-alive', elapsedMs: Math.round(el) });
-  }
-  if (now - tiltState.lastStatusAt > 200) {
-    tiltState.lastStatusAt = now;
-    if (els) { tiltState.arenaW = els.arena.clientWidth; tiltState.arenaH = els.arena.clientHeight; }
-    if (els && els.status) {
-      var aliveCount = game.players.filter(function (id) { return tiltState.results[id] == null; }).length;
-      els.status.innerHTML = '⏱️ ' + (Math.max(0, el) / 1000).toFixed(1) + ' 秒 · 存活 <b>' + aliveCount +
-        ' / ' + game.players.length + '</b> 人 · ' + tiltWindText(tiltWindAt(el, tiltState.seed));
-    }
-    tiltSensorStatus(els);
-  }
-  if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
-  tiltHostAdjudicate(el);
-  if (game.hostId === myId && !tiltState.ended) {
-    var present = presentPlayers();
-    var allOut = present.length && present.every(function (id) { return tiltState.results[id] != null; });
-    if (allOut || el > 90000) hostEndTilt();
-  }
-}
-function tiltTick() { tiltFrame(performance.now()); } /* host-takeover shim */
-function applyTiltPos(id, x, y, elapsedMs) {
-  if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
-  if (tiltState.results[id] != null) return; /* already out: no resurrection */
-  x = clamp(Number(x) || 0, -1.2, 1.2);
-  y = clamp(Number(y) || 0, -1.2, 1.2);
-  var rb = tiltState.remoteBalls[id];
-  if (!rb) tiltState.remoteBalls[id] = { x: x, y: y, rx: x, ry: y, at: Date.now() };
-  else { rb.x = x; rb.y = y; rb.at = Date.now(); }
-  tiltState.lastAlive = tiltState.lastAlive || {};
-  tiltState.lastAlive[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
-}
-function applyTiltOut(id, elapsedMs) {
-  if (!tiltState || tiltState.ended || game.players.indexOf(id) < 0) return;
-  if (tiltState.results[id] == null) {
-    tiltState.results[id] = clamp(Math.round(elapsedMs || 0), 0, 120000);
-    delete tiltState.alive[id];
-    updateTiltList();
-    if (id === myId && tiltState.outAt === null) {
-      tiltState.outAt = tiltState.results[id];
-      showToast('💨 你被吹出安全區了<span class="sub">撐了 ' +
-        (tiltState.outAt / 1000).toFixed(1) + ' 秒，看其他人撐多久</span>', 3200);
-    } else if (id !== myId) showToast('💨 ' + esc(playerLabel(id)) + ' 出局<span class="sub">撐了 ' +
-      (tiltState.results[id] / 1000).toFixed(1) + ' 秒</span>', 2200);
-  }
-}
-function hostEndTilt() {
-  if (!tiltState || tiltState.ended || game.hostId !== myId) return;
-  tiltState.ended = true;
-  stopTiltLoop();
-  var el = Math.round(Math.max(0, tiltElapsed()));
-  game.players.forEach(function (id) {
-    if (tiltState.results[id] == null) {
-      var presentNow = id === myId || peers.has(id);
-      tiltState.results[id] = presentNow ? el
-        : ((tiltState.lastAlive && tiltState.lastAlive[id]) || 0);
-    }
-  });
-  broadcast({ type: 'tilt-end', results: tiltState.results });
-  showTiltEnd(tiltState.results);
-}
-function showTiltEnd(results) {
-  if (!tiltState) tiltState = { results: {}, alive: {} };
-  tiltState.ended = true;
-  tiltState.phase = 'done';
-  stopTiltLoop();
-  Object.keys(results || {}).forEach(function (id) {
-    if (game.players.indexOf(id) >= 0) tiltState.results[id] = clamp(Math.round(results[id] || 0), 0, 120000);
-  });
-  var ranked = game.players.slice().sort(function (a, b) {
-    return (tiltState.results[b] || 0) - (tiltState.results[a] || 0);
-  });
-  var medals = ['🥇', '🥈', '🥉'];
-  var tiltPts = function (idx) {
-    var sec = Math.round((tiltState.results[ranked[idx]] || 0) / 1000);
-    var first = idx;
-    while (first > 0 && Math.round((tiltState.results[ranked[first - 1]] || 0) / 1000) === sec) first--;
-    return rankPoints(first, ranked.length);
-  };
-  var rows = ranked.map(function (id, idx) {
-    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
-      ' — ' + ((tiltState.results[id] || 0) / 1000).toFixed(1) + ' 秒 <b style="color:#ffd76a">+' +
-      tiltPts(idx) + ' 分</b></div>';
-  }).join('');
-  if (!tiltState.scored && !isDisplay && !amSpectator()) {
-    tiltState.scored = true;
-    var myRank = ranked.indexOf(myId);
-    if (myRank >= 0) addScore(tiltPts(myRank));
-  }
-  sfx('win'); confetti();
-  showPanel('<div class="pTitle">📱 傾斜平衡 · 結果</div>' +
-    '<div class="pBody">🏆 ' + esc(playerLabel(ranked[0])) + ' 撐最久！</div>' +
-    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
-  bindLobbyBtn();
-  after(3800, function () { if (game && game.kind === 'tilt' && !game.finished) finishGame(); });
 }
 
 
@@ -9427,7 +8753,7 @@ function botScoreTick() {
   });
   /* end-of-game rank points */
   var ended = game.finished ||
-    (raceState && raceState.ended) || (tiltState && tiltState.ended) ||
+    (raceState && raceState.ended) ||
     (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
     (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
     (memState && memState.ended) || (diceState && diceState.ended);
@@ -9458,11 +8784,6 @@ function botScoreTick() {
       return (moleState.progress[b2] || 0) - (moleState.progress[a] || 0);
     });
     valueFn = function (id) { return moleState.progress[id] || 0; };
-  } else if (game.kind === 'tilt' && tiltState) {
-    ranked = game.players.slice().sort(function (a, b2) {
-      return (tiltState.results[b2] || 0) - (tiltState.results[a] || 0);
-    });
-    valueFn = function (id) { return tiltState.results[id] || 0; };
   } else if (game.kind === 'bomb' && bombState) {
     var elimRound = {};
     bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
@@ -9672,28 +8993,6 @@ function botActTick() {
             botEmit(id, { type: 'mole-progress', points: botMem[keyBase + 'mpts'],
               hits: botMem[keyBase + 'mhits'] || 0, seq: botMem[keyBase + 'mseq'] });
           }
-        }
-      }
-    } else if (kind === 'tilt' && tiltState && tiltState.phase === 'go' && !tiltState.ended) {
-      var outAt = 12000 + (hashStr(id + game.seed) % 30000);
-      var elapsedT = Date.now() - tiltState.startAt;
-      if (tiltState.results[id] == null) {
-        if (elapsedT >= outAt) {
-          botEmit(id, { type: 'tilt-out', elapsedMs: outAt });
-        } else if (botEvery(keyBase + 'tilt', 400)) {
-          botEmit(id, { type: 'tilt-alive', elapsedMs: Math.max(0, elapsedT) });
-          /* v64: bot balls use the same -1..1 coords as humans and
-             hover inside the moving safe circle, drifting toward its
-             edge as their limit approaches (was 0..1 coords, which
-             pinned every bot ball in a corner outside the circle) */
-          var safeB = tiltSafeAt(Math.max(0, elapsedT), tiltState.seed);
-          var frac = clamp(elapsedT / outAt, 0, 1);
-          var off = safeB.r * (0.30 + 0.72 * frac * frac);
-          var angB = elapsedT / 1100 + bIdx * 2.1;
-          botEmit(id, { type: 'tilt-pos',
-            x: Math.round(clamp(safeB.x + Math.cos(angB) * off, -1, 1) * 1000) / 1000,
-            y: Math.round(clamp(safeB.y + Math.sin(angB) * off, -1, 1) * 1000) / 1000,
-            elapsedMs: Math.max(0, elapsedT) });
         }
       }
     } else if (kind === 'bomb' && bombState && bombState.phase === 'pass' &&
@@ -9953,7 +9252,7 @@ function checkSignature() {
   if (!game) return 'lobby';
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, reactState, pwState, diceState, ucState,
-    drawState, raceState, tiltState, trafficState, moleState, bombState,
+    drawState, raceState, trafficState, moleState, bombState,
     arrowState, memState, wwState];
   states.forEach(function (s) {
     if (!s) return;
@@ -9985,7 +9284,7 @@ function checkGameDone() {
   if (game.kind === 'undercover' && ucState && ucState.lastResult &&
       ucState.lastResult.winner) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
-  var endedStates = [raceState, tiltState, trafficState, moleState, bombState,
+  var endedStates = [raceState, trafficState, moleState, bombState,
     arrowState, memState, diceState];
   return endedStates.some(function (s) { return s && s.ended; });
 }
@@ -10755,7 +10054,6 @@ function setPaused(on, byId, ts) {
     if (diceState && !diceState.ended && diceState.turnDeadlineAt) diceState.turnDeadlineAt += duration;
     if (rpsState && !rpsState.revealed && rpsState.deadlineAt) rpsState.deadlineAt += duration;
     if (raceState && raceState.startAt && !raceState.ended) raceState.startAt += duration;
-    if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = performance.now(); tiltState.physAcc = 0; }
     if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
     if (moleState && moleState.startAt && !moleState.ended) moleState.startAt += duration;
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
@@ -10980,7 +10278,7 @@ $('botCheck').addEventListener('click', checkStart);
 $('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
 updateWwVoiceButtons();
 
-var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
+var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1, 'draw-stroke': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
 /* v27 sync fix: connect to BOTH brokers at once and publish to both.
    Before, each device fell back independently, so phone and projector
@@ -11142,10 +10440,6 @@ function gameSnapshot() {
     snap.durationMs = raceState.durationMs; snap.progress = raceState.progress;
     snap.order = raceState.order; snap.ended = !!raceState.ended; snap.itemsUsed = raceState.itemsUsed || {};
     snap.startInMs = raceState.startAt ? raceState.startAt - (paused ? pauseStartedAt : now) : 0;
-  } else if (game.kind === 'tilt' && tiltState) {
-    snap.phase = tiltState.phase; snap.results = tiltState.results;
-    snap.ended = !!tiltState.ended;
-    snap.startInMs = tiltState.startAt ? tiltState.startAt - (paused ? pauseStartedAt : now) : 0;
   } else if (game.kind === 'traffic' && trafficState) {
     snap.phase = trafficState.phase; snap.distance = trafficState.distance;
     snap.durationMs = trafficState.durationMs; snap.progress = trafficState.progress;
@@ -11331,14 +10625,6 @@ function initLateJoin(msg) {
     if (snap.ended) showRaceEnd(snap.progress || {}, snap.order || []);
     else if (snap.startInMs != null && snap.phase !== 'wait') applyRaceStart(Date.now() + snap.startInMs, snap.durationMs, snap.distance, true);
     else showRacePanel();
-  } else if (game.kind === 'tilt') {
-    tiltState = newTiltState();
-    tiltState.phase = snap.phase || 'wait';
-    tiltState.results = snap.results || {};
-    tiltState.outAt = 0; tiltState.scored = true; tiltState.ended = !!snap.ended;
-    if (snap.ended) showTiltEnd(snap.results || {});
-    else if (snap.startInMs != null && snap.phase !== 'wait') applyTiltStart(Date.now() + snap.startInMs, game.seed, true);
-    else showTiltPanel();
   } else if (game.kind === 'traffic') {
     trafficState = { phase: snap.phase || 'wait', startAt: 0, durationMs: snap.durationMs || 30000,
       distance: snap.distance || 60, progress: snap.progress || {}, order: snap.order || [],
@@ -11747,21 +11033,6 @@ function handleMessage(msg) {
       break;
     case 'race-progress': if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps, msg.item); break;
     case 'race-end': if (game && game.kind === 'race' && raceState && !raceState.ended) showRaceEnd(msg.progress || {}, msg.order || []); break;
-    case 'tilt-start':
-      if (game && game.kind === 'tilt' && tiltState && tiltState.phase === 'wait') {
-        applyTiltStart(msg.startAt || Date.now() + 4000, msg.seed | 0);
-      }
-      break;
-    case 'tilt-alive':
-      if (game && game.kind === 'tilt' && tiltState && tiltState.results[msg.id] == null) {
-        tiltState.lastAlive = tiltState.lastAlive || {};
-        tiltState.lastAlive[msg.id] = clamp(Math.round(msg.elapsedMs || 0), 0, 120000);
-        updateTiltList();
-      }
-      break;
-    case 'tilt-pos': if (game && game.kind === 'tilt') applyTiltPos(msg.id, msg.x, msg.y, msg.elapsedMs); break;
-    case 'tilt-out': if (game && game.kind === 'tilt') applyTiltOut(msg.forId || msg.id, msg.elapsedMs); break;
-    case 'tilt-end': if (game && game.kind === 'tilt' && tiltState && !tiltState.ended) showTiltEnd(msg.results || {}); break;
     case 'traffic-start':
       if (game && game.kind === 'traffic' && trafficState && trafficState.phase === 'wait' && msg.id === game.hostId) {
         applyTrafficStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0, msg.distance | 0);
@@ -11872,8 +11143,7 @@ function handleMessage(msg) {
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
-           'race-progress', 'traffic-progress', 'mole-progress', 'tilt-alive',
-           'tilt-pos', 'tilt-out', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
+           'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
            'ww-act'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
@@ -11957,12 +11227,6 @@ function electNewHost() {
         broadcast({ type: 'race-start', startAt: rsAt, durationMs: raceState.durationMs, distance: raceState.distance });
         applyRaceStart(rsAt, raceState.durationMs, raceState.distance, true);
       } else raceTick();
-    } else if (kind === 'tilt' && tiltState && !tiltState.ended) {
-      if (tiltState.phase === 'wait') {
-        var tsAt = Date.now() + 4200;
-        broadcast({ type: 'tilt-start', startAt: tsAt, seed: game.seed });
-        applyTiltStart(tsAt, game.seed, true);
-      } else tiltTick();
     } else if (kind === 'undercover' && ucState) {
       if (ucState.phase === 'vote') showUcVote();
       else if ((ucState.phase === 'result' || ucState.phase === 'done') && ucState.lastResult) showUcResult(ucState.lastResult);
