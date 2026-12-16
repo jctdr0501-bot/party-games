@@ -977,8 +977,29 @@
     body:not(.display) #liveFeed { left: 12px; right: 12px; width: auto;
       transform: none;
       bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
-    body:not(.display) #version { left: 50%; transform: translateX(-50%);
-      bottom: calc(14px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; }
+    /* v34: version top-right (was centered bottom, hidden behind the
+       reaction row); room pill capped so the two never collide */
+    body:not(.display) #version { left: auto; right: 12px; transform: none;
+      top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto;
+      white-space: nowrap; padding: 3px 9px; border-radius: 999px;
+      background: rgba(14,10,44,.66); color: rgba(200,214,250,.78); }
+    body:not(.display) #roomPill { max-width: calc(100vw - 168px); }
+    body:not(.display) #roomText { overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; }
+    /* v34: vote text wraps instead of being clipped by ellipsis */
+    body:not(.display) #voteBar { justify-content: center; text-align: center; }
+    body:not(.display) #voteInfo { white-space: normal; overflow: visible;
+      text-overflow: clip; line-height: 1.45; }
+    /* v34: lobby live feed sits above the vote bar, not on top of it;
+       lobby gets extra bottom padding while the feed is on */
+    body:not(.display) #liveFeed.feedLobby {
+      bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+    body:not(.display).feedOn #lobby {
+      padding-bottom: calc(232px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 340px) {
+    body:not(.display) #reactions { gap: 5px; }
+    body:not(.display) .reactBtn { width: 34px; height: 34px; font-size: 16px; }
   }
   @media (min-width: 641px) {
     body:not(.display) #panelWrap {
@@ -1008,6 +1029,12 @@
     body.display.feedOn #panel {
       max-height: calc(100vh - 182px * var(--ds, 1)); }
     body.display #liveFeed { max-width: 52vw; }
+    /* v34: version scaled with the projector fit; YT strip lifted so
+       its bottom edge never covers the version text */
+    body.display #version { left: calc(14px * var(--ds, 1));
+      bottom: calc(6px * var(--ds, 1)); font-size: calc(12px * var(--ds, 1)); }
+    body.display #ytBar.show { bottom: calc(30px * var(--ds, 1)); }
+    body.display #liveFeed.feedLobby { bottom: calc(80px * var(--ds, 1)); }
   }
   @media (max-width: 900px) and (orientation: portrait) {
     body.display #scoreboard { top: calc(62px + env(safe-area-inset-top, 0px));
@@ -1023,7 +1050,23 @@
       max-height: calc(100dvh - 328px - env(safe-area-inset-top, 0px)
         - env(safe-area-inset-bottom, 0px)); }
     body.display #liveFeed { left: 12px; right: 154px; width: auto;
-      transform: none; }
+      transform: none;
+      bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+    body.display #version { left: 14px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    body.display #ytBar.show {
+      bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+    body.display #liveFeed.feedLobby { left: 286px; right: 12px;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 599px) and (orientation: portrait) {
+    body.display #liveFeed.feedLobby { left: 12px; right: 12px;
+      bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+    /* narrow portrait: shrink YT strip so it never reaches mini QR */
+    body.display #ytClip { width: 120px; height: 39px; }
+    body.display #ytFrame { transform: scale(.375); }
+    body.display #ytLabel { font-size: 11px; }
+    body.display #ytNext { min-height: 28px; padding: 4px 10px; font-size: 12px; }
   }
 </style>
 </head>
@@ -1110,7 +1153,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v33 · 2026-12-16</div>
+<div id="version">v34 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
