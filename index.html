@@ -639,6 +639,18 @@
   #drawCanvas { width: 100%; aspect-ratio: 4/3; border-radius: 16px; background: #f7f9ff;
     touch-action: none; display: block; margin-bottom: 12px; box-shadow: inset 0 0 0 2px rgba(20,30,70,.15); }
   .drawTools { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .drawCountdown { margin: 8px auto 12px; max-width: 720px; padding: 10px 14px 12px; border-radius: 18px;
+    background: rgba(8,12,42,.72); border: 1.5px solid rgba(0,209,255,.55);
+    box-shadow: 0 0 22px rgba(0,209,255,.18); }
+  .drawCountdownText { font-size: clamp(25px, 6vw, 38px); line-height: 1.15; font-weight: 950;
+    letter-spacing: .04em; color: #fff; margin-bottom: 9px; }
+  .drawCountdownText b { color: #ffd76a; font-size: 1.22em; }
+  .drawCountdown.urgent { border-color: rgba(255,77,94,.9); box-shadow: 0 0 26px rgba(255,77,94,.35); }
+  .drawCountdown.urgent .drawCountdownText b { color: #ff8090; }
+  .drawCountdown .countBar { height: 16px; margin: 0; }
+  body.display .drawCountdown { padding: 14px 20px 16px; }
+  body.display .drawCountdownText { font-size: clamp(38px, 4.6vw, 58px); }
+  body.display .drawCountdown .countBar { height: 22px; }
   .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.75); cursor: pointer; padding: 0; }
   .swatch.sel { border-color: #ffd76a; transform: scale(1.15); }
   .toolBtn { padding: 8px 16px; border-radius: 999px; cursor: pointer; color: #eef4ff; font-size: 14px;
@@ -1069,7 +1081,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v28 · 2026-12-16</div>
+<div id="version">v29 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1124,7 +1136,7 @@ var GAMES = [
   { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '每回合骰子一樣多，輪流喊幾個幾點，不信就喊開驗證；贏 +3 分、輸 −3 分，固定回合比總分' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
-  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
+  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，第一人猜對立即結束' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
@@ -3763,7 +3775,7 @@ var drawState = null;
 function startDraw() {
   drawState = { round: 0, used: {}, total: drawTotalFor(game.players.length), timeMs: drawTimeFor(game.players.length) };
   showPanel('<div class="pTitle">🎨 你畫我猜</div><div class="pBody">準備畫畫！</div>' +
-      setupLine(drawState.total + ' 回合 · 每回合 ' + Math.round(drawState.timeMs / 1000) + ' 秒') + '<div class="pSub">輪流當畫家，越快猜對分越高（300–1000），畫家 +300</div>' + lobbyBtnHtml());
+      setupLine(drawState.total + ' 回合 · 每回合 ' + Math.round(drawState.timeMs / 1000) + ' 秒') + '<div class="pSub">輪流當畫家，第一人猜對立即結束該回合；越快猜對分越高（300–1000），畫家 +300</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2000, drawNextRound);
 }
@@ -3807,6 +3819,10 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
     strokes: [], shownAt: performance.now(), tick: null };
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
+    '<div class="drawCountdown" id="drawCountdown" aria-live="polite">' +
+      '<div class="drawCountdownText">⏱️ 剩 <b id="drawSecs">' + Math.ceil(keepTime / 1000) + '</b> 秒</div>' +
+      '<div class="countBar"><div class="countFill" id="drawFill"></div></div>' +
+    '</div>' +
     (iAmDrawer
       ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx] || '神秘物品') + '</div>'
       : '<div class="pSub">' + dotHtml(drawer) + '<b>' + esc(playerLabel(drawer)) + '</b> 正在畫，猜猜看是什麼？</div>') +
@@ -3836,7 +3852,7 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
       return;
     }
     if (!paused) updateDrawStatus();
-  }, 250);
+  }, 100);
   if (!iAmDrawer) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
       b.addEventListener('click', function () {
@@ -3860,17 +3876,28 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
     });
   }
 }
+function updateDrawCountdown(remainMs) {
+  var box = $('drawCountdown'), secs = $('drawSecs'), fill = $('drawFill');
+  if (!box || !secs || !fill || !drawState) return;
+  var limit = drawState.timeMs || 60000;
+  var remain = clamp(remainMs == null
+    ? limit - (performance.now() - drawState.shownAt)
+    : remainMs, 0, limit);
+  secs.textContent = Math.ceil(remain / 1000);
+  fill.style.width = (limit ? remain / limit * 100 : 0) + '%';
+  fill.classList.toggle('urgent', remain <= 10000);
+  box.classList.toggle('urgent', remain <= 10000);
+}
 function updateDrawStatus() {
   var el = $('drawStatus');
   if (!el || !drawState) return;
   if (drawState.resolved) return; /* reveal text owns the line */
-  var remain = Math.max(0, (drawState.timeMs || 60000) - (performance.now() - drawState.shownAt));
+  updateDrawCountdown();
   var guessers = game.players.filter(function (id) { return id !== drawState.drawer; });
   var wrongIds = Object.keys(drawState.wrongs || {});
-  var claimIds = (drawState.claims || []).map(function (c) { return c.id; });
-  el.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b> · 畫家 ' +
+  el.innerHTML = '🏁 第一人猜對立即結束 · 畫家 ' +
     dotHtml(drawState.drawer) + '<b>' + esc(playerLabel(drawState.drawer)) + '</b>' +
-    ' · 已猜對 ' + claimIds.length + ' 人 · 猜錯 ' + wrongIds.length + ' / ' + guessers.length + ' 人' +
+    ' · 猜錯 ' + wrongIds.length + ' / ' + guessers.length + ' 人' +
     (wrongIds.length ? '<br>猜錯：' + wrongIds.map(function (id) {
       return dotHtml(id) + esc(playerLabel(id));
     }).join('　') : '');
@@ -3878,7 +3905,15 @@ function updateDrawStatus() {
 function showDrawReveal(round, winnerId, pts) {
   if (!drawState || drawState.round !== round) return;
   drawState.resolved = true;
+  drawState.resolving = false;
   if (drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
+  updateDrawCountdown(0);
+  var countdownText = document.querySelector('#drawCountdown .drawCountdownText');
+  if (countdownText) countdownText.innerHTML = winnerId ? '🏁 本回合結束' : '⏰ 時間到';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
+    b.disabled = true;
+    if (Number(b.getAttribute('data-opt')) === drawState.wordIdx) b.classList.add('right');
+  });
   var el = $('drawStatus');
   if (el) el.innerHTML = winnerId
     ? '🎉 ' + dotHtml(winnerId) + '<b>' + esc(playerLabel(winnerId)) + '</b> 猜對了「' +
@@ -3900,6 +3935,7 @@ function setupDrawCanvas(iAmDrawer) {
     });
   });
   panelBtn('drawClear', function () {
+    if (!drawState || drawState.resolved || paused) return;
     clearDrawCanvas();
     broadcast({ type: 'draw-clear', round: drawState.round });
   });
@@ -3908,12 +3944,12 @@ function setupDrawCanvas(iAmDrawer) {
     return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
   }
   canvas.addEventListener('pointerdown', function (e) {
-    if (paused) return;
+    if (paused || !drawState || drawState.resolved) return;
     canvas.setPointerCapture(e.pointerId);
     drawState.lastPt = pos(e);
   });
   canvas.addEventListener('pointermove', function (e) {
-    if (!drawState.lastPt || paused) return;
+    if (!drawState.lastPt || paused || drawState.resolved) return;
     var p = pos(e);
     var seg = { x0: drawState.lastPt.x, y0: drawState.lastPt.y, x1: p.x, y1: p.y, color: drawState.color };
     drawSegment(seg);
@@ -3953,25 +3989,21 @@ function drawPoints(elapsedMs) {
 }
 function registerDrawClaim(round, claimantId, elapsed) {
   if (!game || game.kind !== 'draw' || !drawState || drawState.round !== round || drawState.resolved) return;
-  if (game.players.indexOf(claimantId) < 0) return;
-  if (!drawState.claims.some(function (c) { return c.id === claimantId; })) {
-    drawState.claims.push({ id: claimantId, elapsed: clamp(Math.round(elapsed || 0), 0, (drawState && drawState.timeMs) || 60000) });
-  }
-  if (drawState.resolving) return;
+  if (game.players.indexOf(claimantId) < 0 || claimantId === drawState.drawer) return;
+  if (drawState.wrongs && drawState.wrongs[claimantId]) return;
+  if ((elapsed || 0) > (drawState.timeMs || 60000)) return;
+  /* v29: the first correct guess ends the round immediately; later
+     claims (including other bots in the same tick) are ignored. */
+  var winner = { id: claimantId,
+    elapsed: clamp(Math.round(elapsed || 0), 0, drawState.timeMs || 60000) };
+  drawState.claims = [winner];
   drawState.resolving = true;
-  after(400, function () {
-    if (!drawState || drawState.round !== round || drawState.resolved) return;
-    drawState.resolved = true;
-    var winner = drawState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
-    if (winner) {
-      var pts = drawPoints(winner.elapsed);
-      showDrawReveal(round, winner.id, pts);
-      if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 猜對了！+' + pts + ' 分', 2200); }
-      else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 猜對了，你畫得好 +300 分', 2200); }
-      else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 猜對了「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
-    }
-    if (game && game.hostId === myId) after(2800, drawNextRound);
-  });
+  var pts = drawPoints(winner.elapsed);
+  showDrawReveal(round, winner.id, pts);
+  if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 你第一個猜對！+' + pts + ' 分', 2200); }
+  else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對，你畫得好 +300 分', 2200); }
+  else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
+  if (game && game.hostId === myId) after(2800, drawNextRound);
 }
 
 /* ================= 🏎️ 快速點賽車 =================
@@ -6927,7 +6959,8 @@ function botActTick() {
           if (targets.length) botEmit(id, { type: 'uc-vote', target: botPick(targets) });
         }
       }
-    } else if (kind === 'draw' && drawState && !drawState.resolved && drawState.round > 0) {
+    } else if (kind === 'draw' && drawState && !drawState.resolved &&
+        !(drawState.claims && drawState.claims.length) && drawState.round > 0) {
       if (drawState.drawer === id) {
         if (botEvery(keyBase + 'stroke' + drawState.round, 260)) {
           var t = (Date.now() % 4000) / 4000;
@@ -8133,6 +8166,7 @@ function initLateJoin(msg) {
     if (snap.round > 0 && snap.drawer && !snap.resolved) {
       showDrawRound(snap.round, snap.drawer, snap.wordIdx, snap.options || [], snap.total, snap.timeMs);
       drawState.shownAt = performance.now() - (snap.elapsedMs || 0);
+      updateDrawStatus();
       (snap.strokes || []).forEach(function (seg) { drawSegment(seg, false); });
       drawState.strokes = (snap.strokes || []).slice();
       showToast('👀 本局已開始，觀戰等下一局<span class="sub">可以看畫面，但不能猜答案計分</span>', 3600);
@@ -8488,14 +8522,14 @@ function handleMessage(msg) {
       }
       break;
     case 'draw-stroke':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && msg.seg) drawSegment(msg.seg);
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved && msg.seg) drawSegment(msg.seg);
       break;
     case 'draw-clear':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round) clearDrawCanvas();
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved) clearDrawCanvas();
       break;
     case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.elapsed | 0); break;
     case 'draw-wrong':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round &&
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved &&
           game.players.indexOf(msg.id) >= 0) {
         drawState.wrongs = drawState.wrongs || {};
         drawState.wrongs[msg.id] = true;
