@@ -226,6 +226,42 @@
     text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
 
 
+  /* v26 werewolf + bots */
+  .botTools { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 18px; align-items: center; }
+  body.display .botTools { display: none !important; }
+  .botTools .toolPill { font-size: 14px; padding: 8px 13px; }
+  .wwScene { position: relative; height: 92px; border-radius: 20px; overflow: hidden;
+    margin: 4px auto 12px; max-width: 640px; }
+  .wwScene.wwNight { background: linear-gradient(180deg, #050816, #141b45 70%, #1d2a5e); }
+  .wwScene.wwDay { background: linear-gradient(180deg, #7dd3fc, #bae6fd 55%, #fef3c7); }
+  .wwOrb { position: absolute; left: 8%; top: 12px; font-size: 52px;
+    animation: wwRise 2.2s ease-out both; filter: drop-shadow(0 0 18px rgba(255,240,180,.8)); }
+  .wwIcon { position: absolute; right: 10%; bottom: 8px; font-size: 56px;
+    animation: wwPop .7s cubic-bezier(.34,1.56,.64,1) both;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,.45)); }
+  .wwEyes { position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
+    font-size: 30px; letter-spacing: 18px; animation: wwBlink 2.6s ease-in-out infinite; }
+  @keyframes wwRise { from { transform: translateY(56px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; } }
+  @keyframes wwPop { from { transform: scale(.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; } }
+  @keyframes wwBlink { 0%, 88%, 100% { opacity: 1; } 93% { opacity: .1; } }
+  body.display .wwScene { height: 140px; max-width: 860px; }
+  body.display .wwOrb { font-size: 84px; }
+  body.display .wwIcon { font-size: 92px; }
+  .wwHead { line-height: 1.45; }
+  .wwIdWrap { margin: 6px auto 12px; max-width: 520px; }
+  .wwIdBtn { width: 100%; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; }
+  .wwIdBox { margin-top: 8px; padding: 12px; border-radius: 14px; min-height: 52px;
+    background: rgba(255,215,106,.08); border: 1.5px dashed rgba(255,215,106,.5);
+    color: rgba(224,234,255,.75); font-size: 15px; line-height: 1.6; }
+  .wwIdBox.show { color: #ffe9a3; background: rgba(255,215,106,.16); }
+  .wwOpts { max-height: 34dvh; overflow-y: auto; }
+  body.display .wwOpts { max-height: none; }
+  .aliveChip.wwDeadChip { opacity: .42; filter: grayscale(.9); text-decoration: line-through; }
+  .wwSeerNote { color: #ffd76a; font-weight: 900; font-size: 17px; }
+
   /* v25 liar's dice: realistic pip faces (white die, black pips, red 1) */
   .dieFace { position: relative; display: inline-block; width: 46px; height: 46px;
     border-radius: 11px; vertical-align: middle; flex: none;
@@ -847,6 +883,15 @@
     <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
   </div>
+  <div class="botTools">
+    <button class="toolPill" id="botFill6" type="button">🤖 補到 6 人</button>
+    <button class="toolPill" id="botFill12" type="button">🤖 補到 12 人</button>
+    <button class="toolPill" id="botFill25" type="button">🤖 補到 25 人</button>
+    <button class="toolPill" id="botRemove" type="button">移除機器人</button>
+    <button class="toolPill" id="botDemo" type="button">🤖 機器人示範</button>
+    <button class="toolPill" id="botCheck" type="button">🔍 自動檢查</button>
+    <span id="botCount" style="font-size:14px;font-weight:800;opacity:.9"></span>
+  </div>
   <div id="voteCountdown" aria-live="polite"></div>
   <div id="grid"></div>
 </main>
@@ -900,7 +945,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v25 · 2026-12-16</div>
+<div id="version">v26 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -954,6 +999,7 @@ var GAMES = [
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
   { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '骰子只有自己看得到，輪流喊幾個幾點，不信就喊開驗證；輸少一顆，0 顆淘汰' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
+  { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
@@ -1011,6 +1057,7 @@ function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '#4
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function fmtMs(ms) { return Math.max(0, Math.round(ms || 0)) + ' ms'; }
 function after(ms, fn) {
+  if (typeof checkMode !== 'undefined' && checkMode) ms = Math.max(120, Math.round(ms * 0.35));
   var t = { fn: fn, remaining: ms, due: 0, id: null };
   timers.push(t);
   if (typeof paused === 'undefined' || !paused) armTimer(t);
@@ -1353,7 +1400,7 @@ function trySettleExpired() {
   if (Date.now() < voteEndsAt) return; /* full 30s even if everyone voted */
   if (voteWaitNeed() > 0) { updateVoteInfo(); return; } /* wait for minimum */
   /* smallest player id settles; fall through to next ids if it is gone */
-  var ids = allPlayerIds().sort();
+  var ids = allPlayerIds().filter(function (id) { return !isBot(id); }).sort();
   var rank = ids.indexOf(myId);
   if (rank < 0) return;
   if (Date.now() < voteEndsAt + rank * 4000) return;
@@ -1442,7 +1489,7 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   bindLobbyBtn();
   if (!isDisplay) {
     /* if the settler vanished before starting, next players take over */
-    var rankIds = allPlayerIds().sort();
+    var rankIds = allPlayerIds().filter(function (id) { return !isBot(id); }).sort();
     var myRank = rankIds.indexOf(myId);
     if (myRank > 0) {
       setTimeout(function () {
@@ -1453,7 +1500,8 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   sfx('win');
   confetti();
 }
-function startGameBroadcast(kind) {
+function startGameBroadcast(kind, opts) {
+  opts = opts || {};
   if (isDisplay) return;
   if (!game && someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票</span>', 2600);
@@ -1469,11 +1517,16 @@ function startGameBroadcast(kind) {
   }
   if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
-  var players = allPlayerIds().slice(0, 40);
-  broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId });
-  initGame(kind, myId, seed, players);
+  var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
+  broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
+    demo: !!opts.demo, check: !!opts.check });
+  initGame(kind, myId, seed, players, opts);
 }
-function initGame(kind, hostId, seed, players) {
+function initGame(kind, hostId, seed, players, opts) {
+  opts = opts || {};
+  demoMode = !!opts.demo;
+  checkMode = !!opts.check;
+  if (botOwnerId === myId) { botMem = {}; botScoredKeys = {}; botScores = {}; }
   clearTimers();
   if (raceState && raceState.tick) { clearInterval(raceState.tick); raceState.tick = null; }
   stopTiltLoop();
@@ -1511,7 +1564,7 @@ function initGame(kind, hostId, seed, players) {
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
-    undercover: startUndercover, draw: startDraw, race: startRace, tilt: startTilt,
+    undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace, tilt: startTilt,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory
   };
   if (starters[kind]) starters[kind]();
@@ -1534,6 +1587,8 @@ function toLobby(remote) {
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
   raceState = tiltState = null;
   trafficState = moleState = bombState = arrowState = memState = null;
+  wwState = null;
+  demoMode = false;
   hidePanel();
   $('scoreboard').classList.remove('show');
   $('lobby').style.display = '';
@@ -4180,7 +4235,7 @@ function showTiltEnd(results) {
    rankPoints() scoring at the end. No background music, sfx only. */
 var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
 function clearNewGameTicks() {
-  [trafficState, moleState, memState, diceState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState, wwState].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -5500,6 +5555,1291 @@ function showMemEnd(msg) {
     '🏆 ' + esc(playerLabel(ranked[0])) + ' 配到最多對！', rows);
 }
 
+
+/* ================= 🐺 狼人殺 =================
+   Host-driven phases with FIXED durations. Anti-peek design: in every
+   night phase every alive player sees the identical target list and
+   confirm button and taps the same way; only the real role's choice
+   takes effect on the host. Phases never end early, so timing cannot
+   leak who acted. Roles are derived from the game seed on each client
+   (same trust model as 誰是臥底 words): the projector/spectator UI and
+   the public state never render roles until the game ends, but a
+   modified client could compute them — friends-only trust, as before. */
+var WW_ROLES = {
+  wolf: { emoji: '🐺', name: '狼人', desc: '夜晚和同伴一起選一位玩家襲擊，白天隱藏身分帶風向' },
+  seer: { emoji: '🔮', name: '預言家', desc: '每晚查驗一位玩家是狼人還是好人' },
+  witch: { emoji: '🧪', name: '女巫', desc: '有一瓶解藥救人、一瓶毒藥毒人，各只能用一次' },
+  hunter: { emoji: '🏹', name: '獵人', desc: '被淘汰時可以開槍帶走一位玩家（被毒死不能開槍）' },
+  guard: { emoji: '🛡️', name: '守衛', desc: '每晚守護一位玩家免於狼人襲擊，不能連續守同一人' },
+  villager: { emoji: '🧑‍🌾', name: '村民', desc: '白天發言投票，找出並淘汰所有狼人' }
+};
+var wwState = null;
+function wwConfig(n) {
+  if (n <= 6) return { wolf: 2, seer: 1, witch: 0, hunter: 0, guard: 0 };
+  if (n <= 8) return { wolf: 2, seer: 1, witch: 1, hunter: 0, guard: 0 };
+  if (n <= 11) return { wolf: 3, seer: 1, witch: 1, hunter: 0, guard: 0 };
+  if (n <= 15) return { wolf: 4, seer: 1, witch: 1, hunter: 1, guard: 0 };
+  return { wolf: Math.max(4, Math.round(n / 4)), seer: 1, witch: 1, hunter: 1, guard: 1 };
+}
+function wwRolesFor(players, seed) {
+  var cfg = wwConfig(players.length);
+  var deck = [];
+  ['wolf', 'seer', 'witch', 'hunter', 'guard'].forEach(function (r) {
+    for (var i = 0; i < cfg[r]; i++) deck.push(r);
+  });
+  while (deck.length < players.length) deck.push('villager');
+  deck = deck.slice(0, players.length);
+  var rnd = mulberry32((seed ^ 0x776f6c66) | 0);
+  var order = shuffled(players, rnd);
+  var roles = {};
+  order.forEach(function (id, idx) { roles[id] = deck[idx]; });
+  return roles;
+}
+function wwRoleOf(id) { return wwState && wwState.roles ? wwState.roles[id] : null; }
+function wwAlive() { return (wwState && wwState.alive) || []; }
+function wwIsAlive(id) { return wwAlive().indexOf(id) >= 0; }
+function wwWinnerFor(alive, roles) {
+  var wolves = alive.filter(function (id) { return roles[id] === 'wolf'; }).length;
+  var good = alive.length - wolves;
+  if (wolves === 0) return 'good';
+  if (wolves >= good) return 'wolf';
+  return null;
+}
+function wwPhaseMs(phase) {
+  var n = game ? game.players.length : 8;
+  var base = { role: 18000, wolf: 25000, seer: 20000, witch: 25000, guard: 20000,
+    dawn: 8000, vote: 30000, voteResult: 8000, hunter: 20000 }[phase];
+  if (phase === 'speech') base = n <= 10 ? 15000 : 10000;
+  return base || 15000;
+}
+var WW_PROMPTS = {
+  role: '遊戲開始，請長按手機上的按鈕查看自己的身分，不要讓別人看到',
+  wolf: '天黑請閉眼。狼人請睜眼，請選擇今晚要襲擊的玩家',
+  seer: '狼人請閉眼。預言家請睜眼，請選擇要查驗的玩家',
+  witch: '預言家請閉眼。女巫請睜眼，今晚有人被襲擊，要救他嗎？還是要用毒藥？',
+  guard: '女巫請閉眼。守衛請睜眼，請選擇今晚要守護的玩家',
+  dawn: '天亮了',
+  speech: '請依序發言',
+  vote: '發言結束，請投票淘汰你懷疑的狼人',
+  voteResult: '投票結果',
+  hunter: '獵人請睜眼，你可以開槍帶走一位玩家',
+  end: '遊戲結束'
+};
+function wwSpeak(text) {
+  if (!isDisplay || !text) return;
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    u.rate = 0.95;
+    var voices = speechSynthesis.getVoices() || [];
+    var zh = voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
+    if (zh) u.voice = zh;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function newWwState() {
+  var roles = wwRolesFor(game.players, game.seed);
+  return { roles: roles, alive: game.players.slice(), dead: [], phase: 'role',
+    night: 1, seq: 0, actions: {}, votes: {}, witch: { save: 1, poison: 1 },
+    guardLast: null, lastDeaths: [], voteResult: null, speechOrder: [], speechIdx: 0,
+    winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
+    seerNote: '', hunterReturn: null, pendingHunter: null, announced: '' };
+}
+function startWerewolf() {
+  if (game.players.length < 6) {
+    showPanel('<div class="pTitle">🐺 狼人殺</div><div class="pBody">至少需要 6 位玩家</div>' +
+      '<div class="pSub">目前只有 ' + game.players.length + ' 人，邀朋友進房間或在大廳加機器人補人數</div>' + lobbyBtnHtml());
+    bindLobbyBtn();
+    return;
+  }
+  wwState = newWwState();
+  if (game.hostId === myId) wwSetPhase('role');
+  else showWerewolf();
+}
+function wwPublicState() {
+  return { type: 'ww-state', phase: wwState.phase, night: wwState.night, seq: wwState.seq,
+    alive: wwState.alive.slice(), dead: wwState.dead.slice(),
+    actions: wwState.actions, votes: wwState.votes, witch: wwState.witch,
+    guardLast: wwState.guardLast, lastDeaths: wwState.lastDeaths.slice(),
+    voteResult: wwState.voteResult, speechOrder: wwState.speechOrder.slice(),
+    speechIdx: wwState.speechIdx, winner: wwState.winner,
+    hunterReturn: wwState.hunterReturn,
+    remainMs: Math.max(0, Math.round(wwState.deadlineAt - Date.now())) };
+}
+function wwSetPhase(phase) {
+  if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState || wwState.winner) return;
+  wwState.phase = phase;
+  wwState.seq++;
+  wwState.actions = {};
+  if (phase === 'vote') wwState.votes = {};
+  wwState.deadlineAt = Date.now() + wwPhaseMs(phase);
+  var seqAt = wwState.seq;
+  broadcast(wwPublicState());
+  applyWwState(wwPublicState(), true);
+  after(wwPhaseMs(phase), function () {
+    if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState) return;
+    if (wwState.seq !== seqAt || wwState.winner) return;
+    wwAdvance();
+  });
+}
+function applyWwState(msg, local) {
+  if (!game || game.kind !== 'werewolf') return;
+  if (!wwState) wwState = newWwState();
+  var phaseChanged = wwState.phase !== msg.phase || wwState.seq !== msg.seq;
+  wwState.phase = msg.phase;
+  wwState.night = msg.night | 0 || 1;
+  wwState.seq = msg.seq | 0;
+  if (Array.isArray(msg.alive)) wwState.alive = msg.alive.filter(isGamePlayer);
+  if (Array.isArray(msg.dead)) wwState.dead = msg.dead.filter(function (d) { return d && isGamePlayer(d.id); });
+  wwState.actions = msg.actions || {};
+  wwState.votes = msg.votes || {};
+  if (msg.witch) wwState.witch = { save: msg.witch.save ? 1 : 0, poison: msg.witch.poison ? 1 : 0 };
+  wwState.guardLast = msg.guardLast || null;
+  wwState.lastDeaths = Array.isArray(msg.lastDeaths) ? msg.lastDeaths.filter(isGamePlayer) : [];
+  wwState.voteResult = msg.voteResult || null;
+  wwState.speechOrder = Array.isArray(msg.speechOrder) ? msg.speechOrder.filter(isGamePlayer) : [];
+  wwState.speechIdx = msg.speechIdx | 0;
+  wwState.winner = msg.winner || null;
+  wwState.hunterReturn = msg.hunterReturn || null;
+  wwState.deadlineAt = Date.now() + clamp(msg.remainMs || 0, 0, 120000);
+  if (phaseChanged) { wwState.myActed = false; wwState.seerNote = ''; }
+  showWerewolf();
+  if (phaseChanged && isDisplay) {
+    var say = WW_PROMPTS[wwState.phase] || '';
+    if (wwState.phase === 'dawn') {
+      say = wwState.lastDeaths.length
+        ? '天亮了。昨晚 ' + wwState.lastDeaths.map(function (id) { return playerLabel(id); }).join('、') + ' 死亡'
+        : '天亮了。昨晚是平安夜，沒有人死亡';
+    } else if (wwState.phase === 'speech') {
+      var sp = wwState.speechOrder[wwState.speechIdx];
+      say = sp ? '請 ' + playerLabel(sp) + ' 發言' : say;
+    } else if (wwState.phase === 'voteResult' && wwState.voteResult) {
+      say = wwState.voteResult.elim
+        ? playerLabel(wwState.voteResult.elim) + ' 被投票淘汰'
+        : '平票，沒有人被淘汰';
+    } else if (wwState.phase === 'end') {
+      say = wwState.winner === 'wolf' ? '遊戲結束，狼人獲勝' : '遊戲結束，好人獲勝';
+    }
+    wwSpeak(say);
+  }
+  if (wwState.winner) wwScoreOnce();
+}
+function wwScoreOnce() {
+  if (!wwState || wwState.scored || isDisplay || amSpectator()) return;
+  if (game.players.indexOf(myId) < 0) return;
+  wwState.scored = true;
+  var mineWolf = wwRoleOf(myId) === 'wolf';
+  if ((wwState.winner === 'wolf') === mineWolf) {
+    addScore(mineWolf ? 4 : 2);
+    sfx('win'); confetti();
+  } else sfx('reveal');
+}
+function wwWolfTarget(actions, alive, roles) {
+  var tally = {};
+  Object.keys(actions || {}).forEach(function (id) {
+    if (roles[id] !== 'wolf' || alive.indexOf(id) < 0) return;
+    var t = actions[id] && actions[id].target;
+    if (t && alive.indexOf(t) >= 0) tally[t] = (tally[t] || 0) + 1;
+  });
+  var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
+  return top.length ? top[0] : null;
+}
+function wwResolveNight(actions, alive, roles, witch, guardLast) {
+  var kill = wwWolfTarget(actions, alive, roles);
+  var save = false, poison = null, guard = null;
+  Object.keys(actions || {}).forEach(function (id) {
+    if (alive.indexOf(id) < 0) return;
+    var a = actions[id] || {};
+    if (roles[id] === 'witch') {
+      if (a.act === 'save' && witch.save && kill) save = true;
+      if (a.act === 'poison' && witch.poison && a.target && alive.indexOf(a.target) >= 0) poison = a.target;
+    }
+    if (roles[id] === 'guard' && a.target && alive.indexOf(a.target) >= 0 && a.target !== guardLast) {
+      guard = a.target;
+    }
+  });
+  var deaths = [];
+  if (kill && !save && guard !== kill) deaths.push({ id: kill, cause: 'wolf' });
+  if (poison && deaths.every(function (d) { return d.id !== poison; })) {
+    deaths.push({ id: poison, cause: 'poison' });
+  }
+  return { kill: kill, save: save, poison: poison, guard: guard, deaths: deaths };
+}
+function wwKill(deaths) {
+  deaths.forEach(function (d) {
+    wwState.alive = wwState.alive.filter(function (id) { return id !== d.id; });
+    if (!wwState.dead.some(function (x) { return x.id === d.id; })) {
+      wwState.dead.push({ id: d.id, cause: d.cause, night: wwState.night });
+    }
+  });
+  wwState.lastDeaths = deaths.map(function (d) { return d.id; });
+}
+function wwEndGame(winner) {
+  wwState.winner = winner;
+  wwState.phase = 'end';
+  wwState.seq++;
+  wwState.deadlineAt = Date.now();
+  broadcast(wwPublicState());
+  applyWwState(wwPublicState(), true);
+}
+function wwCheckWin() {
+  var w = wwWinnerFor(wwState.alive, wwState.roles);
+  if (w) { wwEndGame(w); return true; }
+  return false;
+}
+function wwHunterPending(deaths) {
+  return deaths.some(function (d) {
+    return wwState.roles[d.id] === 'hunter' && d.cause !== 'poison';
+  });
+}
+function wwStartSpeech() {
+  var alive = wwState.alive.slice();
+  var off = alive.length ? Math.abs(game.seed + wwState.night * 131) % alive.length : 0;
+  wwState.speechOrder = alive.slice(off).concat(alive.slice(0, off));
+  wwState.speechIdx = 0;
+  wwSetPhase('speech');
+}
+function wwAdvance() {
+  if (!wwState || wwState.winner) return;
+  var cfg = wwConfig(game.players.length);
+  var phase = wwState.phase;
+  if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
+  if (phase === 'wolf') { wwSetPhase('seer'); return; }
+  if (phase === 'seer') { if (cfg.witch) wwSetPhase('witch'); else if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
+  if (phase === 'witch') { if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
+  if (phase === 'guard') { wwDawn(); return; }
+  if (phase === 'dawn') {
+    if (wwCheckWin()) return;
+    if (wwState.pendingHunter) {
+      wwState.pendingHunter = null;
+      wwState.hunterReturn = 'speech';
+      wwSetPhase('hunter');
+      return;
+    }
+    wwStartSpeech();
+    return;
+  }
+  if (phase === 'speech') {
+    wwState.speechIdx++;
+    if (wwState.speechIdx >= wwState.speechOrder.length) wwSetPhase('vote');
+    else wwSetPhase('speech');
+    return;
+  }
+  if (phase === 'vote') { wwResolveVote(); return; }
+  if (phase === 'voteResult') {
+    if (wwCheckWin()) return;
+    if (wwState.pendingHunter) {
+      wwState.pendingHunter = null;
+      wwState.hunterReturn = 'night';
+      wwSetPhase('hunter');
+      return;
+    }
+    wwState.night++;
+    wwSetPhase('wolf');
+    return;
+  }
+  if (phase === 'hunter') {
+    var shot = null;
+    Object.keys(wwState.actions).forEach(function (id) {
+      if (wwState.roles[id] === 'hunter') {
+        var t = wwState.actions[id] && wwState.actions[id].target;
+        if (t && wwIsAlive(t)) shot = t;
+      }
+    });
+    if (shot) wwKill([{ id: shot, cause: 'hunter' }]);
+    else wwState.lastDeaths = [];
+    if (wwCheckWin()) return;
+    if (wwState.hunterReturn === 'speech') wwStartSpeech();
+    else { wwState.night++; wwSetPhase('wolf'); }
+    return;
+  }
+}
+function wwDawn() {
+  var res = wwResolveNight(wwState.actions, wwState.alive, wwState.roles, wwState.witch, wwState.guardLast);
+  if (res.save) wwState.witch.save = 0;
+  if (res.poison) wwState.witch.poison = 0;
+  wwState.guardLast = res.guard || null;
+  wwState.pendingHunter = wwHunterPending(res.deaths) ? true : null;
+  wwKill(res.deaths);
+  wwSetPhase('dawn');
+}
+function wwResolveVote() {
+  var tally = {};
+  Object.keys(wwState.votes).forEach(function (voter) {
+    if (!wwIsAlive(voter)) return;
+    var t = wwState.votes[voter];
+    if (t && wwIsAlive(t)) tally[t] = (tally[t] || 0) + 1;
+  });
+  var max = Math.max.apply(null, [0].concat(Object.keys(tally).map(function (k) { return tally[k]; })));
+  var top = Object.keys(tally).filter(function (k) { return tally[k] === max && max > 0; });
+  var elim = top.length === 1 ? top[0] : null;
+  wwState.voteResult = { tally: tally, elim: elim, tie: !elim };
+  wwState.pendingHunter = elim && wwState.roles[elim] === 'hunter' ? true : null;
+  if (elim) wwKill([{ id: elim, cause: 'vote' }]);
+  else wwState.lastDeaths = [];
+  wwSetPhase('voteResult');
+}
+function wwProcessAct(by, msg) {
+  if (!game || game.kind !== 'werewolf' || !wwState || wwState.winner) return;
+  if (msg.seq !== wwState.seq || msg.phase !== wwState.phase) return;
+  if (game.players.indexOf(by) < 0) return;
+  var hunterPhase = wwState.phase === 'hunter';
+  if (!hunterPhase && !wwIsAlive(by)) return;
+  if (hunterPhase && wwState.roles[by] !== 'hunter' && !wwIsAlive(by)) return;
+  var target = msg.target && wwIsAlive(msg.target) ? msg.target : null;
+  if (wwState.phase === 'vote') {
+    if (wwState.votes[by] !== undefined) return;
+    wwState.votes[by] = target;
+  } else {
+    if (wwState.actions[by]) return;
+    wwState.actions[by] = { target: target, act: msg.act || null };
+  }
+  if (game.hostId === myId) {
+    /* keep everyone's mirror fresh for host takeover, without re-render spam:
+       only the acted count is public */
+    broadcast({ type: 'ww-acted', seq: wwState.seq,
+      count: Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length });
+  }
+  var el = $('wwActed');
+  if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
+}
+function wwSceneHtml() {
+  var phase = wwState.phase;
+  var night = ['role', 'wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
+  var icon = phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
+    : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
+  return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
+    '<span class="wwOrb">' + (night ? '🌙' : '☀️') + '</span>' +
+    '<span class="wwIcon">' + icon + '</span>' +
+    (phase === 'wolf' ? '<span class="wwEyes">👁️ 👁️</span>' : '') +
+    '</div>';
+}
+function wwChipsHtml() {
+  return '<div class="aliveChips">' + game.players.map(function (id) {
+    var dead = !wwIsAlive(id);
+    var speaking = wwState.phase === 'speech' &&
+      wwState.speechOrder[wwState.speechIdx] === id;
+    return '<span class="aliveChip' + (speaking ? ' holding' : '') +
+      (dead ? ' wwDeadChip' : '') + '" style="border-color:' + playerColor(id) + '">' +
+      (speaking ? '🎤 ' : dead ? '💀 ' : '') + esc(playerLabel(id)) + '</span>';
+  }).join('') + '</div>';
+}
+function wwIdentityHtml() {
+  if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) return '';
+  return '<div class="wwIdWrap"><button class="pBtn wwIdBtn" id="wwIdBtn" type="button">' +
+    '🙈 長按查看我的身分（放開就遮住）</button>' +
+    '<div class="wwIdBox" id="wwIdBox">身分已遮住</div></div>';
+}
+function wwBindIdentity() {
+  var btn = $('wwIdBtn'), box = $('wwIdBox');
+  if (!btn || !box) return;
+  function show() {
+    var role = wwRoleOf(myId);
+    var meta = WW_ROLES[role] || WW_ROLES.villager;
+    var extra = '';
+    if (role === 'wolf') {
+      var mates = game.players.filter(function (id) {
+        return id !== myId && wwState.roles[id] === 'wolf';
+      });
+      extra = '<br>狼同伴：' + (mates.length
+        ? mates.map(function (id) { return esc(playerLabel(id)); }).join('、') : '（只有你）');
+    } else if (role === 'witch') {
+      extra = '<br>解藥 ' + (wwState.witch.save ? '還在' : '已用完') +
+        ' · 毒藥 ' + (wwState.witch.poison ? '還在' : '已用完');
+    } else if (role === 'guard' && wwState.guardLast) {
+      extra = '<br>上一晚守了 ' + esc(playerLabel(wwState.guardLast)) + '，今晚不能再守他';
+    }
+    box.innerHTML = meta.emoji + ' 你是<b>' + meta.name + '</b><br><span>' +
+      esc(meta.desc) + '</span>' + extra;
+    box.classList.add('show');
+  }
+  function hide() { box.innerHTML = '身分已遮住'; box.classList.remove('show'); }
+  btn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); show(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+    btn.addEventListener(ev, hide);
+  });
+  btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+}
+function showWerewolf() {
+  if (!wwState || !game) return;
+  var phase = wwState.phase;
+  var cfg = wwConfig(game.players.length);
+  var cfgText = '狼人 ' + cfg.wolf + ' · 預言家 1' +
+    (cfg.witch ? ' · 女巫 1' : '') + (cfg.hunter ? ' · 獵人 1' : '') +
+    (cfg.guard ? ' · 守衛 1' : '') + ' · 村民 ' +
+    (game.players.length - cfg.wolf - cfg.seer - cfg.witch - cfg.hunter - cfg.guard);
+  var title = '🐺 狼人殺 · 第 ' + wwState.night + ' 天' +
+    (['wolf', 'seer', 'witch', 'guard'].indexOf(phase) >= 0 ? '夜晚' : '');
+  var head = '', sub = '';
+  var nightAct = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
+  if (phase === 'role') {
+    head = '🌙 天黑之前，先確認身分';
+    sub = '長按下方按鈕看自己的身分，不要讓旁邊的人看到。時間到自動天黑。';
+  } else if (nightAct) {
+    head = WW_PROMPTS[phase];
+    sub = '全員都在手機上點選一樣的名單，動作相同看不出角色；時間到才進入下一階段。';
+  } else if (phase === 'dawn') {
+    head = wwState.lastDeaths.length
+      ? '☀️ 天亮了，昨晚 ' + wwState.lastDeaths.map(function (id) {
+          return esc(playerLabel(id));
+        }).join('、') + ' 死亡'
+      : '☀️ 天亮了，昨晚是平安夜';
+    sub = '還剩 ' + wwState.alive.length + ' 人存活，準備發言找狼人。';
+  } else if (phase === 'speech') {
+    var sp = wwState.speechOrder[wwState.speechIdx];
+    head = '🎤 請 ' + (sp ? esc(playerLabel(sp)) : '') + ' 發言';
+    sub = '第 ' + (wwState.speechIdx + 1) + ' / ' + wwState.speechOrder.length +
+      ' 位 · 發言順序：' + wwState.speechOrder.map(function (id) {
+        return esc(playerLabel(id));
+      }).join(' → ');
+  } else if (phase === 'vote') {
+    head = '🗳️ 投票淘汰';
+    sub = '在手機點你懷疑的狼人（也可以棄票），平票沒有人出局。';
+  } else if (phase === 'voteResult') {
+    var vr = wwState.voteResult || {};
+    head = vr.elim ? '🚪 ' + esc(playerLabel(vr.elim)) + ' 被投票淘汰'
+      : '🤝 平票，沒有人被淘汰';
+    sub = '還剩 ' + wwState.alive.length + ' 人存活。';
+  } else if (phase === 'end') {
+    head = wwState.winner === 'wolf' ? '🐺 狼人獲勝！' : '🎉 好人獲勝！';
+    sub = '全員身分公布在下方。';
+  }
+  var html = '<div class="pTitle">' + title + '</div>' + setupLine(cfgText) +
+    wwSceneHtml() +
+    '<div class="pBody wwHead">' + head + '</div>' +
+    '<div class="pSub">' + sub + '</div>' +
+    '<div class="pSub">⏱️ 剩 <b id="wwCount">--</b> 秒' +
+    (nightAct || phase === 'vote'
+      ? ' · 已操作 <b id="wwActed">' +
+        Object.keys(phase === 'vote' ? wwState.votes : wwState.actions).length +
+        '</b> 人' : '') + '</div>' +
+    wwIdentityHtml();
+  var meAlive = wwIsAlive(myId);
+  var canAct = !isDisplay && !amSpectator() && game.players.indexOf(myId) >= 0 &&
+    (meAlive || phase === 'hunter') && (nightAct || phase === 'vote');
+  if (phase === 'end') {
+    html += '<div class="revealList">' + game.players.map(function (id) {
+      var meta = WW_ROLES[wwState.roles[id]] || WW_ROLES.villager;
+      return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' + meta.emoji +
+        ' <b>' + meta.name + '</b>' + (wwIsAlive(id) ? '（存活）' : '（已出局）') + '</div>';
+    }).join('') + '</div>';
+    if (game.hostId === myId && !amSpectator()) {
+      html += '<div class="pRow"><button class="pBtn primary" id="wwAgain" type="button">🔁 再來一局（主持人）</button></div>';
+    }
+  } else if (canAct) {
+    if (!meAlive && phase === 'hunter') {
+      html += '<div class="pSub">你已出局，但可以決定要不要開槍（全員介面相同）</div>';
+    }
+    html += '<div class="pOpts wwOpts">' + wwState.alive.map(function (id) {
+      return '<button class="pBtn" type="button" data-ww-target="' + id + '">' +
+        dotHtml(id) + esc(playerLabel(id)) + '</button>';
+    }).join('') + '</div>';
+    if (phase === 'witch') {
+      html += '<div class="pRow">' +
+        '<button class="pBtn" type="button" data-ww-act="save">🧪 解藥救人</button>' +
+        '<button class="pBtn" type="button" data-ww-act="poison">☠️ 毒藥毒人</button>' +
+        '<button class="pBtn" type="button" data-ww-act="none">⏭️ 不用藥</button></div>' +
+        '<div class="pSub" id="wwWitchHint">先點一位玩家，再點要用什麼（全員介面相同）</div>';
+    } else if (phase === 'vote') {
+      html += '<div class="pRow"><button class="pBtn" type="button" data-ww-target="">🙊 棄票</button></div>';
+    } else if (phase === 'hunter') {
+      html += '<div class="pRow"><button class="pBtn" type="button" data-ww-target="">⏭️ 不開槍</button></div>';
+    }
+    html += '<div class="pSub" id="wwMyStatus">' +
+      (wwState.myActed ? '✅ 已確認，等時間到進入下一階段' : '點一位玩家確認') + '</div>';
+    if (wwState.seerNote) {
+      html += '<div class="pSub wwSeerNote">' + esc(wwState.seerNote) + '</div>';
+    }
+  } else if (!isDisplay && game.players.indexOf(myId) >= 0 && !meAlive && phase !== 'end') {
+    html += '<div class="pSub">💀 你已出局，觀戰公開流程（看不到別人的身分）</div>';
+  } else if (amSpectator()) {
+    html += '<div class="pSub">👀 觀戰中（投影與觀戰都看不到任何人的角色），這局結束回大廳自動一起玩</div>';
+  }
+  if (phase === 'voteResult' && wwState.voteResult) {
+    var tally = wwState.voteResult.tally || {};
+    html += '<div class="revealList">' + wwState.alive.concat(
+      wwState.voteResult.elim ? [wwState.voteResult.elim] : []).map(function (id) {
+      return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' +
+        (tally[id] || 0) + ' 票</div>';
+    }).join('') + '</div>';
+  }
+  if (phase === 'speech' && game.hostId === myId && !isDisplay) {
+    html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
+  }
+  html += wwChipsHtml() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  wwBindIdentity();
+  panelBtn('wwAgain', function () { startGameBroadcast('werewolf'); });
+  panelBtn('wwSkipSpeech', function () {
+    if (game.hostId === myId && wwState.phase === 'speech') wwAdvance();
+  });
+  var selTarget = null;
+  function wwConfirm(target, act) {
+    if (wwState.myActed || paused) return;
+    wwState.myActed = true;
+    var msg = { type: 'ww-act', phase: phase, night: wwState.night,
+      seq: wwState.seq, target: target || null, act: act || null };
+    broadcast(msg);
+    wwProcessAct(myId, msg);
+    if (phase === 'seer' && wwRoleOf(myId) === 'seer' && target) {
+      wwState.seerNote = '🔮 查驗結果：' + playerLabel(target) +
+        (wwState.roles[target] === 'wolf' ? ' 是🐺 狼人！' : ' 是好人');
+    }
+    sfx('click');
+    showWerewolf();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (b) {
+    b.addEventListener('click', function () {
+      if (wwState.myActed || paused) return;
+      var t = b.getAttribute('data-ww-target') || null;
+      if (phase === 'witch') {
+        selTarget = t;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (x) {
+          x.classList.toggle('sel', x === b);
+        });
+        var hint = $('wwWitchHint');
+        if (hint) hint.textContent = '已選 ' + playerLabel(t) + '，再點解藥／毒藥／不用藥確認';
+        sfx('click');
+        return;
+      }
+      wwConfirm(t, null);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ww-act]'), function (b) {
+    b.addEventListener('click', function () {
+      if (wwState.myActed || paused) return;
+      var act = b.getAttribute('data-ww-act');
+      if (act === 'poison' && !selTarget) {
+        var hint = $('wwWitchHint');
+        if (hint) hint.textContent = '先點一位要毒的玩家，再點毒藥';
+        sfx('wrong');
+        return;
+      }
+      wwConfirm(act === 'save' ? wwWolfTarget(wwState.actions, wwState.alive, wwState.roles) : selTarget, act);
+    });
+  });
+  if (wwState.tick) clearInterval(wwState.tick);
+  wwState.tick = setInterval(function () {
+    if (!game || game.kind !== 'werewolf' || !wwState) {
+      if (wwState && wwState.tick) { clearInterval(wwState.tick); wwState.tick = null; }
+      return;
+    }
+    var el = $('wwCount');
+    if (el) {
+      var remain = paused ? Math.max(0, pauseStartedAt - 0) && Math.max(0, wwState.deadlineAt - pauseStartedAt)
+        : Math.max(0, wwState.deadlineAt - Date.now());
+      el.textContent = Math.ceil(remain / 1000);
+    }
+  }, 250);
+}
+function wwResumeAsHost() {
+  if (!wwState || wwState.winner) return;
+  broadcast(wwPublicState());
+  applyWwState(wwPublicState(), true);
+  var seqAt = wwState.seq;
+  var remain = Math.max(1500, wwState.deadlineAt - Date.now());
+  after(remain, function () {
+    if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState) return;
+    if (wwState.seq !== seqAt || wwState.winner) return;
+    wwAdvance();
+  });
+}
+
+
+/* ================= 🤖 機器人測試 / 示範 / 自動檢查 =================
+   Bots are fake peers owned by the player who added them. The owner
+   simulates their actions and re-emits them as bot-msg wrappers, so
+   every client (host, phones, projector) runs the exact same game
+   logic as for a human sender. No bots added = zero effect on a real
+   camping game. */
+var bots = [];
+var botOwnerId = null;
+var botScores = {};
+var botMem = {};
+var botScoredKeys = {};
+var demoMode = false;
+var checkMode = false;
+var BOT_NAMES = ['阿布', '小葵', '大熊', '米米', '阿哲', '小雨', '阿凱', '妮妮',
+  '阿翔', '小芬', '大頭', '阿月', '小松', '阿國', '小雪', '阿宏', '小玉', '阿峰',
+  '小玲', '阿達', '小安', '阿仁', '小慧', '阿明'];
+var BOT_COLORS = ['#ff6ec7', '#ffd76a', '#00d1ff', '#4dff9d', '#c49aff', '#ff9d3c',
+  '#4dd8ff', '#ff8fa3', '#a3e635', '#facc15', '#38bdf8', '#fb7185'];
+function isBot(id) { return bots.some(function (b) { return b.id === id; }); }
+function botIds() { return bots.map(function (b) { return b.id; }); }
+function applyBots(list, owner) {
+  if (!Array.isArray(list)) return;
+  var next = list.filter(function (b) {
+    return b && typeof b.id === 'string' && b.id.indexOf('bot-') === 0;
+  }).slice(0, 39);
+  bots.forEach(function (b) {
+    if (!next.some(function (x) { return x.id === b.id; })) {
+      peers.delete(b.id);
+      votes.delete(b.id);
+      delete peerScores[b.id];
+    }
+  });
+  bots = next.map(function (b) {
+    return { id: b.id, name: sanitizeName(b.name || '🤖機器人') || '🤖機器人',
+      color: safeColor(b.color) };
+  });
+  botOwnerId = owner || botOwnerId;
+  bots.forEach(function (b) {
+    peers.set(b.id, { color: b.color, joined: Date.now(), lastSeen: Date.now(),
+      inGame: !!game, display: false, name: b.name, bot: true });
+    if (peerScores[b.id] == null) peerScores[b.id] = botScores[b.id] || 0;
+  });
+  if (!game) renderLobby();
+  updateRoomPill();
+  updateScoreboard();
+  updateBotTools();
+}
+function broadcastBots() {
+  broadcast({ type: 'bots', bots: bots, owner: botOwnerId });
+}
+function addBotsTo(total) {
+  if (isDisplay || game) return;
+  botOwnerId = myId;
+  var humans = allPlayerIds().filter(function (id) { return !isBot(id); }).length;
+  var want = clamp(total - humans, 0, 39);
+  var list = bots.slice(0, want);
+  while (list.length < want) {
+    var idx = list.length;
+    list.push({ id: 'bot-' + myId.slice(0, 4) + '-' + (idx + 1),
+      name: '🤖' + BOT_NAMES[idx % BOT_NAMES.length],
+      color: BOT_COLORS[idx % BOT_COLORS.length] });
+  }
+  applyBots(list, myId);
+  broadcastBots();
+  showToast('🤖 已補到 ' + playerCount() + ' 人（含 ' + bots.length + ' 個機器人）' +
+    '<span class="sub">機器人會自動投票和玩遊戲；正式露營按移除機器人就好</span>', 3600);
+  sfx('vote');
+}
+function removeBots() {
+  if (isDisplay || game) return;
+  applyBots([], myId);
+  broadcastBots();
+  showToast('🤖 機器人已全部移除<span class="sub">現在只有真人玩家</span>', 2800);
+}
+function updateBotTools() {
+  var el = $('botCount');
+  if (el) el.textContent = bots.length ? '（目前 ' + bots.length + ' 個機器人）' : '';
+}
+function botEmit(botId, msg) {
+  msg.id = botId;
+  broadcast({ type: 'bot-msg', msg: msg });
+  handleMessage(msg);
+}
+function botAward(botId, pts, key) {
+  if (!pts) return;
+  if (key) {
+    if (botScoredKeys[key]) return;
+    botScoredKeys[key] = 1;
+  }
+  botScores[botId] = Math.max(0, (botScores[botId] || 0) + pts);
+  peerScores[botId] = botScores[botId];
+  botEmit(botId, { type: 'score', score: botScores[botId],
+    color: (bots.filter(function (b) { return b.id === botId; })[0] || {}).color });
+  updateScoreboard();
+}
+function botPick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+function botDue(key, delayMs) {
+  var now = Date.now();
+  if (!botMem[key]) { botMem[key] = now + delayMs; return false; }
+  if (now < botMem[key]) return false;
+  botMem[key] = now + 86400000; /* once */
+  return true;
+}
+function botEvery(key, intervalMs) {
+  var now = Date.now();
+  if (botMem[key] && now < botMem[key]) return false;
+  botMem[key] = now + intervalMs;
+  return true;
+}
+function botScoreTick() {
+  if (!game || botOwnerId !== myId) return;
+  var seedKey = game.kind + ':' + game.seed + ':';
+  bots.forEach(function (b) {
+    var id = b.id;
+    if (game.players.indexOf(id) < 0) return;
+    if (isQuizKind(game.kind) && quizState && quizState.resolved) {
+      var a = quizState.answers[id];
+      if (a) botAward(id, a.points, seedKey + 'q' + quizState.round + ':' + id);
+    } else if (game.kind === 'rps' && rpsState && rpsState.revealed) {
+      var beats = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+      var pts = 0;
+      game.players.forEach(function (o) {
+        if (o !== id && rpsState.picks[id] && beats[rpsState.picks[id]] === rpsState.picks[o]) pts++;
+      });
+      botAward(id, pts, seedKey + 'rps' + rpsState.round + ':' + id);
+    } else if (game.kind === 'reaction' && reactState && reactState.resolved) {
+      var winner = (reactState.claims || []).slice().sort(function (x, y) { return x.ts - y.ts; })[0];
+      if (winner && winner.id === id) botAward(id, 2, seedKey + 'react' + reactState.round + ':' + id);
+    } else if (game.kind === 'undercover' && ucState && ucState.lastResult && ucState.lastResult.winner) {
+      var under = ucIsUnder(id);
+      botAward(id, ucState.lastResult.winner === 'under' ? (under ? 4 : 0) : (under ? 0 : 2),
+        seedKey + 'uc:' + id);
+    } else if (game.kind === 'draw' && drawState && drawState.resolved && drawState.claims.length) {
+      var win = drawState.claims.slice().sort(function (x, y) { return x.elapsed - y.elapsed; })[0];
+      if (win && win.id === id) botAward(id, drawPoints(win.elapsed), seedKey + 'draw' + drawState.round + ':' + id);
+      if (win && drawState.drawer === id) botAward(id, 300, seedKey + 'drawD' + drawState.round + ':' + id);
+    } else if (game.kind === 'werewolf' && wwState && wwState.winner) {
+      var wolf = wwRoleOf(id) === 'wolf';
+      botAward(id, (wwState.winner === 'wolf') === wolf ? (wolf ? 4 : 2) : 0,
+        seedKey + 'ww:' + id);
+    }
+  });
+  /* end-of-game rank points */
+  var ended = game.finished ||
+    (raceState && raceState.ended) || (tiltState && tiltState.ended) ||
+    (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
+    (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
+    (memState && memState.ended) || (diceState && diceState.ended);
+  if (!ended) return;
+  var ranked = null, valueFn = null;
+  if (game.kind === 'race' && raceState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      var oa = raceState.order.indexOf(a), ob = raceState.order.indexOf(b2);
+      if (oa >= 0 && ob >= 0) return oa - ob;
+      if (oa >= 0) return -1;
+      if (ob >= 0) return 1;
+      return (raceState.progress[b2] || 0) - (raceState.progress[a] || 0);
+    });
+    valueFn = function (id) {
+      var oi = raceState.order.indexOf(id);
+      return oi >= 0 ? 10000 - oi : (raceState.progress[id] || 0);
+    };
+  } else if (game.kind === 'traffic' && trafficState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (trafficState.progress[b2] || 0) - (trafficState.progress[a] || 0);
+    });
+    valueFn = function (id) {
+      var oi = trafficState.order.indexOf(id);
+      return oi >= 0 ? 10000 - oi : (trafficState.progress[id] || 0);
+    };
+  } else if (game.kind === 'mole' && moleState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (moleState.progress[b2] || 0) - (moleState.progress[a] || 0);
+    });
+    valueFn = function (id) { return moleState.progress[id] || 0; };
+  } else if (game.kind === 'tilt' && tiltState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (tiltState.results[b2] || 0) - (tiltState.results[a] || 0);
+    });
+    valueFn = function (id) { return tiltState.results[id] || 0; };
+  } else if (game.kind === 'bomb' && bombState) {
+    var elimRound = {};
+    bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
+    valueFn = function (id) {
+      var passes = bombState.passMap[id] || 0;
+      return bombState.alive.indexOf(id) >= 0 ? 10000 + passes
+        : (elimRound[id] || 0) * 100 + passes;
+    };
+    ranked = game.players.slice().sort(function (a, b2) {
+      return valueFn(b2) - valueFn(a);
+    });
+  } else if (game.kind === 'arrow' && arrowState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (arrowState.points[b2] || 0) - (arrowState.points[a] || 0);
+    });
+    valueFn = function (id) { return arrowState.points[id] || 0; };
+  } else if (game.kind === 'memory' && memState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (memState.scores[b2] || 0) - (memState.scores[a] || 0);
+    });
+    valueFn = function (id) {
+      return (memState.scores[id] || 0) * 100 - (memState.flips[id] || 0);
+    };
+  } else if (game.kind === 'dice' && diceState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return liarRankValue(b2) - liarRankValue(a);
+    });
+    valueFn = liarRankValue;
+  }
+  if (ranked && valueFn) {
+    var ptsMap = tiePointsMap(ranked, valueFn);
+    bots.forEach(function (b) {
+      if (game.players.indexOf(b.id) >= 0) {
+        botAward(b.id, ptsMap[b.id], seedKey + 'end:' + b.id);
+      }
+    });
+  }
+}
+function botActTick() {
+  if (isDisplay || botOwnerId !== myId || !bots.length || paused) return;
+  /* lobby: bots follow the human vote so minimums are met */
+  if (!game && !settling) {
+    if (!votes.size) {
+      Object.keys(botMem).forEach(function (k) {
+        if (k.indexOf('vote:') === 0) delete botMem[k];
+      });
+    }
+    var humanVote = null;
+    votes.forEach(function (g, pid) { if (!isBot(pid)) humanVote = g; });
+    if (humanVote) {
+      bots.forEach(function (b, idx) {
+        if (votes.get(b.id) === humanVote) return;
+        if (botDue('vote:' + b.id + ':' + humanVote, 600 + idx * 350)) {
+          votes.set(b.id, humanVote);
+          botEmit(b.id, { type: 'vote', game: humanVote, deadline: voteEndsAt });
+          renderLobby();
+        }
+      });
+    }
+    return;
+  }
+  if (!game || game.finished) return;
+  botScoreTick();
+  var kind = game.kind;
+  bots.forEach(function (b, bIdx) {
+    var id = b.id;
+    if (game.players.indexOf(id) < 0) return;
+    var keyBase = kind + ':' + game.seed + ':' + id + ':';
+    if (isQuizKind(kind) && quizState && !quizState.resolved && quizState.round > 0 &&
+        !quizState.answers[id]) {
+      if (botDue(keyBase + 'q' + quizState.round, 1200 + Math.random() * 3500)) {
+        var opts = quizOptions(quizState.qi);
+        var rightIdx = opts.findIndex(function (o) { return o.right; });
+        var choice = Math.random() < 0.55 ? rightIdx : (Math.random() * opts.length) | 0;
+        botEmit(id, { type: 'quiz-answer', round: quizState.round, choice: choice,
+          elapsed: 1200 + Math.round(Math.random() * 3500) });
+      }
+    } else if (kind === 'rps' && rpsState && rpsState.round > 0 && !rpsState.revealed &&
+        !rpsState.picks[id]) {
+      if (botDue(keyBase + 'rps' + rpsState.round, 500 + Math.random() * 1800)) {
+        botEmit(id, { type: 'rps-pick', round: rpsState.round,
+          pick: botPick(['rock', 'paper', 'scissors']) });
+      }
+    } else if (kind === 'reaction' && reactState && reactState.round > 0 &&
+        !reactState.resolved && reactState.greenAt) {
+      var delay = 180 + (hashStr(id + reactState.round) % 320);
+      if (Date.now() >= reactState.greenAt + delay &&
+          !(reactState.claims || []).some(function (c) { return c.id === id; })) {
+        botEmit(id, { type: 'react-click', round: reactState.round,
+          ts: reactState.greenAt + delay });
+      }
+    } else if (kind === 'password' && pwState && !pwState.over &&
+        game.players[pwState.turn % game.players.length] === id) {
+      if (botDue(keyBase + 'pw' + pwState.history.length, 900 + Math.random() * 1200)) {
+        var lo = pwState.lo, hi = pwState.hi;
+        var guess = hi - lo <= 2 ? lo + 1
+          : lo + 1 + ((Math.random() * (hi - lo - 1)) | 0);
+        botEmit(id, { type: 'pw-guess', n: guess });
+      }
+    } else if (kind === 'dice' && diceState && !diceState.ended) {
+      botLiarAct(b, keyBase);
+    } else if (kind === 'undercover' && ucState) {
+      if (ucState.phase === 'describe') {
+        var aliveUc = ucAlive();
+        if (aliveUc[ucState.turn % aliveUc.length] === id &&
+            botDue(keyBase + 'ucd' + ucState.round + ':' + ucState.turn, 1600)) {
+          botEmit(id, { type: 'uc-describe-done' });
+        }
+      } else if (ucState.phase === 'vote' && ucAlive().indexOf(id) >= 0 &&
+          !ucState.votes[id]) {
+        if (botDue(keyBase + 'ucv' + ucState.round, 800 + Math.random() * 2200)) {
+          var targets = ucAlive().filter(function (x) { return x !== id; });
+          if (targets.length) botEmit(id, { type: 'uc-vote', target: botPick(targets) });
+        }
+      }
+    } else if (kind === 'draw' && drawState && !drawState.resolved && drawState.round > 0) {
+      if (drawState.drawer === id) {
+        if (botEvery(keyBase + 'stroke' + drawState.round, 260)) {
+          var t = (Date.now() % 4000) / 4000;
+          var x0 = 0.15 + 0.7 * Math.abs(Math.sin(t * 6.28 + bIdx));
+          var y0 = 0.2 + 0.6 * Math.abs(Math.cos(t * 4.4 + bIdx * 2));
+          botEmit(id, { type: 'draw-stroke', round: drawState.round,
+            seg: { x0: x0, y0: y0, x1: x0 + 0.05, y1: y0 + 0.04, color: '#22306e' } });
+        }
+      } else if (!drawState.claims.some(function (c) { return c.id === id; }) &&
+          !drawState.wrongs[id]) {
+        if (botDue(keyBase + 'draw' + drawState.round, 3500 + Math.random() * 7000)) {
+          if (Math.random() < 0.65) {
+            botEmit(id, { type: 'draw-claim', round: drawState.round,
+              elapsed: clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs) });
+          } else {
+            botEmit(id, { type: 'draw-wrong', round: drawState.round });
+          }
+        }
+      }
+    } else if (kind === 'race' && raceState && raceState.phase === 'go' && !raceState.ended) {
+      if (botEvery(keyBase + 'race', 240)) {
+        var cur = raceState.progress[id] || 0;
+        if (cur < raceState.distance) {
+          botEmit(id, { type: 'race-progress',
+            taps: Math.min(raceState.distance, cur + 1 + ((Math.random() * 2) | 0)) });
+        }
+      }
+    } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
+        !trafficState.ended) {
+      if (botEvery(keyBase + 'traffic', 240)) {
+        var light = trafficLightAt(trafficState.schedule, Math.max(0, trafficElapsed()));
+        if (light && light.color === 'green') {
+          var pos = Math.min(trafficState.distance,
+            (trafficState.progress[id] || 0) + 1 + ((Math.random() * 2) | 0));
+          botMem[keyBase + 'tseq'] = (botMem[keyBase + 'tseq'] || 0) + 1;
+          botEmit(id, { type: 'traffic-progress', pos: pos, seq: botMem[keyBase + 'tseq'] });
+        }
+      }
+    } else if (kind === 'mole' && moleState && moleState.phase === 'go' && !moleState.ended) {
+      if (botEvery(keyBase + 'mole', 780)) {
+        var el = moleElapsed();
+        if (el >= 0 && el < moleState.durationMs) {
+          var slot = Math.floor(el / moleState.slotMs);
+          var mole = moleFor(game.seed, id, slot);
+          if (Math.random() < 0.78) {
+            var pts = moleHitPoints(mole.golden, 260 + Math.random() * 320);
+            botMem[keyBase + 'mpts'] = (botMem[keyBase + 'mpts'] || 0) + pts;
+            botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
+            botMem[keyBase + 'mseq'] = (botMem[keyBase + 'mseq'] || 0) + 1;
+            botEmit(id, { type: 'mole-progress', points: botMem[keyBase + 'mpts'],
+              hits: botMem[keyBase + 'mhits'], seq: botMem[keyBase + 'mseq'] });
+          }
+        }
+      }
+    } else if (kind === 'tilt' && tiltState && tiltState.phase === 'go' && !tiltState.ended) {
+      var outAt = 12000 + (hashStr(id + game.seed) % 30000);
+      var elapsedT = Date.now() - tiltState.startAt;
+      if (tiltState.results[id] == null) {
+        if (elapsedT >= outAt) {
+          botEmit(id, { type: 'tilt-out', elapsedMs: outAt });
+        } else if (botEvery(keyBase + 'tilt', 500)) {
+          botEmit(id, { type: 'tilt-alive', elapsedMs: Math.max(0, elapsedT) });
+          botEmit(id, { type: 'tilt-pos',
+            x: 0.5 + 0.28 * Math.sin(elapsedT / 900 + bIdx * 2),
+            y: 0.5 + 0.28 * Math.cos(elapsedT / 1100 + bIdx),
+            elapsedMs: Math.max(0, elapsedT) });
+        }
+      }
+    } else if (kind === 'bomb' && bombState && bombState.phase === 'pass' &&
+        !bombState.ended && bombState.holder === id) {
+      if (botDue(keyBase + 'bomb' + bombState.round + ':' + bombState.passes,
+          800 + Math.random() * 1100)) {
+        botEmit(id, { type: 'bomb-pass', round: bombState.round,
+          seq: bombState.passes + 1 });
+      }
+    } else if (kind === 'arrow' && arrowState && arrowState.phase === 'q' &&
+        !arrowState.ended && (arrowState.hearts[id] || 0) > 0 && !arrowState.answers[id]) {
+      if (botDue(keyBase + 'arrow' + arrowState.round, 500 + Math.random() * 1300)) {
+        var dirs = ARROW_DIRS.map(function (d) { return d.id; });
+        botEmit(id, { type: 'arrow-answer', round: arrowState.round,
+          dir: Math.random() < 0.8 ? arrowState.dir : botPick(dirs),
+          elapsed: 500 + Math.round(Math.random() * 1200) });
+      }
+    } else if (kind === 'memory' && memState && memState.phase === 'play' &&
+        !memState.ended && memTurnId() === id) {
+      if (botEvery(keyBase + 'mem', checkMode ? 320 : 650)) {
+        var open = memState.open;
+        var idx = -1;
+        if (open.length === 1) {
+          idx = memState.deck.findIndex(function (sym, i) {
+            return i !== open[0] && sym === memState.deck[open[0]] && !memState.matched[i];
+          });
+        } else {
+          var seen = {};
+          for (var i2 = 0; i2 < memState.deck.length; i2++) {
+            if (memState.matched[i2]) continue;
+            if (seen[memState.deck[i2]] != null) { idx = seen[memState.deck[i2]]; break; }
+            seen[memState.deck[i2]] = i2;
+          }
+        }
+        if (idx >= 0) botEmit(id, { type: 'memory-flip', idx: idx });
+      }
+    } else if (kind === 'werewolf' && wwState && !wwState.winner) {
+      botWerewolfAct(b, keyBase);
+    }
+  });
+}
+function botLiarAct(b, keyBase) {
+  var id = b.id;
+  if (diceState.participants.indexOf(id) < 0) return;
+  if (diceState.phase === 'roll' && diceState.commits[id] == null) {
+    if (botDue(keyBase + 'liarRoll' + diceState.round, 500 + Math.random() * 1200)) {
+      var count = diceState.counts[id] || 0;
+      var dice = [];
+      for (var i = 0; i < count; i++) dice.push(1 + ((Math.random() * 6) | 0));
+      var salt = (Math.random() * 1e9) | 0;
+      botMem[keyBase + 'dice' + diceState.round] = { dice: dice, salt: salt };
+      botEmit(id, { type: 'liar-commit', round: diceState.round,
+        commit: liarCommitHash(game.seed, diceState.round, id, dice, salt) });
+    }
+  } else if (diceState.phase === 'bid' && diceState.turnId === id) {
+    if (botDue(keyBase + 'liarBid' + diceState.round + ':' + diceState.history.length,
+        900 + Math.random() * 1600)) {
+      var bid = diceState.bid;
+      var total = liarTotalDice();
+      var mine = (botMem[keyBase + 'dice' + diceState.round] || {}).dice || [];
+      var face = bid ? bid.face : 2 + ((Math.random() * 5) | 0);
+      var myCount = mine.filter(function (d) {
+        return d === face || (face !== 1 && d === 1);
+      }).length;
+      var expected = total / 6 + myCount * 0.7;
+      if (bid && (bid.qty > expected + 1.5 || Math.random() < 0.22)) {
+        botEmit(id, { type: 'liar-challenge', round: diceState.round });
+      } else if (!bid) {
+        botEmit(id, { type: 'liar-bid', qty: Math.max(1, Math.round(expected)),
+          face: face });
+      } else if (bid.face < 6 && Math.random() < 0.6) {
+        botEmit(id, { type: 'liar-bid', qty: bid.qty, face: bid.face + 1 });
+      } else if (bid.qty < total) {
+        botEmit(id, { type: 'liar-bid', qty: bid.qty + 1,
+          face: 2 + ((Math.random() * 5) | 0) });
+      } else {
+        botEmit(id, { type: 'liar-challenge', round: diceState.round });
+      }
+    }
+  } else if (diceState.phase === 'reveal' && !diceState.reveals[id]) {
+    var saved = botMem[keyBase + 'dice' + diceState.round];
+    if (saved && botDue(keyBase + 'liarReveal' + diceState.round, 400)) {
+      botEmit(id, { type: 'liar-reveal', round: diceState.round,
+        dice: saved.dice, salt: saved.salt });
+    }
+  }
+}
+function botWerewolfAct(b, keyBase) {
+  var id = b.id;
+  var phase = wwState.phase;
+  if (['wolf', 'seer', 'witch', 'guard', 'hunter', 'vote'].indexOf(phase) < 0) return;
+  if (phase !== 'hunter' && !wwIsAlive(id)) return;
+  if (wwState.actions[id] || wwState.votes[id] !== undefined) return;
+  if (!botDue(keyBase + 'ww' + wwState.seq, 1200 + Math.random() * 5000)) return;
+  var alive = wwState.alive.slice();
+  var role = wwRoleOf(id);
+  var target = null, act = null;
+  if (phase === 'wolf' && role === 'wolf') {
+    var good = alive.filter(function (x) { return wwState.roles[x] !== 'wolf'; });
+    target = botPick(good.length ? good : alive);
+  } else if (phase === 'witch' && role === 'witch') {
+    var victim = wwWolfTarget(wwState.actions, alive, wwState.roles);
+    var r = Math.random();
+    if (wwState.witch.save && victim && r < 0.55) { act = 'save'; target = victim; }
+    else if (wwState.witch.poison && r < 0.75) {
+      act = 'poison';
+      target = botPick(alive.filter(function (x) { return x !== id; }));
+    } else act = 'none';
+  } else if (phase === 'guard' && role === 'guard') {
+    var cands = alive.filter(function (x) { return x !== wwState.guardLast; });
+    target = botPick(cands.length ? cands : alive);
+  } else if (phase === 'hunter') {
+    target = role === 'hunter' && Math.random() < 0.8
+      ? botPick(alive.filter(function (x) { return x !== id; })) : null;
+  } else if (phase === 'vote') {
+    if (role === 'wolf') {
+      var good2 = alive.filter(function (x) { return wwState.roles[x] !== 'wolf'; });
+      target = Math.random() < 0.12 ? null : botPick(good2.length ? good2 : alive);
+    } else {
+      target = Math.random() < 0.1 ? null
+        : botPick(alive.filter(function (x) { return x !== id; }));
+    }
+  } else {
+    target = botPick(alive);
+  }
+  botEmit(id, { type: 'ww-act', phase: phase, night: wwState.night,
+    seq: wwState.seq, target: target, act: act });
+}
+setInterval(botActTick, 400);
+
+/* ---- 🤖 機器人示範：使用者觀戰，機器人投票開局玩完一局 ---- */
+function demoStart(kind) {
+  if (isDisplay || game) return;
+  if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
+  var meta = gameMeta(kind);
+  if (!meta || bots.length < minPlayersFor(kind)) {
+    showToast('🤖 機器人人數不足<span class="sub">' + (meta ? meta.name : '') +
+      '最少需要 ' + minPlayersFor(kind) + ' 人</span>', 3000);
+    return;
+  }
+  hidePanel();
+  votes.clear();
+  bots.forEach(function (b) { votes.set(b.id, kind); });
+  ensureVoteClock(null);
+  renderLobby();
+  showToast('🤖 機器人示範：' + meta.emoji + ' ' + meta.name +
+    '<span class="sub">機器人投票中，你觀戰看他們玩完整局，投影同步</span>', 3600);
+  bots.forEach(function (b, idx) {
+    setTimeout(function () {
+      botEmit(b.id, { type: 'vote', game: kind, deadline: voteEndsAt });
+    }, 300 + idx * 250);
+  });
+  setTimeout(function () {
+    if (game) return;
+    startGameBroadcast(kind, { players: botIds(), demo: true });
+  }, 2600);
+}
+function showDemoPicker() {
+  if (isDisplay || game) return;
+  var html = '<div class="pTitle">🤖 機器人示範</div>' +
+    '<div class="pSub">選一個遊戲，機器人自己投票開局玩完整局，你觀戰看流程，投影同步顯示。</div>' +
+    '<div class="pOpts">' + GAMES.map(function (g) {
+      return '<button class="pBtn" type="button" data-demo="' + g.id + '">' +
+        g.emoji + ' ' + g.name + '</button>';
+    }).join('') + '</div>' +
+    '<div><button class="pClose" id="demoCancel" type="button">取消</button></div>';
+  showPanel(html);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-demo]'), function (b) {
+    b.addEventListener('click', function () { demoStart(b.getAttribute('data-demo')); });
+  });
+  panelBtn('demoCancel', hidePanel);
+}
+
+/* ---- 🔍 自動檢查：依序跑每個遊戲一局，偵測卡住/逾時/錯誤 ---- */
+var checkRun = null;
+function checkSignature() {
+  if (!game) return 'lobby';
+  var parts = [game.kind, game.finished ? 'fin' : ''];
+  var states = [quizState, rpsState, reactState, pwState, diceState, ucState,
+    drawState, raceState, tiltState, trafficState, moleState, bombState,
+    arrowState, memState, wwState];
+  states.forEach(function (s) {
+    if (!s) return;
+    parts.push([s.phase || '', s.round || 0, s.turn || 0, s.seq || 0,
+      s.ended ? 'end' : '', s.resolved ? 'res' : '', s.winner || '',
+      s.alive ? s.alive.length : '', s.order ? s.order.length : '',
+      s.progress ? Object.keys(s.progress).reduce(function (a, k) {
+        return a + (s.progress[k] || 0);
+      }, 0) : '',
+      s.scores ? Object.keys(s.scores).reduce(function (a, k) {
+        return a + (s.scores[k] || 0);
+      }, 0) : '',
+      s.turnId || '', s.holder || '', s.passes || 0,
+      s.history ? s.history.length : 0,
+      s.answers ? Object.keys(s.answers).length : 0,
+      s.flips ? Object.keys(s.flips).reduce(function (a, k) {
+        return a + (s.flips[k] || 0);
+      }, 0) : 0,
+      s.points ? Object.keys(s.points).reduce(function (a, k) {
+        return a + (s.points[k] || 0);
+      }, 0) : 0].join(','));
+  });
+  return parts.join('|');
+}
+function checkGameDone() {
+  if (!game) return false;
+  if (game.finished) return true;
+  if (game.kind === 'password' && pwState && pwState.over) return true;
+  if (game.kind === 'undercover' && ucState && ucState.lastResult &&
+      ucState.lastResult.winner) return true;
+  if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
+  var endedStates = [raceState, tiltState, trafficState, moleState, bombState,
+    arrowState, memState, diceState];
+  return endedStates.some(function (s) { return s && s.ended; });
+}
+function checkBadgeUpdate() {
+  var el = $('checkBadge');
+  if (!checkRun) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'checkBadge';
+    el.style.cssText = 'position:fixed;left:12px;top:64px;z-index:60;' +
+      'background:rgba(10,14,48,.92);border:1.5px solid rgba(255,215,106,.7);' +
+      'border-radius:14px;padding:9px 13px;color:#fff;font-weight:800;font-size:14px;' +
+      'box-shadow:0 8px 24px rgba(0,0,0,.5)';
+    document.body.appendChild(el);
+  }
+  var meta = gameMeta(checkRun.queue[checkRun.idx]);
+  el.innerHTML = '🔍 自動檢查 ' + (checkRun.idx + 1) + ' / ' + checkRun.queue.length +
+    '：' + (meta ? meta.emoji + ' ' + meta.name : '') +
+    ' <button id="checkStop" type="button" style="margin-left:8px;border-radius:9px;' +
+    'border:none;padding:4px 10px;font-weight:900;cursor:pointer">停止</button>';
+  var btn = $('checkStop');
+  if (btn) btn.addEventListener('click', function () { checkStop(true); });
+}
+function checkStart() {
+  if (isDisplay || game || checkRun) return;
+  if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
+  checkRun = { queue: GAMES.map(function (g) { return g.id; }), idx: 0,
+    results: [], errors: [], startedAt: Date.now(), gameStartedAt: 0,
+    lastSig: '', lastChangeAt: Date.now(), timer: null };
+  window.addEventListener('error', checkOnError);
+  showToast('🔍 自動檢查開始<span class="sub">依序跑 ' + checkRun.queue.length +
+    ' 個遊戲，機器人玩，你觀戰；卡住會自動跳下一個並記錄</span>', 4200);
+  checkNext();
+}
+function checkOnError(ev) {
+  if (checkRun) checkRun.errors.push(String(ev.message || ev.type || 'error'));
+}
+function checkNext() {
+  if (!checkRun) return;
+  if (checkRun.idx >= checkRun.queue.length) { checkFinish(); return; }
+  var kind = checkRun.queue[checkRun.idx];
+  checkRun.gameStartedAt = Date.now();
+  checkRun.lastSig = '';
+  checkRun.lastChangeAt = Date.now();
+  checkBadgeUpdate();
+  startGameBroadcast(kind, { players: botIds(), check: true });
+  if (checkRun.timer) clearInterval(checkRun.timer);
+  checkRun.timer = setInterval(checkMonitor, 2000);
+}
+function checkRecord(status, note) {
+  var kind = checkRun.queue[checkRun.idx];
+  var meta = gameMeta(kind);
+  checkRun.results.push({ kind: kind, name: meta ? meta.emoji + ' ' + meta.name : kind,
+    status: status, note: note || '',
+    secs: Math.round((Date.now() - checkRun.gameStartedAt) / 1000) });
+}
+function checkMonitor() {
+  if (!checkRun) return;
+  var sig = checkSignature();
+  if (sig !== checkRun.lastSig) {
+    checkRun.lastSig = sig;
+    checkRun.lastChangeAt = Date.now();
+  }
+  var elapsed = Date.now() - checkRun.gameStartedAt;
+  if (checkGameDone()) {
+    checkRecord('pass', '');
+    checkAdvance();
+  } else if (Date.now() - checkRun.lastChangeAt > 55000) {
+    checkRecord('stuck', '55 秒無進展（' + sig.slice(0, 80) + '）');
+    checkAdvance();
+  } else if (elapsed > 320000) {
+    checkRecord('timeout', '超過 320 秒未結算');
+    checkAdvance();
+  }
+}
+function checkAdvance() {
+  if (checkRun.timer) { clearInterval(checkRun.timer); checkRun.timer = null; }
+  checkRun.idx++;
+  if (game) toLobby(false);
+  checkBadgeUpdate();
+  setTimeout(function () { if (checkRun) checkNext(); }, 1600);
+}
+function checkStop(manual) {
+  if (!checkRun) return;
+  if (checkRun.timer) { clearInterval(checkRun.timer); checkRun.timer = null; }
+  window.removeEventListener('error', checkOnError);
+  var run = checkRun;
+  checkRun = null;
+  checkMode = false;
+  checkBadgeUpdate();
+  if (game) toLobby(false);
+  if (manual) showToast('🔍 自動檢查已停止', 2600);
+  return run;
+}
+function checkFinish() {
+  var run = checkStop(false);
+  if (!run) return;
+  var pass = run.results.filter(function (r) { return r.status === 'pass'; }).length;
+  var rows = run.results.map(function (r) {
+    var icon = r.status === 'pass' ? '✅' : r.status === 'stuck' ? '🧱' : '⏰';
+    return '<div>' + icon + ' ' + r.name + ' — ' +
+      (r.status === 'pass' ? '通過' : r.status === 'stuck' ? '卡住' : '逾時') +
+      '（' + r.secs + ' 秒）' + (r.note ? '<br><span style="font-size:13px;opacity:.85">' +
+      esc(r.note) + '</span>' : '') + '</div>';
+  }).join('');
+  showPanel('<div class="pTitle">🔍 自動檢查報告</div>' +
+    '<div class="pBody">' + pass + ' / ' + run.results.length + ' 個遊戲通過</div>' +
+    '<div class="pSub">總耗時 ' + Math.round((Date.now() - run.startedAt) / 1000) +
+    ' 秒 · 偵測到錯誤訊息 ' + run.errors.length + ' 則' +
+    (run.errors.length ? '<br>' + esc(run.errors.slice(0, 3).join('；')) : '') + '</div>' +
+    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
+  bindLobbyBtn();
+  sfx(pass === run.results.length ? 'win' : 'reveal');
+  if (pass === run.results.length) confetti();
+}
+
+
 /* ================= audio: sfx only =================
    Background music is YouTube on the display only; there is no synth BGM
    on phones or the projector. SFX chain: tones -> sfx gain -> master ->
@@ -5825,6 +7165,7 @@ function setPaused(on, byId, ts) {
       pauseWrap.style.display = 'flex';
     }
     sfx('pause');
+    if (isDisplay) { try { speechSynthesis.cancel(); } catch (e) {} }
   } else if (!on && paused) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
@@ -5844,6 +7185,7 @@ function setPaused(on, byId, ts) {
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
       arrowState.deadlineAt += duration; arrowState.shownAt += duration;
     }
+    if (wwState && !wwState.winner && wwState.deadlineAt) wwState.deadlineAt += duration;
     if (memState && !memState.ended && memState.turnDeadlineAt) {
       memState.turnDeadlineAt += duration;
     }
@@ -6006,6 +7348,12 @@ $('projBtn').addEventListener('click', function () {
 updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
+$('botFill6').addEventListener('click', function () { addBotsTo(6); });
+$('botFill12').addEventListener('click', function () { addBotsTo(12); });
+$('botFill25').addEventListener('click', function () { addBotsTo(25); });
+$('botRemove').addEventListener('click', removeBots);
+$('botDemo').addEventListener('click', showDemoPicker);
+$('botCheck').addEventListener('click', checkStart);
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
@@ -6017,7 +7365,8 @@ function broadcast(obj) {
 function sendPresence() {
   broadcast({ type: 'presence', color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
-    display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore });
+    display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore,
+    bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId });
 }
 function updateRoomPill() {
   var n = playerCount();
@@ -6066,6 +7415,8 @@ function gameSnapshot() {
     paused: !!paused, hostOnline: game.hostId === myId || peers.has(game.hostId), scores: {} };
   scoreEntries().forEach(function (e) { snap.scores[e.id] = e.score; });
   var now = Date.now();
+  snap.bots = bots;
+  snap.botOwner = botOwnerId;
   if (isQuizKind(game.kind) && quizState) {
     snap.round = quizState.round || 0;
     snap.total = quizState.total;
@@ -6146,6 +7497,9 @@ function gameSnapshot() {
     snap.ended = !!memState.ended;
     snap.turnRemainMs = memState.phase === 'play'
       ? Math.max(0, Math.round(memState.turnDeadlineAt - performance.now())) : 0;
+  } else if (game.kind === 'werewolf' && wwState) {
+    snap.ww = wwPublicState();
+    delete snap.ww.type;
   } else if (game.kind === 'undercover' && ucState) {
     snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
     snap.ucRound = ucState.round; snap.alive = ucState.alive; snap.eliminated = ucState.eliminated;
@@ -6160,7 +7514,7 @@ function joinResponderId() {
   var candidates = [];
   if (!isDisplay && game.players.indexOf(myId) >= 0) candidates.push(myId);
   peers.forEach(function (peer, id) {
-    if (!peer.display && game.players.indexOf(id) >= 0) candidates.push(id);
+    if (!peer.display && !peer.bot && game.players.indexOf(id) >= 0) candidates.push(id);
   });
   if (candidates.length) return candidates.sort()[0];
   return isDisplay ? myId : null;
@@ -6204,6 +7558,7 @@ function initLateJoin(msg) {
     seed: snap.seed | 0, finished: !!snap.finished };
   myScore = 0;
   peerScores = {};
+  if (snap.bots) applyBots(snap.bots, snap.botOwner);
   Object.keys(snap.scores || {}).forEach(function (id) {
     if (id !== myId) peerScores[id] = snap.scores[id] | 0;
   });
@@ -6346,6 +7701,12 @@ function initLateJoin(msg) {
         flips: snap.flips, turnRemainMs: snap.turnRemainMs });
     } else showMemPanel();
     if (memState) memState.scored = true;
+  } else if (game.kind === 'werewolf') {
+    wwState = newWwState();
+    wwState.scored = true;
+    if (snap.ww) applyWwState(snap.ww);
+    else showWerewolf();
+    wwState.scored = true;
   } else if (game.kind === 'undercover') {
     var ucSetupLate = ucSetup(game.players, game.seed);
     ucState = { undercovers: ucSetupLate.undercovers, pairIdx: ucSetupLate.pairIdx,
@@ -6413,6 +7774,7 @@ function handleMessage(msg) {
         joined: msg.joined || Date.now(), lastSeen: Date.now(), inGame: !!msg.inGame,
         display: !!msg.display, name: sanitizeName(msg.name || '') });
       if (msg.display) votes.delete(msg.id);
+      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
       if (typeof msg.score === 'number' && isFinite(msg.score)) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
@@ -6471,7 +7833,8 @@ function handleMessage(msg) {
       if (gameMeta(msg.kind) && !(game && game.kind === msg.kind && game.seed === (msg.seed | 0) && !game.finished)) {
         paused = false; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
-          Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 40) : allPlayerIds());
+          Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 40) : allPlayerIds(),
+          { demo: !!msg.demo, check: !!msg.check });
       }
       break;
     case 'game-end':
@@ -6678,12 +8041,37 @@ function handleMessage(msg) {
     case 'memory-end':
       if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
       break;
+    case 'bots':
+      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.owner || msg.id);
+      break;
+    case 'bot-msg':
+      if (msg.msg && isBot(msg.msg.id) &&
+          ['vote', 'score', 'quiz-answer', 'rps-pick', 'react-click', 'pw-guess',
+           'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal',
+           'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
+           'race-progress', 'traffic-progress', 'mole-progress', 'tilt-alive',
+           'tilt-pos', 'tilt-out', 'bomb-pass', 'arrow-answer', 'memory-flip',
+           'ww-act'].indexOf(msg.msg.type) >= 0) {
+        handleMessage(msg.msg);
+      }
+      break;
+    case 'ww-state':
+      if (game && game.kind === 'werewolf' && msg.id === game.hostId) applyWwState(msg);
+      break;
+    case 'ww-act':
+      if (game && game.kind === 'werewolf') wwProcessAct(msg.id, msg);
+      break;
+    case 'ww-acted': {
+      var wwEl = $('wwActed');
+      if (wwEl && wwState && msg.seq === wwState.seq) wwEl.textContent = msg.count | 0;
+      break;
+    }
   }
 }
 function electNewHost() {
   if (!game) return;
   if (game.finished) {
-    var finCandidates = presentPlayers().slice().sort();
+    var finCandidates = presentPlayers().filter(function (id) { return !isBot(id); }).sort();
     if (!finCandidates.length) return;
     game.hostId = finCandidates[0];
     if (game.hostId === myId && !isDisplay && !$('againBtn')) {
@@ -6700,7 +8088,7 @@ function electNewHost() {
     updateScoreboard();
     return;
   }
-  var candidates = presentPlayers().slice().sort();
+  var candidates = presentPlayers().filter(function (id) { return !isBot(id); }).sort();
   if (!candidates.length) return;
   game.hostId = candidates[0];
   showToast('👑 主持人離開，' + esc(playerLabel(game.hostId)) + ' 接任主持<span class="sub">遊戲繼續，不用回大廳</span>', 4200);
@@ -6791,6 +8179,8 @@ function electNewHost() {
         arrowMaybeReveal();
         after(aRemain + 700, function () { hostRevealArrow(aRound); });
       } else after(1500, arrowNextRound);
+    } else if (kind === 'werewolf' && wwState && !wwState.winner) {
+      wwResumeAsHost();
     } else if (kind === 'dice' && diceState && !diceState.ended) {
       liarResumeAsHost();
     } else if (kind === 'memory' && memState && !memState.ended) {
@@ -6816,6 +8206,7 @@ function electNewHost() {
   updateScoreboard();
 }
 function removePeer(id) {
+  if (isBot(id)) return;
   if (!peers.has(id)) return;
   peers.delete(id);
   votes.delete(id);
@@ -6914,6 +8305,7 @@ function connectNet() {
   setInterval(function () {
     var now = Date.now();
     Array.from(peers.entries()).forEach(function (kv) {
+      if (kv[1].bot) { kv[1].lastSeen = now; return; }
       if (now - kv[1].lastSeen > 11000) removePeer(kv[0]);
     });
   }, 2500);
