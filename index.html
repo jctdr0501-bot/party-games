@@ -1110,7 +1110,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v30 · 2026-12-16</div>
+<div id="version">v31 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1278,7 +1278,10 @@ function presentPlayers() {
 }
 function displayOnline() {
   var found = false;
-  peers.forEach(function (peer) { if (peer.display) found = true; });
+  var now = Date.now();
+  peers.forEach(function (peer) {
+    if (peer.display && now - (peer.lastSeen || 0) < 15000) found = true;
+  });
   return found;
 }
 function playerLabel(id) {
@@ -1998,6 +2001,9 @@ function toLobby(remote) {
   wwState = null;
   demoMode = false;
   hidePanel();
+  if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
+    showCheckReport(remoteReportRun, true);
+  }
   updateFeedVisibility();
   $('scoreboard').classList.remove('show');
   $('lobby').style.display = '';
@@ -5009,6 +5015,9 @@ function hostEndTraffic() {
   if (trafficState.tick) { clearInterval(trafficState.tick); trafficState.tick = null; }
   broadcast({ type: 'traffic-end', progress: trafficState.progress, order: trafficState.order });
   showTrafficEnd(trafficState.progress, trafficState.order);
+  /* v31: award bot rank points now, not on a later tick — auto-check
+     may advance to the next game before the scoreboard ever moves */
+  if (botOwnerId === myId) botScoreTick();
 }
 function showTrafficEnd(progress, order) {
   if (!trafficState) trafficState = { progress: {}, order: [], distance: 60 };
@@ -6860,6 +6869,11 @@ function botAward(botId, pts, key) {
   updateScoreboard();
 }
 function botPick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+/* v31: stable per-bot personality for this game (0..1) so bots differ
+   like humans: some sharper/faster, some slower or sloppier */
+function botTrait(id, salt) {
+  return (hashStr(id + ':' + (game ? game.seed : 0) + ':' + salt) % 1000) / 1000;
+}
 function botDue(key, delayMs) {
   var now = Date.now();
   if (!botMem[key]) { botMem[key] = now + delayMs; return false; }
@@ -7014,18 +7028,21 @@ function botActTick() {
     var keyBase = kind + ':' + game.seed + ':' + id + ':';
     if (isQuizKind(kind) && quizState && !quizState.resolved && quizState.round > 0 &&
         !quizState.answers[id]) {
-      if (botDue(keyBase + 'q' + quizState.round, 1200 + Math.random() * 3500)) {
+      var qDelay = 900 + botTrait(id, 'quizSpeed') * 2600 + Math.random() * 1400;
+      if (botDue(keyBase + 'q' + quizState.round, qDelay)) {
         var opts = quizOptions(quizState.qi);
         var rightIdx = opts.findIndex(function (o) { return o.right; });
-        var choice = Math.random() < 0.55 ? rightIdx : (Math.random() * opts.length) | 0;
+        var accuracy = 0.35 + botTrait(id, 'quizSkill') * 0.45;
+        var choice = Math.random() < accuracy ? rightIdx : (Math.random() * opts.length) | 0;
         botEmit(id, { type: 'quiz-answer', round: quizState.round, choice: choice,
-          elapsed: 1200 + Math.round(Math.random() * 3500) });
+          elapsed: Math.round(qDelay) });
       }
     } else if (kind === 'rps' && rpsState && rpsState.round > 0 && !rpsState.revealed &&
         !rpsState.picks[id]) {
       if (botDue(keyBase + 'rps' + rpsState.round, 500 + Math.random() * 1800)) {
+        var fav = ['rock', 'paper', 'scissors'][(hashStr(id + ':rpsFav') % 3)];
         botEmit(id, { type: 'rps-pick', round: rpsState.round,
-          pick: botPick(['rock', 'paper', 'scissors']) });
+          pick: Math.random() < 0.45 ? fav : botPick(['rock', 'paper', 'scissors']) });
       }
     } else if (kind === 'reaction' && reactState && reactState.round > 0 &&
         !reactState.resolved && reactState.greenAt) {
@@ -7081,23 +7098,43 @@ function botActTick() {
         }
       }
     } else if (kind === 'race' && raceState && raceState.phase === 'go' && !raceState.ended) {
-      if (botEvery(keyBase + 'race', 240)) {
+      if (botEvery(keyBase + 'race', 210 + botTrait(id, 'racePace') * 170)) {
         var cur = raceState.progress[id] || 0;
         if (cur < raceState.distance) {
+          var burst = Math.random() < 0.18 + botTrait(id, 'raceBurst') * 0.3 ? 2 : 1;
           botEmit(id, { type: 'race-progress',
-            taps: Math.min(raceState.distance, cur + 1 + ((Math.random() * 2) | 0)) });
+            taps: Math.min(raceState.distance, cur + burst) });
         }
       }
     } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
         !trafficState.ended) {
-      if (botEvery(keyBase + 'traffic', 240)) {
-        var light = trafficLightAt(trafficState.schedule, Math.max(0, trafficElapsed()));
-        if (light && light.color === 'green') {
+      /* v31: bots only move on green. Steps accrue from green time
+         since the last bot tick (carry keeps the rate steady), and
+         they stop 180ms before red so a tick landing near the light
+         change never looks like running the red. ~6 steps/sec of
+         green time finishes the 80-step track well inside 35s. */
+      var tNow = Date.now();
+      var tLast = botMem[keyBase + 'tlast'] || tNow;
+      botMem[keyBase + 'tlast'] = tNow;
+      var tEl = Math.max(0, trafficElapsed());
+      var light = trafficLightAt(trafficState.schedule, tEl);
+      if (light && light.color === 'green' && tEl < light.end - 180 &&
+          (trafficState.progress[id] || 0) < trafficState.distance) {
+        var reactMs = 120 + (hashStr(id + ':trafReact:' + light.idx) % 300);
+        var greenFrom = Math.max(tLast - trafficState.startAt, light.start + reactMs);
+        var greenMs = Math.min(450, Math.max(0, tEl - greenFrom));
+        var stepMs = 135 + botTrait(id, 'trafPace') * 75;
+        var carry = (botMem[keyBase + 'tcarry'] || 0) + greenMs;
+        var steps = Math.floor(carry / stepMs);
+        botMem[keyBase + 'tcarry'] = carry % stepMs;
+        if (steps > 0) {
           var pos = Math.min(trafficState.distance,
-            (trafficState.progress[id] || 0) + 1 + ((Math.random() * 2) | 0));
+            (trafficState.progress[id] || 0) + steps);
           botMem[keyBase + 'tseq'] = (botMem[keyBase + 'tseq'] || 0) + 1;
           botEmit(id, { type: 'traffic-progress', pos: pos, seq: botMem[keyBase + 'tseq'] });
         }
+      } else {
+        botMem[keyBase + 'tcarry'] = 0;
       }
     } else if (kind === 'mole' && moleState && moleState.phase === 'go' && !moleState.ended) {
       if (botEvery(keyBase + 'mole', 780)) {
@@ -7105,7 +7142,7 @@ function botActTick() {
         if (el >= 0 && el < moleState.durationMs) {
           var slot = Math.floor(el / moleState.slotMs);
           var mole = moleFor(game.seed, id, slot);
-          if (Math.random() < 0.78) {
+          if (Math.random() < 0.58 + botTrait(id, 'moleSkill') * 0.34) {
             var pts = moleHitPoints(mole.golden, 260 + Math.random() * 320);
             botMem[keyBase + 'mpts'] = (botMem[keyBase + 'mpts'] || 0) + pts;
             botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
@@ -7141,7 +7178,7 @@ function botActTick() {
       if (botDue(keyBase + 'arrow' + arrowState.round, 500 + Math.random() * 1300)) {
         var dirs = ARROW_DIRS.map(function (d) { return d.id; });
         botEmit(id, { type: 'arrow-answer', round: arrowState.round,
-          dir: Math.random() < 0.8 ? arrowState.dir : botPick(dirs),
+          dir: Math.random() < 0.62 + botTrait(id, 'arrowSkill') * 0.32 ? arrowState.dir : botPick(dirs),
           elapsed: 500 + Math.round(Math.random() * 1200) });
       }
     } else if (kind === 'memory' && memState && memState.phase === 'play' &&
@@ -7160,6 +7197,14 @@ function botActTick() {
             if (seen[memState.deck[i2]] != null) { idx = seen[memState.deck[i2]]; break; }
             seen[memState.deck[i2]] = i2;
           }
+        }
+        /* imperfect memory: sometimes forget and flip at random */
+        if (Math.random() < 0.22) {
+          var cands = [];
+          for (var ci = 0; ci < memState.deck.length; ci++) {
+            if (!memState.matched[ci] && open.indexOf(ci) < 0) cands.push(ci);
+          }
+          if (cands.length) idx = botPick(cands);
         }
         if (idx >= 0) botEmit(id, { type: 'memory-flip', idx: idx });
       }
@@ -7309,6 +7354,54 @@ function showDemoPicker() {
 
 /* ---- 🔍 自動檢查：依序跑每個遊戲一局，偵測卡住/逾時/錯誤 ---- */
 var checkRun = null;
+/* v31: check progress/report are broadcast (check-status) so the
+   projector follows every game, the badge and the final report.
+   remoteCheck mirrors the owner's run on display/other clients. */
+var remoteCheck = null;
+var checkPendingDisplay = false;
+var lastCheckReport = null;
+var remoteReportRun = null, remoteReportAt = 0;
+function checkStatusPayload(phase, run) {
+  var r = run || checkRun;
+  if (!r) return { type: 'check-status', phase: phase };
+  return { type: 'check-status', phase: phase,
+    idx: Math.min(r.idx, r.queue.length - 1), total: r.queue.length,
+    kind: r.queue[Math.min(r.idx, r.queue.length - 1)],
+    results: r.results, errors: (r.errors || []).slice(0, 3),
+    errorCount: (r.errors || []).length, startedAt: r.startedAt };
+}
+function broadcastCheckStatus(phase, run) {
+  broadcast(checkStatusPayload(phase, run));
+}
+function applyCheckStatus(msg) {
+  if (checkRun) return; /* I am the owner running it */
+  if (msg.phase === 'running') {
+    remoteCheck = { idx: clamp(msg.idx | 0, 0, 99), total: clamp(msg.total | 0, 1, 99),
+      kind: gameMeta(msg.kind) ? msg.kind : null,
+      results: Array.isArray(msg.results) ? msg.results : [],
+      lastJoinReqAt: remoteCheck ? remoteCheck.lastJoinReqAt || 0 : 0 };
+    checkBadgeUpdate();
+    /* projector missed the game-start (broker hiccup / joined late):
+       ask the host for a snapshot so the board appears */
+    if (isDisplay && remoteCheck.kind && (!game || game.kind !== remoteCheck.kind) &&
+        Date.now() - remoteCheck.lastJoinReqAt > 2500) {
+      remoteCheck.lastJoinReqAt = Date.now();
+      broadcast({ type: 'join-request' });
+    }
+  } else if (msg.phase === 'report') {
+    remoteCheck = null;
+    checkBadgeUpdate();
+    remoteReportRun = { results: Array.isArray(msg.results) ? msg.results : [],
+      errors: Array.isArray(msg.errors) ? msg.errors : [],
+      errorCount: msg.errorCount | 0, startedAt: msg.startedAt || Date.now() };
+    remoteReportAt = Date.now();
+    showCheckReport(remoteReportRun, true);
+  } else if (msg.phase === 'stopped') {
+    remoteCheck = null;
+    checkBadgeUpdate();
+    showToast('🔍 自動檢查已停止', 2600);
+  }
+}
 function checkSignature() {
   if (!game) return 'lobby';
   var parts = [game.kind, game.finished ? 'fin' : ''];
@@ -7351,7 +7444,8 @@ function checkGameDone() {
 }
 function checkBadgeUpdate() {
   var el = $('checkBadge');
-  if (!checkRun) { if (el) el.remove(); return; }
+  var run = checkRun || remoteCheck;
+  if (!run) { if (el) el.remove(); return; }
   if (!el) {
     el = document.createElement('div');
     el.id = 'checkBadge';
@@ -7361,30 +7455,59 @@ function checkBadgeUpdate() {
       'box-shadow:0 8px 24px rgba(0,0,0,.5)';
     document.body.appendChild(el);
   }
-  var meta = gameMeta(checkRun.queue[checkRun.idx]);
-  el.innerHTML = '🔍 自動檢查 ' + (checkRun.idx + 1) + ' / ' + checkRun.queue.length +
+  var total = checkRun ? checkRun.queue.length : run.total;
+  var idx = Math.min(run.idx, total - 1);
+  var kind = checkRun ? checkRun.queue[idx] : run.kind;
+  var meta = gameMeta(kind);
+  el.innerHTML = '🔍 自動檢查 ' + (idx + 1) + ' / ' + total +
     '：' + (meta ? meta.emoji + ' ' + meta.name : '') +
-    ' <button id="checkStop" type="button" style="margin-left:8px;border-radius:9px;' +
-    'border:none;padding:4px 10px;font-weight:900;cursor:pointer">停止</button>';
+    (checkRun ? ' <button id="checkStop" type="button" style="margin-left:8px;border-radius:9px;' +
+    'border:none;padding:4px 10px;font-weight:900;cursor:pointer">停止</button>' : '');
   var btn = $('checkStop');
   if (btn) btn.addEventListener('click', function () { checkStop(true); });
 }
-function checkStart() {
+function checkStart(allowNoDisplay) {
   if (isDisplay || game || checkRun) return;
   if (!netOnline) {
     showToast('⚠️ 還沒連上網路<span class="sub">自動檢查要同步投影，先等左上角變綠燈再開始</span>', 4200);
     return;
   }
-  if (!displayOnline()) {
-    showToast('📽️ 投影還沒進房間<span class="sub">先開投影模式掃 QR 進同一間，檢查才會同步大螢幕</span>', 4200);
+  if (!displayOnline() && !allowNoDisplay) {
+    /* v31: do not silently run where the projector cannot see it */
+    checkPendingDisplay = true;
+    showPanel('<div class="pTitle">📽️ 投影還沒進同一間</div>' +
+      '<div class="pBody">自動檢查還沒開始</div>' +
+      '<div class="pSub">請先開投影模式，用手機掃大螢幕 QR code 進同一間；' +
+      '投影一加入就會自動開始，盤面、進度和報告都會同步大螢幕。</div>' +
+      '<div class="pRow"><button class="pBtn primary" id="checkWaitDisplay" type="button">📽️ 投影已加入，開始檢查</button></div>' +
+      '<div class="pRow"><button class="pBtn" id="checkPhoneOnly" type="button">📱 只在手機檢查</button>' +
+      '<button class="pBtn" id="checkCancel" type="button">取消</button></div>');
+    panelBtn('checkWaitDisplay', function () {
+      if (displayOnline()) { checkPendingDisplay = false; hidePanel(); checkStart(); }
+      else showToast('📽️ 還沒偵測到投影<span class="sub">確認投影頁和手機是同一間（掃最新 QR），投影加入後會自動開始</span>', 4200);
+    });
+    panelBtn('checkPhoneOnly', function () {
+      checkPendingDisplay = false; hidePanel(); checkStart(true);
+    });
+    panelBtn('checkCancel', function () { checkPendingDisplay = false; hidePanel(); });
+    return;
   }
+  checkPendingDisplay = false;
+  lastCheckReport = null;
   if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
-  checkRun = { queue: GAMES.map(function (g) { return g.id; }), idx: 0,
+  /* v31: random order every run */
+  var queue = GAMES.map(function (g) { return g.id; });
+  for (var qi = queue.length - 1; qi > 0; qi--) {
+    var qj = (Math.random() * (qi + 1)) | 0;
+    var qt = queue[qi]; queue[qi] = queue[qj]; queue[qj] = qt;
+  }
+  checkRun = { queue: queue, idx: 0,
     results: [], errors: [], startedAt: Date.now(), gameStartedAt: 0,
     lastSig: '', lastChangeAt: Date.now(), timer: null };
   window.addEventListener('error', checkOnError);
-  showToast('🔍 自動檢查開始<span class="sub">依序跑 ' + checkRun.queue.length +
-    ' 個遊戲，機器人玩，你觀戰；卡住會自動跳下一個並記錄</span>', 4200);
+  showToast('🔍 自動檢查開始<span class="sub">隨機順序跑 ' + checkRun.queue.length +
+    ' 個遊戲，機器人玩，你觀戰；投影同步盤面與進度，卡住會自動跳下一個並記錄</span>', 4200);
+  broadcastCheckStatus('running');
   checkNext();
 }
 function checkOnError(ev) {
@@ -7398,6 +7521,7 @@ function checkNext() {
   checkRun.lastSig = '';
   checkRun.lastChangeAt = Date.now();
   checkBadgeUpdate();
+  broadcastCheckStatus('running');
   startGameBroadcast(kind, { players: botIds(), check: true });
   if (checkRun.timer) clearInterval(checkRun.timer);
   checkRun.timer = setInterval(checkMonitor, 2000);
@@ -7405,12 +7529,26 @@ function checkNext() {
 function checkRecord(status, note) {
   var kind = checkRun.queue[checkRun.idx];
   var meta = gameMeta(kind);
+  var detail = note || '';
+  if (kind === 'traffic' && trafficState) {
+    var maxPos = 0, finishers = 0, topScore = 0;
+    game.players.forEach(function (id) {
+      var pos = trafficState.progress[id] || 0;
+      if (pos > maxPos) maxPos = pos;
+      if (pos >= trafficState.distance) finishers++;
+      var sc = botScores[id] != null ? botScores[id] : (peerScores[id] || 0);
+      if (sc > topScore) topScore = sc;
+    });
+    detail = (detail ? detail + ' · ' : '') + '最高進度 ' + maxPos + ' / ' +
+      trafficState.distance + ' 步 · 到終點 ' + finishers + ' 人 · 最高得分 ' + topScore + ' 分';
+  }
   checkRun.results.push({ kind: kind, name: meta ? meta.emoji + ' ' + meta.name : kind,
-    status: status, note: note || '',
+    status: status, note: detail,
     secs: Math.round((Date.now() - checkRun.gameStartedAt) / 1000) });
 }
 function checkMonitor() {
   if (!checkRun) return;
+  broadcastCheckStatus('running'); /* projector heartbeat / late-join heal */
   var sig = checkSignature();
   if (sig !== checkRun.lastSig) {
     checkRun.lastSig = sig;
@@ -7418,6 +7556,7 @@ function checkMonitor() {
   }
   var elapsed = Date.now() - checkRun.gameStartedAt;
   if (checkGameDone()) {
+    if (botOwnerId === myId) botScoreTick();
     checkRecord('pass', '');
     checkAdvance();
   } else if (Date.now() - checkRun.lastChangeAt > 55000) {
@@ -7433,9 +7572,10 @@ function checkAdvance() {
   checkRun.idx++;
   if (game) toLobby(false);
   checkBadgeUpdate();
+  if (checkRun.idx < checkRun.queue.length) broadcastCheckStatus('running');
   setTimeout(function () { if (checkRun) checkNext(); }, 1600);
 }
-function checkStop(manual) {
+function checkStop(manual, silentRemote) {
   if (!checkRun) return;
   if (checkRun.timer) { clearInterval(checkRun.timer); checkRun.timer = null; }
   window.removeEventListener('error', checkOnError);
@@ -7444,31 +7584,44 @@ function checkStop(manual) {
   checkMode = false;
   checkBadgeUpdate();
   if (game) toLobby(false);
+  if (manual && !silentRemote) broadcastCheckStatus('stopped', run);
   if (manual) showToast('🔍 自動檢查已停止', 2600);
   return run;
 }
-function checkFinish() {
-  var run = checkStop(false);
-  if (!run) return;
-  var pass = run.results.filter(function (r) { return r.status === 'pass'; }).length;
-  var rows = run.results.map(function (r) {
+function showCheckReport(run, remote) {
+  var results = (run.results || []).map(function (r) {
+    return { name: String(r.name || r.kind || ''), status: r.status,
+      secs: Math.max(0, Math.round(r.secs || 0)), note: String(r.note || '') };
+  });
+  var pass = results.filter(function (r) { return r.status === 'pass'; }).length;
+  var rows = results.map(function (r) {
     var icon = r.status === 'pass' ? '✅' : r.status === 'stuck' ? '🧱' : '⏰';
-    return '<div>' + icon + ' ' + r.name + ' — ' +
+    return '<div>' + icon + ' ' + esc(r.name) + ' — ' +
       (r.status === 'pass' ? '通過' : r.status === 'stuck' ? '卡住' : '逾時') +
       '（' + r.secs + ' 秒）' + (r.note ? '<br><span style="font-size:13px;opacity:.85">' +
       esc(r.note) + '</span>' : '') + '</div>';
   }).join('');
+  var errCount = run.errorCount != null ? run.errorCount : (run.errors || []).length;
   showPanel('<div class="pTitle">🔍 自動檢查報告</div>' +
-    '<div class="pBody">' + pass + ' / ' + run.results.length + ' 個遊戲通過</div>' +
-    '<div class="pSub">總耗時 ' + Math.round((Date.now() - run.startedAt) / 1000) +
-    ' 秒 · 偵測到錯誤訊息 ' + run.errors.length + ' 則' +
-    (run.errors.length ? '<br>' + esc(run.errors.slice(0, 3).join('；')) : '') + '</div>' +
-    '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
-  bindLobbyBtn();
-  sfx(pass === run.results.length ? 'win' : 'reveal');
-  if (pass === run.results.length) confetti();
+    '<div class="pBody">' + pass + ' / ' + results.length + ' 個遊戲通過</div>' +
+    '<div class="pSub">總耗時 ' + Math.round((Date.now() - (run.startedAt || Date.now())) / 1000) +
+    ' 秒 · 偵測到錯誤訊息 ' + errCount + ' 則' +
+    ((run.errors || []).length ? '<br>' + esc(run.errors.slice(0, 3).join('；')) : '') + '</div>' +
+    '<div class="revealList">' + rows + '</div>' +
+    (remote ? '<div><button class="pClose" id="checkReportClose" type="button">關閉</button></div>'
+      : lobbyBtnHtml()));
+  if (remote) panelBtn('checkReportClose', hidePanel);
+  else bindLobbyBtn();
+  sfx(pass === results.length ? 'win' : 'reveal');
+  if (pass === results.length) confetti();
 }
-
+function checkFinish() {
+  var run = checkStop(false, true);
+  if (!run) return;
+  lastCheckReport = run;
+  setTimeout(function () { broadcastCheckStatus('report', run); }, 700);
+  showCheckReport(run, false);
+}
 
 /* ================= audio: sfx only =================
    Background music is YouTube on the display only; there is no synth BGM
@@ -8004,7 +8157,7 @@ var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1
    uid. Important messages queue while offline and flush on connect. */
 var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
 var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
-  'ww-voice': 1, pause: 1, resume: 1, 'bot-msg': 1 };
+  'ww-voice': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1 };
 function broadcast(obj) {
   obj.id = myId;
   if (!obj.uid) obj.uid = myId + ':' + Date.now() + ':' + (++msgUidSeq);
@@ -8497,6 +8650,15 @@ function handleMessage(msg) {
       } else if (wasDisplay !== !!msg.display) {
         refreshDisplayAudio();
       }
+      if (msg.display && checkPendingDisplay && !game && !checkRun) {
+        checkPendingDisplay = false;
+        hidePanel();
+        setTimeout(function () { checkStart(); }, 350);
+      } else if (msg.display && checkRun) {
+        broadcastCheckStatus('running');
+      } else if (msg.display && lastCheckReport && !game) {
+        broadcastCheckStatus('report', lastCheckReport);
+      }
       if (game && game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) {
         maybeSyncJoiner(msg.id, false);
       }
@@ -8756,6 +8918,7 @@ function handleMessage(msg) {
     case 'memory-end':
       if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
       break;
+    case 'check-status': applyCheckStatus(msg); break;
     case 'bots':
       if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.owner || msg.id);
       break;
