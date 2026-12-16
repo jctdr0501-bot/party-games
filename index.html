@@ -1723,7 +1723,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v45 · 2026-12-16</div>
+<div id="version">v46 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2315,7 +2315,8 @@ function finishGame() {
 /* ================= lobby & voting ================= */
 var votes = new Map(); // playerId -> gameId
 var myVote = null;
-var voteEndsAt = null;
+var voteEndsAt = null; voteFullEndsAt = null;
+var voteFullEndsAt = null; /* v46: original 30s deadline before all-voted shortening */
 var voteTick = null;
 
 var lobbySig = '';
@@ -2415,7 +2416,9 @@ function updateVoteInfo() {
   var secs = remain !== null ? Math.max(0, Math.ceil(remain / 1000)) : null;
   if (cd && isDisplay && secs !== null) {
     cd.className = 'show' + (secs <= 10 ? ' urgent' : '');
-    cd.innerHTML = '⏳ 投票倒數 <span class="cdSecs">' + secs + ' 秒</span>' +
+    cd.innerHTML = (votes.size >= total && total > 0
+      ? '✅ 全員投完，<span class="cdSecs">' + secs + ' 秒</span>後開局'
+      : '⏳ 投票倒數 <span class="cdSecs">' + secs + ' 秒</span>') +
       ' · 已投 ' + votes.size + ' / ' + total + ' 人' +
       (need > 0 ? ' · 還差 ' + need + ' 人達標' : '');
   } else if (cd) cd.className = '';
@@ -2426,11 +2429,33 @@ function updateVoteInfo() {
 function validVoteDeadline(d) {
   return typeof d === 'number' && isFinite(d) && d > Date.now() - 5000 && d <= Date.now() + VOTE_MS + 5000;
 }
+function maybeAdjustVoteDeadline() {
+  /* v46: everyone voted -> settle in 5s instead of waiting the full
+     30s. Changing a vote does not reset the 5s. If a new player
+     joins during those 5s (no longer everyone voted), restore the
+     original 30s deadline so they get their join window. */
+  if (game || settling || !votes.size || !voteEndsAt) return;
+  var total = playerCount();
+  var allVoted = total > 0 && votes.size >= total && voteWaitNeed() === 0;
+  if (allVoted) {
+    var target = Date.now() + 5000;
+    if (voteEndsAt > target) {
+      if (!voteFullEndsAt) voteFullEndsAt = voteEndsAt;
+      voteEndsAt = target;
+      try { sendPresence(); } catch (e) {}
+    }
+  } else if (voteFullEndsAt && voteFullEndsAt > voteEndsAt) {
+    voteEndsAt = voteFullEndsAt;
+    voteFullEndsAt = null;
+    try { sendPresence(); } catch (e) {}
+  }
+}
 function ensureVoteClock(deadline) {
   if (validVoteDeadline(deadline) && (!voteEndsAt || deadline < voteEndsAt)) voteEndsAt = deadline;
   if (!voteEndsAt) voteEndsAt = Date.now() + VOTE_MS;
   if (voteTick) { updateVoteInfo(); return; }
   voteTick = setInterval(function () {
+    maybeAdjustVoteDeadline();
     updateVoteInfo();
     trySettleExpired();
   }, 250);
@@ -2438,7 +2463,7 @@ function ensureVoteClock(deadline) {
 }
 function trySettleExpired() {
   if (isDisplay || game || settling || !votes.size || !voteEndsAt) return;
-  if (Date.now() < voteEndsAt) return; /* full 30s even if everyone voted */
+  if (Date.now() < voteEndsAt) return; /* v46: 30s window, shortened to 5s once everyone voted */
   if (voteWaitNeed() > 0) { updateVoteInfo(); return; } /* wait for minimum */
   /* smallest player id settles; fall through to next ids if it is gone */
   var ids = allPlayerIds().filter(function (id) { return !isBot(id); }).sort();
@@ -2471,13 +2496,14 @@ function castVote(gameId) {
   votes.set(myId, gameId);
   if (first || !voteEndsAt) ensureVoteClock(null);
   sfx('vote');
+  maybeAdjustVoteDeadline();
   broadcast({ type: 'vote', game: gameId, deadline: voteEndsAt });
   sendPresence();
   renderLobby();
   trySettleExpired();
 }
 function checkAllVoted() {
-  /* no early settle — the full 30s join window always runs */
+  maybeAdjustVoteDeadline();
   updateVoteInfo();
   trySettleExpired();
 }
@@ -2584,7 +2610,7 @@ function initGame(kind, hostId, seed, players, opts) {
   stopTiltLoop();
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   clearNewGameTicks();
-  clearInterval(voteTick); voteTick = null; voteEndsAt = null;
+  clearInterval(voteTick); voteTick = null; voteEndsAt = null; voteFullEndsAt = null;
   settling = false;
   players = players.filter(function (id) {
     if (isDisplay && id === myId) return false;
@@ -2645,7 +2671,7 @@ function toLobby(remote, selfOnly) {
   settling = false;
   votes.clear();
   myVote = null;
-  voteEndsAt = null;
+  voteEndsAt = null; voteFullEndsAt = null;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
   raceState = tiltState = null;
   trafficState = moleState = bombState = arrowState = memState = null;
@@ -7160,6 +7186,73 @@ function updateWwVoiceButtons() {
    transient error. wwCancelVoice invalidates pending retries so a
    pause / mode-off never resurrects speech. */
 var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey = '';
+/* v46: prerecorded voice files (iPad Safari blocks speechSynthesis
+   even after a tap). Fixed public prompts only; names are shown on
+   screen, never spoken. TTS remains only as a fallback if a file
+   fails to load/play. Night starts with a wolf howl; dawn plays a
+   wake-up yawn + birdsong before the voice. */
+var WW_AUDIO = {
+  voiceWait: ['audio/voice-wait.mp3'],
+  role: ['audio/role.mp3'],
+  wolf: ['audio/wolf-howl.mp3', 'audio/wolf.mp3'],
+  seer: ['audio/seer.mp3'],
+  witch: ['audio/witch.mp3'],
+  guard: ['audio/guard.mp3'],
+  speech: ['audio/speech.mp3'],
+  vote: ['audio/vote.mp3'],
+  hunter: ['audio/hunter.mp3']
+};
+var wwAudioEl = null;
+try {
+  ['unlock','voice-wait','role','wolf-howl','wolf','seer','witch','guard',
+   'wake-yawn','birds','dawn-peace','dawn-death','speech','next-speech',
+   'vote','vote-tie','vote-elim','hunter','end-good','end-wolf'].forEach(function (n) {
+    var a = new Audio('audio/' + n + '.mp3'); a.preload = 'auto';
+  });
+} catch (e) {}
+function wwAudioFilesForState() {
+  if (!wwState) return null;
+  var ph = wwState.phase;
+  if (ph === 'dawn') return ['audio/wake-yawn.mp3', 'audio/birds.mp3',
+    wwState.lastDeaths.length ? 'audio/dawn-death.mp3' : 'audio/dawn-peace.mp3'];
+  if (ph === 'speech') return [wwState.speechIdx > 0 ? 'audio/next-speech.mp3' : 'audio/speech.mp3'];
+  if (ph === 'voteResult') return [wwState.voteResult && wwState.voteResult.elim
+    ? 'audio/vote-elim.mp3' : 'audio/vote-tie.mp3'];
+  if (ph === 'end') return [wwState.winner === 'wolf' ? 'audio/end-wolf.mp3' : 'audio/end-good.mp3'];
+  return WW_AUDIO[ph] || null;
+}
+function wwStopAudio() {
+  if (wwAudioEl) { try { wwAudioEl.pause(); } catch (e) {} wwAudioEl = null; }
+}
+function wwPlayAudioSeq(files, fallbackText) {
+  var token = ++wwSpeakToken;
+  wwStopAudio();
+  var idx = 0;
+  function next() {
+    if (token !== wwSpeakToken) return;
+    if (idx >= files.length) { wwAudioEl = null; return; }
+    var a = new Audio(files[idx++]);
+    wwAudioEl = a;
+    a.onended = next;
+    a.onerror = function () {
+      if (token !== wwSpeakToken) return;
+      wwAudioEl = null;
+      if (fallbackText) wwSpeakRaw(fallbackText, false, false);
+    };
+    var pr = a.play();
+    if (pr && pr.then) pr.then(function () {
+      wwVoiceUnlocked = true; updateWwVoiceButtons();
+    }).catch(function (err) {
+      if (token !== wwSpeakToken) return;
+      wwAudioEl = null;
+      if (err && err.name === 'NotAllowedError') {
+        wwVoiceUnlocked = false; updateWwVoiceButtons();
+      } else if (fallbackText) wwSpeakRaw(fallbackText, false, false);
+    });
+  }
+  next();
+  return true;
+}
 var wwDirectSpeak = false; /* set inside a tap handler: speak synchronously (iPad Safari) */
 try {
   if (window.speechSynthesis) {
@@ -7173,6 +7266,7 @@ try {
 } catch (e) {}
 function wwCancelVoice() {
   wwSpeakToken++;
+  wwStopAudio();
   wwUtterance = null;
   if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
@@ -7247,16 +7341,26 @@ function wwUnlockVoice(test) {
   /* Mid-game unlock: confirm AND read the current public phase, so the
      host does not miss the stage already in progress. */
   if (game && game.kind === 'werewolf' && wwState && wwVoiceThisDevice()) {
+    var files = wwAudioFilesForState();
+    if (files) {
+      wwPlayAudioSeq(['audio/unlock.mp3'].concat(files),
+        '狼人殺語音已開啟。' + wwPromptForState());
+      wwState.announced = [game.seed, wwState.night, wwState.seq, wwState.phase,
+        wwState.speechIdx, wwState.winner || ''].join(':');
+      wwDirectSpeak = false;
+      wwNotifyVoiceReady();
+      return;
+    }
     var announced = wwAnnouncePhase(true, '狼人殺語音已開啟。');
     wwDirectSpeak = false;
     wwNotifyVoiceReady();
     if (announced) return;
   }
-  var spoke = wwSpeakRaw('狼人殺語音已開啟', false, true);
+  var spoke = wwPlayAudioSeq(['audio/unlock.mp3'], '狼人殺語音已開啟');
   wwDirectSpeak = false;
   wwNotifyVoiceReady();
   if (!spoke) {
-    showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
+    showToast('⚠️ 語音播放失敗<span class="sub">投影文字提示照常顯示</span>', 3600);
   }
 }
 function wwSetVoiceMode(mode, remote, opts) {
@@ -7316,7 +7420,7 @@ function wwCycleVoiceMode() {
   var skb = $('wwVoiceSkipBtn');
   if (skb) skb.addEventListener('click', function () { wwSkipVoiceWait(); });
 })();
-function wwSpeak(text, warnKey) {
+function wwSpeak(text, warnKey, files) {
   if (!text || !wwVoiceThisDevice() || paused) return false;
   if (!wwVoiceUnlocked) {
     if (wwVoiceWarnedKey !== warnKey) {
@@ -7328,6 +7432,7 @@ function wwSpeak(text, warnKey) {
     updateWwVoiceButtons();
     return false;
   }
+  if (files && files.length) return wwPlayAudioSeq(files, text);
   return wwSpeakRaw(text, false, wwDirectSpeak);
 }
 /* Public prompt for the current phase — identical for every role. */
@@ -7365,7 +7470,8 @@ function wwAnnouncePhase(force, prefix) {
   if (!force && wwState.announced === key) return true;
   var say = wwPromptForState();
   if (!say) return false;
-  if (wwSpeak((prefix || '') + say, key)) {
+  var files = prefix ? null : wwAudioFilesForState();
+  if (wwSpeak((prefix || '') + say, key, files)) {
     wwState.announced = key;
     return true;
   }
@@ -7719,8 +7825,10 @@ function wwProcessAct(by, msg) {
 }
 function wwSceneHtml() {
   var phase = wwState.phase;
-  var night = ['voiceWait', 'role', 'wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
-  var icon = phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
+  /* v46: role check happens before nightfall -> daytime sun + ID card;
+     the moon only appears once it is actually night. */
+  var night = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
+  var icon = phase === 'voiceWait' ? '🔊' : phase === 'role' ? '🪪' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
     : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
   return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
     '<span class="wwOrb">' + (night ? '🌙' : '☀️') + '</span>' +
@@ -7788,7 +7896,7 @@ function showWerewolf() {
   var head = '', sub = '';
   var nightAct = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
   if (phase === 'role') {
-    head = '🌙 天黑之前，先確認身分';
+    head = '☀️ 天黑之前，先確認身分';
     sub = '長按下方按鈕看自己的身分，不要讓旁邊的人看到。時間到自動天黑。';
   } else if (nightAct) {
     head = WW_PROMPTS[phase];
@@ -9776,7 +9884,7 @@ function initLateJoin(msg) {
   var snap = msg.snapshot;
   clearTimers();
   settling = false;
-  votes.clear(); myVote = null; voteEndsAt = null;
+  votes.clear(); myVote = null; voteEndsAt = null; voteFullEndsAt = null;
   clearInterval(voteTick); voteTick = null;
   game = { kind: snap.kind, hostId: snap.host,
     players: (msg.players || []).slice(0, 40),
