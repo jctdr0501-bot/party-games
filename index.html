@@ -1902,7 +1902,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v61 · 2026-12-16</div>
+<div id="version">v63 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -7559,6 +7559,20 @@ try {
   wwVoiceManual = localStorage.getItem('partyWwVoiceManual') === '1';
 } catch (e) {}
 var wwVoiceUnlocked = false;
+/* v63: authorize ONCE per page session. A single shared <audio>
+   element is unlocked inside the first tap on the projector page
+   (lobby included, silently) and reused for every phase, so Safari /
+   TV Bro never asks again each stage. Once unlocked, a transient
+   NotAllowedError (e.g. dawn TTS names) must not reset the latch or
+   the unlock button pops back every phase -- that was the bug. */
+var wwVoiceEverUnlocked = false;
+function wwMarkVoiceUnlocked() {
+  var was = wwVoiceUnlocked;
+  wwVoiceUnlocked = true;
+  wwVoiceEverUnlocked = true;
+  updateWwVoiceButtons();
+  if (!was) { try { sendPresence(); } catch (e) {} }
+}
 function wwVoiceModeLabel() {
   return wwVoiceMode === 'phone' ? '主持手機' : (wwVoiceMode === 'display' ? '投影' : '關閉');
 }
@@ -7635,6 +7649,10 @@ var WW_AUDIO = {
   hunter: ['audio/hunter.mp3']
 };
 var wwAudioEl = null;
+function wwSharedAudio() {
+  if (!wwAudioEl) { wwAudioEl = new Audio(); wwAudioEl.preload = 'auto'; }
+  return wwAudioEl;
+}
 try {
   ['unlock','voice-wait','role','wolf-howl','wolf','seer','witch','guard',
    'wake-yawn','birds','dawn-peace','dawn-death','speech','next-speech',
@@ -7660,7 +7678,9 @@ function wwAudioFilesForState() {
   return WW_AUDIO[ph] || null;
 }
 function wwStopAudio() {
-  if (wwAudioEl) { try { wwAudioEl.pause(); } catch (e) {} wwAudioEl = null; }
+  /* v63: pause but KEEP the shared element -- its gesture unlock is
+     what lets later phases play without another tap */
+  if (wwAudioEl) { try { wwAudioEl.pause(); } catch (e) {} }
 }
 function wwPlayAudioSeq(files, fallbackText, afterText) {
   var token = ++wwSpeakToken;
@@ -7668,27 +7688,29 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
   var idx = 0;
   function next() {
     if (token !== wwSpeakToken) return;
-    if (idx >= files.length) { wwAudioEl = null;
+    if (idx >= files.length) {
       /* v50: names cannot be prerecorded; TTS reads the dawn detail
          after the yawn/birds/prerecorded line (display shows it too) */
       if (afterText) wwSpeakRaw(afterText, false, false);
       return; }
-    var a = new Audio(files[idx++]);
-    wwAudioEl = a;
+    var a = wwSharedAudio();
+    a.muted = false; a.volume = 1;
+    a.src = files[idx++];
     a.onended = next;
     a.onerror = function () {
       if (token !== wwSpeakToken) return;
-      wwAudioEl = null;
       if (fallbackText) wwSpeakRaw(fallbackText, false, false);
     };
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
-      wwVoiceUnlocked = true; updateWwVoiceButtons();
+      wwMarkVoiceUnlocked();
     }).catch(function (err) {
       if (token !== wwSpeakToken) return;
-      wwAudioEl = null;
       if (err && err.name === 'NotAllowedError') {
-        wwVoiceUnlocked = false; updateWwVoiceButtons();
+        /* v63: once authorized this session, never un-authorize --
+           no button again this game; the shared element plays the
+           next phase. Only a never-authorized page shows the button. */
+        if (!wwVoiceEverUnlocked) { wwVoiceUnlocked = false; updateWwVoiceButtons(); }
       } else if (fallbackText) wwSpeakRaw(fallbackText, false, false);
     });
   }
@@ -7728,7 +7750,7 @@ function wwSpeakRaw(text, isRetry, direct) {
       if (zh) u.voice = zh;
       wwUtterance = u;
       u.onstart = function () {
-        wwVoiceUnlocked = true;
+        wwMarkVoiceUnlocked();
         if (wwResumeTimer) clearInterval(wwResumeTimer);
         wwResumeTimer = setInterval(function () {
           try {
@@ -7747,8 +7769,9 @@ function wwSpeakRaw(text, isRetry, direct) {
         if (token !== wwSpeakToken) return;
         var err = ev && ev.error;
         if (err === 'not-allowed') {
-          wwVoiceUnlocked = false;
-          updateWwVoiceButtons();
+          /* v63: TTS name-reading may be refused even after the audio
+             unlock; that must not bring the unlock button back */
+          if (!wwVoiceEverUnlocked) { wwVoiceUnlocked = false; updateWwVoiceButtons(); }
           return;
         }
         if (!isRetry && err !== 'canceled') {
@@ -7774,8 +7797,30 @@ function wwSpeakRaw(text, isRetry, direct) {
     return true;
   } catch (e) { return false; }
 }
+/* v63: silent unlock inside ANY tap on the projector page (lobby,
+   music, fullscreen): play the shared element muted for an instant
+   in the gesture, then every werewolf phase can speak on it. The
+   host sees wwUnlocked in presence, so the game starts by itself. */
+function wwSilentUnlock() {
+  if (!isDisplay || wwVoiceEverUnlocked) return;
+  try {
+    var a = wwSharedAudio();
+    a.muted = true; a.volume = 0;
+    a.src = 'audio/unlock.mp3';
+    var tok = wwSpeakToken;
+    var pr = a.play();
+    if (pr && pr.then) pr.then(function () {
+      if (tok !== wwSpeakToken) return; /* a phase line took the element */
+      try { a.pause(); a.currentTime = 0; } catch (e) {}
+      a.muted = false; a.volume = 1;
+      wwMarkVoiceUnlocked();
+    }).catch(function () { a.muted = false; a.volume = 1; });
+    else { a.muted = false; a.volume = 1; wwMarkVoiceUnlocked(); }
+  } catch (e) {}
+}
 function wwUnlockVoice(test) {
   wwVoiceUnlocked = true;
+  wwVoiceEverUnlocked = true;
   wwDirectSpeak = true;
   updateWwVoiceButtons();
   try { sendPresence(); } catch (e) {}
@@ -7943,7 +7988,7 @@ function newWwState() {
     guardLast: null, lastDeaths: [], lastNight: null, voteResult: null, speechOrder: [], speechIdx: 0,
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
     myTarget: undefined, myAct: null, nightActions: {}, phaseStartedAt: 0,
-    seerNote: '', hunterReturn: null, pendingHunter: null, announced: '',
+    seerNote: '', seerChecks: [], hunterReturn: null, pendingHunter: null, announced: '',
     voiceWait: false, voiceSkipped: false };
 }
 /* v42 voice gate: in projector-voice mode the game does not start
@@ -8044,7 +8089,7 @@ function wwSetPhase(phase) {
   wwState.seq++;
   wwState.myActed = false;
   wwState.myTarget = undefined; wwState.myAct = null;
-  if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; }
+  if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; wwState.votes = {}; } /* v62: clear daytime votes or bots stall night 2+ */
   wwState.actions = {};
   wwState.phaseStartedAt = Date.now();
   if (phase === 'vote') wwState.votes = {};
@@ -8092,7 +8137,7 @@ function applyWwState(msg, local) {
     : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
   if (phaseChanged) { wwState.myActed = false; wwState.myTarget = undefined;
     wwState.myAct = null; wwState.phaseStartedAt = Date.now();
-    if (msg.phase === 'wolf' || msg.phase === 'role') wwState.seerNote = ''; }
+    if (msg.phase === 'wolf' || msg.phase === 'role') { wwState.seerNote = ''; wwState.votes = {}; } }
   showWerewolf();
   wwAnnouncePhase(false);
   wwNotifyVoiceReady(); /* already-unlocked projector releases a stale gate */
@@ -8200,12 +8245,7 @@ function wwAdvance() {
   }
   var cfg = wwConfig(game.players.length);
   var phase = wwState.phase;
-  if (phase === 'voiceWait') {
-    head = isDisplay ? '🔊 等待開啟狼人殺語音' : '⏳ 等待投影開啟語音';
-    sub = isDisplay
-      ? '請點下方大按鈕「點我開啟狼人殺語音」，出聲後自動開始；不想等也可以跳過語音直接開始。'
-      : '遊戲尚未開始，階段計時還沒跑。請投影那邊點「開啟狼人殺語音」，出聲後自動開始。';
-  } else if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
+if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
   if (phase === 'wolf') { wwSetPhase('seer'); return; }
   if (phase === 'seer') { if (cfg.witch) wwSetPhase('witch'); else if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
   if (phase === 'witch') { if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
@@ -8328,6 +8368,7 @@ function wwProcessAct(by, msg) {
   var el = $('wwActed');
   if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
   if (wwState.phase === 'vote') wwUpdateVoteTally(); /* v61: instant tally */
+  if (wwState.phase === 'wolf') wwUpdateWolfPicks(); /* v63: mates' picks, wolves only */
   if (game.hostId === myId && (checkMode || demoMode) && !wwState.winner) {
     var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
     var needN = wwState.phase === 'hunter' ? 1 : wwState.alive.length;
@@ -8339,6 +8380,29 @@ function wwProcessAct(by, msg) {
       }, 500);
     }
   }
+}
+/* v63: wolves coordinate at night -- each wolf phone shows live who
+   each teammate picked (name -> target) so they can follow / change.
+   Data already mirrors via ww-act on every client; only wolves ever
+   render it. Non-wolves get a same-size generic line in the same
+   slot, so the layout is identical and peeking reveals nothing.
+   Projector / spectators never render picks. */
+function wwWolfPicksInnerHtml() {
+  var mates = game.players.filter(function (id) {
+    return id !== myId && wwState.roles[id] === 'wolf' && wwIsAlive(id);
+  });
+  if (!mates.length) return '🐺 只有你一匹狼，點一位玩家襲擊';
+  return '🐺 隊友選擇：' + mates.map(function (id) {
+    var a = wwState.actions[id];
+    var t = a && a.target && wwIsAlive(a.target) ? a.target : null;
+    return esc(playerLabel(id)) + ' → ' + (t ? '<b>' + esc(playerLabel(t)) + '</b>' : '⏳ 還沒選');
+  }).join(' · ') + '（點同一位一起襲擊，時間到前可改）';
+}
+function wwUpdateWolfPicks() {
+  var el = $('wwWolfPicks');
+  if (!el || !wwState || wwState.phase !== 'wolf') return;
+  if (isDisplay || amSpectator() || wwRoleOf(myId) !== 'wolf') return;
+  el.innerHTML = wwWolfPicksInnerHtml();
 }
 /* v61: live vote tally from the votes mirror every client keeps.
    Counts per candidate only -- who voted for whom is never shown. */
@@ -8514,6 +8578,16 @@ function showWerewolf() {
     if (!meAlive && phase === 'hunter') {
       html += '<div class="pSub">你已出局，但可以決定要不要開槍（全員介面相同）</div>';
     }
+    if (wwState.seerNote || (wwState.seerChecks && wwState.seerChecks.length)) {
+      /* v62: only the real seer's phone ever has these; shown above the
+         buttons so the result/history is visible without scrolling */
+      html += '<div class="pSub wwSeerNote">' +
+        (wwState.seerNote ? esc(wwState.seerNote) + '<br>' : '') +
+        (wwState.seerChecks || []).map(function (c) {
+          return '第 ' + c.night + ' 晚查 ' + esc(playerLabel(c.target)) +
+            (c.wolf ? '：🐺 狼人' : '：好人');
+        }).join('<br>') + '</div>';
+    }
     var iAmWolf = phase === 'wolf' && wwRoleOf(myId) === 'wolf';
     var optsTier = wwState.alive.length <= 9 ? 'wwOptsSm'
       : wwState.alive.length <= 16 ? 'wwOptsMd' : 'wwOptsLg';
@@ -8534,7 +8608,9 @@ function showWerewolf() {
       var wVictim2 = wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles);
       var saveOff = iAmWitch && (!wVictim2 || !wwState.witch.save);
       var poisonOff = iAmWitch && !wwState.witch.poison;
-      var witchHint = !iAmWitch
+      var witchHint = wwState.myTarget && !wwState.myActed
+        ? '已選 ' + esc(playerLabel(wwState.myTarget)) + '，再點毒藥毒他，或點不用藥'
+        : !iAmWitch
         ? '先點一位玩家，再點要用什麼（全員介面相同）'
         : wVictim2
           ? (wwState.witch.save
@@ -8551,11 +8627,16 @@ function showWerewolf() {
     } else if (phase === 'hunter') {
       html += '<div class="pRow"><button class="pBtn' + (wwState.myActed && !wwState.myTarget ? ' sel' : '') + '" type="button" data-ww-target="">' + (wwState.myActed && !wwState.myTarget ? '✅ ' : '') + '⏭️ 不開槍</button></div>';
     }
-    html += '<div class="pSub" id="wwMyStatus">' +
-      (wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人' : '點一位玩家確認') + '</div>';
-    if (wwState.seerNote) {
-      html += '<div class="pSub wwSeerNote">' + esc(wwState.seerNote) + '</div>';
+    if (phase === 'wolf') {
+      html += '<div class="pSub" id="wwWolfPicks">' +
+        (iAmWolf ? wwWolfPicksInnerHtml()
+          : '🐺 狼人正在選今晚的目標…（全員畫面相同）') + '</div>';
     }
+    html += '<div class="pSub" id="wwMyStatus">' +
+      (wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人'
+        : phase === 'witch' ? '先點一位玩家，再點解藥／毒藥／不用藥確認'
+        : phase === 'seer' ? '點一位玩家查驗（每晚都可以查一位）'
+        : '點一位玩家確認') + '</div>';
   } else if (!isDisplay && game.players.indexOf(myId) >= 0 && !meAlive && phase !== 'end') {
     html += '<div class="pSub">💀 你已出局，觀戰公開流程（看不到別人的身分）</div>';
   } else if (amSpectator()) {
@@ -8622,6 +8703,11 @@ function showWerewolf() {
     if (phase === 'seer' && wwRoleOf(myId) === 'seer' && target) {
       wwState.seerNote = '🔮 查驗結果：' + playerLabel(target) +
         (wwState.roles[target] === 'wolf' ? ' 是🐺 狼人！' : ' 是好人');
+      wwState.seerChecks = (wwState.seerChecks || []).filter(function (c) {
+        return c.night !== wwState.night;
+      });
+      wwState.seerChecks.push({ night: wwState.night, target: target,
+        wolf: wwState.roles[target] === 'wolf' });
     }
     sfx('click');
     showWerewolf();
@@ -8634,13 +8720,10 @@ function showWerewolf() {
           wwState.roles[t] === 'wolf') return; /* v47: no wolf-on-wolf */
       if (phase === 'witch') {
         selTarget = t; wwState.myTarget = t;
-        Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (x) {
-          x.classList.toggle('sel', x === b);
-        });
-        showWerewolf(); return;
-        var hint = $('wwWitchHint');
-        if (hint) hint.textContent = '已選 ' + playerLabel(t) + '，再點解藥／毒藥／不用藥確認';
+        if (wwState.myActed && wwState.myAct === 'poison') { wwConfirm(t, 'poison'); return; }
+        if (!wwState.myActed) wwState.myAct = null;
         sfx('click');
+        showWerewolf();
         return;
       }
       wwConfirm(t, null);
@@ -8670,6 +8753,14 @@ function showWerewolf() {
   wwState.tick = setInterval(function () {
     if (!game || game.kind !== 'werewolf' || !wwState) {
       if (wwState && wwState.tick) { clearInterval(wwState.tick); wwState.tick = null; }
+      return;
+    }
+    if (game.hostId === myId && !paused && wwState.deadlineAt &&
+        wwState.phase !== 'voiceWait' && wwState.phase !== 'end' && !wwState.winner &&
+        Date.now() > wwState.deadlineAt + 1500) {
+      var seqWd = wwState.seq;
+      wwState.deadlineAt = Date.now() + 60000; /* one shot per phase */
+      if (wwState.seq === seqWd) wwAdvance();
       return;
     }
     var el = $('wwCount');
@@ -9222,7 +9313,7 @@ function botWerewolfAct(b, keyBase) {
   var phase = wwState.phase;
   if (['wolf', 'seer', 'witch', 'guard', 'hunter', 'vote'].indexOf(phase) < 0) return;
   if (phase !== 'hunter' && !wwIsAlive(id)) return;
-  if (wwState.actions[id] || wwState.votes[id] !== undefined) return;
+  if (phase === 'vote' ? wwState.votes[id] !== undefined : !!wwState.actions[id]) return; /* v62 */
   if (!botDue(keyBase + 'ww' + wwState.seq, checkMode ? 300 + Math.random() * 1200 : 1200 + Math.random() * 5000)) return;
   var alive = wwState.alive.slice();
   var role = wwRoleOf(id);
@@ -9785,6 +9876,8 @@ function requestDisplayFullscreen() {
 function firstInteractionFullscreen() {
   if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
     wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
+  } else {
+    wwSilentUnlock(); /* v63: one tap in the lobby authorizes voice */
   }
   if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
   else if (isDisplay && !ytOn) { initAudio(); startYtMusic(); }
