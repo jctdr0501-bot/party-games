@@ -1369,6 +1369,219 @@
     body.display.manyPlayers #tiltList, body.display.manyPlayers #memList { columns: 3; }
     body.display.manyPlayers .liarRevealList { grid-template-columns: repeat(3, 1fr); }
   }
+
+  /* v44: RPS ready gate + draw canvas fits panel height (iPad crop fix).
+     Feed is a left column since v41 and mini QR is right, so the panel
+     no longer needs the tall 138ds bottom reserve; reclaim it. */
+  .rpsReadyChip.notReady { opacity: .45; filter: grayscale(.7); }
+  .rpsReadyChip.isReady { background: rgba(77,255,157,.28); border-color: #4dff9d; }
+  @media (orientation: landscape) {
+    body.display #panelWrap { padding-bottom: calc(28px * var(--ds, 1)); }
+    body.display #panel, body.display.feedOn #panel {
+      max-height: calc(100vh - 120px * var(--ds, 1)); }
+    body.display.manyPlayers #panelWrap { padding-bottom: calc(28px * var(--ds, 1)); }
+    body.display.manyPlayers #panel, body.display.manyPlayers.feedOn #panel {
+      max-height: calc(100vh - 146px * var(--ds, 1)); }
+    /* draw: compact header so title+countdown+status+canvas+options
+       +lobby all fit panel max-height without scrolling */
+    body.display #panel .drawCountdown { padding: calc(6px * var(--ds, 1)) calc(14px * var(--ds, 1)) calc(8px * var(--ds, 1));
+      margin: calc(4px * var(--ds, 1)) auto calc(8px * var(--ds, 1)); }
+    body.display .drawCountdownText { font-size: calc(30px * var(--ds, 1)); margin-bottom: calc(5px * var(--ds, 1)); }
+    body.display .drawCountdown .countBar { height: calc(10px * var(--ds, 1)); }
+    body.display #drawCanvas, body.display.manyPlayers #drawCanvas {
+      width: min(100%, calc((100vh - 430px * var(--ds, 1)) * 1.3333));
+      margin-left: auto; margin-right: auto; margin-bottom: calc(8px * var(--ds, 1)); }
+    body.display .drawOpts { grid-template-columns: repeat(4, 1fr); }
+    body.display .drawOpts .pBtn { min-height: calc(52px * var(--ds, 1)); font-size: calc(20px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display #drawCanvas, body.display.manyPlayers #drawCanvas {
+      width: min(100%, calc((100dvh - 720px) * 1.3333));
+      margin-left: auto; margin-right: auto; }
+    body.display .drawCountdown { padding: 6px 12px 8px; margin: 4px auto 8px; }
+    body.display .drawCountdownText { font-size: 30px; margin-bottom: 5px; }
+    body.display .drawCountdown .countBar { height: 10px; }
+  }
+  @media (max-width: 640px) {
+    body:not(.display) #drawCanvas {
+      width: min(100%, calc((100dvh - 560px) * 1.3333));
+      margin-left: auto; margin-right: auto; }
+    body:not(.display) .drawCountdown { padding: 6px 12px 8px; margin: 4px auto 8px; }
+    body:not(.display) .drawCountdownText { font-size: 26px; margin-bottom: 5px; }
+    body:not(.display) .drawCountdown .countBar { height: 10px; }
+  }
+
+  /* v44b: measured with headless Chrome at 1180x820 / 1280x720 /
+     390x844, 25 players. Fixes every measured overflow/overlap. */
+  @media (orientation: landscape) {
+    body.display #ytMeta { max-width: calc(204px * var(--ds, 1)); }
+    body.display #drawCanvas, body.display.manyPlayers #drawCanvas {
+      width: min(100%, calc((100vh - 475px * var(--ds, 1)) * 1.3333)); }
+    body.display.manyPlayers .tiltArena { width: min(30vh, calc(260px * var(--ds, 1))); }
+    body.display #tiltList { font-size: calc(13px * var(--ds, 1)); line-height: 1.4; }
+    body.display.manyPlayers .memBoard { height: min(30vh, calc(330px * var(--ds, 1))); }
+    body.display .rpsScoreBody { font-size: calc(26px * var(--ds, 1)); margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display #panel .rpsScoreList { columns: 5; column-gap: calc(18px * var(--ds, 1));
+      font-size: calc(13.5px * var(--ds, 1)); line-height: 1.45; max-width: none; margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display .rpsReadyChip { font-size: calc(13px * var(--ds, 1));
+      padding: calc(2px * var(--ds, 1)) calc(8px * var(--ds, 1)); }
+    body.display #arrowList { font-size: calc(13px * var(--ds, 1)); }
+  }
+  @media (max-width: 640px) {
+    /* phone 25 players: scoreboard wraps so every participant shows */
+    body.manyPlayers:not(.display) #scoreboard { flex-wrap: wrap; overflow: visible;
+      white-space: normal; font-size: 10.5px; gap: 2px 7px; padding: 6px 9px;
+      top: calc(58px + env(safe-area-inset-top, 0px)); }
+    body.manyPlayers:not(.display) #scoreboard .sbScore { font-size: 11.5px; }
+    body.manyPlayers:not(.display) #scoreboard .sbDot { width: 8px; height: 8px; }
+    body.manyPlayers:not(.display) #scoreboard .sbItem { gap: 3px; }
+    body.manyPlayers:not(.display) #panelWrap {
+      padding-top: calc(206px + env(safe-area-inset-top, 0px)); }
+    body.manyPlayers:not(.display) #panel {
+      max-height: calc(100dvh - 270px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); padding: 12px 12px 10px; }
+    body.manyPlayers:not(.display) #panel .pTitle { font-size: 13px; margin-bottom: 5px; }
+    body.manyPlayers:not(.display) #panel .pBody { font-size: 19px; margin-bottom: 6px; }
+    body.manyPlayers:not(.display) #panel .pSub { font-size: 12.5px; line-height: 1.45; margin-bottom: 6px; }
+    body.manyPlayers:not(.display) #panel .setupLine { display: none; }
+    body.manyPlayers:not(.display) #panel .pBtn { min-height: 44px; font-size: 14px; padding: 7px 6px; }
+    body.manyPlayers:not(.display) #panel .revealList,
+    body.manyPlayers:not(.display) #panel .compactList { columns: 2; column-gap: 16px;
+      font-size: 12.5px; line-height: 1.5; max-height: none; overflow: visible; max-width: none; }
+    body.manyPlayers:not(.display) .aliveChip { font-size: 12px; padding: 3px 8px; }
+    body.manyPlayers:not(.display) .raceLanes.many { display: grid; grid-template-columns: 1fr 1fr;
+      column-gap: 12px; max-height: none; overflow: visible; }
+    body.manyPlayers:not(.display) .raceLanes.many .raceLane { gap: 4px; margin-bottom: 3px; }
+    body.manyPlayers:not(.display) .raceLanes.many .raceName { flex-basis: 42px; font-size: 11px; }
+    body.manyPlayers:not(.display) .raceLanes.many .raceTrack { height: 20px; }
+    body.manyPlayers:not(.display) .raceLanes.many .raceCar { font-size: 16px; }
+    body.manyPlayers:not(.display) .raceLanes.many .racePct { flex-basis: 32px; font-size: 11px; }
+    body.manyPlayers:not(.display) .tiltArena { width: min(52vw, 190px); margin-bottom: 6px; }
+    body.manyPlayers:not(.display) .tiltDesc { display: none; }
+    body.manyPlayers:not(.display) .memBoard { height: min(36dvh, 320px); }
+    body.manyPlayers:not(.display) .wwScene { display: none; }
+    body.manyPlayers:not(.display) .wwOpts { grid-template-columns: repeat(4, 1fr);
+      gap: 6px; max-height: none; overflow: visible; }
+    body.manyPlayers:not(.display) .wwOpts .pBtn { min-height: 40px; font-size: 12.5px; padding: 4px 2px; }
+    body.manyPlayers:not(.display) .bombScene { max-width: 230px; }
+    body.manyPlayers:not(.display) #panel .bigWord { font-size: 34px; margin: 4px 0 8px; }
+    body.manyPlayers:not(.display) #drawCanvas {
+      width: min(100%, calc((100dvh - 610px) * 1.3333)); }
+    body.manyPlayers:not(.display) #arrowList { font-size: 11.5px; }
+    body.manyPlayers:not(.display) .arrowBig { font-size: 48px; }
+    body.manyPlayers:not(.display) .arrowPad { grid-template-columns: repeat(3, 56px); gap: 6px; }
+    body.manyPlayers:not(.display) .arrowBtn { width: 56px; height: 56px; font-size: 32px; }
+    body.manyPlayers:not(.display) .lightBanner { font-size: 22px; padding: 7px 10px; margin-bottom: 6px; }
+    body.manyPlayers:not(.display) #trafficTapBtn,
+    body.manyPlayers:not(.display) #bombTapBtn { min-height: 84px; font-size: 23px; }
+    body.manyPlayers:not(.display) .rpsScoreBody { font-size: 17px; }
+    body.manyPlayers:not(.display) .rpsReadyChip { font-size: 12px; }
+    body.manyPlayers:not(.display) #reactBtn { min-height: 140px; }
+  }
+
+  /* v44c: measured fixes round 2 (list rows wrapping to 2 lines and
+     #panel .pOpts specificity beating .wwOpts were the root causes) */
+  @media (orientation: landscape) {
+    body.display.manyPlayers .tiltArena { width: min(26vh, calc(230px * var(--ds, 1))); }
+    body.display.manyPlayers .memBoard { height: min(28vh, calc(300px * var(--ds, 1))); }
+    body.display #arrowList div, body.display #tiltList div,
+    body.display #moleList div, body.display #memList div {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) #panel .revealList,
+    body.manyPlayers:not(.display) #panel .compactList {
+      display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px;
+      columns: auto; font-size: 11.5px; line-height: 1.55; }
+    body.manyPlayers:not(.display) #panel .revealList > div,
+    body.manyPlayers:not(.display) #panel .compactList > div {
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.manyPlayers:not(.display) #panel .wwOpts {
+      grid-template-columns: repeat(4, 1fr); }
+    body.manyPlayers:not(.display) .aliveChips {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    body.manyPlayers:not(.display) .aliveChip {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 11px; padding: 3px 6px; text-align: center; }
+    body.manyPlayers:not(.display) .liarChips { grid-template-columns: 1fr 1fr; }
+    body.manyPlayers:not(.display) .wwIdWrap { margin: 4px auto; }
+    body.manyPlayers:not(.display) .wwVoiceBar { font-size: 12px; padding: 6px 8px; }
+    body.manyPlayers:not(.display) #raceTapBtn { min-height: 104px; font-size: 27px; }
+    body.manyPlayers:not(.display) .raceLanes.many .raceTrack { height: 18px; }
+    body.manyPlayers:not(.display) .tiltArena { width: min(44vw, 150px); }
+    body.manyPlayers:not(.display) .memBoard { height: min(25dvh, 230px); }
+    body.manyPlayers:not(.display) .moleCell { min-height: 48px; font-size: 32px; }
+    body.manyPlayers:not(.display) .arrowPad { grid-template-columns: repeat(3, 48px); }
+    body.manyPlayers:not(.display) .arrowBtn { width: 48px; height: 48px; font-size: 28px; }
+    body.manyPlayers:not(.display) .arrowBig { font-size: 40px; }
+    body.manyPlayers:not(.display) #drawCanvas {
+      width: min(100%, calc((100dvh - 625px) * 1.3333)); }
+  }
+
+  /* v44d: measured fixes round 3 */
+  @media (orientation: landscape) {
+    body.display.manyPlayers #panel .revealList,
+    body.display.manyPlayers #panel .compactList {
+      display: grid; grid-template-columns: repeat(3, 1fr); column-gap: calc(20px * var(--ds, 1));
+      columns: auto; }
+    body.display.manyPlayers #panel #tiltList, body.display.manyPlayers #panel #memList,
+    body.display.manyPlayers #panel #moleList, body.display.manyPlayers #panel #arrowList,
+    body.display.manyPlayers #panel .rpsScoreList {
+      grid-template-columns: repeat(5, 1fr); }
+    body.display.manyPlayers #panel .revealList > div,
+    body.display.manyPlayers #panel .compactList > div {
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.display.manyPlayers .aliveChips {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(4px * var(--ds, 1)); }
+    body.display.manyPlayers .aliveChip {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    body.display.manyPlayers .liarChips { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) #panelWrap {
+      padding-top: calc(198px + env(safe-area-inset-top, 0px)); }
+    body.manyPlayers:not(.display) #panel {
+      max-height: calc(100dvh - 262px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.manyPlayers:not(.display) #panel .wwOpts {
+      grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    body.manyPlayers:not(.display) #panel .wwOpts .pBtn {
+      min-height: 36px; font-size: 11.5px; padding: 3px 1px; }
+    body.manyPlayers:not(.display) .wwChips {
+      grid-template-columns: repeat(5, 1fr); }
+    body.manyPlayers:not(.display) .wwChips .aliveChip { font-size: 10px; padding: 2px 3px; }
+    body.manyPlayers:not(.display) .wwHead { font-size: 16px; }
+    body.manyPlayers:not(.display) .wwIdBox { display: none; }
+    body.manyPlayers:not(.display) .wwIdBox.show { display: block; }
+    body.manyPlayers:not(.display) .wwIdBtn { min-height: 40px; font-size: 13px; }
+    body.manyPlayers:not(.display) .wwVoiceBar {
+      flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+    body.manyPlayers:not(.display) .liarChips .aliveChip { font-size: 10.5px; padding: 2px 5px; }
+    body.manyPlayers:not(.display) .liarBidBanner { font-size: 20px; padding: 7px 10px; }
+    body.manyPlayers:not(.display) .memBoard { height: min(22dvh, 200px); }
+    body.manyPlayers:not(.display) .tiltArena { width: min(40vw, 140px); }
+    body.manyPlayers:not(.display) #arrowList { max-width: 100%; }
+  }
+
+  /* v44e: arrow slide-in animation must not create horizontal scroll;
+     phone werewolf 25p compact (measured overflow 148 -> 0) */
+  #panel { overflow-x: hidden; }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) #panel { padding: 9px 12px 8px; }
+    body.manyPlayers:not(.display) #panel .pClose {
+      margin-top: 6px; padding: 6px 14px; font-size: 12px; }
+    body.manyPlayers:not(.display) #panel .wwHead {
+      font-size: 15px; line-height: 1.35; margin-bottom: 4px; }
+    body.manyPlayers:not(.display) .wwSub { display: none; }
+    body.manyPlayers:not(.display) #panel .wwOpts .pBtn { min-height: 30px; }
+    body.manyPlayers:not(.display) .wwChips .aliveChip {
+      font-size: 9.5px; padding: 1px 2px; }
+    body.manyPlayers:not(.display) .wwVoiceBar { padding: 2px 6px; margin-top: 4px; }
+    body.manyPlayers:not(.display) .wwIdWrap { margin: 0 auto; }
+    body.manyPlayers:not(.display) .wwChips { margin-top: 2px; }
+    body.manyPlayers:not(.display) .wwVoiceBar .toolPill {
+      padding: 4px 9px; font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -1459,7 +1672,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v43 · 2026-12-16</div>
+<div id="version">v44 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1539,7 +1752,7 @@ function drawTotalFor(n) { return n <= 6 ? Math.max(1, Math.min(n, 6)) : (n <= 1
 function drawTimeFor(n) { return n <= 6 ? 60000 : (n <= 15 ? 75000 : 90000); }
 function ucCountFor(n) { return n <= 6 ? 1 : (n <= 10 ? 2 : (n <= 16 ? 3 : 4)); }
 function setupLine(extra) {
-  return '<div class="pSub">本局 ' + game.players.length + ' 人' + (extra ? ' · ' + extra : '') + '</div>';
+  return '<div class="pSub setupLine">本局 ' + game.players.length + ' 人' + (extra ? ' · ' + extra : '') + '</div>';
 }
 
 /* v16: game starts locked. Latecomers only spectate (synced screen, no
@@ -1742,6 +1955,8 @@ function feedFromMessage(msg) {
     case 'rps-round': addFeed('✊ 猜拳第 ' + msg.round + ' 回合，同時出拳', null, 'rpsq:' + msg.round); break;
     case 'rps-pick': addFeed(name + ' 已出拳', id, 'rpsp:' + msg.round + ':' + id); break;
     case 'rps-reveal': addFeed('✊ 猜拳第 ' + msg.round + ' 回合揭曉', null, 'rpsr:' + msg.round); break;
+    case 'rps-ready-wait': addFeed('✊ 看計分板，準備好按準備', null, 'rpsw:' + msg.round); break;
+    case 'rps-ready': addFeed(name + ' 已準備', id, 'rpsready:' + msg.round + ':' + id); break;
     case 'react-arm': addFeed('⚡ 反應速度第 ' + msg.round + ' 回合，等綠燈', null, 'reactq:' + msg.round); break;
     case 'react-false': addFeed(name + ' 搶跑了！', id, 'reactf:' + msg.round + ':' + id); break;
     case 'react-click': addFeed(name + ' 按下去了', id, 'reactc:' + msg.round + ':' + id); break;
@@ -2813,7 +3028,7 @@ var RPS = [
 ];
 var rpsState = null;
 function startRps() {
-  rpsState = { round: 0, total: tierRounds(game.players.length), picks: {}, revealed: false, scored: 0 };
+  rpsState = { round: 0, total: tierRounds(game.players.length), picks: {}, revealed: false, scored: 0, ready: {}, readyPhase: false, myReady: false };
   showPanel('<div class="pTitle">✊ 猜拳大賽</div><div class="pBody">準備出拳！</div>' +
     setupLine(rpsState.total + ' 回合') + '<div class="pSub">同時出拳一起揭曉，贏幾個人得幾分</div>' + lobbyBtnHtml());
   bindLobbyBtn();
@@ -2821,6 +3036,8 @@ function startRps() {
 }
 function rpsNextRound() {
   if (!game || game.kind !== 'rps' || game.hostId !== myId || !rpsState) return;
+  rpsState.readyPhase = false; rpsState.ready = {}; rpsState.myReady = false;
+  if (rpsState.readyTick) { clearInterval(rpsState.readyTick); rpsState.readyTick = null; }
   if (rpsState.round >= (rpsState.total || 3)) { broadcast({ type: 'game-end', kind: 'rps' }); hidePanel(); finishGame(); return; }
   rpsState.round++;
   broadcast({ type: 'rps-round', round: rpsState.round, total: rpsState.total });
@@ -2837,6 +3054,7 @@ function showRpsRound(round, total, keepPicks) {
   rpsState.round = round;
   rpsState.picks = keepPicks || {};
   rpsState.revealed = false;
+  rpsState.readyPhase = false; rpsState.ready = {}; rpsState.myReady = false;
   rpsState.myPick = null;
   rpsState.deadlineAt = performance.now() + 10000;
   var html = '<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合</div>' +
@@ -2900,8 +3118,15 @@ function rpsReveal() {
   rpsState.revealed = true;
   broadcast({ type: 'rps-reveal', round: rpsState.round, picks: rpsState.picks });
   showRpsReveal(rpsState.round, rpsState.picks);
-  /* v30: tally -> duel animation -> scores, give the staged reveal time */
-  after(6800, rpsNextRound);
+  /* v30: tally -> duel animation -> scores. v44: then STOP on the
+     scoreboard; next round only when everyone pressed ready (host can
+     force). Last round goes straight to finish. */
+  if (rpsState.round >= (rpsState.total || 3)) after(6800, rpsNextRound);
+  else after(6800, function () {
+    if (!game || game.kind !== 'rps' || !rpsState || !rpsState.revealed || rpsState.readyPhase) return;
+    broadcast({ type: 'rps-ready-wait', round: rpsState.round, ready: rpsState.ready || {} });
+    showRpsReady(rpsState.round, rpsState.ready || {});
+  });
 }
 function showRpsReveal(round, picks) {
   if (!rpsState) rpsState = {};
@@ -2993,8 +3218,9 @@ function showRpsReveal(round, picks) {
         : '（沒出拳）') +
         (points[id] ? ' <b style="color:#ffd76a">+' + points[id] + ' 分</b>' : '') + '</div>';
     }).join('');
-    showPanel(title + '<div class="pBody">' + verdict + '</div>' +
-      '<div class="revealList">' + rows + '</div>' + lobbyBtnHtml());
+    rpsState.lastScoreHtml = title + '<div class="pBody rpsScoreBody">' + verdict + '</div>' +
+      '<div class="revealList rpsScoreList">' + rows + '</div>';
+    showPanel(rpsState.lastScoreHtml + lobbyBtnHtml());
     bindLobbyBtn();
     sfx('reveal');
     if (points[myId] > 0 && rpsState.scored !== round) {
@@ -3003,6 +3229,94 @@ function showRpsReveal(round, picks) {
       showToast('✊ 贏了 +' + points[myId] + ' 分', 1600);
     }
   });
+}
+
+
+/* v44: between-round ready gate. Scoreboard stays up; phones press
+   ready, projector shows who is / is not ready (phones get no list),
+   all present players ready -> host starts next round automatically. */
+function rpsReadyListHtml() {
+  return game.players.map(function (id) {
+    var ok = !!(rpsState.ready && rpsState.ready[id]);
+    return '<span class="aliveChip rpsReadyChip ' + (ok ? 'isReady' : 'notReady') + '">' +
+      (ok ? '✅ ' : '⏳ ') + dotHtml(id) + esc(playerLabel(id)) + (ok ? ' 已準備' : ' 還沒準備') + '</span>';
+  }).join('');
+}
+function showRpsReady(round, readyMap) {
+  if (!game || game.kind !== 'rps' || !rpsState || rpsState.round !== round) return;
+  rpsState.revealed = true;
+  rpsState.readyPhase = true;
+  rpsState.ready = readyMap || rpsState.ready || {};
+  var head = rpsState.lastScoreHtml ||
+    ('<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合計分板</div>');
+  var controls;
+  if (isDisplay) {
+    controls = '<div class="pSub" style="margin-top:10px">⏳ 等大家準備好下一回合（全員準備自動開始）</div>' +
+      '<div class="aliveChips" id="rpsReadyList">' + rpsReadyListHtml() + '</div>';
+  } else if (amSpectator()) {
+    controls = '<div class="pSub" style="margin-top:10px">⏳ 等大家準備好下一回合…（看投影顯示誰還沒準備）</div>';
+  } else {
+    controls = '<div class="pRow"><button class="pBtn primary" id="rpsReadyBtn" type="button"' +
+      (rpsState.myReady ? ' disabled' : '') + '>' +
+      (rpsState.myReady ? '✅ 已準備，等其他人…' : '🙋 準備好下一回合') + '</button>' +
+      (game.hostId === myId
+        ? '<button class="pBtn" id="rpsForceBtn" type="button">⏭️ 直接開始下一回合</button>' : '') +
+      '</div><div class="pSub" id="rpsReadyCount"></div>';
+  }
+  showPanel(head + controls + lobbyBtnHtml());
+  bindLobbyBtn();
+  updateRpsReadyUi();
+  panelBtn('rpsReadyBtn', function () {
+    if (!rpsState || !rpsState.readyPhase || rpsState.myReady || paused) return;
+    rpsState.myReady = true;
+    rpsState.ready[myId] = true;
+    sfx('click');
+    broadcast({ type: 'rps-ready', round: round });
+    updateRpsReadyUi();
+    if (game.hostId === myId) rpsMaybeNextRound();
+  });
+  panelBtn('rpsForceBtn', function () {
+    if (!rpsState || !rpsState.readyPhase || game.hostId !== myId || paused) return;
+    rpsNextRound();
+  });
+  if (game.hostId === myId && !rpsState.readyTick) {
+    /* someone disconnecting while waiting must not stall the gate */
+    rpsState.readyTick = setInterval(function () {
+      if (!game || game.kind !== 'rps' || !rpsState || !rpsState.readyPhase) {
+        if (rpsState && rpsState.readyTick) { clearInterval(rpsState.readyTick); rpsState.readyTick = null; }
+        return;
+      }
+      if (!paused) rpsMaybeNextRound();
+    }, 600);
+  }
+}
+function updateRpsReadyUi() {
+  if (!rpsState) return;
+  var list = $('rpsReadyList');
+  if (list) list.innerHTML = rpsReadyListHtml();
+  var cnt = $('rpsReadyCount');
+  if (cnt) {
+    var present = presentPlayers();
+    var done = present.filter(function (id) { return rpsState.ready && rpsState.ready[id]; }).length;
+    cnt.textContent = '已準備 ' + done + ' / ' + present.length + ' 人（誰還沒準備看投影）';
+  }
+  var btn = $('rpsReadyBtn');
+  if (btn && rpsState.myReady) { btn.disabled = true; btn.textContent = '✅ 已準備，等其他人…'; }
+}
+function rpsMaybeNextRound() {
+  if (!game || game.kind !== 'rps' || game.hostId !== myId || !rpsState || !rpsState.readyPhase) return;
+  var present = presentPlayers();
+  if (present.length && present.every(function (id) { return rpsState.ready && rpsState.ready[id]; })) {
+    rpsNextRound();
+  }
+}
+function registerRpsReady(round, id) {
+  if (!game || game.kind !== 'rps' || !rpsState || !rpsState.readyPhase || rpsState.round !== round) return;
+  if (game.players.indexOf(id) < 0) return;
+  rpsState.ready = rpsState.ready || {};
+  rpsState.ready[id] = true;
+  updateRpsReadyUi();
+  if (game.hostId === myId) rpsMaybeNextRound();
 }
 
 /* ================= ⚡ 反應速度 ================= */
@@ -4337,7 +4651,7 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
       }).join('') +
       '<button class="toolBtn" id="drawClear" type="button">🧽 清除</button></div>';
   } else {
-    html += '<div class="pOpts">' + options.map(function (oi) {
+    html += '<div class="pOpts drawOpts">' + options.map(function (oi) {
       return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi] || '神秘物品') + '</button>';
     }).join('') + '</div>';
   }
@@ -4823,10 +5137,10 @@ function showTiltPanel() {
       '<div class="tiltSafe" id="tiltSafe"></div>' +
       '<div class="tiltBall" id="tiltBall"></div>' +
       '<div class="tiltWind" id="tiltWind"></div></div>' +
-      '<div class="pSub">傾斜手機控制小球留在綠色安全區；沒感應器也可以用手指拖曳小球</div>';
+      '<div class="pSub tiltDesc">傾斜手機控制小球留在綠色安全區；沒感應器也可以用手指拖曳小球</div>';
   } else {
     /* projector / spectator: every player's ball, live */
-    html += '<div class="tiltArena" id="tiltArena" style="width:min(52vh,420px)">' +
+    html += '<div class="tiltArena" id="tiltArena">' +
       '<div class="tiltSafe" id="tiltSafe"></div>' +
       game.players.map(function (id) {
         return '<div class="tiltDot" data-tilt-dot="' + esc(id) + '" style="background:' +
@@ -7319,7 +7633,7 @@ function wwSceneHtml() {
     '</div>';
 }
 function wwChipsHtml() {
-  return '<div class="aliveChips">' + game.players.map(function (id) {
+  return '<div class="aliveChips wwChips">' + game.players.map(function (id) {
     var dead = !wwIsAlive(id);
     var speaking = wwState.phase === 'speech' &&
       wwState.speechOrder[wwState.speechIdx] === id;
@@ -7412,7 +7726,7 @@ function showWerewolf() {
   var html = '<div class="pTitle">' + title + '</div>' + setupLine(cfgText) +
     wwSceneHtml() +
     '<div class="pBody wwHead">' + head + '</div>' +
-    '<div class="pSub">' + sub + '</div>' +
+    '<div class="pSub wwSub">' + sub + '</div>' +
     (phase === 'voiceWait'
       ? '<div class="pSub">⏸️ 尚未開始 · 等待語音授權</div>'
       : '<div class="pSub">⏱️ 剩 <b id="wwCount">--</b> 秒') +
@@ -7845,6 +8159,12 @@ function botActTick() {
         var choice = Math.random() < accuracy ? rightIdx : (Math.random() * opts.length) | 0;
         botEmit(id, { type: 'quiz-answer', round: quizState.round, choice: choice,
           elapsed: Math.round(qDelay) });
+      }
+    } else if (kind === 'rps' && rpsState && rpsState.readyPhase &&
+        !(rpsState.ready && rpsState.ready[id])) {
+      /* v44: bots auto-ready so demo/check never stall at the gate */
+      if (botDue(keyBase + 'rpsready' + rpsState.round, 400 + Math.random() * 900)) {
+        botEmit(id, { type: 'rps-ready', round: rpsState.round });
       }
     } else if (kind === 'rps' && rpsState && rpsState.round > 0 && !rpsState.revealed &&
         !rpsState.picks[id]) {
@@ -9238,6 +9558,8 @@ function gameSnapshot() {
     snap.total = rpsState.total;
     snap.resolved = !!rpsState.revealed;
     snap.picks = rpsState.picks || {};
+    snap.readyPhase = !!rpsState.readyPhase;
+    snap.ready = rpsState.ready || {};
   } else if (game.kind === 'reaction' && reactState) {
     snap.round = reactState.round || 0;
     snap.total = reactState.total;
@@ -9398,8 +9720,10 @@ function initLateJoin(msg) {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
   } else if (game.kind === 'rps') {
-    rpsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), picks: snap.picks || {}, revealed: true, scored: 0, myPick: null };
-    if (snap.round > 0 && !snap.resolved) {
+    rpsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), picks: snap.picks || {}, revealed: true, scored: 0, myPick: null, ready: snap.ready || {}, readyPhase: false, myReady: false };
+    if (snap.round > 0 && snap.readyPhase) {
+      showRpsReady(snap.round, snap.ready || {});
+    } else if (snap.round > 0 && !snap.resolved) {
       showRpsRound(snap.round, snap.total, snap.picks || {});
       showToast('👀 本局已開始，觀戰等下一局', 3600);
     } else {
@@ -9737,6 +10061,12 @@ function handleMessage(msg) {
       }
       break;
     case 'rps-reveal': if (game && game.kind === 'rps' && rpsState && msg.round === rpsState.round && !rpsState.revealed) showRpsReveal(msg.round, msg.picks || {}); break;
+    case 'rps-ready-wait':
+      if (game && game.kind === 'rps' && rpsState && msg.round === rpsState.round && msg.id === game.hostId) {
+        showRpsReady(msg.round, msg.ready || {});
+      }
+      break;
+    case 'rps-ready': registerRpsReady(msg.round, msg.id); break;
     case 'react-arm': if (game && game.kind === 'reaction' && !(reactState && reactState.round === msg.round && !reactState.resolved)) showReactRound(msg.round, msg.greenAt, msg.total); break;
     case 'react-false':
       if (game && game.kind === 'reaction' && reactState && reactState.round === msg.round) {
@@ -9931,7 +10261,7 @@ function handleMessage(msg) {
       break;
     case 'bot-msg':
       if (msg.msg && isBot(msg.msg.id) &&
-          ['vote', 'score', 'quiz-answer', 'rps-pick', 'react-click', 'pw-guess',
+          ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal',
            'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'race-progress', 'traffic-progress', 'mole-progress', 'tilt-alive',
@@ -9991,7 +10321,9 @@ function electNewHost() {
         after(remain + 300, function () { hostRevealQuiz(quizState.round); });
       }
     } else if (kind === 'rps' && rpsState) {
-      if (!rpsState.round || rpsState.revealed) rpsNextRound();
+      if (!rpsState.round) rpsNextRound();
+      else if (rpsState.readyPhase) { showRpsReady(rpsState.round, rpsState.ready || {}); rpsMaybeNextRound(); }
+      else if (rpsState.revealed) rpsNextRound();
       else { rpsMaybeReveal(); after(10000, function () { if (rpsState && !rpsState.revealed) rpsReveal(); }); }
     } else if (kind === 'reaction' && reactState) {
       if (!reactState.round || reactState.resolved) reactNextRound();
