@@ -286,6 +286,41 @@
   @keyframes wwPop { from { transform: scale(.4); opacity: 0; }
     to { transform: scale(1); opacity: 1; } }
   @keyframes wwBlink { 0%, 88%, 100% { opacity: 1; } 93% { opacity: .1; } }
+  /* v61: role-check shows fanned werewolf role cards, not an ID card */
+  .wwRoleCards { position: absolute; right: 7%; bottom: 10px; display: flex;
+    animation: wwPop .7s cubic-bezier(.34,1.56,.64,1) both; }
+  .wwRoleCards i { font-style: normal; width: 52px; height: 72px; margin-left: -14px;
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    border-radius: 10px; border: 2.5px solid #ffd76a; color: #ffd76a; font-weight: 900;
+    background: linear-gradient(160deg, #2a1a5e, #12082e);
+    box-shadow: 0 10px 22px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,215,106,.25); }
+  .wwRoleCards i:first-child { margin-left: 0; transform: rotate(-12deg) translateY(6px); }
+  .wwRoleCards i:nth-child(2) { transform: translateY(-4px); z-index: 2;
+    background: linear-gradient(160deg, #4a145e, #1d0830); }
+  .wwRoleCards i:last-child { transform: rotate(12deg) translateY(6px); }
+  body.display .wwRoleCards i { width: calc(76px * var(--ds, 1)); height: calc(104px * var(--ds, 1));
+    font-size: calc(44px * var(--ds, 1)); margin-left: calc(-20px * var(--ds, 1)); }
+  body.display.manyPlayers .wwRoleCards { bottom: 4px; }
+  body.display.manyPlayers .wwRoleCards i { width: calc(38px * var(--ds, 1));
+    height: calc(50px * var(--ds, 1)); font-size: calc(22px * var(--ds, 1)); }
+  /* v61: live daytime vote tally (counts only, never who voted) */
+  .wwTally { max-width: 860px; margin: 10px auto 4px; }
+  .wwTallyHead { font-weight: 900; color: #ffd76a; margin-bottom: 6px; font-size: 15px; }
+  .wwTallyGrid { display: grid; gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+  .wwTallyChip { display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 9px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.22);
+    white-space: nowrap; overflow: hidden; }
+  .wwTallyChip .wwTallyName { overflow: hidden; text-overflow: ellipsis; }
+  .wwTallyChip b { background: rgba(0,209,255,.25); border-radius: 999px;
+    padding: 1px 9px; font-size: 15px; }
+  .wwTallyChip.lead { border-color: #ffd76a; background: rgba(255,215,106,.22); }
+  .wwTallyChip.lead b { background: #ffd76a; color: #3a2400; }
+  body.display .wwTallyHead { font-size: calc(20px * var(--ds, 1)); }
+  body.display .wwTallyChip { font-size: calc(17px * var(--ds, 1)); padding: calc(7px * var(--ds, 1)) calc(12px * var(--ds, 1)); }
+  body.manyPlayers .wwTallyGrid { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 4px; }
+  body.manyPlayers .wwTallyChip { font-size: 12px; padding: 3px 7px; }
   body.display .wwScene { height: 140px; max-width: 860px; }
   body.display .wwOrb { font-size: 84px; }
   body.display .wwIcon { font-size: 92px; }
@@ -1867,7 +1902,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v60 · 2026-12-16</div>
+<div id="version">v61 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -8282,11 +8317,17 @@ function wwProcessAct(by, msg) {
   if (game.hostId === myId) {
     /* keep everyone's mirror fresh for host takeover, without re-render spam:
        only the acted count is public */
-    broadcast({ type: 'ww-acted', seq: wwState.seq,
-      count: Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length });
+    var actedMsg = { type: 'ww-acted', seq: wwState.seq,
+      count: Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length };
+    if (wwState.phase === 'vote') {
+      var liveT = wwLiveTally();
+      actedMsg.tally = liveT.tally; actedMsg.abstain = liveT.abstain;
+    }
+    broadcast(actedMsg);
   }
   var el = $('wwActed');
   if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
+  if (wwState.phase === 'vote') wwUpdateVoteTally(); /* v61: instant tally */
   if (game.hostId === myId && (checkMode || demoMode) && !wwState.winner) {
     var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
     var needN = wwState.phase === 'hunter' ? 1 : wwState.alive.length;
@@ -8299,16 +8340,52 @@ function wwProcessAct(by, msg) {
     }
   }
 }
+/* v61: live vote tally from the votes mirror every client keeps.
+   Counts per candidate only -- who voted for whom is never shown. */
+function wwLiveTally() {
+  var tally = {}, abstain = 0;
+  Object.keys(wwState.votes || {}).forEach(function (voter) {
+    if (!wwIsAlive(voter)) return;
+    var t = wwState.votes[voter];
+    if (t && wwIsAlive(t)) tally[t] = (tally[t] || 0) + 1;
+    else abstain++;
+  });
+  return { tally: tally, abstain: abstain };
+}
+function wwTallyInnerHtml(tally, abstain) {
+  var max = 0;
+  wwState.alive.forEach(function (id) { max = Math.max(max, tally[id] || 0); });
+  var ids = wwState.alive.slice().sort(function (a, b) {
+    return (tally[b] || 0) - (tally[a] || 0);
+  });
+  return '<div class="wwTallyHead">🗳️ 即時票數（不顯示誰投的）' +
+    (abstain ? ' · 棄票 ' + abstain + ' 人' : '') + '</div>' +
+    '<div class="wwTallyGrid">' + ids.map(function (id) {
+      var n = tally[id] || 0;
+      return '<span class="wwTallyChip' + (max > 0 && n === max ? ' lead' : '') +
+        '" style="border-color:' + playerColor(id) + '">' +
+        '<span class="wwTallyName">' + esc(playerLabel(id)) + '</span><b>' + n + ' 票</b></span>';
+    }).join('') + '</div>';
+}
+function wwUpdateVoteTally(tally, abstain) {
+  var el = $('wwVoteTally');
+  if (!el || !wwState || wwState.phase !== 'vote') return;
+  if (!tally) { var live = wwLiveTally(); tally = live.tally; abstain = live.abstain; }
+  el.innerHTML = wwTallyInnerHtml(tally, abstain | 0);
+}
 function wwSceneHtml() {
   var phase = wwState.phase;
-  /* v46: role check happens before nightfall -> daytime sun + ID card;
-     the moon only appears once it is actually night. */
+  /* v46: role check happens before nightfall -> daytime sun; the moon
+     only appears once it is actually night. v61: fanned role cards
+     (wolf / ? / seer) instead of the ID-card-looking thumbnail. */
   var night = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
-  var icon = phase === 'voiceWait' ? '🔊' : phase === 'role' ? '🪪' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
+  var icon = phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
     : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
   return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
     '<span class="wwOrb">' + (night ? '🌙' : '☀️') + '</span>' +
-    '<span class="wwIcon">' + icon + '</span>' +
+    (phase === 'role'
+      ? '<span class="wwRoleCards"><i>🐺</i><i>?</i><i>🔮</i></span>'
+      : '<span class="wwIcon">' + icon + '</span>') +
     (phase === 'wolf' ? '<span class="wwEyes">👁️ 👁️</span>' : '') +
     '</div>';
 }
@@ -8399,7 +8476,7 @@ function showWerewolf() {
       }).join(' → ');
   } else if (phase === 'vote') {
     head = '🗳️ 投票淘汰';
-    sub = '在手機點你懷疑的狼人（也可以棄票），平票沒有人出局。';
+    sub = '在手機點你懷疑的狼人（也可以棄票），平票沒有人出局。下方即時顯示每人幾票，不顯示誰投的。';
   } else if (phase === 'voteResult') {
     var vr = wwState.voteResult || {};
     head = vr.elim ? '🚪 ' + esc(playerLabel(vr.elim)) + ' 被投票淘汰'
@@ -8483,6 +8560,11 @@ function showWerewolf() {
     html += '<div class="pSub">💀 你已出局，觀戰公開流程（看不到別人的身分）</div>';
   } else if (amSpectator()) {
     html += '<div class="pSub">👀 觀戰中（投影與觀戰都看不到任何人的角色），這局結束回大廳自動一起玩</div>';
+  }
+  if (phase === 'vote') {
+    var liveNow = wwLiveTally();
+    html += '<div class="wwTally" id="wwVoteTally">' +
+      wwTallyInnerHtml(liveNow.tally, liveNow.abstain) + '</div>';
   }
   if (phase === 'voteResult' && wwState.voteResult) {
     var tally = wwState.voteResult.tally || {};
@@ -11046,6 +11128,9 @@ function handleMessage(msg) {
     case 'ww-acted': {
       var wwEl = $('wwActed');
       if (wwEl && wwState && msg.seq === wwState.seq) wwEl.textContent = msg.count | 0;
+      /* v61: host's authoritative live tally (counts only) */
+      if (wwState && msg.seq === wwState.seq && msg.tally &&
+          typeof msg.tally === 'object') wwUpdateVoteTally(msg.tally, msg.abstain);
       break;
     }
   }
