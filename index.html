@@ -226,6 +226,38 @@
     text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
 
 
+  /* v27 spectator live feed: compact strip, never blocks controls */
+  #liveFeed { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 33;
+    width: min(560px, calc(100vw - 136px)); display: none; pointer-events: none;
+    padding: 7px 12px 8px; border-radius: 16px; color: #eef4ff;
+    background: rgba(10,10,38,.78); border: 1px solid rgba(0,209,255,.45);
+    box-shadow: 0 10px 30px rgba(0,0,0,.5); backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px); }
+  #liveFeed.show { display: block; }
+  #liveFeed .feedTitle { font-size: 11px; font-weight: 900; letter-spacing: .14em;
+    color: #7de7ff; margin-bottom: 2px; }
+  #liveFeed .feedItem { font-size: 13.5px; line-height: 1.45; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; opacity: .62; }
+  #liveFeed .feedItem:last-child { opacity: 1; font-weight: 800; color: #fff; }
+  #liveFeed .feedItem .dot { display: inline-block; width: 9px; height: 9px;
+    border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85); margin-right: 6px; }
+  body.feedOn #panel { max-height: calc(88dvh - 78px); }
+  #liveFeed.feedLobby { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body.display #liveFeed { width: min(calc(620px * var(--ds, 1)), 52vw);
+    bottom: calc(10px * var(--ds, 1)); padding: calc(9px * var(--ds, 1)) calc(16px * var(--ds, 1)); }
+  body.display #liveFeed .feedTitle { font-size: calc(13px * var(--ds, 1)); }
+  body.display #liveFeed .feedItem { font-size: calc(19px * var(--ds, 1)); }
+  body.display.feedOn #panel { max-height: calc(94vh - 96px * var(--ds, 1)); }
+  @media (max-width: 640px) {
+    #liveFeed { width: calc(100vw - 124px); }
+    #liveFeed .feedItem { font-size: 12.5px; }
+  }
+  .wwVoiceBar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    margin: 4px auto 12px; max-width: 640px; }
+  .wwVoiceBar .toolPill.sel { border-color: #ffd76a; color: #ffe9a3;
+    background: rgba(120,80,10,.55); }
+
   /* v26 werewolf + bots */
   .botTools { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 18px; align-items: center; }
   body.display .botTools { display: none !important; }
@@ -882,6 +914,7 @@
     <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
     <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
+    <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
   </div>
   <div class="botTools">
     <button class="toolPill" id="botFill6" type="button">🤖 補到 6 人</button>
@@ -932,6 +965,7 @@
 </div>
 
 <div id="panelWrap"><div id="panel"></div></div>
+<div id="liveFeed" aria-live="polite" aria-label="觀戰即時動態"></div>
 
 <div id="reactions" aria-label="表情反應">
   <button class="reactBtn" type="button" data-emoji="❤️" aria-label="愛心">❤️</button>
@@ -945,7 +979,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v26 · 2026-12-16</div>
+<div id="version">v27 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1129,6 +1163,238 @@ function playerColor(id) {
   return p ? p.color : '#4dd8ff';
 }
 function dotHtml(id) { return '<span class="dot" style="background:' + playerColor(id) + '"></span>'; }
+
+/* ================= v27 spectator live feed =================
+   Central translation of public game messages into a compact activity
+   strip for the projector and spectator phones (incl. bot demo/check,
+   where the human spectates). Secret choices are NEVER shown before
+   reveal: quiz/rps/undercover/werewolf actions only say 已操作, liar
+   dice stay hidden until 開, werewolf feed shows public phase progress
+   only (no roles, no targets). Bots and humans share this path. */
+var feedItems = [], feedSeen = {}, feedThrottleAt = {}, feedStateSig = {}, feedStartKey = '';
+function feedVisible() { return isDisplay || !!(game && amSpectator()); }
+function updateFeedVisibility() {
+  var el = $('liveFeed');
+  if (!el) return;
+  var show = feedVisible() && feedItems.length > 0;
+  el.classList.toggle('show', show);
+  el.classList.toggle('feedLobby', !game);
+  document.body.classList.toggle('feedOn', show);
+}
+function renderFeed() {
+  var el = $('liveFeed');
+  if (!el) return;
+  el.innerHTML = '<div class="feedTitle">👀 即時動態</div>' +
+    feedItems.slice(-3).map(function (it) {
+      return '<div class="feedItem">' +
+        (it.id ? '<span class="dot" style="background:' + playerColor(it.id) + '"></span>' : '') +
+        esc(it.text) + '</div>';
+    }).join('');
+  updateFeedVisibility();
+}
+function addFeed(text, actorId, key) {
+  if (!text) return;
+  var now = Date.now();
+  var dedupeKey = key || text;
+  if (feedSeen[dedupeKey] && now - feedSeen[dedupeKey] < 2500) return;
+  feedSeen[dedupeKey] = now;
+  feedItems.push({ text: String(text), id: actorId || null, at: now });
+  if (feedItems.length > 30) feedItems = feedItems.slice(-30);
+  renderFeed();
+}
+function feedThrottled(key, ms) {
+  var now = Date.now();
+  if (feedThrottleAt[key] && now - feedThrottleAt[key] < ms) return true;
+  feedThrottleAt[key] = now;
+  return false;
+}
+function feedName(id) { return playerLabel(id); }
+function feedStateOnce(sigKey, sig, text, actorId) {
+  if (feedStateSig[sigKey] === sig) return;
+  feedStateSig[sigKey] = sig;
+  if (text) addFeed(text, actorId, sigKey + ':' + sig);
+}
+function clearFeed() {
+  feedItems = []; feedSeen = {}; feedThrottleAt = {}; feedStateSig = {};
+  renderFeed();
+}
+function feedFromMessage(msg) {
+  if (!msg || !msg.type) return;
+  if (msg.type === 'bot-msg') { if (msg.msg) feedFromMessage(msg.msg); return; }
+  var id = msg.id, name = id ? feedName(id) : '';
+  var meta;
+  switch (msg.type) {
+    case 'vote':
+      meta = gameMeta(msg.game);
+      if (meta) addFeed(name + ' 投票給 ' + meta.emoji + ' ' + meta.name, id,
+        'vote:' + id + ':' + msg.game + ':' + Math.floor(Date.now() / 30000));
+      break;
+    case 'settle':
+      meta = gameMeta(msg.winner);
+      if (meta) addFeed('🗳️ 投票結果：' + meta.emoji + ' ' + meta.name + ' 勝出', null,
+        'settle:' + msg.winner + ':' + Date.now());
+      break;
+    case 'game-start':
+      meta = gameMeta(msg.kind);
+      if (feedStartKey === msg.kind + ':' + msg.seed) break; /* retry copy */
+      feedStartKey = msg.kind + ':' + msg.seed;
+      clearFeed();
+      if (meta) addFeed('🎮 ' + meta.emoji + ' ' + meta.name + ' 開始（' +
+        ((msg.players || []).length) + ' 人）', null, 'start:' + msg.kind + ':' + msg.seed);
+      break;
+    case 'game-end':
+      meta = gameMeta(msg.kind);
+      addFeed('🏁 ' + (meta ? meta.name : '遊戲') + ' 結束，看最終排名', null,
+        'end:' + msg.kind + ':' + Date.now());
+      break;
+    case 'lobby': feedStartKey = ''; addFeed('🏠 回到大廳，重新投票', null, 'lobby:' + Date.now()); break;
+    case 'pause': addFeed('⏸ ' + name + ' 按了暫停', id, 'pause:' + Date.now()); break;
+    case 'resume': addFeed('▶ 繼續遊戲', null, 'resume:' + Date.now()); break;
+    case 'quiz-q': addFeed('🧠 第 ' + msg.round + ' 題出題，大家作答中', null,
+      'quizq:' + msg.round + ':' + msg.qi); break;
+    case 'quiz-answer': addFeed(name + ' 已作答', id, 'quiza:' + msg.round + ':' + id); break;
+    case 'quiz-reveal': addFeed('🧠 第 ' + msg.round + ' 題揭曉', null, 'quizr:' + msg.round); break;
+    case 'rps-round': addFeed('✊ 猜拳第 ' + msg.round + ' 回合，同時出拳', null, 'rpsq:' + msg.round); break;
+    case 'rps-pick': addFeed(name + ' 已出拳', id, 'rpsp:' + msg.round + ':' + id); break;
+    case 'rps-reveal': addFeed('✊ 猜拳第 ' + msg.round + ' 回合揭曉', null, 'rpsr:' + msg.round); break;
+    case 'react-arm': addFeed('⚡ 反應速度第 ' + msg.round + ' 回合，等綠燈', null, 'reactq:' + msg.round); break;
+    case 'react-false': addFeed(name + ' 搶跑了！', id, 'reactf:' + msg.round + ':' + id); break;
+    case 'react-click': addFeed(name + ' 按下去了', id, 'reactc:' + msg.round + ':' + id); break;
+    case 'pw-guess': addFeed(name + ' 猜了 ' + (msg.n | 0), id, 'pwg:' + id + ':' + msg.n + ':' + Date.now()); break;
+    case 'pw-state':
+      if (Array.isArray(msg.history) && msg.history.length) {
+        var lastPw = msg.history[msg.history.length - 1];
+        feedStateOnce('pw', msg.lo + '-' + msg.hi + ':' + msg.history.length,
+          '🔢 範圍縮小到 ' + msg.lo + '–' + msg.hi + '（剩 ' + Math.max(0, msg.hi - msg.lo - 1) + ' 個數字）',
+          lastPw && lastPw.id);
+      }
+      break;
+    case 'pw-end': addFeed('💥 ' + feedName(msg.loser) + ' 猜中終極密碼 ' + msg.secret + '，爆炸！',
+      msg.loser, 'pwend:' + msg.loser + ':' + msg.secret); break;
+    case 'liar-commit': addFeed(name + ' 已搖骰（骰子保密）', id, 'liarc:' + msg.round + ':' + id); break;
+    case 'liar-bid': addFeed(name + ' 喊 ' + (msg.qty | 0) + ' 個 ' + (msg.face | 0) + ' 點', id,
+      'liarb:' + msg.round + ':' + id + ':' + msg.qty + ':' + msg.face); break;
+    case 'liar-challenge': addFeed(name + ' 喊「開」！全員亮骰驗證', id, 'liarch:' + msg.round + ':' + id); break;
+    case 'liar-reveal': addFeed(name + ' 亮骰', id, 'liarr:' + msg.round + ':' + id); break;
+    case 'liar-state':
+      feedStateOnce('liar', msg.round + ':' + msg.phase + ':' +
+        (msg.bid ? msg.bid.by + msg.bid.qty + 'x' + msg.bid.face : '-') + ':' + msg.turnId,
+        msg.phase === 'roll' ? '🎲 吹牛第 ' + msg.round + ' 回合，大家搖骰中'
+          : (msg.bid ? '🎲 目前喊價 ' + msg.bid.qty + ' 個 ' + msg.bid.face + ' 點，輪到 ' + feedName(msg.turnId)
+            : '🎲 輪到 ' + feedName(msg.turnId) + ' 先喊價'),
+        msg.bid ? msg.bid.by : msg.turnId);
+      break;
+    case 'liar-result':
+      if (msg.loser) addFeed('🎲 開骰結果：' + feedName(msg.loser) + ' 輸，少一顆骰子', msg.loser,
+        'liarres:' + msg.round + ':' + msg.loser);
+      break;
+    case 'uc-describe-done': addFeed(name + ' 描述完了', id, 'ucd:' + id + ':' + Date.now()); break;
+    case 'uc-turn': addFeed('🕵️ 換下一位描述', null, 'uct:' + msg.turn + ':' + Date.now()); break;
+    case 'uc-phase': addFeed('🕵️ 描述結束，進入投票', null, 'ucp:' + Date.now()); break;
+    case 'uc-vote': addFeed(name + ' 已投票', id, 'ucv:' + id + ':' + Date.now()); break;
+    case 'uc-result': addFeed('🕵️ 臥底投票結果公布', null, 'ucr:' + Date.now()); break;
+    case 'draw-start': addFeed('🎨 ' + feedName(msg.drawer) + ' 正在畫畫，大家猜', msg.drawer,
+      'draws:' + msg.round); break;
+    case 'draw-claim': addFeed(name + ' 猜對了！', id, 'drawc:' + msg.round + ':' + id); break;
+    case 'draw-wrong': addFeed(name + ' 猜錯了', id, 'draww:' + msg.round + ':' + id); break;
+    case 'draw-reveal': addFeed(msg.winner ? '🎨 ' + feedName(msg.winner) + ' 猜中答案' : '🎨 時間到，公布答案',
+      msg.winner, 'drawr:' + msg.round); break;
+    case 'race-start': addFeed('🏎️ 賽車開始，狂點加速！', null, 'races:' + msg.startAt); break;
+    case 'race-progress':
+      if (!feedThrottled('race:' + id, 4000)) {
+        var rd = (typeof raceState !== 'undefined' && raceState && raceState.distance) || 0;
+        addFeed('🏎️ ' + name + ' 跑了 ' + (msg.taps | 0) + ' 下' +
+          (rd ? '（' + Math.min(100, Math.round((msg.taps | 0) / rd * 100)) + '%）' : ''), id);
+      }
+      break;
+    case 'race-end': addFeed('🏁 賽車結束，看名次', null, 'racee:' + Date.now()); break;
+    case 'tilt-start': addFeed('📱 傾斜平衡開始，撐住小球！', null, 'tilts:' + msg.startAt); break;
+    case 'tilt-out': addFeed('📱 ' + name + ' 出局（撐了 ' +
+      (Math.round((msg.elapsedMs || 0) / 100) / 10) + ' 秒）', id, 'tilto:' + id); break;
+    case 'tilt-end': addFeed('📱 傾斜平衡結束，看誰撐最久', null, 'tilte:' + Date.now()); break;
+    case 'traffic-start': addFeed('🚦 紅綠燈木頭人開始', null, 'trafs:' + msg.startAt); break;
+    case 'traffic-progress':
+      if (!feedThrottled('traffic:' + id, 4000)) {
+        var td = (typeof trafficState !== 'undefined' && trafficState && trafficState.distance) || 0;
+        addFeed('🚦 ' + name + ' 前進到 ' + (msg.pos | 0) +
+          (td ? ' / ' + td : ''), id);
+      }
+      break;
+    case 'traffic-end': addFeed('🚦 紅綠燈木頭人結束', null, 'trafe:' + Date.now()); break;
+    case 'mole-start': addFeed('🔨 打地鼠開始！', null, 'moles:' + msg.startAt); break;
+    case 'mole-progress':
+      if (!feedThrottled('mole:' + id, 4000)) {
+        addFeed('🔨 ' + name + ' 敲中 ' + (msg.hits | 0) + ' 隻（' + (msg.points | 0) + ' 分）', id);
+      }
+      break;
+    case 'mole-end': addFeed('🔨 打地鼠結束，看分數', null, 'molee:' + Date.now()); break;
+    case 'bomb-state':
+      feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
+        '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
+      break;
+    case 'bomb-pass': addFeed('💣 ' + name + ' 把炸彈傳出去了', id,
+      'bombp:' + msg.round + ':' + msg.seq); break;
+    case 'bomb-boom': addFeed('💥 炸彈在 ' + feedName(msg.loser) + ' 手上爆炸！', msg.loser,
+      'bombb:' + msg.round + ':' + msg.loser); break;
+    case 'bomb-end': addFeed('💣 傳炸彈結束', null, 'bombe:' + Date.now()); break;
+    case 'arrow-q': addFeed('⬅️ 方向反應第 ' + msg.round + ' 題', null, 'arrowq:' + msg.round); break;
+    case 'arrow-answer': addFeed(name + ' 已作答', id, 'arrowa:' + msg.round + ':' + id); break;
+    case 'arrow-reveal': addFeed('⬅️ 第 ' + msg.round + ' 題揭曉', null, 'arrowr:' + msg.round); break;
+    case 'arrow-end': addFeed('⬅️ 方向反應結束', null, 'arrowe:' + Date.now()); break;
+    case 'memory-flip': {
+      var cols = 8;
+      try { cols = memColsFor(memState ? memState.pairs : 36, true); } catch (e) {}
+      var idx = msg.idx | 0;
+      addFeed('🃏 ' + name + ' 翻開第 ' + (Math.floor(idx / cols) + 1) + ' 排第 ' +
+        (idx % cols + 1) + ' 張', id, 'memf:' + id + ':' + idx + ':' + Date.now());
+      break;
+    }
+    case 'memory-state': {
+      var matchedN = Array.isArray(msg.matched) ? msg.matched.length / 2 : 0;
+      var turnId = game && game.players && game.players.length
+        ? game.players[((msg.turnIdx | 0) % game.players.length + game.players.length) % game.players.length]
+        : null;
+      feedStateOnce('memory', msg.phase + ':' + (msg.open || []).join(',') + ':' +
+        matchedN + ':' + msg.turnIdx,
+        msg.phase === 'resolving' ? '🃏 沒配對到，蓋回去換人'
+          : '🃏 已配 ' + matchedN + ' 對，輪到 ' + feedName(turnId) + ' 翻牌' +
+            ((msg.open || []).length ? '（已翻 ' + msg.open.length + ' 張）' : ''),
+        turnId);
+      break;
+    }
+    case 'memory-end': addFeed('🃏 記憶翻牌全部配完！', null, 'meme:' + Date.now()); break;
+    case 'ww-state': {
+      var phaseNames = { role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
+        witch: '女巫階段', guard: '守衛階段', dawn: '天亮公布', speech: '發言階段',
+        vote: '投票階段', voteResult: '投票結果', hunter: '獵人階段', end: '遊戲結束' };
+      var extra = '';
+      if (msg.phase === 'dawn') {
+        extra = (msg.lastDeaths && msg.lastDeaths.length)
+          ? '，昨晚 ' + msg.lastDeaths.map(feedName).join('、') + ' 死亡' : '，平安夜';
+      } else if (msg.phase === 'speech' && msg.speechOrder) {
+        extra = '，請 ' + feedName(msg.speechOrder[msg.speechIdx | 0]) + ' 發言';
+      } else if (msg.phase === 'voteResult' && msg.voteResult) {
+        extra = msg.voteResult.elim ? '，' + feedName(msg.voteResult.elim) + ' 被淘汰' : '，平票無人出局';
+      } else if (msg.phase === 'end') {
+        extra = msg.winner === 'wolf' ? '，狼人獲勝' : '，好人獲勝';
+      }
+      feedStateOnce('ww', msg.seq + ':' + msg.phase,
+        '🐺 第 ' + (msg.night | 0) + ' 天 · ' + (phaseNames[msg.phase] || msg.phase) + extra +
+        '（存活 ' + ((msg.alive || []).length) + ' 人）', null);
+      break;
+    }
+    case 'ww-act':
+      /* anti-peek: no names/targets/roles in feed, only the public
+         acted-count from ww-acted below */
+      break;
+    case 'ww-acted':
+      if (!feedThrottled('wwacted:' + msg.seq, 3000)) {
+        addFeed('🐺 本階段已操作 ' + (msg.count | 0) + ' 人', null);
+      }
+      break;
+  }
+}
+
 
 var toastTimer = null;
 function showToast(html, ms) {
@@ -1518,8 +1784,17 @@ function startGameBroadcast(kind, opts) {
   if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
   var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
-  broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
-    demo: !!opts.demo, check: !!opts.check });
+  var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
+    demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId };
+  broadcast(startMsg);
+  /* retry once: a projector that missed the first copy (broker hiccup)
+     still joins the same game; receivers dedupe by kind+seed */
+  setTimeout(function () {
+    if (game && game.kind === kind && game.seed === seed) {
+      broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
+        demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId });
+    }
+  }, 900);
   initGame(kind, myId, seed, players, opts);
 }
 function initGame(kind, hostId, seed, players, opts) {
@@ -1555,6 +1830,7 @@ function initGame(kind, hostId, seed, players, opts) {
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
     seed: seed, finished: false };
   updateQrCard();
+  updateFeedVisibility();
   $('lobby').style.display = 'none';
   $('voteBar').style.display = 'none';
   document.querySelector('.lobbyTools').style.display = 'none';
@@ -1590,6 +1866,7 @@ function toLobby(remote) {
   wwState = null;
   demoMode = false;
   hidePanel();
+  updateFeedVisibility();
   $('scoreboard').classList.remove('show');
   $('lobby').style.display = '';
   $('voteBar').style.display = '';
@@ -5625,10 +5902,40 @@ var WW_PROMPTS = {
   hunter: '獵人請睜眼，你可以開槍帶走一位玩家',
   end: '遊戲結束'
 };
-function wwSpeak(text) {
-  if (!isDisplay || !text) return;
+/* v27 voice: public prompts only, identical content for every role.
+   Default output is the HOST phone (projector already plays YouTube
+   music); other phones stay silent so there is no chorus. Host is a
+   public role, so which device speaks leaks nothing about identities.
+   Modes: 'phone' (host phone, default) / 'display' / 'off'. */
+var wwVoiceMode = 'phone';
+try {
+  var savedVoice = localStorage.getItem('partyWwVoice');
+  if (['phone', 'display', 'off'].indexOf(savedVoice) >= 0) wwVoiceMode = savedVoice;
+} catch (e) {}
+var wwVoiceUnlocked = false;
+function wwVoiceModeLabel() {
+  return wwVoiceMode === 'phone' ? '主持手機' : (wwVoiceMode === 'display' ? '投影' : '關閉');
+}
+function wwVoiceThisDevice() {
+  if (wwVoiceMode === 'off') return false;
+  if (wwVoiceMode === 'display') return isDisplay;
+  return !isDisplay && (!game || game.hostId === myId);
+}
+function updateWwVoiceButtons() {
+  var b = $('wwVoiceBtn');
+  if (b) b.textContent = '🐺 狼人殺語音：' + wwVoiceModeLabel() +
+    (wwVoiceMode === 'phone' && !wwVoiceUnlocked ? '（點此開啟）' : '');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ww-voice-mode]'), function (x) {
+    x.classList.toggle('sel', x.getAttribute('data-ww-voice-mode') === wwVoiceMode);
+  });
+  var st = $('wwVoiceStatus');
+  if (st) st.textContent = wwVoiceMode === 'off' ? '🔇 狼人殺語音已關閉（看投影文字）'
+    : wwVoiceMode === 'display' ? '🔊 狼人殺語音由投影播放'
+    : '🔊 狼人殺語音由主持手機播放' + (wwVoiceUnlocked ? '' : '（主持人請點開啟語音）');
+}
+function wwSpeakRaw(text) {
   try {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis) return false;
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-TW';
@@ -5637,7 +5944,42 @@ function wwSpeak(text) {
     var zh = voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
     if (zh) u.voice = zh;
     speechSynthesis.speak(u);
-  } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+function wwUnlockVoice(test) {
+  wwVoiceUnlocked = true;
+  updateWwVoiceButtons();
+  if (test) {
+    if (!wwSpeakRaw('狼人殺語音已開啟')) {
+      showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
+    }
+  }
+}
+function wwSetVoiceMode(mode, remote) {
+  if (['phone', 'display', 'off'].indexOf(mode) < 0) return;
+  wwVoiceMode = mode;
+  try { localStorage.setItem('partyWwVoice', mode); } catch (e) {}
+  if (mode === 'off') { try { speechSynthesis.cancel(); } catch (e) {} }
+  updateWwVoiceButtons();
+  if (!remote) broadcast({ type: 'ww-voice', mode: mode });
+}
+function wwCycleVoiceMode() {
+  var next = wwVoiceMode === 'phone' ? 'display' : (wwVoiceMode === 'display' ? 'off' : 'phone');
+  wwSetVoiceMode(next, false);
+  if (next === 'phone') wwUnlockVoice(true);
+  else showToast('🐺 狼人殺語音：' + wwVoiceModeLabel() +
+    '<span class="sub">語音只播公開流程，全員一致，不播角色內容</span>', 3200);
+}
+function wwSpeak(text) {
+  if (!text || !wwVoiceThisDevice()) return;
+  if (!wwVoiceUnlocked) {
+    if (!isDisplay) {
+      showToast('🔊 主持人請點「開啟語音」<span class="sub">瀏覽器需要點一下才准手機發聲；投影文字照常</span>', 4200);
+    }
+    return;
+  }
+  wwSpeakRaw(text);
 }
 function newWwState() {
   var roles = wwRolesFor(game.players, game.seed);
@@ -5706,7 +6048,7 @@ function applyWwState(msg, local) {
   wwState.deadlineAt = Date.now() + clamp(msg.remainMs || 0, 0, 120000);
   if (phaseChanged) { wwState.myActed = false; wwState.seerNote = ''; }
   showWerewolf();
-  if (phaseChanged && isDisplay) {
+  if (phaseChanged) {
     var say = WW_PROMPTS[wwState.phase] || '';
     if (wwState.phase === 'dawn') {
       say = wwState.lastDeaths.length
@@ -6068,10 +6410,31 @@ function showWerewolf() {
   if (phase === 'speech' && game.hostId === myId && !isDisplay) {
     html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
   }
-  html += wwChipsHtml() + lobbyBtnHtml();
+  html += wwChipsHtml();
+  if (!isDisplay && game.hostId === myId) {
+    html += '<div class="wwVoiceBar">' +
+      '<button class="toolPill" id="wwVoiceUnlock" type="button">🔊 開啟語音（主持手機）</button>' +
+      '<button class="toolPill" data-ww-voice-mode="phone" type="button">主持手機播</button>' +
+      '<button class="toolPill" data-ww-voice-mode="display" type="button">投影播</button>' +
+      '<button class="toolPill" data-ww-voice-mode="off" type="button">關閉語音</button></div>';
+  }
+  html += '<div class="pSub" id="wwVoiceStatus"></div>' + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
   wwBindIdentity();
+  updateWwVoiceButtons();
+  panelBtn('wwVoiceUnlock', function () {
+    if (wwVoiceMode !== 'phone') wwSetVoiceMode('phone', false);
+    wwUnlockVoice(true);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ww-voice-mode]'), function (b) {
+    b.addEventListener('click', function () {
+      var m = b.getAttribute('data-ww-voice-mode');
+      wwSetVoiceMode(m, false);
+      if (m === 'phone') wwUnlockVoice(true);
+      showWerewolf();
+    });
+  });
   panelBtn('wwAgain', function () { startGameBroadcast('werewolf'); });
   panelBtn('wwSkipSpeech', function () {
     if (game.hostId === myId && wwState.phase === 'speech') wwAdvance();
@@ -6193,6 +6556,7 @@ function applyBots(list, owner) {
   });
   if (!game) renderLobby();
   updateRoomPill();
+  updateQrCard();
   updateScoreboard();
   updateBotTools();
 }
@@ -6644,6 +7008,13 @@ setInterval(botActTick, 400);
 /* ---- 🤖 機器人示範：使用者觀戰，機器人投票開局玩完一局 ---- */
 function demoStart(kind) {
   if (isDisplay || game) return;
+  if (!netOnline) {
+    showToast('⚠️ 還沒連上網路<span class="sub">機器人示範要同步投影，先等左上角變綠燈再開始</span>', 4200);
+    return;
+  }
+  if (!displayOnline()) {
+    showToast('📽️ 投影還沒進房間<span class="sub">先開投影模式掃 QR 進同一間，示範才會同步大螢幕</span>', 4200);
+  }
   if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
   var meta = gameMeta(kind);
   if (!meta || bots.length < minPlayersFor(kind)) {
@@ -6748,6 +7119,13 @@ function checkBadgeUpdate() {
 }
 function checkStart() {
   if (isDisplay || game || checkRun) return;
+  if (!netOnline) {
+    showToast('⚠️ 還沒連上網路<span class="sub">自動檢查要同步投影，先等左上角變綠燈再開始</span>', 4200);
+    return;
+  }
+  if (!displayOnline()) {
+    showToast('📽️ 投影還沒進房間<span class="sub">先開投影模式掃 QR 進同一間，檢查才會同步大螢幕</span>', 4200);
+  }
   if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
   checkRun = { queue: GAMES.map(function (g) { return g.id; }), idx: 0,
     results: [], errors: [], startedAt: Date.now(), gameStartedAt: 0,
@@ -6890,6 +7268,12 @@ function tone(freq, when, dur, type, peak, dest, slideTo) {
   osc.start(when); osc.stop(when + dur + 0.05);
 }
 function sfx(name) {
+  /* v27 anti-peek: in werewolf every phone makes the SAME sound
+     regardless of role or action result (no win/wrong/right tells) */
+  if (typeof game !== 'undefined' && game && game.kind === 'werewolf' && name !== 'pause') {
+    name = (typeof wwState !== 'undefined' && wwState && wwState.phase === 'end')
+      ? 'reveal' : 'click';
+  }
   if (!audioCtx || !sfxOn) return;
   if (!isDisplay && displayDucked) return;
   var t = audioCtx.currentTime + 0.01;
@@ -6974,6 +7358,7 @@ function requestDisplayFullscreen() {
   } catch (e) { /* unsupported: ignore */ }
 }
 function firstInteractionFullscreen() {
+  wwVoiceUnlocked = true; /* any tap on projector authorizes its TTS too */
   if (fsLocalTried) return;
   fsLocalTried = true;
   requestDisplayFullscreen();
@@ -7103,6 +7488,7 @@ if (isDisplay) {
     if (e.key === ' ' || e.key === 'Spacebar') e.preventDefault();
   });
   $('musicHint').addEventListener('click', function () {
+    wwVoiceUnlocked = true;
     initAudio();
     $('musicHint').classList.add('done');
     sfx('click');
@@ -7165,7 +7551,7 @@ function setPaused(on, byId, ts) {
       pauseWrap.style.display = 'flex';
     }
     sfx('pause');
-    if (isDisplay) { try { speechSynthesis.cancel(); } catch (e) {} }
+    try { speechSynthesis.cancel(); } catch (e) {}
   } else if (!on && paused) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
@@ -7354,19 +7740,58 @@ $('botFill25').addEventListener('click', function () { addBotsTo(25); });
 $('botRemove').addEventListener('click', removeBots);
 $('botDemo').addEventListener('click', showDemoPicker);
 $('botCheck').addEventListener('click', checkStart);
+$('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
+updateWwVoiceButtons();
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
+/* v27 sync fix: connect to BOTH brokers at once and publish to both.
+   Before, each device fell back independently, so phone and projector
+   could land on different brokers and never see each other (bots ran
+   locally, projector saw nothing). Incoming duplicates are dropped by
+   uid. Important messages queue while offline and flush on connect. */
+var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
+var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
+  'ww-voice': 1, pause: 1, resume: 1, 'bot-msg': 1 };
 function broadcast(obj) {
-  if (!netClient || !netOnline) return;
   obj.id = myId;
-  try { netClient.publish(TOPIC, JSON.stringify(obj), { qos: QOS0_TYPES[obj.type] ? 0 : 1 }); } catch (e) {}
+  if (!obj.uid) obj.uid = myId + ':' + Date.now() + ':' + (++msgUidSeq);
+  feedFromMessage(obj);
+  var payload = JSON.stringify(obj);
+  var sent = false;
+  netClients.forEach(function (c) {
+    if (c && c.connected) {
+      try { c.publish(TOPIC, payload, { qos: QOS0_TYPES[obj.type] ? 0 : 1 }); sent = true; } catch (e) {}
+    }
+  });
+  if (!sent && QUEUE_TYPES[obj.type]) {
+    netOutbox.push(payload);
+    if (netOutbox.length > 60) netOutbox = netOutbox.slice(-60);
+  }
+}
+function flushNetOutbox() {
+  if (!netOutbox.length) return;
+  var queued = netOutbox;
+  netOutbox = [];
+  queued.forEach(function (payload) {
+    netClients.forEach(function (c) {
+      if (c && c.connected) {
+        try { c.publish(TOPIC, payload, { qos: 1 }); } catch (e) {}
+      }
+    });
+  });
 }
 function sendPresence() {
   broadcast({ type: 'presence', color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
     display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore,
-    bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId });
+    bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId,
+    botVotes: botOwnerId === myId ? (function () {
+      var m = {};
+      bots.forEach(function (b) { if (votes.has(b.id)) m[b.id] = votes.get(b.id); });
+      return m;
+    })() : undefined,
+    wwVoice: wwVoiceMode });
 }
 function updateRoomPill() {
   var n = playerCount();
@@ -7569,6 +7994,7 @@ function initLateJoin(msg) {
   updateScoreboard();
   updateQrCard();
   updatePauseBtn();
+  updateFeedVisibility();
   var meta = gameMeta(game.kind);
   var spectating = msg.role === 'spectator';
   if (snap.finished) {
@@ -7765,7 +8191,17 @@ function applyPlayerJoin(msg) {
 
 /* ================= message router ================= */
 function handleMessage(msg) {
-  if (!msg || msg.id === myId) return;
+  if (!msg) return;
+  if (msg.uid) {
+    if (seenMsgUids[msg.uid]) return;
+    seenMsgUids[msg.uid] = Date.now();
+    var uidKeys = Object.keys(seenMsgUids);
+    if (uidKeys.length > 800) {
+      uidKeys.slice(0, 400).forEach(function (k) { delete seenMsgUids[k]; });
+    }
+  }
+  if (msg.id === myId) return;
+  feedFromMessage(msg);
   switch (msg.type) {
     case 'presence': {
       var isNew = !peers.has(msg.id);
@@ -7775,6 +8211,13 @@ function handleMessage(msg) {
         display: !!msg.display, name: sanitizeName(msg.name || '') });
       if (msg.display) votes.delete(msg.id);
       if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
+      if (msg.botVotes && !game && !settling) {
+        Object.keys(msg.botVotes).forEach(function (bid) {
+          if (isBot(bid) && gameMeta(msg.botVotes[bid])) votes.set(bid, msg.botVotes[bid]);
+        });
+        if (Object.keys(msg.botVotes).length) ensureVoteClock(msg.voteDeadline || null);
+      }
+      if (msg.wwVoice && msg.wwVoice !== wwVoiceMode) wwSetVoiceMode(msg.wwVoice, true);
       if (typeof msg.score === 'number' && isFinite(msg.score)) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
@@ -7804,7 +8247,17 @@ function handleMessage(msg) {
       }
       break;
     }
-    case 'bye': removePeer(msg.id); break;
+    case 'bye': {
+      /* dual-broker: one broker dropping fires its will even though the
+         peer is still reachable via the other; only remove if no
+         presence arrives within the grace window */
+      var byeId = msg.id, byeSeenAt = peers.has(byeId) ? peers.get(byeId).lastSeen : 0;
+      setTimeout(function () {
+        var peerNow = peers.get(byeId);
+        if (peerNow && !peerNow.bot && peerNow.lastSeen <= byeSeenAt) removePeer(byeId);
+      }, 6500);
+      break;
+    }
     case 'join-request': if (game) maybeSyncJoiner(msg.id, true); break;
     case 'player-join': applyPlayerJoin(msg); break;
     case 'yt-remote':
@@ -7828,8 +8281,15 @@ function handleMessage(msg) {
     case 'settle':
       if (!game && !settling && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
       break;
+    case 'ww-voice':
+      if (['phone', 'display', 'off'].indexOf(msg.mode) >= 0) wwSetVoiceMode(msg.mode, true);
+      break;
     case 'game-start':
-      if (game && !game.finished && game.players.indexOf(msg.id) < 0) break;
+      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
+      /* demo/check and bot games must override a stale local game on the
+         projector, otherwise it stays on the old screen forever */
+      if (game && !game.finished && game.players.indexOf(msg.id) < 0 &&
+          !msg.demo && !msg.check && !(msg.bots && msg.bots.length)) break;
       if (gameMeta(msg.kind) && !(game && game.kind === msg.kind && game.seed === (msg.seed | 0) && !game.finished)) {
         paused = false; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
@@ -8265,36 +8725,31 @@ function connectNet() {
   updateRoomPill();
   if (needsRoom || !room || !window.mqtt) return;
   var brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-  var attempt = 0;
-  function tryConnect() {
-    var client = window.mqtt.connect(brokers[attempt % brokers.length], {
-      clientId: 'party-' + myId + '-' + Math.random().toString(36).slice(2, 6),
-      clean: true, connectTimeout: 7000, reconnectPeriod: 5000, keepalive: 30,
+  netClients = brokers.map(function (url, bi) {
+    var client = window.mqtt.connect(url, {
+      clientId: 'party-' + myId + '-' + bi + '-' + Math.random().toString(36).slice(2, 6),
+      clean: true, connectTimeout: 7000, reconnectPeriod: 4000, keepalive: 30,
       will: { topic: TOPIC, payload: JSON.stringify({ type: 'bye', id: myId }), qos: 0, retain: false }
     });
-    netClient = client;
-    var settled = false;
     client.on('connect', function () {
-      settled = true; netOnline = true;
+      netOnline = true;
       client.subscribe(TOPIC, { qos: 0 });
-      sendPresence(); updateRoomPill();
+      sendPresence();
+      flushNetOutbox();
+      if (bots.length && botOwnerId === myId) broadcastBots();
+      updateRoomPill();
     });
     client.on('message', function (topic, payload) {
       try { handleMessage(JSON.parse(payload.toString())); } catch (e) {}
     });
     client.on('close', function () {
-      if (netOnline) { netOnline = false; updateRoomPill(); }
+      netOnline = netClients.some(function (c) { return c && c.connected; });
+      updateRoomPill();
     });
-    client.on('error', function () {
-      if (!settled) {
-        attempt++;
-        try { client.end(true); } catch (e) {}
-        if (attempt < brokers.length) tryConnect();
-        else { netOnline = false; updateRoomPill(); }
-      }
-    });
-  }
-  tryConnect();
+    client.on('error', function () { /* mqtt.js reconnects; other broker covers */ });
+    return client;
+  });
+  netClient = netClients[0];
   setInterval(function () { if (netOnline) sendPresence(); }, 4000);
   setInterval(function () {
     if (game || !netOnline) return;
