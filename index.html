@@ -404,16 +404,48 @@
   #bombTapBtn { background: linear-gradient(160deg, #ff4d5e, #a3122a); box-shadow: 0 12px 36px rgba(255,77,94,.55);
     animation: bombWobble .4s ease-in-out infinite alternate; }
   .moleGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto 12px; }
-  .moleCell { min-height: 78px; border-radius: 18px; cursor: pointer; font-size: 46px; line-height: 1;
-    background: linear-gradient(165deg, rgba(38,52,118,.85), rgba(16,22,60,.95));
-    border: 1.5px solid rgba(120,180,255,.4); touch-action: manipulation;
-    -webkit-user-select: none; user-select: none; transition: transform .08s, background .12s; }
-  .moleCell.up { background: linear-gradient(165deg, #2f9e5f, #14663a); border-color: #4dff9d;
-    box-shadow: 0 0 24px rgba(77,255,157,.45); transform: scale(1.04); }
-  .moleCell.golden { background: linear-gradient(165deg, #ffd76a, #ff9d3c); border-color: #ffe9a3;
-    box-shadow: 0 0 30px rgba(255,200,80,.7); }
-  .moleCell.wrongCell { background: linear-gradient(165deg, #7c1024, #4a0a18); border-color: #ff6a7a; }
-  .moleCell:active { transform: scale(.94); }
+  .moleCell { position: relative; min-height: 92px; padding: 0; border-radius: 18px; cursor: pointer;
+    font-size: 52px; line-height: 1; overflow: hidden;
+    background: linear-gradient(180deg, #7ed957 0%, #3da35d 55%, #22703f 100%);
+    border: 2px solid rgba(190,255,205,.55); touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; transition: transform .08s, box-shadow .12s; }
+  .moleCell.up { border-color: #d8ffd8; box-shadow: 0 0 22px rgba(126,217,87,.55); }
+  .moleCell.golden { border-color: #ffe9a3; box-shadow: 0 0 30px rgba(255,200,80,.85); }
+  .moleCell.bombCell { border-color: #ff8a8a; box-shadow: 0 0 24px rgba(255,60,60,.55); }
+  .moleCell.wrongCell { border-color: #ff6a7a; }
+  .moleCell:active { transform: scale(.96); }
+  /* v55 mole scene: dirt mound + dark hole in front, character rises
+     from behind the mound and sinks back before the slot ends */
+  .moleScene { position: absolute; inset: 0; display: block; pointer-events: none; }
+  .moleChar { position: absolute; left: 50%; bottom: 16%; font-size: 1em; line-height: 1;
+    transform: translate(-50%, 115%) scale(.85); opacity: 0; z-index: 1;
+    filter: drop-shadow(0 4px 5px rgba(0,0,0,.35)); }
+  .moleCell.up .moleChar { animation: moleRise .75s ease-in-out both; }
+  .moleChar.goldenChar { filter: drop-shadow(0 0 10px rgba(255,205,60,.95))
+    drop-shadow(0 4px 5px rgba(0,0,0,.35)) sepia(.65) saturate(2.4) hue-rotate(2deg) brightness(1.18); }
+  .moleBadge { position: absolute; top: -6px; right: -14px; font-size: .42em; }
+  .moleMound { position: absolute; left: 50%; bottom: -14%; width: 92%; height: 46%; z-index: 2;
+    transform: translateX(-50%); border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: radial-gradient(ellipse at 50% 18%, #a06a3b 0%, #7a4a22 55%, #5b3414 100%);
+    box-shadow: inset 0 6px 8px rgba(255,220,170,.35); }
+  .moleHole { position: absolute; left: 50%; bottom: 13%; width: 58%; height: 17%; z-index: 3;
+    transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 45%, #120801 0%, #2a1607 70%, rgba(42,22,7,0) 100%); }
+  .moleDirt { position: absolute; bottom: 24%; font-size: .3em; z-index: 4; opacity: 0; }
+  .moleDirt.d1 { left: 24%; } .moleDirt.d2 { right: 24%; }
+  .moleCell.up .moleDirt { animation: moleDirtFly .45s ease-out both; }
+  .moleCell.up .moleDirt.d2 { animation-delay: .05s; }
+  .moleStars { position: absolute; left: 50%; bottom: 42%; z-index: 5; font-size: .55em;
+    transform: translateX(-50%); opacity: 0; white-space: nowrap; }
+  .molePts { position: absolute; left: 50%; bottom: 58%; z-index: 6; font-size: .42em;
+    font-weight: 900; color: #fff7ae; text-shadow: 0 2px 6px rgba(0,0,0,.65);
+    transform: translateX(-50%); opacity: 0; white-space: nowrap; }
+  .molePts.minus { color: #ffb3b3; }
+  .moleScene.bonked .moleChar { animation: moleBonk .38s ease-out both; }
+  .moleScene.bonked .moleStars { animation: moleStarsPop .45s ease-out both; }
+  .moleScene.bonked .molePts, .moleScene.exploded .molePts { animation: molePtsFloat .55s ease-out both; }
+  .moleScene.exploded .moleChar { animation: moleExplode .45s ease-out both; font-size: 1.25em; }
+  .moleScene.missed .moleDirt { animation: moleDirtFly .4s ease-out both; }
   .bombBig { font-size: clamp(72px, 16vw, 120px); line-height: 1.1; animation: bombWobble .45s ease-in-out infinite alternate;
     filter: drop-shadow(0 12px 30px rgba(0,0,0,.6)); }
   body.display .bombBig { font-size: clamp(110px, 14vw, 170px); }
@@ -490,17 +522,32 @@
   @keyframes rpsPunch {
     0% { transform: scale(1); } 40% { transform: scale(1.22) rotate(-4deg); }
     100% { transform: scale(1.06); } }
-  .moleCell { overflow: hidden; }
-  .moleFace { display: inline-block; }
-  .moleCell.up .moleFace { animation: moleUp .3s cubic-bezier(.34,1.56,.64,1) both; }
-  @keyframes moleUp {
-    from { transform: translateY(72%) scale(.7); opacity: .4; }
-    65% { transform: translateY(-9%) scale(1.14); opacity: 1; }
-    to { transform: translateY(0) scale(1); opacity: 1; } }
-  .moleFace.hit { animation: moleHit .32s ease both; }
-  @keyframes moleHit {
-    0% { transform: scale(1.5) rotate(-12deg); }
-    100% { transform: scale(1) rotate(0); } }
+  @keyframes moleRise {
+    0% { transform: translate(-50%, 115%) scale(.85); opacity: 0; }
+    22% { transform: translate(-50%, -10%) scale(1.08); opacity: 1; }
+    34% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    76% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, 115%) scale(.85); opacity: 0; } }
+  @keyframes moleBonk {
+    0% { transform: translate(-50%, 0) scale(1.12, .82); opacity: 1; }
+    45% { transform: translate(-50%, 38%) scale(1.25, .42) rotate(-6deg); opacity: 1; }
+    100% { transform: translate(-50%, 118%) scale(1.1, .5); opacity: 0; } }
+  @keyframes moleExplode {
+    0% { transform: translate(-50%, 0) scale(.7); opacity: 1; }
+    45% { transform: translate(-50%, -18%) scale(1.5) rotate(10deg); opacity: 1; }
+    100% { transform: translate(-50%, -30%) scale(1.9); opacity: 0; } }
+  @keyframes moleStarsPop {
+    0% { transform: translateX(-50%) scale(.3) rotate(-14deg); opacity: 0; }
+    45% { transform: translateX(-50%) translateY(-12px) scale(1.35) rotate(8deg); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-26px) scale(1.05); opacity: 0; } }
+  @keyframes molePtsFloat {
+    0% { transform: translateX(-50%) translateY(8px) scale(.7); opacity: 0; }
+    35% { transform: translateX(-50%) translateY(-8px) scale(1.25); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-30px) scale(1.05); opacity: 0; } }
+  @keyframes moleDirtFly {
+    0% { transform: translateY(0) scale(.6); opacity: 0; }
+    35% { opacity: 1; }
+    100% { transform: translateY(-20px) scale(1.15); opacity: 0; } }
   .moleCell.wrongCell { animation: moleShake .3s ease; }
   @keyframes moleShake {
     0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); }
@@ -620,7 +667,7 @@
     .lightBanner { font-size: 27px; padding: 9px 12px; margin-bottom: 8px; }
     #trafficTapBtn, #bombTapBtn { min-height: 104px; font-size: 27px; }
     .moleGrid { gap: 8px; margin-bottom: 8px; }
-    .moleCell { min-height: 62px; font-size: 38px; }
+    .moleCell { min-height: 74px; font-size: 42px; }
     .bombBig { font-size: 64px; }
     .arrowBig { font-size: 62px; margin-bottom: 2px; }
     .arrowPad { grid-template-columns: repeat(3, 68px); gap: 8px; margin-bottom: 8px; }
@@ -1522,7 +1569,7 @@
     body.manyPlayers:not(.display) .raceLanes.many .raceTrack { height: 18px; }
     body.manyPlayers:not(.display) .tiltArena { width: min(44vw, 150px); }
     body.manyPlayers:not(.display) .memBoard { height: min(25dvh, 230px); }
-    body.manyPlayers:not(.display) .moleCell { min-height: 48px; font-size: 32px; }
+    body.manyPlayers:not(.display) .moleCell { min-height: 62px; font-size: 36px; }
     body.manyPlayers:not(.display) .arrowPad { grid-template-columns: repeat(3, 48px); }
     body.manyPlayers:not(.display) .arrowBtn { width: 48px; height: 48px; font-size: 28px; }
     body.manyPlayers:not(.display) .arrowBig { font-size: 40px; }
@@ -1619,7 +1666,7 @@
     body.manyPlayers:not(.display) .arrowBig { font-size: 38px; line-height: 1.05;
       margin: 0 0 2px; }
     body.manyPlayers:not(.display) .moleGrid { max-width: 240px; gap: 6px; }
-    body.manyPlayers:not(.display) .moleCell { min-height: 42px; font-size: 28px; }
+    body.manyPlayers:not(.display) .moleCell { min-height: 56px; font-size: 32px; }
     body.manyPlayers:not(.display) .memBoard { height: min(20dvh, 180px); }
     body.manyPlayers:not(.display) .raceLanes { max-height: none; overflow: visible; }
     body.manyPlayers:not(.display) .tiltArena { width: min(38vw, 132px); }
@@ -1815,7 +1862,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v54 · 2026-12-16</div>
+<div id="version">v56 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1876,7 +1923,7 @@ var GAMES = [
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
-  { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠冒出來快敲，敲越快分越高，金地鼠 30 分，時間依人數' },
+  { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈別敲扣 30 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' }
@@ -6167,13 +6214,26 @@ function showTrafficEnd(progress, order) {
 
 /* ---- 🔨 打地鼠 ----
    Each phone has its own mole stream (seeded by game seed + player id,
-   so it is reproducible but not identical across players). One mole per
-   750ms slot; hitting it scores by reaction speed, tapping the wrong
+   so it is reproducible but not identical across players). One target
+   per 750ms slot: mostly moles (rare golden mole worth 30), sometimes
+   a bomb rises instead and tapping it deducts 15. Tapping the wrong
    hole locks that slot so mashing every cell cannot work. */
 function moleCfg(n) { return { durationMs: n <= 6 ? 30000 : (n <= 15 ? 35000 : 40000), slotMs: 750 }; }
 function moleFor(seed, id, slot) {
   var h = hashStr(seed + ':mole:' + id + ':' + slot);
-  return { cell: h % 9, golden: (h % 7) === 0 };
+  var bomb = (h % 5) === 4;
+  return { cell: h % 9, bomb: bomb, golden: !bomb && (h % 7) === 0 };
+}
+function moleSceneHtml(kind, sceneCls, ptsLabel) {
+  var ch = kind === 'bomb' ? '💣' : (kind ? '🐹' : '');
+  var badge = kind === 'golden' ? '<span class="moleBadge">⭐</span>' : '';
+  return '<span class="moleScene' + (sceneCls ? ' ' + sceneCls : '') + '">' +
+    (ch ? '<span class="moleChar' + (kind === 'golden' ? ' goldenChar' : '') + '">' + ch + badge + '</span>' : '') +
+    '<span class="moleMound"></span><span class="moleHole"></span>' +
+    '<span class="moleDirt d1">🟤</span><span class="moleDirt d2">🟤</span>' +
+    '<span class="moleStars">✨⭐✨</span>' +
+    (ptsLabel ? '<span class="molePts' + (ptsLabel.charAt(0) === '-' ? ' minus' : '') + '">' + ptsLabel + '</span>' : '') +
+    '</span>';
 }
 function moleHitPoints(golden, reactionMs) {
   if (golden) return 30;
@@ -6219,14 +6279,14 @@ function moleElapsed() {
 }
 function showMolePanel() {
   var html = '<div class="pTitle">🔨 打地鼠</div>' +
-    setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，金地鼠 30 分') +
+    setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈別敲扣 30 分') +
     '<div class="pSub" id="moleStatus">準備中…</div>';
   if (!isDisplay && !amSpectator()) {
     html += '<div class="moleGrid" id="moleGrid">' +
       [0,1,2,3,4,5,6,7,8].map(function (c) {
-        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞"><span class="moleFace">🕳️</span></button>';
+        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞">' + moleSceneHtml('') + '</button>';
       }).join('') + '</div>' +
-      '<div class="pSub">地鼠冒出來就敲！敲錯洞這一隻就跑掉囉</div>';
+      '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈別敲，敲到扣 30 分</div>';
   }
   html += '<div class="revealList compactList" id="moleList"></div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
@@ -6275,7 +6335,7 @@ function moleTick() {
     status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
       (isDisplay || amSpectator()
         ? ' · 目前領先 ' + dotHtml(moleLeader) + '<b>' + esc(playerLabel(moleLeader)) + '</b> ' +
-          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分'
+          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分 · 炸彈扣 30 分'
         : ' · 我敲到 <b>' + moleState.myHits + '</b> 隻 · <b>' + moleState.myPoints + '</b> 分');
   }
   var slot = Math.floor(el / moleState.slotMs);
@@ -6288,9 +6348,10 @@ function moleTick() {
       Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
         var c = Number(b.getAttribute('data-cell'));
         var up = c === mole.cell;
-        b.innerHTML = '<span class="moleFace">' + (up ? (mole.golden ? '🌟' : '🐹') : '🕳️') + '</span>';
+        b.innerHTML = moleSceneHtml(up ? (mole.bomb ? 'bomb' : (mole.golden ? 'golden' : 'mole')) : '');
         b.classList.toggle('up', up);
         b.classList.toggle('golden', up && mole.golden);
+        b.classList.toggle('bombCell', up && mole.bomb);
         b.classList.remove('wrongCell');
       });
     }
@@ -6308,7 +6369,24 @@ function moleTap(cell) {
   var slot = Math.floor(el / moleState.slotMs);
   var mole = moleFor(game.seed, myId, slot);
   moleState.slotDone = true;
-  if (cell === mole.cell) {
+  var b = document.querySelector('[data-cell="' + cell + '"]');
+  if (cell === mole.cell && mole.bomb) {
+    moleState.myPoints -= 30;
+    moleState.progress[myId] = moleState.myPoints;
+    moleState.seq++;
+    moleState.seqs[myId] = moleState.seq;
+    broadcast({ type: 'mole-progress', points: moleState.myPoints, hits: moleState.myHits, seq: moleState.seq });
+    sfx('boom');
+    if (navigator.vibrate) navigator.vibrate(120);
+    if (b) {
+      b.innerHTML = '<span class="moleScene exploded"><span class="moleChar">💥</span>' +
+        '<span class="moleMound"></span><span class="moleHole"></span>' +
+        '<span class="molePts minus">-30</span></span>';
+      b.classList.remove('up', 'golden', 'bombCell');
+      b.classList.add('wrongCell');
+    }
+    updateMoleList();
+  } else if (cell === mole.cell) {
     var pts = moleHitPoints(mole.golden, el - slot * moleState.slotMs);
     moleState.myPoints += pts;
     moleState.myHits++;
@@ -6318,14 +6396,15 @@ function moleTap(cell) {
     moleState.seqs[myId] = moleState.seq;
     broadcast({ type: 'mole-progress', points: moleState.myPoints, hits: moleState.myHits, seq: moleState.seq });
     sfx(mole.golden ? 'right' : 'click');
-    var b = document.querySelector('[data-cell="' + cell + '"]');
-    if (b) { b.innerHTML = '<span class="moleFace hit">💥</span>'; b.classList.remove('up', 'golden'); }
+    if (b) {
+      b.innerHTML = moleSceneHtml(mole.golden ? 'golden' : 'mole', 'bonked', '+' + pts);
+      b.classList.remove('golden', 'bombCell');
+    }
     updateMoleList();
   } else {
     moleState.wrongCell = cell;
     sfx('wrong');
-    var wb = document.querySelector('[data-cell="' + cell + '"]');
-    if (wb) wb.classList.add('wrongCell');
+    if (b) { b.innerHTML = moleSceneHtml('', 'missed'); b.classList.add('wrongCell'); }
   }
 }
 function applyMoleProgress(id, points, hits, seq) {
@@ -6333,8 +6412,7 @@ function applyMoleProgress(id, points, hits, seq) {
   seq = seq | 0;
   if (seq <= (moleState.seqs[id] || 0)) return;
   var cap = moleMaxLegal(moleElapsed(), moleState.slotMs);
-  var v = clamp(Math.round(points || 0), 0, cap);
-  if (v < (moleState.progress[id] || 0)) return;
+  var v = clamp(Math.round(points || 0), -999, cap);
   moleState.seqs[id] = seq;
   moleState.progress[id] = v;
   moleState.hits[id] = clamp(Math.round(hits || 0), 0, Math.floor(Math.max(0, moleElapsed()) / moleState.slotMs) + 1);
@@ -6354,7 +6432,7 @@ function showMoleEnd(progress, hits) {
   if (moleState.tick) { clearInterval(moleState.tick); moleState.tick = null; }
   var cap = moleMaxLegal(moleState.durationMs || 40000, moleState.slotMs || 750);
   Object.keys(progress || {}).forEach(function (id) {
-    if (isGamePlayer(id)) moleState.progress[id] = clamp(Math.round(progress[id] || 0), 0, cap);
+    if (isGamePlayer(id)) moleState.progress[id] = clamp(Math.round(progress[id] || 0), -999, cap);
   });
   Object.keys(hits || {}).forEach(function (id) {
     if (isGamePlayer(id)) moleState.hits[id] = clamp(Math.round(hits[id] || 0), 0, 999);
@@ -8897,13 +8975,16 @@ function botActTick() {
         if (el >= 0 && el < moleState.durationMs) {
           var slot = Math.floor(el / moleState.slotMs);
           var mole = moleFor(game.seed, id, slot);
-          if (Math.random() < 0.58 + botTrait(id, 'moleSkill') * 0.34) {
-            var pts = moleHitPoints(mole.golden, 260 + Math.random() * 320);
+          var botTap = mole.bomb
+            ? Math.random() < 0.16 - botTrait(id, 'moleSkill') * 0.08
+            : Math.random() < 0.58 + botTrait(id, 'moleSkill') * 0.34;
+          if (botTap) {
+            var pts = mole.bomb ? -30 : moleHitPoints(mole.golden, 260 + Math.random() * 320);
             botMem[keyBase + 'mpts'] = (botMem[keyBase + 'mpts'] || 0) + pts;
-            botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
+            if (!mole.bomb) botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
             botMem[keyBase + 'mseq'] = (botMem[keyBase + 'mseq'] || 0) + 1;
             botEmit(id, { type: 'mole-progress', points: botMem[keyBase + 'mpts'],
-              hits: botMem[keyBase + 'mhits'], seq: botMem[keyBase + 'mseq'] });
+              hits: botMem[keyBase + 'mhits'] || 0, seq: botMem[keyBase + 'mseq'] });
           }
         }
       }
