@@ -226,6 +226,85 @@
     text-shadow: 0 2px 10px rgba(0,0,0,.8); pointer-events: none; }
 
 
+  /* v25 liar's dice: realistic pip faces (white die, black pips, red 1) */
+  .dieFace { position: relative; display: inline-block; width: 46px; height: 46px;
+    border-radius: 11px; vertical-align: middle; flex: none;
+    background: linear-gradient(145deg, #ffffff 0%, #f3eee1 55%, #ddd5c0 100%);
+    border: 1px solid rgba(120,110,90,.55);
+    box-shadow: inset 0 2px 3px rgba(255,255,255,.95), inset 0 -4px 7px rgba(120,105,70,.35),
+      0 5px 12px rgba(0,0,0,.5); }
+  .dieFace .pip { position: absolute; width: 21%; height: 21%; border-radius: 50%;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle at 35% 30%, #6b6b76, #14141c 72%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.8); }
+  .dieFace.one .pip { width: 47%; height: 47%;
+    background: radial-gradient(circle at 35% 30%, #ff9a9a, #d81f3c 62%, #8f1024); }
+  .dieFace.sm { width: 33px; height: 33px; border-radius: 8px; }
+  .dieFace.lg { width: 57px; height: 57px; border-radius: 13px; }
+  .dieFace.match { outline: 3px solid #4dff9d; outline-offset: 1px;
+    box-shadow: 0 0 16px rgba(77,255,157,.75), 0 5px 12px rgba(0,0,0,.5); }
+  .dieFace.wild { outline: 3px solid #ffd76a; outline-offset: 1px;
+    box-shadow: 0 0 16px rgba(255,200,80,.8), 0 5px 12px rgba(0,0,0,.5); }
+  .dieFace.rolling { animation: dieRoll .42s ease-in-out infinite alternate; }
+  .dieFace.revealed { animation: dieLand .5s cubic-bezier(.34,1.56,.64,1) both; }
+  body.display .dieFace { width: 54px; height: 54px; }
+  body.display .dieFace.sm { width: 42px; height: 42px; }
+  body.display .dieFace.lg { width: 68px; height: 68px; }
+  .liarDiceRow { display: inline-flex; gap: 8px; justify-content: center; align-items: center;
+    flex-wrap: wrap; }
+  .liarDiceRow.small { gap: 5px; }
+  .liarMyDice { margin: 2px auto 12px; padding: 10px 12px 12px; border-radius: 16px;
+    background: rgba(255,215,106,.08); border: 1.5px dashed rgba(255,215,106,.55); }
+  .liarMyLabel { font-size: 13px; font-weight: 800; color: #ffd76a; margin-bottom: 8px;
+    letter-spacing: .06em; }
+  .liarBidBanner { font-size: clamp(21px, 5vw, 30px); font-weight: 900; line-height: 1.45;
+    padding: 12px 14px; border-radius: 16px; margin: 2px auto 10px; max-width: 640px;
+    background: linear-gradient(160deg, rgba(124,58,237,.5), rgba(38,52,118,.65));
+    border: 1.5px solid rgba(196,154,255,.65); box-shadow: 0 0 26px rgba(124,58,237,.4); }
+  .liarBidBanner b { color: #ffd76a; }
+  .liarWildNote { font-size: 14px; color: #ffb3ba; }
+  body.display .liarBidBanner { font-size: clamp(34px, 4.6vw, 52px); }
+  .liarCount { font-weight: 900; color: #ffd76a; }
+  .liarCount.urgent { color: #ff6a7a; }
+  .liarPicker { margin: 4px auto 10px; max-width: 520px; }
+  .liarQtyRow { display: flex; align-items: center; justify-content: center; gap: 16px;
+    margin-bottom: 10px; }
+  .liarStep { width: 58px; height: 58px; border-radius: 50%; cursor: pointer; flex: none;
+    font-size: 30px; font-weight: 900; color: #fff; touch-action: manipulation;
+    background: rgba(38,52,118,.9); border: 1.5px solid rgba(120,180,255,.6); }
+  .liarStep:active { transform: scale(.92); }
+  .liarQtyNum { font-size: 46px; font-weight: 900; color: #ffd76a; min-width: 110px; }
+  .liarQtyNum span { font-size: 20px; color: #eef4ff; }
+  .liarFaceRow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px;
+    margin-bottom: 8px; }
+  .liarFaceBtn { display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 2px 6px; border-radius: 14px; cursor: pointer; color: #eef4ff;
+    font-size: 12.5px; font-weight: 800; touch-action: manipulation;
+    background: rgba(38,52,118,.65); border: 1.5px solid rgba(120,180,255,.35); }
+  .liarFaceBtn.sel { background: rgba(124,58,237,.85); border-color: #ffd76a;
+    box-shadow: 0 0 16px rgba(255,200,80,.5); transform: scale(1.05); }
+  .liarHint { font-size: 14px; color: rgba(224,234,255,.92); margin-bottom: 8px; min-height: 20px; }
+  #panel .pBtn.liarOpenBtn { background: linear-gradient(160deg, #ff4d5e, #a3122a);
+    color: #fff; font-weight: 900; border: none; font-size: 20px; }
+  .liarChips { margin-top: 4px; }
+  .aliveChip.liarTurn { background: rgba(255,215,106,.32); border-color: #ffd76a;
+    box-shadow: 0 0 16px rgba(255,200,80,.6); }
+  .aliveChip.liarOut { opacity: .45; filter: grayscale(.8); }
+  .liarHistory { text-align: left; margin: 8px auto 2px; max-width: 460px; font-size: 14px;
+    line-height: 1.75; color: rgba(208,224,255,.88); }
+  body.display .liarHistory { font-size: 19px; max-width: 640px; }
+  .liarRevealList { text-align: left; margin: 4px auto 10px; max-width: 560px;
+    max-height: 38dvh; overflow-y: auto; }
+  body.display .liarRevealList { max-height: 50dvh; max-width: 760px; }
+  #panel .diceRow.liarLoserRow { border-color: #ff6a7a; background: rgba(200,31,60,.2); }
+  .liarMissing { font-size: 13.5px; color: #ffb3ba; font-weight: 800; }
+  @media (max-width: 640px) {
+    .dieFace.lg { width: 50px; height: 50px; }
+    .liarQtyNum { font-size: 40px; min-width: 92px; }
+    .liarStep { width: 52px; height: 52px; }
+    .liarRevealList { max-height: 30dvh; }
+  }
+
   /* v21 new games */
   .compactList { max-height: 24dvh; overflow-y: auto; }
   body.display .compactList { max-height: 52dvh; }
@@ -821,7 +900,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v24 · 2026-12-16</div>
+<div id="version">v25 · 2026-12-16</div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -873,7 +952,7 @@ var GAMES = [
   { id: 'rps', min: 2,      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
   { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
-  { id: 'dice', min: 1,     emoji: '🎲', name: '骰子對決',     desc: '每人 5 顆骰子，豹子順子有加成，回合依人數 3/5/7' },
+  { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '骰子只有自己看得到，輪流喊幾個幾點，不信就喊開驗證；輸少一顆，0 顆淘汰' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '回合與時間依人數調整，畫家即時作畫，其他人四選一' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
@@ -1431,7 +1510,7 @@ function initGame(kind, hostId, seed, players) {
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
-    reaction: startReaction, password: startPassword, dice: startDice,
+    reaction: startReaction, password: startPassword, dice: startLiarDice,
     undercover: startUndercover, draw: startDraw, race: startRace, tilt: startTilt,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory
   };
@@ -2249,90 +2328,710 @@ function showPasswordEnd(loser, secret) {
   panelBtn('pwAgain', function () { startGameBroadcast('password'); });
 }
 
-/* ================= 🎲 骰子對決 ================= */
-var DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+/* ================= 🎲 吹牛骰子 (Liar's Dice) =================
+   v25: replaces the old auto-rolled dice duel. Each player rolls locally
+   on their own phone and broadcasts only a hash commitment of the dice,
+   so neither the projector, spectators, nor the snapshot ever see a hand
+   before the challenge. On 「開」 everyone reveals dice+salt and the host
+   verifies each reveal against its commitment before judging.
+   Rules: dice per player 5 (<=6 players) / 3 (7-15) / 2 (16+); bids must
+   rise (more dice, or same count higher face); 1s are wild unless the bid
+   itself is on 1s; loser of a challenge drops one die, 0 dice = out,
+   last player standing wins. 30s per turn, timeout/offline = auto-開. */
 var diceState = null;
-function diceFor(seed, round, id) {
-  var out = [];
-  for (var j = 0; j < 5; j++) out.push((hashStr(seed + ':' + round + ':' + id + ':' + j) % 6) + 1);
-  return out;
+function liarDicePerPlayer(n) { return n <= 6 ? 5 : (n <= 15 ? 3 : 2); }
+function liarCommitHash(seed, round, id, dice, salt) {
+  return hashStr(seed + ':liar:' + round + ':' + id + ':' + dice.join(',') + ':' + salt);
 }
-function diceScore(dice) {
-  var sum = dice.reduce(function (a, b) { return a + b; }, 0);
-  var counts = {};
-  dice.forEach(function (d) { counts[d] = (counts[d] || 0) + 1; });
-  var maxSame = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }));
-  var sorted = dice.slice().sort(function (a, b) { return a - b; });
-  var straight = sorted.every(function (d, idx) { return idx === 0 || d === sorted[idx - 1] + 1; });
-  var bonus = 0, label = '';
-  if (maxSame === 5) { bonus = 20; label = '豹子 +20'; }
-  else if (straight) { bonus = 15; label = '順子 +15'; }
-  else if (maxSame === 4) { bonus = 10; label = '四條 +10'; }
-  else if (Object.keys(counts).length === 2 && maxSame === 3) { bonus = 8; label = '葫蘆 +8'; }
-  return { total: sum + bonus, sum: sum, bonus: bonus, label: label };
+/* pure rule helpers (also exercised by the node simulation) */
+function liarIsLegalBid(qty, face, prev, totalDice) {
+  if (!Number.isInteger(qty) || !Number.isInteger(face)) return false;
+  if (qty < 1 || qty > totalDice || face < 1 || face > 6) return false;
+  if (!prev) return true;
+  return qty > prev.qty || (qty === prev.qty && face > prev.face);
 }
-function startDice() {
-  diceState = { round: 0, total: tierRounds(game.players.length), scored: 0, nextAt: Date.now() + 2000 };
-  showPanel('<div class="pTitle">🎲 骰子對決</div><div class="pBody">搖骰子中…</div>' +
-    setupLine(diceState.total + ' 回合') + '<div class="pSub">每人 5 顆骰子，總點最大得 3 分（平手都得分）；豹子 +20、順子 +15、四條 +10、葫蘆 +8</div>' + lobbyBtnHtml());
-  bindLobbyBtn();
-  after(2000, diceRound);
-}
-function diceRound() {
-  if (!game || game.kind !== 'dice' || !diceState) return;
-  diceState.round++;
-  diceState.nextAt = Date.now() + 4500;
-  if (diceState.round > (diceState.total || 3)) { hidePanel(); finishGame(); return; }
-  var round = diceState.round;
-  var rows = game.players.map(function (id) {
-    var dice = diceFor(game.seed, round, id);
-    return { id: id, dice: dice, sc: diceScore(dice) };
+function liarDieMatches(die, face) { return die === face || (face !== 1 && die === 1); }
+function liarCountMatching(reveals, participants, face) {
+  var actual = 0;
+  participants.forEach(function (id) {
+    (reveals[id] || []).forEach(function (d) { if (liarDieMatches(d, face)) actual++; });
   });
-  function render(revealed) {
-    var best = Math.max.apply(null, rows.map(function (r) { return r.sc.total; }));
-    var html = '<div class="pTitle">🎲 骰子對決 · 第 ' + round + ' / ' + (diceState.total || 3) + ' 回合</div>';
-    rows.forEach(function (r) {
-      var win = revealed && r.sc.total === best;
-      html += '<div class="diceRow' + (win ? ' win' : '') + '">' +
-        '<span>' + dotHtml(r.id) + esc(playerLabel(r.id)) + '</span>' +
-        '<span class="diceFaces">' + (revealed
-          ? r.dice.map(function (d, di) {
-              return '<span class="die revealed" style="--i:' + di + '">' + DICE_FACES[d - 1] + '</span>';
-            }).join('')
-          : [0,1,2,3,4].map(function (di) {
-              return '<span class="die rolling" style="--i:' + di + '">🎲</span>';
-            }).join('')) + '</span>' +
-        '<span class="diceTotal">' + (revealed ? (win ? '👑 ' : '') + r.sc.total + ' 點' + (r.sc.label ? '<div style="font-size:11px">' + r.sc.label + '</div>' : '') : '…') + '</span></div>';
+  return actual;
+}
+function liarLoserFor(bid, challenger, actual) {
+  return actual >= bid.qty ? challenger : bid.by;
+}
+var LIAR_PIPS = {
+  1: [[50, 50]],
+  2: [[28, 28], [72, 72]],
+  3: [[25, 25], [50, 50], [75, 75]],
+  4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+  5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+  6: [[28, 22], [72, 22], [28, 50], [72, 50], [28, 78], [72, 78]]
+};
+function dieFaceHtml(v, cls) {
+  v = clamp(v | 0, 1, 6);
+  var pips = LIAR_PIPS[v].map(function (p) {
+    return '<span class="pip" style="left:' + p[0] + '%;top:' + p[1] + '%"></span>';
+  }).join('');
+  return '<span class="dieFace' + (v === 1 ? ' one' : '') + (cls ? ' ' + cls : '') +
+    '" role="img" aria-label="' + v + ' 點">' + pips + '</span>';
+}
+function liarDiceHtml(dice, highlightFace, cls) {
+  return (dice || []).map(function (d, i) {
+    var mark = '';
+    if (highlightFace) {
+      if (d === highlightFace) mark = ' match';
+      else if (highlightFace !== 1 && d === 1) mark = ' wild';
+    }
+    return dieFaceHtml(d, (cls || '') + mark);
+  }).join('');
+}
+function newLiarState() {
+  var per = liarDicePerPlayer(game.players.length);
+  var st = { phase: 'wait', round: 0, perPlayer: per, counts: {}, participants: [],
+    commits: {}, reveals: {}, invalid: {}, bid: null, history: [], turnId: null,
+    challenger: null, eliminated: [], myDice: null, mySalt: 0, rolledRound: 0,
+    rolledAt: 0, sentRevealRound: 0, turnDeadlineAt: 0, turnOfflineSince: 0,
+    selQty: 1, selFace: 2, selKey: '', tick: null, scored: false, ended: false,
+    lastResult: null, endMsg: null, listSig: '' };
+  game.players.forEach(function (id) { st.counts[id] = per; });
+  return st;
+}
+function liarAliveIds() {
+  return game.players.filter(function (id) { return (diceState.counts[id] || 0) > 0; });
+}
+function liarPresentAlive() {
+  var present = presentPlayers();
+  return liarAliveIds().filter(function (id) { return present.indexOf(id) >= 0; });
+}
+function liarTotalDice() {
+  return diceState.participants.reduce(function (a, id) {
+    return a + (diceState.counts[id] || 0);
+  }, 0);
+}
+function liarIsParticipant(id) { return diceState.participants.indexOf(id) >= 0; }
+function startLiarDice() {
+  diceState = newLiarState();
+  showLiarPanel();
+  if (game.hostId === myId) {
+    after(1800, function () {
+      if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+      var present = liarPresentAlive();
+      var starter = present.length
+        ? present[Math.abs(game.seed) % present.length] : game.players[0];
+      hostStartLiarRound(1, starter);
     });
-    if (revealed) {
-      var winners = rows.filter(function (r) { return r.sc.total === best; });
-      html += '<div class="pBody">👑 ' + winners.map(function (r) {
-        return esc(playerLabel(r.id));
-      }).join('、') + ' 最大（' + best + ' 點）+3 分</div>';
-    } else {
-      html += '<div class="pSub">🎲 搖骰子中…馬上揭曉每人的點數</div>';
-    }
-    html += lobbyBtnHtml();
-    showPanel(html);
-    bindLobbyBtn();
-    return best;
   }
-  render(false);
-  sfx('count');
-  after(1300, function () {
-    if (!game || game.kind !== 'dice') return;
-    var best = render(true);
-    sfx('reveal');
-    var mine = rows.filter(function (r) { return r.id === myId; })[0];
-    if (mine && mine.sc.total === best && diceState.scored !== round) {
-      diceState.scored = round;
-      addScore(3);
-      showToast('🎲 這回合你最大 +3', 1600);
-      if (mine.sc.bonus >= 15) confetti();
+}
+function hostStartLiarRound(round, starterId) {
+  if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+  var presentAlive = liarPresentAlive();
+  if (liarAliveIds().length <= 1 || presentAlive.length < 2) { hostEndLiar(); return; }
+  diceState.round = round;
+  diceState.phase = 'roll';
+  diceState.participants = presentAlive.slice();
+  diceState.commits = {};
+  diceState.reveals = {};
+  diceState.invalid = {};
+  diceState.bid = null;
+  diceState.history = [];
+  diceState.challenger = null;
+  diceState.lastResult = null;
+  diceState.turnId = presentAlive.indexOf(starterId) >= 0 ? starterId : presentAlive[0];
+  diceState.turnDeadlineAt = performance.now() + 12000;
+  broadcastLiarState();
+  applyLiarState(liarStateMsg());
+  scheduleLiarRollTimeout(round);
+}
+function liarStateMsg() {
+  return { type: 'liar-state', phase: diceState.phase, round: diceState.round,
+    perPlayer: diceState.perPlayer, counts: diceState.counts,
+    participants: diceState.participants.slice(), commits: diceState.commits,
+    bid: diceState.bid, history: diceState.history.slice(-12),
+    turnId: diceState.turnId, challenger: diceState.challenger,
+    eliminated: diceState.eliminated.slice(),
+    turnRemainMs: (diceState.phase === 'bid' || diceState.phase === 'roll')
+      ? Math.max(0, Math.round(diceState.turnDeadlineAt - performance.now())) : 0 };
+}
+function broadcastLiarState() { broadcast(liarStateMsg()); }
+function applyLiarState(msg) {
+  if (!diceState) diceState = newLiarState();
+  if (diceState.ended && msg.phase !== 'done') return;
+  var roundChanged = (msg.round | 0) !== diceState.round;
+  diceState.phase = msg.phase || diceState.phase;
+  diceState.round = msg.round | 0;
+  if (msg.perPlayer) diceState.perPlayer = clamp(msg.perPlayer | 0, 1, 5);
+  if (msg.counts) Object.keys(msg.counts).forEach(function (id) {
+    if (isGamePlayer(id)) diceState.counts[id] = clamp(msg.counts[id] | 0, 0, 5);
+  });
+  if (Array.isArray(msg.participants)) {
+    diceState.participants = msg.participants.filter(function (id) { return isGamePlayer(id); });
+  }
+  if (msg.commits) Object.keys(msg.commits).forEach(function (id) {
+    if (isGamePlayer(id)) diceState.commits[id] = msg.commits[id] >>> 0;
+  });
+  diceState.bid = (msg.bid && isGamePlayer(msg.bid.by))
+    ? { qty: clamp(msg.bid.qty | 0, 1, 200), face: clamp(msg.bid.face | 0, 1, 6), by: msg.bid.by }
+    : null;
+  diceState.history = Array.isArray(msg.history) ? msg.history.filter(function (h) {
+    return h && isGamePlayer(h.by);
+  }).slice(-12) : [];
+  diceState.turnId = isGamePlayer(msg.turnId) ? msg.turnId : null;
+  diceState.challenger = isGamePlayer(msg.challenger) ? msg.challenger : null;
+  if (Array.isArray(msg.eliminated)) {
+    diceState.eliminated = msg.eliminated.filter(function (id) { return isGamePlayer(id); });
+  }
+  if (roundChanged) { diceState.reveals = {}; diceState.invalid = {}; diceState.lastResult = null; }
+  /* refreshed player: restore own hand from sessionStorage so the
+     reveal still matches the commitment made before the refresh */
+  if (!isDisplay && !amSpectator() && liarIsParticipant(myId) &&
+      diceState.rolledRound !== diceState.round) {
+    try {
+      var savedHand = JSON.parse(sessionStorage.getItem('partyLiarDice') || 'null');
+      if (savedHand && savedHand.seed === game.seed && savedHand.round === diceState.round &&
+          Array.isArray(savedHand.dice) &&
+          savedHand.dice.length === (diceState.counts[myId] || 0)) {
+        diceState.myDice = savedHand.dice.slice();
+        diceState.mySalt = savedHand.salt | 0;
+        diceState.rolledRound = diceState.round;
+      }
+    } catch (e) {}
+  }
+  diceState.turnDeadlineAt = performance.now() +
+    clamp(msg.turnRemainMs || 0, 0, diceState.phase === 'roll' ? 12000 : 30000);
+  diceState.turnOfflineSince = 0;
+  showLiarPanel();
+  if (diceState.tick) clearInterval(diceState.tick);
+  diceState.tick = setInterval(liarTick, 250);
+  liarMaybeRoll();
+  liarMaybeReveal();
+}
+function liarMaybeRoll() {
+  if (!diceState || diceState.phase !== 'roll' || isDisplay || amSpectator()) return;
+  if (!liarIsParticipant(myId) || (diceState.counts[myId] || 0) <= 0) return;
+  var count = diceState.counts[myId];
+  if (diceState.rolledRound !== diceState.round || !diceState.myDice ||
+      diceState.myDice.length !== count) {
+    var restored = null;
+    try {
+      var saved = JSON.parse(sessionStorage.getItem('partyLiarDice') || 'null');
+      if (saved && saved.seed === game.seed && saved.round === diceState.round &&
+          Array.isArray(saved.dice) && saved.dice.length === count &&
+          saved.dice.every(function (d) { return d >= 1 && d <= 6; })) restored = saved;
+    } catch (e) {}
+    if (restored) {
+      diceState.myDice = restored.dice.slice();
+      diceState.mySalt = restored.salt | 0;
+    } else {
+      diceState.myDice = [];
+      for (var i = 0; i < count; i++) diceState.myDice.push(1 + ((Math.random() * 6) | 0));
+      diceState.mySalt = (Math.random() * 1e9) | 0;
+      try {
+        sessionStorage.setItem('partyLiarDice', JSON.stringify(
+          { seed: game.seed, round: diceState.round, dice: diceState.myDice, salt: diceState.mySalt }));
+      } catch (e) {}
     }
-    after(3200, diceRound);
+    diceState.rolledRound = diceState.round;
+    diceState.rolledAt = performance.now();
+    showLiarPanel();
+    var roundAt = diceState.round;
+    setTimeout(function () {
+      if (game && game.kind === 'dice' && diceState && diceState.round === roundAt &&
+          diceState.phase === 'roll') showLiarPanel();
+    }, 980);
+  }
+  var commit = liarCommitHash(game.seed, diceState.round, myId, diceState.myDice, diceState.mySalt);
+  if (diceState.commits[myId] !== commit) {
+    broadcast({ type: 'liar-commit', round: diceState.round, commit: commit });
+    processLiarCommit(myId, diceState.round, commit);
+  }
+}
+function processLiarCommit(by, round, commit) {
+  if (!game || game.kind !== 'dice' || !diceState || diceState.ended) return;
+  if (diceState.phase !== 'roll' || round !== diceState.round) return;
+  if (!liarIsParticipant(by)) return;
+  diceState.commits[by] = commit >>> 0; /* unsigned: |0 would flip hashes >2^31 */
+  if (game.hostId === myId) liarCheckCommits();
+  else showLiarPanel();
+}
+function liarCheckCommits() {
+  if (!diceState || diceState.phase !== 'roll' || game.hostId !== myId || paused) return;
+  var present = presentPlayers();
+  var required = diceState.participants.filter(function (id) { return present.indexOf(id) >= 0; });
+  var committed = required.filter(function (id) { return diceState.commits[id] != null; });
+  if (committed.length >= 2 && committed.length >= required.length) {
+    diceState.participants = committed.slice();
+    var roundAt = diceState.round;
+    after(750, function () {
+      if (game && game.kind === 'dice' && game.hostId === myId && diceState &&
+          !diceState.ended && diceState.phase === 'roll' && diceState.round === roundAt) {
+        hostBeginLiarBidding();
+      }
+    });
+  } else {
+    showLiarPanel();
+  }
+}
+function scheduleLiarRollTimeout(round) {
+  after(12500, function () {
+    if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+    if (diceState.phase !== 'roll' || diceState.round !== round) return;
+    diceState.participants = diceState.participants.filter(function (id) {
+      return diceState.commits[id] != null;
+    });
+    if (diceState.participants.length < 2) { hostEndLiar(); return; }
+    hostBeginLiarBidding();
   });
 }
+function hostBeginLiarBidding() {
+  if (!diceState || diceState.phase !== 'roll') return;
+  diceState.phase = 'bid';
+  if (!liarIsParticipant(diceState.turnId)) diceState.turnId = diceState.participants[0];
+  diceState.turnDeadlineAt = performance.now() + 30000;
+  diceState.turnOfflineSince = 0;
+  broadcastLiarState();
+  applyLiarState(liarStateMsg());
+  sfx('go');
+  scheduleLiarTurnTimeout();
+}
+function liarNextParticipant(fromId) {
+  var order = game.players;
+  var idx = order.indexOf(fromId);
+  for (var i = 1; i <= order.length; i++) {
+    var id = order[(idx + i) % order.length];
+    if (liarIsParticipant(id)) return id;
+  }
+  return null;
+}
+function scheduleLiarTurnTimeout() {
+  if (!diceState || game.hostId !== myId) return;
+  var roundAt = diceState.round, turnAt = diceState.turnId;
+  var remain = Math.max(400, diceState.turnDeadlineAt - performance.now());
+  after(remain, function () {
+    if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+    if (diceState.phase !== 'bid' || diceState.round !== roundAt || diceState.turnId !== turnAt) return;
+    if (performance.now() < diceState.turnDeadlineAt - 200) { scheduleLiarTurnTimeout(); return; }
+    if (diceState.bid) processLiarChallenge(turnAt, true);
+    else hostAdvanceLiarTurn(true);
+  });
+}
+function hostAdvanceLiarTurn(skipOffline) {
+  var next = liarNextParticipant(diceState.turnId);
+  if (!next) { hostEndLiar(); return; }
+  if (skipOffline && !diceState.bid) {
+    var present = presentPlayers();
+    var guard = 0;
+    while (present.indexOf(next) < 0 && guard++ < game.players.length) {
+      next = liarNextParticipant(next);
+      if (!next) break;
+    }
+    if (!next || present.indexOf(next) < 0) { hostEndLiar(); return; }
+  }
+  diceState.turnId = next;
+  diceState.turnDeadlineAt = performance.now() + 30000;
+  diceState.turnOfflineSince = 0;
+  broadcastLiarState();
+  applyLiarState(liarStateMsg());
+  scheduleLiarTurnTimeout();
+}
+function processLiarBid(by, qty, face) {
+  if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+  if (diceState.phase !== 'bid' || paused || by !== diceState.turnId) return;
+  if (!liarIsParticipant(by)) return;
+  qty = qty | 0; face = face | 0;
+  if (!liarIsLegalBid(qty, face, diceState.bid, liarTotalDice())) return;
+  diceState.bid = { qty: qty, face: face, by: by };
+  diceState.history.push({ by: by, qty: qty, face: face });
+  sfx('vote');
+  hostAdvanceLiarTurn(false);
+}
+function processLiarChallenge(by, auto) {
+  if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+  if (diceState.phase !== 'bid' || !diceState.bid || by !== diceState.turnId) return;
+  if (!liarIsParticipant(by)) return;
+  diceState.phase = 'reveal';
+  diceState.challenger = by;
+  diceState.history.push({ by: by, open: true, auto: !!auto });
+  broadcastLiarState();
+  applyLiarState(liarStateMsg());
+  sfx('reveal');
+  var roundAt = diceState.round;
+  after(8500, function () {
+    if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+    if (diceState.phase === 'reveal' && diceState.round === roundAt) hostJudgeLiar();
+  });
+  liarCheckReveals();
+}
+function liarMaybeReveal() {
+  if (!diceState || diceState.phase !== 'reveal' || isDisplay || amSpectator()) return;
+  if (!liarIsParticipant(myId) || !diceState.myDice) return;
+  if (diceState.rolledRound !== diceState.round) return;
+  if (diceState.sentRevealRound === diceState.round) return;
+  diceState.sentRevealRound = diceState.round;
+  broadcast({ type: 'liar-reveal', round: diceState.round,
+    dice: diceState.myDice.slice(), salt: diceState.mySalt });
+  processLiarReveal(myId, diceState.round, diceState.myDice, diceState.mySalt);
+}
+function processLiarReveal(by, round, dice, salt) {
+  if (!game || game.kind !== 'dice' || !diceState || diceState.ended) return;
+  if (diceState.phase !== 'reveal' || round !== diceState.round) return;
+  if (!liarIsParticipant(by) || diceState.reveals[by] || diceState.invalid[by]) return;
+  var ok = Array.isArray(dice) && dice.length === (diceState.counts[by] || 0) &&
+    dice.every(function (d) { return Number.isInteger(d) && d >= 1 && d <= 6; }) &&
+    diceState.commits[by] != null &&
+    liarCommitHash(game.seed, round, by, dice, salt | 0) === (diceState.commits[by] >>> 0);
+  if (ok) diceState.reveals[by] = dice.slice();
+  else diceState.invalid[by] = 1;
+  if (game.hostId === myId) liarCheckReveals();
+}
+function liarCheckReveals() {
+  if (!diceState || diceState.phase !== 'reveal' || game.hostId !== myId) return;
+  var present = presentPlayers();
+  var pending = diceState.participants.filter(function (id) {
+    return present.indexOf(id) >= 0 && !diceState.reveals[id] && !diceState.invalid[id];
+  });
+  if (!pending.length) hostJudgeLiar();
+}
+function hostJudgeLiar() {
+  if (!diceState || diceState.phase !== 'reveal' || game.hostId !== myId || diceState.ended) return;
+  var bid = diceState.bid, challenger = diceState.challenger;
+  var actual = liarCountMatching(diceState.reveals, diceState.participants, bid.face);
+  var loser = liarLoserFor(bid, challenger, actual);
+  diceState.counts[loser] = Math.max(0, (diceState.counts[loser] || 0) - 1);
+  if (diceState.counts[loser] === 0 && diceState.eliminated.indexOf(loser) < 0) {
+    diceState.eliminated.push(loser);
+  }
+  var missing = diceState.participants.filter(function (id) { return !diceState.reveals[id]; });
+  var msg = { type: 'liar-result', round: diceState.round, bid: bid, challenger: challenger,
+    loser: loser, actual: actual, reveals: diceState.reveals, missing: missing,
+    invalid: Object.keys(diceState.invalid), counts: diceState.counts,
+    participants: diceState.participants.slice(), eliminated: diceState.eliminated.slice(),
+    history: diceState.history.slice(-12) };
+  broadcast(msg);
+  applyLiarResult(msg);
+  var roundAt = diceState.round;
+  after(6000, function () {
+    if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+    if (diceState.phase !== 'result' || diceState.round !== roundAt) return;
+    if (liarAliveIds().length <= 1 || liarPresentAlive().length < 2) { hostEndLiar(); return; }
+    var starter = loser;
+    if ((diceState.counts[starter] || 0) <= 0 ||
+        liarPresentAlive().indexOf(starter) < 0) {
+      var presentAlive = liarPresentAlive();
+      var order = game.players, idx = order.indexOf(loser);
+      starter = presentAlive[0];
+      for (var i = 1; i <= order.length; i++) {
+        var cand = order[(idx + i) % order.length];
+        if (presentAlive.indexOf(cand) >= 0) { starter = cand; break; }
+      }
+    }
+    hostStartLiarRound(roundAt + 1, starter);
+  });
+}
+function applyLiarResult(msg) {
+  if (!diceState) diceState = newLiarState();
+  if (diceState.ended) return;
+  if (diceState.phase === 'result' && diceState.round === (msg.round | 0) && diceState.lastResult) return;
+  diceState.phase = 'result';
+  diceState.round = msg.round | 0;
+  diceState.bid = msg.bid;
+  diceState.challenger = msg.challenger;
+  if (Array.isArray(msg.participants)) {
+    diceState.participants = msg.participants.filter(function (id) { return isGamePlayer(id); });
+  }
+  diceState.reveals = {};
+  Object.keys(msg.reveals || {}).forEach(function (id) {
+    if (isGamePlayer(id) && Array.isArray(msg.reveals[id])) {
+      diceState.reveals[id] = msg.reveals[id].filter(function (d) {
+        return Number.isInteger(d) && d >= 1 && d <= 6;
+      }).slice(0, 5);
+    }
+  });
+  if (msg.counts) Object.keys(msg.counts).forEach(function (id) {
+    if (isGamePlayer(id)) diceState.counts[id] = clamp(msg.counts[id] | 0, 0, 5);
+  });
+  if (Array.isArray(msg.eliminated)) {
+    diceState.eliminated = msg.eliminated.filter(function (id) { return isGamePlayer(id); });
+  }
+  if (Array.isArray(msg.history)) diceState.history = msg.history.slice(-12);
+  diceState.lastResult = { loser: msg.loser, actual: msg.actual | 0,
+    missing: (msg.missing || []).filter(function (id) { return isGamePlayer(id); }),
+    invalid: (msg.invalid || []).filter(function (id) { return isGamePlayer(id); }) };
+  showLiarPanel();
+  sfx(diceState.lastResult.loser === myId ? 'wrong' : 'reveal');
+  if (navigator.vibrate && !isDisplay && diceState.lastResult.loser === myId) {
+    try { navigator.vibrate([80, 40, 120]); } catch (e) {}
+  }
+}
+function liarRankValue(id) {
+  if ((diceState.counts[id] || 0) > 0) return 10000 + diceState.counts[id] * 100;
+  return (diceState.eliminated.indexOf(id) + 1) * 100;
+}
+function hostEndLiar() {
+  if (!diceState || diceState.ended || game.hostId !== myId) return;
+  var msg = { type: 'liar-end', counts: diceState.counts,
+    eliminated: diceState.eliminated.slice() };
+  broadcast(msg);
+  applyLiarEnd(msg);
+}
+function applyLiarEnd(msg) {
+  if (!diceState) diceState = newLiarState();
+  if (diceState.ended) return;
+  diceState.ended = true;
+  diceState.phase = 'done';
+  diceState.endMsg = msg;
+  if (diceState.tick) { clearInterval(diceState.tick); diceState.tick = null; }
+  if (msg.counts) Object.keys(msg.counts).forEach(function (id) {
+    if (isGamePlayer(id)) diceState.counts[id] = clamp(msg.counts[id] | 0, 0, 5);
+  });
+  if (Array.isArray(msg.eliminated)) {
+    diceState.eliminated = msg.eliminated.filter(function (id) { return isGamePlayer(id); });
+  }
+  var ranked = game.players.slice().sort(function (a, b) {
+    return liarRankValue(b) - liarRankValue(a);
+  });
+  var pts = tiePointsMap(ranked, liarRankValue);
+  var medals = ['🥇', '🥈', '🥉'];
+  var alive = liarAliveIds();
+  var head = alive.length === 1
+    ? '🏆 ' + esc(playerLabel(alive[0])) + ' 活到最後，吹牛王！'
+    : '🏆 ' + alive.map(function (id) { return esc(playerLabel(id)); }).join('、') + ' 並列存活';
+  var rows = ranked.map(function (id, idx) {
+    var c = diceState.counts[id] || 0;
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) + ' — ' + (c > 0 ? '剩 ' + c + ' 顆骰子' : '💀 已淘汰') +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!diceState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    diceState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('dice', '🎲 吹牛骰子', head, rows);
+}
+function liarTick(displayOnly) {
+  if (!game || game.kind !== 'dice' || !diceState || diceState.ended || paused) return;
+  var el = $('liarCount');
+  if (el && (diceState.phase === 'bid' || diceState.phase === 'roll')) {
+    var remain = Math.max(0, Math.ceil((diceState.turnDeadlineAt - performance.now()) / 1000));
+    el.textContent = remain + ' 秒';
+    el.className = remain <= 5 ? 'liarCount urgent' : 'liarCount';
+  }
+  if (displayOnly || game.hostId !== myId) return;
+  if (diceState.phase === 'roll') { liarCheckCommits(); return; }
+  if (diceState.phase === 'reveal') { liarCheckReveals(); return; }
+  if (diceState.phase !== 'bid' || !diceState.turnId) return;
+  var present = presentPlayers();
+  if (present.indexOf(diceState.turnId) >= 0) { diceState.turnOfflineSince = 0; return; }
+  if (!diceState.turnOfflineSince) { diceState.turnOfflineSince = Date.now(); return; }
+  if (Date.now() - diceState.turnOfflineSince < 2000) return;
+  diceState.turnOfflineSince = 0;
+  if (diceState.bid) processLiarChallenge(diceState.turnId, true);
+  else hostAdvanceLiarTurn(true);
+}
+function liarResumeAsHost() {
+  if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+  if (diceState.phase === 'wait' || !diceState.round) {
+    var present = liarPresentAlive();
+    hostStartLiarRound(1, present.length ? present[0] : game.players[0]);
+  } else if (diceState.phase === 'roll') {
+    diceState.turnDeadlineAt = performance.now() + 12000;
+    broadcastLiarState();
+    applyLiarState(liarStateMsg());
+    scheduleLiarRollTimeout(diceState.round);
+    liarCheckCommits();
+  } else if (diceState.phase === 'bid') {
+    diceState.turnDeadlineAt = performance.now() + 30000;
+    broadcastLiarState();
+    applyLiarState(liarStateMsg());
+    scheduleLiarTurnTimeout();
+  } else if (diceState.phase === 'reveal') {
+    broadcastLiarState();
+    applyLiarState(liarStateMsg());
+    var roundAt = diceState.round;
+    after(8500, function () {
+      if (game && game.kind === 'dice' && game.hostId === myId && diceState &&
+          !diceState.ended && diceState.phase === 'reveal' && diceState.round === roundAt) {
+        hostJudgeLiar();
+      }
+    });
+    liarCheckReveals();
+  } else if (diceState.phase === 'result') {
+    var rAt = diceState.round;
+    var loser = diceState.lastResult ? diceState.lastResult.loser : null;
+    after(3500, function () {
+      if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+      if (diceState.phase !== 'result' || diceState.round !== rAt) return;
+      if (liarAliveIds().length <= 1 || liarPresentAlive().length < 2) { hostEndLiar(); return; }
+      var presentAlive = liarPresentAlive();
+      var starter = (loser && presentAlive.indexOf(loser) >= 0) ? loser : presentAlive[0];
+      hostStartLiarRound(rAt + 1, starter);
+    });
+  }
+}
+function liarChipsHtml() {
+  return '<div class="aliveChips liarChips">' + game.players.map(function (id) {
+    var c = diceState.counts[id] || 0;
+    var cls = 'aliveChip' +
+      (diceState.phase === 'bid' && diceState.turnId === id ? ' liarTurn' : '') +
+      (c <= 0 ? ' liarOut' : '');
+    return '<span class="' + cls + '">' + dotHtml(id) + esc(playerLabel(id)) +
+      (c > 0 ? ' 🎲×' + c : ' 💀') +
+      (diceState.bid && diceState.bid.by === id ? ' 📣' : '') + '</span>';
+  }).join('') + '</div>';
+}
+function liarHistoryHtml() {
+  if (!diceState.history.length) return '';
+  var items = diceState.history.slice(-6).reverse().map(function (h) {
+    return h.open
+      ? '<div>🔓 ' + esc(playerLabel(h.by)) + ' 喊「開！」' + (h.auto ? '（逾時/離線自動）' : '') + '</div>'
+      : '<div>📣 ' + esc(playerLabel(h.by)) + ' 喊 <b>' + h.qty + ' 個 ' + h.face + ' 點</b></div>';
+  }).join('');
+  return '<div class="liarHistory">' + items + '</div>';
+}
+function showLiarPanel() {
+  if (!diceState || !game) return;
+  if (diceState.phase === 'done') return;
+  var st = diceState;
+  var myTurn = st.phase === 'bid' && st.turnId === myId && !isDisplay && !amSpectator();
+  var iAmIn = liarIsParticipant(myId) && !isDisplay && !amSpectator();
+  var title = '🎲 吹牛骰子' + (st.round ? ' · 第 ' + st.round + ' 回合' : '') +
+    ' · 本局 ' + game.players.length + ' 人 · 每人 ' + st.perPlayer + ' 顆';
+  var html = '<div class="pTitle">' + title + '</div>';
+  if (st.phase === 'wait') {
+    html += '<div class="pBody">🎲 準備搖骰…</div>' +
+      '<div class="pSub">每人 ' + st.perPlayer + ' 顆骰子只有自己看得到。輪流喊「幾個幾點」，' +
+      '喊價要越來越大；不信就喊「開」亮骰驗證，輸的人少一顆，0 顆淘汰！<br>' +
+      '1 點是萬用牌（喊 1 點時不萬用）· 每回合 30 秒，逾時自動喊開</div>';
+  } else if (st.phase === 'roll') {
+    var committed = st.participants.filter(function (id) { return st.commits[id] != null; }).length;
+    html += '<div class="pBody">🎲 搖骰子中…</div>' +
+      '<div class="pSub">已搖好 ' + committed + ' / ' + st.participants.length +
+      ' 人 · 剩 <span id="liarCount" class="liarCount">12 秒</span></div>';
+    if (iAmIn && st.myDice && st.rolledRound === st.round) {
+      var rolling = performance.now() - st.rolledAt < 900;
+      html += '<div class="liarMyDice"><div class="liarMyLabel">你的骰子（只有你看得到）</div>' +
+        '<div class="liarDiceRow">' +
+        (rolling
+          ? st.myDice.map(function () { return dieFaceHtml(1 + ((Math.random() * 6) | 0), 'lg rolling'); }).join('')
+          : liarDiceHtml(st.myDice, 0, 'lg')) +
+        '</div></div>';
+    } else if (!isDisplay && !amSpectator() && (st.counts[myId] || 0) <= 0) {
+      html += '<div class="pSub">💀 你已淘汰，觀戰看大家吹牛</div>';
+    } else {
+      html += '<div class="pSub">大家在自己的手機看骰子，大螢幕不顯示任何人的骰子</div>';
+    }
+  } else if (st.phase === 'bid') {
+    var bidHtml = st.bid
+      ? '<div class="liarBidBanner">📣 ' + esc(playerLabel(st.bid.by)) + ' 喊 <b>' +
+        st.bid.qty + ' 個</b> ' + dieFaceHtml(st.bid.face, 'sm') +
+        (st.bid.face === 1 ? '<span class="liarWildNote">（喊 1 點，1 不萬用）</span>' : '') + '</div>'
+      : '<div class="liarBidBanner">📣 還沒人喊價，' + esc(playerLabel(st.turnId)) + ' 先喊！</div>';
+    html += bidHtml +
+      '<div class="pSub" id="liarStatus">' +
+      (myTurn ? '👉 輪到你！加碼喊價，或喊「開」驗證'
+        : '👀 現在輪到 <b>' + esc(playerLabel(st.turnId)) + '</b>') +
+      ' · 剩 <span id="liarCount" class="liarCount">30 秒</span>' +
+      ' · 場上共 ' + liarTotalDice() + ' 顆骰子</div>';
+    if (iAmIn && st.myDice && st.rolledRound === st.round) {
+      html += '<div class="liarMyDice"><div class="liarMyLabel">你的骰子（只有你看得到）</div>' +
+        '<div class="liarDiceRow">' + liarDiceHtml(st.myDice, st.bid ? st.bid.face : 0, 'lg') +
+        '</div></div>';
+    }
+    if (myTurn) {
+      var total = liarTotalDice();
+      var selKey = st.round + ':' + st.history.length + ':' + st.turnId;
+      if (st.selKey !== selKey) {
+        st.selKey = selKey;
+        if (!st.bid) { st.selQty = Math.max(1, Math.ceil(total / 6)); st.selFace = 2; }
+        else if (st.bid.face < 6) { st.selQty = st.bid.qty; st.selFace = st.bid.face + 1; }
+        else { st.selQty = Math.min(total, st.bid.qty + 1); st.selFace = 2; }
+      }
+      st.selQty = clamp(st.selQty, 1, total);
+      var legal = liarIsLegalBid(st.selQty, st.selFace, st.bid, total);
+      var noRaise = st.bid && !liarIsLegalBid(total, 6, st.bid, total);
+      html += '<div class="liarPicker">' +
+        '<div class="liarQtyRow"><button class="liarStep" id="liarQtyMinus" type="button">−</button>' +
+        '<div class="liarQtyNum">' + st.selQty + '<span> 個</span></div>' +
+        '<button class="liarStep" id="liarQtyPlus" type="button">＋</button></div>' +
+        '<div class="liarFaceRow">' + [1, 2, 3, 4, 5, 6].map(function (f) {
+          return '<button class="liarFaceBtn' + (st.selFace === f ? ' sel' : '') +
+            '" type="button" data-liar-face="' + f + '">' + dieFaceHtml(f, 'sm') +
+            '<span>' + f + ' 點</span></button>';
+        }).join('') + '</div>' +
+        '<div class="liarHint">' + (noRaise
+          ? '已經喊到最大了，只能喊「開」！'
+          : legal
+            ? '喊「' + st.selQty + ' 個 ' + st.selFace + ' 點」' +
+              (st.selFace === 1 ? '（喊 1 點，1 不萬用）' : '（1 點萬用也算）')
+            : '⚠️ 必須比上一家大：數量更多，或同數量點數更大') + '</div>' +
+        '<div class="pRow">' +
+        '<button class="pBtn primary" id="liarBidBtn" type="button"' +
+        (legal && !paused ? '' : ' disabled') + '>📣 喊價</button>' +
+        (st.bid ? '<button class="pBtn liarOpenBtn" id="liarOpenBtn" type="button"' +
+          (paused ? ' disabled' : '') + '>🔓 開！</button>' : '') +
+        '</div></div>';
+    }
+  } else if (st.phase === 'reveal') {
+    html += '<div class="pBody">🔓 ' + esc(playerLabel(st.challenger)) + ' 喊「開！」</div>' +
+      '<div class="pSub">驗證 ' + esc(playerLabel(st.bid.by)) + ' 喊的 <b>' + st.bid.qty +
+      ' 個 ' + st.bid.face + ' 點</b>…大家亮骰中</div>' +
+      '<div class="liarDiceRow">' + [0, 1, 2, 3, 4].map(function (i) {
+        return dieFaceHtml(1 + ((Math.random() * 6) | 0), 'lg rolling');
+      }).join('') + '</div>';
+  } else if (st.phase === 'result' && st.lastResult) {
+    var r = st.lastResult;
+    var bidOk = r.actual >= st.bid.qty;
+    html += '<div class="pBody">' + (bidOk ? '✅ 喊價成立！' : '🤥 吹牛被抓包！') + '</div>' +
+      '<div class="pSub">' + esc(playerLabel(st.bid.by)) + ' 喊 <b>' + st.bid.qty + ' 個 ' +
+      st.bid.face + ' 點</b>，實際有 <b>' + r.actual + ' 個</b>' +
+      (st.bid.face !== 1 ? '（含萬用 1 點）' : '（喊 1 點，1 不萬用）') + '<br>' +
+      '💥 ' + esc(playerLabel(r.loser)) + ' 輸，少一顆骰子' +
+      ((st.counts[r.loser] || 0) <= 0 ? '，<b>淘汰出局！</b>' : '（剩 ' + st.counts[r.loser] + ' 顆）') +
+      '</div>';
+    html += '<div class="liarRevealList">' + st.participants.map(function (id) {
+      var dice = st.reveals[id];
+      var missing = r.missing.indexOf(id) >= 0;
+      var invalid = r.invalid.indexOf(id) >= 0;
+      return '<div class="diceRow' + (id === r.loser ? ' liarLoserRow' : '') + '">' +
+        '<span>' + dotHtml(id) + esc(playerLabel(id)) + '</span>' +
+        '<span class="liarDiceRow small">' + (dice
+          ? liarDiceHtml(dice, st.bid.face, 'sm revealed')
+          : '<span class="liarMissing">' + (invalid ? '⚠️ 骰子驗證失敗' : '📴 未亮骰（離線）') + '</span>') +
+        '</span></div>';
+    }).join('') + '</div>' +
+      '<div class="pSub">綠框＝符合點數' + (st.bid.face !== 1 ? ' · 金框＝萬用 1 點' : '') +
+      ' · 下一回合準備中…</div>';
+  }
+  html += liarChipsHtml() + liarHistoryHtml() + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  if (myTurn) {
+    panelBtn('liarQtyMinus', function () { diceState.selQty--; showLiarPanel(); });
+    panelBtn('liarQtyPlus', function () { diceState.selQty++; showLiarPanel(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-liar-face]'), function (b) {
+      b.addEventListener('click', function () {
+        diceState.selFace = Number(b.getAttribute('data-liar-face'));
+        sfx('click');
+        showLiarPanel();
+      });
+    });
+    panelBtn('liarBidBtn', function () {
+      if (paused) return;
+      sfx('click');
+      if (game.hostId === myId) processLiarBid(myId, diceState.selQty, diceState.selFace);
+      else broadcast({ type: 'liar-bid', round: diceState.round,
+        qty: diceState.selQty, face: diceState.selFace });
+    });
+    panelBtn('liarOpenBtn', function () {
+      if (paused) return;
+      if (game.hostId === myId) processLiarChallenge(myId, false);
+      else broadcast({ type: 'liar-challenge', round: diceState.round });
+    });
+  }
+  liarTick(true);
+}
+
 
 /* ================= 🕵️ 誰是臥底 ================= */
 var UC_PAIRS = [
@@ -3481,7 +4180,7 @@ function showTiltEnd(results) {
    rankPoints() scoring at the end. No background music, sfx only. */
 var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
 function clearNewGameTicks() {
-  [trafficState, moleState, memState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -5136,7 +5835,7 @@ function setPaused(on, byId, ts) {
       quizState.shownAt += duration;
     }
     if (drawState && !drawState.resolved && drawState.shownAt) drawState.shownAt += duration;
-    if (diceState && diceState.nextAt) diceState.nextAt += duration;
+    if (diceState && !diceState.ended && diceState.turnDeadlineAt) diceState.turnDeadlineAt += duration;
     if (rpsState && !rpsState.revealed && rpsState.deadlineAt) rpsState.deadlineAt += duration;
     if (raceState && raceState.startAt && !raceState.ended) raceState.startAt += duration;
     if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = performance.now(); tiltState.physAcc = 0; }
@@ -5396,9 +6095,13 @@ function gameSnapshot() {
     snap.greenInMs = reactState.greenAt ? (reactState.greenAt - (paused ? pauseStartedAt : now)) : 0;
     snap.out = reactState.out || {};
   } else if (game.kind === 'dice' && diceState) {
-    snap.round = diceState.round || 0;
-    snap.total = diceState.total;
-    snap.msToNext = diceState.nextAt ? clamp(diceState.nextAt - now, 400, 6000) : 3000;
+    /* public liar state only: commitments are hashes, hands never leak
+       into the snapshot; revealed dice appear only in lastResult */
+    snap.liar = liarStateMsg();
+    delete snap.liar.type;
+    snap.liar.lastResult = diceState.phase === 'result' ? diceState.lastResult : null;
+    snap.liar.reveals = diceState.phase === 'result' ? diceState.reveals : {};
+    snap.liar.endMsg = diceState.ended ? diceState.endMsg : null;
   } else if (game.kind === 'password' && pwState) {
     snap.lo = pwState.lo; snap.hi = pwState.hi; snap.max = pwState.max; snap.turn = pwState.turn;
     snap.history = pwState.history.slice(-8); snap.over = !!pwState.over;
@@ -5553,9 +6256,20 @@ function initLateJoin(msg) {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
   } else if (game.kind === 'dice') {
-    diceState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length), scored: 0, nextAt: Date.now() + (snap.msToNext || 3000) };
-    showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">同步看骰子，回大廳後自動一起投票玩</span>');
-    after(snap.msToNext || 3000, diceRound);
+    diceState = newLiarState();
+    var liarSnap = snap.liar || {};
+    if (spectating || liarSnap.endMsg) diceState.scored = true;
+    if (liarSnap.endMsg) applyLiarEnd(liarSnap.endMsg);
+    else if (liarSnap.phase === 'result' && liarSnap.lastResult) {
+      applyLiarState(liarSnap);
+      applyLiarResult({ round: liarSnap.round, bid: liarSnap.bid,
+        challenger: liarSnap.challenger, loser: liarSnap.lastResult.loser,
+        actual: liarSnap.lastResult.actual, reveals: liarSnap.reveals || {},
+        missing: liarSnap.lastResult.missing, invalid: liarSnap.lastResult.invalid,
+        counts: liarSnap.counts, participants: liarSnap.participants,
+        eliminated: liarSnap.eliminated, history: liarSnap.history });
+    } else if (liarSnap.phase) applyLiarState(liarSnap);
+    else showLiarPanel();
   } else if (game.kind === 'password') {
     var pwMax = snap.max || pwRangeMax(game.players.length);
     pwState = { secret: pwSecretFor(game.seed, pwMax),
@@ -5923,6 +6637,36 @@ function handleMessage(msg) {
     case 'arrow-end':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
       break;
+    case 'liar-commit':
+      if (game && game.kind === 'dice') processLiarCommit(msg.id, msg.round | 0, msg.commit >>> 0);
+      break;
+    case 'liar-bid':
+      if (game && game.kind === 'dice' && game.hostId === myId) {
+        processLiarBid(msg.id, msg.qty | 0, msg.face | 0);
+      }
+      break;
+    case 'liar-challenge':
+      if (game && game.kind === 'dice' && game.hostId === myId && diceState &&
+          (msg.round | 0) === diceState.round) processLiarChallenge(msg.id, false);
+      break;
+    case 'liar-reveal':
+      if (game && game.kind === 'dice') processLiarReveal(msg.id, msg.round | 0, msg.dice, msg.salt | 0);
+      break;
+    case 'liar-state':
+      if (game && game.kind === 'dice' && diceState && !diceState.ended && msg.id === game.hostId) {
+        applyLiarState(msg);
+      }
+      break;
+    case 'liar-result':
+      if (game && game.kind === 'dice' && diceState && !diceState.ended && msg.id === game.hostId) {
+        applyLiarResult(msg);
+      }
+      break;
+    case 'liar-end':
+      if (game && game.kind === 'dice' && diceState && !diceState.ended && msg.id === game.hostId) {
+        applyLiarEnd(msg);
+      }
+      break;
     case 'memory-flip':
       if (game && game.kind === 'memory') processMemFlip(msg.id, msg.idx | 0);
       break;
@@ -6047,6 +6791,8 @@ function electNewHost() {
         arrowMaybeReveal();
         after(aRemain + 700, function () { hostRevealArrow(aRound); });
       } else after(1500, arrowNextRound);
+    } else if (kind === 'dice' && diceState && !diceState.ended) {
+      liarResumeAsHost();
     } else if (kind === 'memory' && memState && !memState.ended) {
       if (memState.phase === 'wait') hostStartMemory();
       else if (memState.phase === 'resolving') {
@@ -6111,6 +6857,14 @@ function removePeer(id) {
       }
       if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
       if (game.kind === 'memory' && memState) memTick();
+      if (game.kind === 'dice' && diceState && !diceState.ended) {
+        if (diceState.phase === 'roll') liarCheckCommits();
+        else if (diceState.phase === 'reveal') liarCheckReveals();
+        else if (diceState.phase === 'bid' && diceState.turnId === id) {
+          diceState.turnOfflineSince = Date.now() - 2000; /* tick auto-開/skip next pass */
+          liarTick();
+        }
+      }
     }
   }
   updateScoreboard();
