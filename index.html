@@ -412,6 +412,10 @@
   .moleCell.up { border-color: #d8ffd8; box-shadow: 0 0 22px rgba(126,217,87,.55); }
   .moleCell.golden { border-color: #ffe9a3; box-shadow: 0 0 30px rgba(255,200,80,.85); }
   .moleCell.bombCell { border-color: #ff8a8a; box-shadow: 0 0 24px rgba(255,60,60,.55); }
+  .moleCell.skunkCell { border-color: #a8e063; box-shadow: 0 0 24px rgba(120,200,60,.55); }
+  .moleScene.stinked .moleChar { animation: moleBonk .38s ease-out both; }
+  .moleScene.stinked .moleStars { animation: moleStarsPop .5s ease-out both; }
+  .moleScene.stinked .molePts { animation: molePtsFloat .55s ease-out both; }
   .moleCell.wrongCell { border-color: #ff6a7a; }
   .moleCell:active { transform: scale(.96); }
   /* v55 mole scene: dirt mound + dark hole in front, character rises
@@ -1766,6 +1770,113 @@
       min-height: 44px; font-size: 14.5px; padding: 10px 20px; }
     body.wwGame:not(.display) #panel .wwHead { font-size: 19px; }
   }
+
+  /* v58: 夜市美食 (one lobby card -> choose takoyaki/steak inside) */
+  .card.nightCard { background: linear-gradient(165deg, rgba(122,32,18,.92), rgba(58,16,44,.94));
+    border-color: rgba(255,183,77,.75); padding-top: 30px; overflow: hidden; }
+  .card.nightCard::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 18px;
+    background: repeating-linear-gradient(90deg, #d92323 0 22px, #fff3d6 22px 44px);
+    box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+  .card .nightTag { position: absolute; top: 24px; left: 12px; font-size: 11.5px; font-weight: 900;
+    color: #fff7e0; background: rgba(163,18,42,.92); border: 1px solid rgba(255,215,106,.8);
+    padding: 3px 9px; border-radius: 999px; }
+  .card.nightCard .minTag { top: 24px; }
+  .card.nightCard .myTag { top: 54px; }
+  .grillAwning { height: 26px; margin: -6px -6px 10px; border-radius: 12px 12px 4px 4px;
+    background: repeating-linear-gradient(90deg, #d92323 0 30px, #fff3d6 30px 60px);
+    box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+  .grillStall { background: linear-gradient(170deg, rgba(92,32,16,.55), rgba(24,12,40,.35));
+    border: 1.5px solid rgba(255,183,77,.55); border-radius: 18px; padding: 12px; }
+  .grillChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px auto; max-width: 560px; }
+  .grillChoiceBtn { min-height: 118px; border-radius: 18px; cursor: pointer; color: #fff7e0;
+    border: 2px solid rgba(255,215,106,.65); font-weight: 900; font-size: 21px; line-height: 1.45;
+    background: linear-gradient(165deg, rgba(163,48,18,.95), rgba(70,20,44,.95));
+    box-shadow: 0 12px 28px rgba(0,0,0,.45); }
+  .grillChoiceBtn .gEmoji { display: block; font-size: 46px; line-height: 1.1; }
+  .grillChoiceBtn.sel { border-color: #4dff9d; box-shadow: 0 0 0 3px rgba(77,255,157,.55), 0 12px 28px rgba(0,0,0,.45); }
+  .grillChips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 8px auto; }
+  .grillChip { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.35); }
+  .grillTray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 520px; margin: 8px auto 10px; }
+  .grillItem { position: relative; min-height: 104px; border-radius: 16px; cursor: pointer; color: #fff7e0;
+    border: 2px solid rgba(255,183,77,.5); overflow: hidden; padding: 8px 6px 24px;
+    background: repeating-linear-gradient(0deg, #2b1608 0 10px, #4a2410 10px 20px);
+    box-shadow: inset 0 0 24px rgba(255,110,0,.28), 0 8px 20px rgba(0,0,0,.4); }
+  .grillItem .gFood { display: block; font-size: 44px; line-height: 1.15; transition: transform .25s ease, filter .3s ease; }
+  .grillItem.flipping .gFood { transform: rotateY(180deg) scale(1.15); }
+  .grillItem.heatRaw .gFood { filter: saturate(.55) brightness(1.15); }
+  .grillItem.heatPerfect { border-color: #4dff9d; box-shadow: 0 0 0 2px rgba(77,255,157,.5), inset 0 0 26px rgba(255,170,0,.45); }
+  .grillItem.heatBurnt .gFood { filter: grayscale(.85) brightness(.45); }
+  .grillItem.served { opacity: .72; cursor: default; }
+  .grillItem .gState { display: block; font-size: 13px; font-weight: 900; margin-top: 2px; }
+  .grillMeter { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, #4dd8ff 0 34%, #ffd76a 36% 52%, #4dff9d 72% 88%, #ff4d5e 92% 100%);
+    overflow: hidden; }
+  .grillMeter i { display: block; height: 100%; width: 0; background: rgba(10,6,20,.55);
+    border-right: 3px solid #fff; transition: width .12s linear; }
+  .grillBoard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px auto; }
+  .grillBoard.g4 { grid-template-columns: repeat(4, 1fr); }
+  .grillBoard.g5 { grid-template-columns: repeat(5, 1fr); }
+  .grillCard { border-radius: 14px; padding: 7px 8px; text-align: left; min-width: 0;
+    background: linear-gradient(165deg, rgba(92,32,16,.72), rgba(16,12,44,.82));
+    border: 1.5px solid rgba(255,183,77,.45); }
+  .grillCard .gName { font-weight: 900; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grillCard .gIcons { font-size: 19px; letter-spacing: 2px; line-height: 1.35; white-space: nowrap; overflow: hidden; }
+  .grillCard .gMeta { font-size: 12.5px; font-weight: 800; color: #ffe9a3; }
+  .grillCard .grillMeter { position: relative; left: auto; right: auto; bottom: auto; margin-top: 4px; height: 8px; }
+  #panel .grillList { columns: 2; column-gap: 22px; max-width: none; max-height: none; overflow: visible;
+    font-size: 14px; line-height: 1.65; }
+  body.display .grillChoiceBtn { min-height: calc(150px * var(--ds, 1)); font-size: calc(30px * var(--ds, 1)); }
+  body.display .grillChoiceBtn .gEmoji { font-size: calc(64px * var(--ds, 1)); }
+  body.display .grillChip { font-size: calc(17px * var(--ds, 1)); }
+  body.display .grillCard .gName { font-size: calc(17px * var(--ds, 1)); }
+  body.display .grillCard .gIcons { font-size: calc(23px * var(--ds, 1)); }
+  body.display .grillCard .gMeta { font-size: calc(15px * var(--ds, 1)); }
+  body.display.manyPlayers .grillBoard { gap: calc(6px * var(--ds, 1)); }
+  body.display.manyPlayers .grillCard { padding: calc(5px * var(--ds, 1)) calc(7px * var(--ds, 1)); }
+  body.display.manyPlayers .grillCard .gName { font-size: calc(14.5px * var(--ds, 1)); }
+  body.display.manyPlayers .grillCard .gIcons { font-size: calc(18px * var(--ds, 1)); }
+  body.display.manyPlayers .grillCard .gMeta { font-size: calc(12.5px * var(--ds, 1)); }
+  @media (orientation: portrait) {
+    body.display .grillBoard, body.display .grillBoard.g4, body.display .grillBoard.g5 {
+      grid-template-columns: repeat(3, 1fr); }
+    body.display.manyPlayers .grillCard .gName { font-size: 13.5px; }
+    body.display.manyPlayers .grillCard .gIcons { font-size: 16px; }
+    body.display.manyPlayers .grillCard .gMeta { font-size: 11.5px; }
+  }
+  @media (max-width: 640px) {
+    .grillItem { min-height: 92px; }
+    .grillItem .gFood { font-size: 36px; }
+    body.manyPlayers:not(.display) .grillTray { gap: 7px; }
+    body.manyPlayers:not(.display) .grillItem { min-height: 80px; padding-bottom: 20px; }
+    body.manyPlayers:not(.display) .grillItem .gFood { font-size: 30px; }
+    body.manyPlayers:not(.display) #panel .grillList { columns: 3; column-gap: 14px;
+      font-size: 11.5px; line-height: 1.5; }
+  }
+
+  /* v58 takoyaki prep steps: big touch targets, tap or drag */
+  .grillSteps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 8px auto; }
+  .grillStepBtn { min-height: 72px; border-radius: 16px; cursor: pointer; color: #fff7e0;
+    border: 2px solid rgba(255,215,106,.6); font-weight: 900; font-size: 19px; line-height: 1.4;
+    background: linear-gradient(165deg, rgba(120,52,16,.95), rgba(48,20,52,.95));
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .grillStepBtn .sEmoji { display: block; font-size: 32px; line-height: 1.15; }
+  .grillStepBtn.done { border-color: #4dff9d; opacity: .75; }
+  .grillStepBtn.next { border-color: #ffd76a; box-shadow: 0 0 0 3px rgba(255,215,106,.55); }
+  .grillStepBtn.wrongStep { animation: grillShake .35s ease; border-color: #ff6a7a; }
+  @keyframes grillShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .grillMold { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; margin: 8px auto;
+    padding: 12px; border-radius: 18px; touch-action: none;
+    background: repeating-linear-gradient(0deg, #2b1608 0 12px, #4a2410 12px 24px);
+    border: 2px solid rgba(255,183,77,.55); }
+  .grillHole { min-height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; background: radial-gradient(circle, #120a04 55%, #3a1e0c 78%, #6b3a16 100%);
+    box-shadow: inset 0 6px 14px rgba(0,0,0,.8); }
+  .grillItem, .grillChoiceBtn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 640px) {
+    .grillStepBtn { min-height: 68px; font-size: 17px; }
+    .grillHole { min-height: 54px; font-size: 26px; }
+  }
 </style>
 </head>
 <body>
@@ -1862,7 +1973,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v56 · 2026-12-16</div>
+<div id="version">v58 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1923,10 +2034,11 @@ var GAMES = [
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，點越快車跑越快，先到終點得分最高' },
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
-  { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈別敲扣 30 分' },
+  { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
-  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' }
+  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' },
+  { id: 'nightmarket', min: 1, emoji: '🏮', name: '夜市美食', night: true, desc: '進夜市攤位選品項：章魚燒照步驟刷油倒麵糊放章魚再翻面，牛排點翻面抓熟度' }
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -2220,6 +2332,33 @@ function feedFromMessage(msg) {
       }
       break;
     case 'mole-end': addFeed('🔨 打地鼠結束，看分數', null, 'molee:' + Date.now()); break;
+    case 'grill-choose': addFeed('🏮 ' + name + ' 想吃' + (msg.variant === 'steak' ? '🥩 烤牛排' : '🐙 烤章魚燒'), id, 'grillc:' + id + ':' + msg.variant); break;
+    case 'grill-begin': addFeed('🏮 夜市開烤：' + (msg.variant === 'steak' ? '🥩 烤牛排' : '🐙 烤章魚燒') + '，點一下翻面抓熟度！', null, 'grillb:' + msg.startAt); break;
+    case 'grill-progress':
+      if (!feedThrottled('grill:' + id, 5000)) {
+        addFeed('🏮 ' + name + ' 已起鍋 ' + (msg.served | 0) + ' 份（' + (msg.points | 0) + ' 分）', id);
+      }
+      break;
+    case 'grill-end': addFeed('🏮 夜市美食結束，看誰烤得最剛好', null, 'grille:' + Date.now()); break;
+    case 'grill-choose':
+      if (game && game.kind === 'nightmarket') registerGrillChoice(msg.id, msg.variant);
+      break;
+    case 'grill-begin':
+      if (game && game.kind === 'nightmarket' && grillState && grillState.phase === 'choose' &&
+          msg.id === game.hostId) {
+        applyGrillBegin(msg.variant, msg.startAt || Date.now() + 3000, msg.durationMs | 0);
+      }
+      break;
+    case 'grill-progress':
+      if (game && game.kind === 'nightmarket') applyGrillProgress(msg.id, msg);
+      break;
+    case 'grill-end':
+      if (game && game.kind === 'nightmarket' && grillState && !grillState.ended &&
+          msg.id === game.hostId) {
+        if (msg.variant) grillState.variant = msg.variant;
+        showGrillEnd(msg.progress || {});
+      }
+      break;
     case 'bomb-state': {
       feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
         '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
@@ -2501,9 +2640,9 @@ function renderLobby() {
         }).join('') + '</div>'
       : '';
     var locked = gameLocked(g.id, here);
-    return '<button class="card' + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
+    return '<button class="card' + (g.night ? ' nightCard' : '') + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
       '" type="button" data-game="' + g.id + '"' + (locked ? ' aria-disabled="true"' : '') + '>' +
-      '<span class="minTag">最少 ' + g.min + ' 人</span>' + (myVote === g.id && !locked ? '<span class="myTag">我的票 ✓</span>' : '') +
+      (g.night ? '<span class="nightTag">🏮 夜市美食</span>' : '') + '<span class="minTag">最少 ' + g.min + ' 人</span>' + (myVote === g.id && !locked ? '<span class="myTag">我的票 ✓</span>' : '') +
       '<span class="emoji">' + g.emoji + '</span>' +
       '<div class="name">' + g.name + '</div>' +
       '<div class="desc">' + g.desc + '</div>' +
@@ -2786,6 +2925,7 @@ function initGame(kind, hostId, seed, players, opts) {
     seed: seed, finished: false, startedAt: Date.now() };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
   document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
+  document.body.classList.toggle('nightGame', kind === 'nightmarket'); /* v58 */
   document.body.classList.toggle('wwMid', kind === 'werewolf' &&
     players.length > 9 && players.length <= 16);
   document.body.classList.toggle('wwBig', kind === 'werewolf' &&
@@ -2810,7 +2950,8 @@ function initGame(kind, hostId, seed, players, opts) {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
     undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace, tilt: startTilt,
-    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory
+    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory,
+    nightmarket: startNightMarket
   };
   if (starters[kind]) starters[kind]();
 }
@@ -2834,10 +2975,10 @@ function toLobby(remote, selfOnly) {
   voteEndsAt = null; voteFullEndsAt = null;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
   raceState = tiltState = null;
-  trafficState = moleState = bombState = arrowState = memState = null;
+  trafficState = moleState = bombState = arrowState = memState = grillState = null;
   wwState = null;
   demoMode = false;
-  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig');
+  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig', 'nightGame');
   wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
@@ -5926,9 +6067,9 @@ function showTiltEnd(results) {
    elapsed time + per-player sequence numbers, host-only phase messages,
    snapshot support for late spectators / projector refresh, and
    rankPoints() scoring at the end. No background music, sfx only. */
-var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
+var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null, grillState = null;
 function clearNewGameTicks() {
-  [trafficState, moleState, memState, diceState, wwState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState, wwState, grillState].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -6222,16 +6363,17 @@ function moleCfg(n) { return { durationMs: n <= 6 ? 30000 : (n <= 15 ? 35000 : 4
 function moleFor(seed, id, slot) {
   var h = hashStr(seed + ':mole:' + id + ':' + slot);
   var bomb = (h % 5) === 4;
-  return { cell: h % 9, bomb: bomb, golden: !bomb && (h % 7) === 0 };
+  var skunk = !bomb && ((h >> 4) % 6) === 5;
+  return { cell: h % 9, bomb: bomb, skunk: skunk, golden: !bomb && !skunk && (h % 7) === 0 };
 }
 function moleSceneHtml(kind, sceneCls, ptsLabel) {
-  var ch = kind === 'bomb' ? '💣' : (kind ? '🐹' : '');
+  var ch = kind === 'bomb' ? '💣' : (kind === 'skunk' ? '🦨' : (kind ? '🐹' : ''));
   var badge = kind === 'golden' ? '<span class="moleBadge">⭐</span>' : '';
   return '<span class="moleScene' + (sceneCls ? ' ' + sceneCls : '') + '">' +
     (ch ? '<span class="moleChar' + (kind === 'golden' ? ' goldenChar' : '') + '">' + ch + badge + '</span>' : '') +
     '<span class="moleMound"></span><span class="moleHole"></span>' +
     '<span class="moleDirt d1">🟤</span><span class="moleDirt d2">🟤</span>' +
-    '<span class="moleStars">✨⭐✨</span>' +
+    '<span class="moleStars">' + (kind === 'skunk' ? '💨🟢💨' : '✨⭐✨') + '</span>' +
     (ptsLabel ? '<span class="molePts' + (ptsLabel.charAt(0) === '-' ? ' minus' : '') + '">' + ptsLabel + '</span>' : '') +
     '</span>';
 }
@@ -6279,14 +6421,14 @@ function moleElapsed() {
 }
 function showMolePanel() {
   var html = '<div class="pTitle">🔨 打地鼠</div>' +
-    setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈別敲扣 30 分') +
+    setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分') +
     '<div class="pSub" id="moleStatus">準備中…</div>';
   if (!isDisplay && !amSpectator()) {
     html += '<div class="moleGrid" id="moleGrid">' +
       [0,1,2,3,4,5,6,7,8].map(function (c) {
         return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞">' + moleSceneHtml('') + '</button>';
       }).join('') + '</div>' +
-      '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈別敲，敲到扣 30 分</div>';
+      '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈扣 30 分 · 🦨 臭鼬扣 15 分，別敲</div>';
   }
   html += '<div class="revealList compactList" id="moleList"></div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
@@ -6335,7 +6477,7 @@ function moleTick() {
     status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
       (isDisplay || amSpectator()
         ? ' · 目前領先 ' + dotHtml(moleLeader) + '<b>' + esc(playerLabel(moleLeader)) + '</b> ' +
-          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分 · 炸彈扣 30 分'
+          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分 · 炸彈扣 30 · 臭鼬扣 15'
         : ' · 我敲到 <b>' + moleState.myHits + '</b> 隻 · <b>' + moleState.myPoints + '</b> 分');
   }
   var slot = Math.floor(el / moleState.slotMs);
@@ -6348,10 +6490,11 @@ function moleTick() {
       Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
         var c = Number(b.getAttribute('data-cell'));
         var up = c === mole.cell;
-        b.innerHTML = moleSceneHtml(up ? (mole.bomb ? 'bomb' : (mole.golden ? 'golden' : 'mole')) : '');
+        b.innerHTML = moleSceneHtml(up ? (mole.bomb ? 'bomb' : (mole.skunk ? 'skunk' : (mole.golden ? 'golden' : 'mole'))) : '');
         b.classList.toggle('up', up);
         b.classList.toggle('golden', up && mole.golden);
         b.classList.toggle('bombCell', up && mole.bomb);
+        b.classList.toggle('skunkCell', up && mole.skunk);
         b.classList.remove('wrongCell');
       });
     }
@@ -6370,7 +6513,21 @@ function moleTap(cell) {
   var mole = moleFor(game.seed, myId, slot);
   moleState.slotDone = true;
   var b = document.querySelector('[data-cell="' + cell + '"]');
-  if (cell === mole.cell && mole.bomb) {
+  if (cell === mole.cell && mole.skunk) {
+    moleState.myPoints -= 15;
+    moleState.progress[myId] = moleState.myPoints;
+    moleState.seq++;
+    moleState.seqs[myId] = moleState.seq;
+    broadcast({ type: 'mole-progress', points: moleState.myPoints, hits: moleState.myHits, seq: moleState.seq });
+    sfx('wrong');
+    if (navigator.vibrate) navigator.vibrate(80);
+    if (b) {
+      b.innerHTML = moleSceneHtml('skunk', 'stinked', '-15');
+      b.classList.remove('up', 'golden', 'bombCell', 'skunkCell');
+      b.classList.add('wrongCell');
+    }
+    updateMoleList();
+  } else if (cell === mole.cell && mole.bomb) {
     moleState.myPoints -= 30;
     moleState.progress[myId] = moleState.myPoints;
     moleState.seq++;
@@ -6382,7 +6539,7 @@ function moleTap(cell) {
       b.innerHTML = '<span class="moleScene exploded"><span class="moleChar">💥</span>' +
         '<span class="moleMound"></span><span class="moleHole"></span>' +
         '<span class="molePts minus">-30</span></span>';
-      b.classList.remove('up', 'golden', 'bombCell');
+      b.classList.remove('up', 'golden', 'bombCell', 'skunkCell');
       b.classList.add('wrongCell');
     }
     updateMoleList();
@@ -6398,7 +6555,7 @@ function moleTap(cell) {
     sfx(mole.golden ? 'right' : 'click');
     if (b) {
       b.innerHTML = moleSceneHtml(mole.golden ? 'golden' : 'mole', 'bonked', '+' + pts);
-      b.classList.remove('golden', 'bombCell');
+      b.classList.remove('golden', 'bombCell', 'skunkCell');
     }
     updateMoleList();
   } else {
@@ -6452,6 +6609,553 @@ function showMoleEnd(progress, hits) {
     addScore(pts[myId]);
   }
   showGameEndPanel('mole', '🔨 打地鼠', '🏆 ' + esc(playerLabel(ranked[0])) + ' 敲最準！', rows);
+}
+
+/* ---- 🏮 夜市美食：烤章魚燒 / 烤牛排 ----
+   One lobby card. Inside the stall everyone first picks takoyaki or
+   steak (majority wins; host can force-pick; tie waits for the host,
+   demo/check ties break by seed so bots never stall). Then everyone
+   grills at once on their own phone: tap an item once to flip it,
+   tap again to serve. Flip near heat 50 and serve near heat 100 for
+   full points; too raw / burnt deducts. The projector shows every
+   player's grill (item icons + average heat + score) in real time. */
+var GRILL_VARIANTS = {
+  takoyaki: { emoji: '🐙', name: '烤章魚燒', items: 6, durationMs: 60000, heatMs: 15000, unit: '顆' },
+  steak: { emoji: '🥩', name: '烤牛排', items: 3, durationMs: 45000, heatMs: 21000, unit: '塊' }
+};
+function grillCfg(variant) { return GRILL_VARIANTS[variant] || GRILL_VARIANTS.takoyaki; }
+function grillItemsFor(seed, id, variant) {
+  var cfg = grillCfg(variant), out = [];
+  for (var i = 0; i < cfg.items; i++) {
+    var h = hashStr(seed + ':grill:' + variant + ':' + id + ':' + i);
+    out.push({ offset: (h % 5) * 1600 + i * 500,
+      heatMs: Math.round(cfg.heatMs * (0.82 + (h % 37) / 100)),
+      flipHeat: null, served: false, points: 0, label: '', perfect: false, flipAnimUntil: 0 });
+  }
+  return out;
+}
+function grillHeat(item, elapsedMs) {
+  if (elapsedMs <= item.offset) return 0;
+  return (elapsedMs - item.offset) / item.heatMs * 100;
+}
+function grillScoreItem(flipHeat, serveHeat) {
+  var pts = 100 - Math.abs((flipHeat == null ? 0 : flipHeat) - 50) * 1.2 -
+    Math.abs(serveHeat - 100) * 1.6;
+  if (flipHeat == null) pts -= 40;
+  if (serveHeat < 70) pts -= 25;
+  if (serveHeat > 112) pts -= 30;
+  return clamp(Math.round(pts), -50, 100);
+}
+function grillLabel(flipHeat, serveHeat, pts) {
+  if (serveHeat < 70) return '太生';
+  if (serveHeat > 112) return '太焦';
+  if (pts >= 90) return '完美';
+  if (pts >= 70) return '剛好';
+  return flipHeat == null ? '沒翻面' : '普通';
+}
+var TAKO_STEPS = [
+  { id: 'oil', emoji: '🖌️', name: '刷油', hole: '✨' },
+  { id: 'batter1', emoji: '🥄', name: '倒麵糊', hole: '🟡' },
+  { id: 'octopus', emoji: '🐙', name: '放章魚', hole: '🐙' },
+  { id: 'batter2', emoji: '🥄', name: '再倒麵糊', hole: '🟠' }
+];
+function grillStepPoints(stepMs) {
+  /* order + timing: fast correct step = 15, slow decays to 5 */
+  if (stepMs <= 2500) return 15;
+  return clamp(Math.round(15 - (stepMs - 2500) / 550), 5, 15);
+}
+function grillItemScale(variant) { return variant === 'takoyaki' ? 0.4 : 1; }
+function newGrillState() {
+  return { phase: 'choose', variant: null, choices: {}, tie: false,
+    chooseEndsAt: 0, startAt: 0, durationMs: 45000, progress: {}, seqs: {},
+    myItems: [], myPoints: 0, myServed: 0, myPerfects: 0, seq: 0,
+    myStep: 0, stepStartedElapsed: 0, prepDoneElapsed: null, prepPoints: 0,
+    lastSentAt: 0, scored: false, ended: false, tick: null, listSig: '', boardSig: '' };
+}
+function grillBlankProgress(variant) {
+  var cfg = grillCfg(variant || 'takoyaki');
+  return { points: 0, served: 0, perfects: 0, step: 0,
+    heats: Array(cfg.items).fill(0), states: Array(cfg.items).fill(0) };
+}
+function startNightMarket() {
+  grillState = newGrillState();
+  var chooseMs = checkMode ? 7000 : 15000;
+  grillState.chooseEndsAt = Date.now() + chooseMs;
+  game.players.forEach(function (id) { grillState.progress[id] = grillBlankProgress('takoyaki'); });
+  showGrillChoose();
+  grillState.tick = setInterval(grillTick, 200);
+  if (game.hostId === myId) {
+    after(chooseMs, function () {
+      if (!game || game.kind !== 'nightmarket' || !grillState || grillState.phase !== 'choose') return;
+      hostDecideGrill(true);
+    });
+  }
+}
+function grillChoiceCounts() {
+  var c = { takoyaki: 0, steak: 0 };
+  Object.keys(grillState.choices).forEach(function (id) {
+    if (c[grillState.choices[id]] != null) c[grillState.choices[id]]++;
+  });
+  return c;
+}
+function grillStallHead(sub) {
+  return '<div class="grillAwning"></div><div class="pTitle">🏮 夜市美食</div>' +
+    '<div class="grillStall">' + sub + '</div>';
+}
+function showGrillChoose() {
+  var counts = grillChoiceCounts();
+  var mine = grillState.choices[myId];
+  var canPick = !isDisplay && !amSpectator();
+  var html = grillStallHead(
+    '<div class="pBody">今晚吃哪一攤？</div>' +
+    setupLine('手機選品項，多數決；平票由主持人選') +
+    '<div class="pSub" id="grillStatus">選好就開烤，點一下翻面抓熟度</div>' +
+    '<div class="grillChoices">' +
+    ['takoyaki', 'steak'].map(function (v) {
+      var cfg = GRILL_VARIANTS[v];
+      return '<button class="grillChoiceBtn' + (mine === v ? ' sel' : '') + '" type="button" data-grill-choice="' + v + '"' +
+        (canPick ? '' : ' disabled') + '><span class="gEmoji">' + cfg.emoji + '</span>' + cfg.name +
+        '<br><span style="font-size:15px">' + counts[v] + ' 人想吃</span></button>';
+    }).join('') + '</div>' +
+    (grillState.tie ? '<div class="pSub" style="color:#ffd76a;font-weight:900">⚖️ 平票！等主持人選一攤</div>' : '') +
+    '<div class="grillChips">' + game.players.map(function (id) {
+      var ch = grillState.choices[id];
+      return '<span class="grillChip">' + dotHtml(id) + esc(playerLabel(id)) + ' ' +
+        (ch ? GRILL_VARIANTS[ch].emoji : '⏳') + '</span>';
+    }).join('') + '</div>' +
+    (game.hostId === myId && !isDisplay
+      ? '<div class="pRow"><button class="pBtn" type="button" data-grill-force="takoyaki">👑 主持選 🐙 章魚燒</button>' +
+        '<button class="pBtn" type="button" data-grill-force="steak">👑 主持選 🥩 牛排</button></div>'
+      : '')) +
+    spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grill-choice]'), function (b) {
+    b.addEventListener('click', function () { grillPick(b.getAttribute('data-grill-choice')); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grill-force]'), function (b) {
+    b.addEventListener('click', function () { hostBeginGrill(b.getAttribute('data-grill-force')); });
+  });
+}
+function grillPick(variant) {
+  if (!grillState || grillState.phase !== 'choose' || isDisplay || amSpectator()) return;
+  if (!GRILL_VARIANTS[variant]) return;
+  broadcast({ type: 'grill-choose', variant: variant });
+  registerGrillChoice(myId, variant);
+  sfx('vote');
+}
+function registerGrillChoice(id, variant) {
+  if (!grillState || grillState.phase !== 'choose' || !isGamePlayer(id)) return;
+  if (!GRILL_VARIANTS[variant]) return;
+  grillState.choices[id] = variant;
+  showGrillChoose();
+  grillMaybeDecide();
+}
+function grillMaybeDecide() {
+  if (!grillState || grillState.phase !== 'choose' || game.hostId !== myId) return;
+  var present = presentPlayers();
+  var chosen = present.filter(function (id) { return grillState.choices[id]; }).length;
+  if (present.length && chosen >= present.length) hostDecideGrill(false);
+}
+function hostDecideGrill(timeout) {
+  if (!grillState || grillState.phase !== 'choose' || game.hostId !== myId) return;
+  var counts = grillChoiceCounts();
+  if (counts.takoyaki === counts.steak) {
+    if (!timeout && !demoMode && !checkMode && (counts.takoyaki + counts.steak) > 0) {
+      if (!grillState.tie) { grillState.tie = true; showGrillChoose(); }
+      return; /* wait for host force-pick (timeout timer still armed) */
+    }
+    hostBeginGrill((hashStr(game.seed + ':grilltie') % 2) ? 'steak' : 'takoyaki');
+    return;
+  }
+  hostBeginGrill(counts.steak > counts.takoyaki ? 'steak' : 'takoyaki');
+}
+function hostBeginGrill(variant) {
+  if (!grillState || grillState.phase !== 'choose' || game.hostId !== myId) return;
+  if (!GRILL_VARIANTS[variant]) return;
+  var startAt = Date.now() + 3200;
+  broadcast({ type: 'grill-begin', variant: variant, startAt: startAt,
+    durationMs: grillCfg(variant).durationMs });
+  applyGrillBegin(variant, startAt, grillCfg(variant).durationMs);
+}
+function applyGrillBegin(variant, startAt, durationMs) {
+  if (!grillState) grillState = newGrillState();
+  if (grillState.phase === 'go' || grillState.phase === 'count' || grillState.ended) return;
+  grillState.variant = GRILL_VARIANTS[variant] ? variant : 'takoyaki';
+  grillState.phase = 'count';
+  grillState.startAt = startAt;
+  grillState.durationMs = durationMs || grillCfg(grillState.variant).durationMs;
+  grillState.myItems = grillItemsFor(game.seed, myId, grillState.variant);
+  game.players.forEach(function (id) {
+    if (!grillState.progress[id] || grillState.progress[id].heats.length !== grillCfg(grillState.variant).items) {
+      grillState.progress[id] = grillBlankProgress(grillState.variant);
+    }
+  });
+  showGrillPanel();
+  if (grillState.tick) clearInterval(grillState.tick);
+  grillState.tick = setInterval(grillTick, 100);
+  grillTick();
+}
+function grillElapsed() {
+  if (!grillState || !grillState.startAt) return 0;
+  return (paused ? pauseStartedAt : Date.now()) - grillState.startAt;
+}
+function grillCookElapsed() {
+  var el = Math.max(0, grillElapsed());
+  if (grillState.variant === 'takoyaki') {
+    return grillState.prepDoneElapsed == null ? -1 : el - grillState.prepDoneElapsed;
+  }
+  return el;
+}
+function grillMyProgress() {
+  var el = grillCookElapsed();
+  return { points: grillState.myPoints, served: grillState.myServed,
+    perfects: grillState.myPerfects, step: grillState.myStep,
+    heats: grillState.myItems.map(function (it) {
+      return Math.round(clamp(el < 0 ? 0 : grillHeat(it, el), 0, 130));
+    }),
+    states: grillState.myItems.map(function (it) {
+      return it.served ? 2 : (it.flipHeat != null ? 1 : 0);
+    }) };
+}
+function grillSendProgress(force) {
+  if (isDisplay || amSpectator() || !grillState || grillState.ended) return;
+  var now = Date.now();
+  if (!force && now - grillState.lastSentAt < 800) return;
+  grillState.lastSentAt = now;
+  grillState.seq++;
+  grillState.seqs[myId] = grillState.seq;
+  var p = grillMyProgress();
+  grillState.progress[myId] = p;
+  broadcast({ type: 'grill-progress', points: p.points, served: p.served,
+    perfects: p.perfects, step: p.step, heats: p.heats, states: p.states, seq: grillState.seq });
+}
+function applyGrillProgress(id, msg) {
+  if (!grillState || grillState.ended || !isGamePlayer(id)) return;
+  if (grillState.phase !== 'count' && grillState.phase !== 'go') return;
+  var seq = msg.seq | 0;
+  if (seq <= (grillState.seqs[id] || 0)) return;
+  var cfg = grillCfg(grillState.variant);
+  var served = clamp(Math.round(msg.served || 0), 0, cfg.items);
+  grillState.seqs[id] = seq;
+  grillState.progress[id] = {
+    points: clamp(Math.round(msg.points || 0), -200, 300),
+    served: served,
+    perfects: clamp(Math.round(msg.perfects || 0), 0, cfg.items),
+    step: clamp(Math.round(msg.step || 0), 0, TAKO_STEPS.length),
+    heats: (Array.isArray(msg.heats) ? msg.heats : []).slice(0, cfg.items)
+      .map(function (h) { return clamp(Math.round(h || 0), 0, 130); }),
+    states: (Array.isArray(msg.states) ? msg.states : []).slice(0, cfg.items)
+      .map(function (st) { return clamp(Math.round(st || 0), 0, 2); })
+  };
+  while (grillState.progress[id].heats.length < cfg.items) grillState.progress[id].heats.push(0);
+  while (grillState.progress[id].states.length < cfg.items) grillState.progress[id].states.push(0);
+}
+function grillItemStateText(it, heat) {
+  if (it.served) return it.label + ' ' + (it.points >= 0 ? '+' : '') + it.points;
+  if (heat <= 0) return '未下鍋';
+  if (it.flipHeat == null) return heat >= 38 && heat <= 64 ? '🔥 快翻面！' : '烤第一面';
+  return heat >= 88 && heat <= 110 ? '✅ 可起鍋！' : (heat > 112 ? '⚠️ 太焦了' : '烤第二面');
+}
+function showGrillPanel() {
+  var cfg = grillCfg(grillState.variant);
+  var html = grillStallHead(
+    '<div class="pBody">' + cfg.emoji + ' ' + cfg.name + '開烤！</div>' +
+    setupLine(grillState.variant === 'takoyaki'
+      ? '先照順序刷油→倒麵糊→放章魚→再倒麵糊，再點翻面起鍋'
+      : cfg.items + ' ' + cfg.unit + ' · 點一下翻面、再點起鍋 · 翻面抓熟度 50、起鍋抓 100') +
+    '<div class="pSub" id="grillStatus">準備中…</div>');
+  if (!isDisplay && !amSpectator() && grillState.variant === 'takoyaki' &&
+      grillState.myStep < TAKO_STEPS.length) {
+    var holeEmoji = grillState.myStep === 0 ? '⚫' : TAKO_STEPS[grillState.myStep - 1].hole;
+    html += '<div class="grillMold" id="grillMold" aria-label="章魚燒模具（可拖曳刷油倒麵糊）">' +
+      [0,1,2,3,4,5].map(function () {
+        return '<div class="grillHole">' + holeEmoji + '</div>';
+      }).join('') + '</div>' +
+      '<div class="pSub">👆 點工具按鈕，或在模具上拖曳操作；順序錯扣 10 分，越快分越高</div>' +
+      '<div class="grillSteps">' + TAKO_STEPS.map(function (st, i) {
+        return '<button class="grillStepBtn' + (i < grillState.myStep ? ' done' : '') +
+          (i === grillState.myStep ? ' next' : '') + '" type="button" data-grill-step="' + i + '">' +
+          '<span class="sEmoji">' + st.emoji + '</span>' + (i + 1) + '. ' + st.name +
+          (i < grillState.myStep ? ' ✅' : '') + '</button>';
+      }).join('') + '</div>';
+  } else if (!isDisplay && !amSpectator()) {
+    html += '<div class="grillTray" id="grillTray">' + grillState.myItems.map(function (it, i) {
+      return '<button class="grillItem heatRaw" type="button" data-grill-item="' + i + '">' +
+        '<span class="gFood">' + cfg.emoji + '</span>' +
+        '<span class="gState">未下鍋</span>' +
+        '<span class="grillMeter"><i></i></span></button>';
+    }).join('') + '</div>' +
+    '<div class="pSub">🔥 熟度條到中間翻面、到綠色區起鍋；太生或太焦扣分</div>';
+  } else {
+    var cols = game.players.length > 12 ? ' g5' : (game.players.length > 6 ? ' g4' : '');
+    html += '<div class="grillBoard' + cols + '" id="grillBoard"></div>';
+  }
+  html += '<div class="revealList compactList grillList" id="grillList"></div>' +
+    spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  grillState.listSig = ''; grillState.boardSig = '';
+  updateGrillList(); updateGrillBoard();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grill-item]'), function (b) {
+    b.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      grillTap(Number(b.getAttribute('data-grill-item')));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grill-step]'), function (b) {
+    b.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      grillStepTap(Number(b.getAttribute('data-grill-step')), b);
+    });
+  });
+  var mold = $('grillMold');
+  if (mold) {
+    var moldDragged = false;
+    mold.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); moldDragged = false;
+      try { mold.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    mold.addEventListener('pointermove', function (ev) {
+      if (ev.buttons) moldDragged = true;
+    });
+    mold.addEventListener('pointerup', function (ev) {
+      ev.preventDefault();
+      /* tap or drag on the mold performs the current step (brush/pour) */
+      grillStepTap(grillState.myStep, null);
+    });
+  }
+}
+function grillRanked() {
+  return game.players.slice().sort(function (a, b) {
+    var pa = grillState.progress[a] || {}, pb = grillState.progress[b] || {};
+    return (pb.points || 0) - (pa.points || 0) || (pb.served || 0) - (pa.served || 0);
+  });
+}
+function updateGrillList() {
+  var el = $('grillList');
+  if (!el || !grillState || !grillState.variant) return;
+  var cfg = grillCfg(grillState.variant);
+  var ranked = grillRanked();
+  var sig = ranked.map(function (id) {
+    var p = grillState.progress[id] || {};
+    return id + ':' + (p.points || 0) + ':' + (p.served || 0);
+  }).join('|');
+  if (sig === grillState.listSig) return;
+  grillState.listSig = sig;
+  var medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ranked.map(function (id, idx) {
+    var p = grillState.progress[id] || {};
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' · 起鍋 ' + (p.served || 0) + '/' + cfg.items +
+      '<span class="rScore">' + (p.points || 0) + ' 分</span></div>';
+  }).join('');
+}
+function updateGrillBoard() {
+  var el = $('grillBoard');
+  if (!el || !grillState || !grillState.variant) return;
+  var cfg = grillCfg(grillState.variant);
+  var ranked = grillRanked();
+  var sig = ranked.map(function (id) {
+    var p = grillState.progress[id] || {};
+    return id + ':' + (p.points || 0) + ':' + (p.served || 0) + ':' + (p.step || 0) + ':' +
+      (p.heats || []).map(function (h) { return Math.round(h / 5); }).join(',') + ':' +
+      (p.states || []).join('');
+  }).join('|');
+  if (sig === grillState.boardSig) return;
+  grillState.boardSig = sig;
+  var medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ranked.map(function (id, idx) {
+    var p = grillState.progress[id] || grillBlankProgress(grillState.variant);
+    var icons = p.heats.map(function (h, i) {
+      var st = p.states[i] || 0;
+      if (st === 2) return '✅';
+      if (h <= 0) return '⚪';
+      if (h > 112) return '⚫';
+      if (h >= 88) return '🟢';
+      if (st === 1) return '🟠';
+      return '🟡';
+    }).join('');
+    var avg = p.heats.length
+      ? Math.round(p.heats.reduce(function (a, h) { return a + h; }, 0) / p.heats.length) : 0;
+    return '<div class="grillCard"><div class="gName">' + (medals[idx] || (idx + 1) + '.') + ' ' +
+      dotHtml(id) + esc(playerLabel(id)) + '</div>' +
+      '<div class="gIcons">' + cfg.emoji + ' ' + icons + '</div>' +
+      '<div class="gMeta">' + (grillState.variant === 'takoyaki'
+        ? '步驟 ' + Math.min(p.step || 0, TAKO_STEPS.length) + '/' + TAKO_STEPS.length + ' · ' : '') +
+      '熟度 ' + avg + ' · 起鍋 ' + p.served + '/' + cfg.items +
+      ' · ' + p.points + ' 分</div>' +
+      '<div class="grillMeter"><i style="width:' + clamp(avg / 125 * 100, 0, 100) + '%"></i></div></div>';
+  }).join('');
+}
+function grillServeItem(it, heat, auto) {
+  it.served = true;
+  var rawPts = grillScoreItem(it.flipHeat, heat);
+  it.points = Math.round(rawPts * grillItemScale(grillState.variant));
+  it.label = grillLabel(it.flipHeat, heat, rawPts);
+  it.perfect = rawPts >= 90;
+  grillState.myPoints += it.points;
+  grillState.myServed++;
+  if (it.perfect) grillState.myPerfects++;
+  if (!auto) sfx(it.points >= 70 * grillItemScale(grillState.variant) ? 'right' : 'wrong');
+  if (navigator.vibrate && it.points < 0) navigator.vibrate(70);
+}
+function grillStepTap(i, btn) {
+  if (!grillState || grillState.variant !== 'takoyaki' || grillState.phase !== 'go' ||
+      grillState.ended || paused || isDisplay || amSpectator()) return;
+  if (grillState.myStep >= TAKO_STEPS.length) return;
+  var el = Math.max(0, grillElapsed());
+  if (i !== grillState.myStep) {
+    grillState.myPoints -= 10;
+    sfx('wrong');
+    if (navigator.vibrate) navigator.vibrate(60);
+    if (btn) { btn.classList.add('wrongStep');
+      setTimeout(function () { btn.classList.remove('wrongStep'); }, 400); }
+    grillSendProgress(true);
+    updateGrillList();
+    return;
+  }
+  var pts = grillStepPoints(el - grillState.stepStartedElapsed);
+  grillState.prepPoints += pts;
+  grillState.myPoints += pts;
+  grillState.myStep++;
+  grillState.stepStartedElapsed = el;
+  sfx('click');
+  if (grillState.myStep >= TAKO_STEPS.length) {
+    grillState.prepDoneElapsed = el;
+    sfx('go');
+  }
+  grillSendProgress(true);
+  showGrillPanel();
+}
+function grillTap(i) {
+  if (!grillState || grillState.phase !== 'go' || grillState.ended || paused ||
+      isDisplay || amSpectator()) return;
+  var it = grillState.myItems[i];
+  if (!it || it.served) return;
+  var heat = grillHeat(it, grillCookElapsed());
+  if (heat <= 0) return;
+  if (it.flipHeat == null) {
+    it.flipHeat = heat;
+    it.flipAnimUntil = Date.now() + 350;
+    sfx('click');
+  } else {
+    grillServeItem(it, heat, false);
+  }
+  grillSendProgress(true);
+  updateGrillList();
+}
+function grillTick() {
+  if (!game || game.kind !== 'nightmarket' || !grillState || grillState.ended) return;
+  var status = $('grillStatus');
+  if (grillState.phase === 'choose') {
+    if (status && !paused) {
+      var remainC = Math.max(0, Math.ceil((grillState.chooseEndsAt - Date.now()) / 1000));
+      status.innerHTML = grillState.tie ? '⚖️ 平票，等主持人選一攤'
+        : '選好就開烤 · 剩 <b>' + remainC + ' 秒</b>多數決';
+    }
+    grillMaybeDecide();
+    return;
+  }
+  if (!grillState.variant) return;
+  var el = grillElapsed();
+  if (el < 0) {
+    if (status) status.innerHTML = '🏮 老闆熱鍋中… <b style="font-size:26px;color:#ffd76a">' +
+      Math.ceil(-el / 1000) + '</b>';
+    return;
+  }
+  if (grillState.phase === 'count') { grillState.phase = 'go'; sfx('go'); }
+  var cfg = grillCfg(grillState.variant);
+  var remain = Math.max(0, grillState.durationMs - el);
+  if (!isDisplay && !amSpectator()) {
+    var changed = false;
+    var cookEl = grillCookElapsed();
+    grillState.myItems.forEach(function (it) {
+      if (!it.served && cookEl >= 0 && grillHeat(it, cookEl) >= 125) { grillServeItem(it, 125, true); changed = true; }
+    });
+    if (changed) grillSendProgress(true); else grillSendProgress(false);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-grill-item]'), function (b) {
+      var it = grillState.myItems[Number(b.getAttribute('data-grill-item'))];
+      if (!it) return;
+      var heat = cookEl < 0 ? 0 : grillHeat(it, cookEl);
+      b.classList.toggle('served', it.served);
+      b.classList.toggle('flipping', Date.now() < it.flipAnimUntil);
+      b.classList.toggle('heatRaw', !it.served && heat < 38);
+      b.classList.toggle('heatPerfect', !it.served &&
+        ((it.flipHeat == null && heat >= 38 && heat <= 64) ||
+         (it.flipHeat != null && heat >= 88 && heat <= 110)));
+      b.classList.toggle('heatBurnt', !it.served && heat > 112);
+      var st = b.querySelector('.gState');
+      if (st) st.textContent = grillItemStateText(it, heat) +
+        (!it.served && heat > 0 ? ' · ' + Math.round(heat) : '');
+      var meter = b.querySelector('.grillMeter i');
+      if (meter) meter.style.width = clamp(heat / 125 * 100, 0, 100) + '%';
+    });
+  }
+  if (status) {
+    var leader = grillRanked()[0];
+    status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
+      (isDisplay || amSpectator()
+        ? ' · 目前領先 ' + dotHtml(leader) + '<b>' + esc(playerLabel(leader)) + '</b> ' +
+          ((grillState.progress[leader] || {}).points || 0) + ' 分'
+        : (grillState.variant === 'takoyaki' && grillState.myStep < TAKO_STEPS.length
+          ? ' · 步驟 <b>' + (grillState.myStep + 1) + '/' + TAKO_STEPS.length + ' ' +
+            TAKO_STEPS[grillState.myStep].emoji + TAKO_STEPS[grillState.myStep].name + '</b>'
+          : ' · 我起鍋 <b>' + grillState.myServed + '/' + cfg.items + '</b>') +
+          ' · <b>' + grillState.myPoints + '</b> 分');
+  }
+  updateGrillList();
+  updateGrillBoard();
+  if (game.hostId === myId && !paused) {
+    var allServed = game.players.every(function (id) {
+      return ((grillState.progress[id] || {}).served || 0) >= cfg.items;
+    });
+    if (allServed || remain <= 0) {
+      if (!grillState.endGraceAt) grillState.endGraceAt = Date.now() + 800;
+      else if (Date.now() >= grillState.endGraceAt) hostEndGrill();
+    }
+  }
+}
+function hostEndGrill() {
+  if (!grillState || grillState.ended || game.hostId !== myId) return;
+  grillState.ended = true;
+  if (grillState.tick) { clearInterval(grillState.tick); grillState.tick = null; }
+  broadcast({ type: 'grill-end', variant: grillState.variant, progress: grillState.progress });
+  showGrillEnd(grillState.progress);
+}
+function showGrillEnd(progress) {
+  if (!grillState) grillState = newGrillState();
+  grillState.ended = true;
+  grillState.phase = 'done';
+  if (grillState.tick) { clearInterval(grillState.tick); grillState.tick = null; }
+  var cfg = grillCfg(grillState.variant);
+  Object.keys(progress || {}).forEach(function (id) {
+    if (!isGamePlayer(id)) return;
+    var p = progress[id] || {};
+    grillState.progress[id] = {
+      points: clamp(Math.round(p.points || 0), -200, 300),
+      served: clamp(Math.round(p.served || 0), 0, cfg.items),
+      perfects: clamp(Math.round(p.perfects || 0), 0, cfg.items), step: p.step || 0,
+      heats: Array.isArray(p.heats) ? p.heats : [], states: Array.isArray(p.states) ? p.states : [] };
+  });
+  var ranked = grillRanked();
+  var pts = tiePointsMap(ranked, function (id) {
+    return (grillState.progress[id] || {}).points || 0;
+  });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    var p = grillState.progress[id] || {};
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — ' + (p.points || 0) + ' 分（起鍋 ' + (p.served || 0) + '/' + cfg.items +
+      ' · 完美 ' + (p.perfects || 0) + '）' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!grillState.scored && !isDisplay && !amSpectator() && pts[myId]) {
+    grillState.scored = true;
+    addScore(pts[myId]);
+  }
+  showGameEndPanel('nightmarket', '🏮 夜市美食 · ' + cfg.emoji + ' ' + cfg.name,
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 烤得最剛好！', rows);
 }
 
 /* ---- 💣 傳炸彈 ----
@@ -8746,6 +9450,7 @@ function botScoreTick() {
     (raceState && raceState.ended) || (tiltState && tiltState.ended) ||
     (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
     (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
+    (grillState && grillState.ended) ||
     (memState && memState.ended) || (diceState && diceState.ended);
   if (!ended) return;
   var ranked = null, valueFn = null;
@@ -8779,6 +9484,14 @@ function botScoreTick() {
       return (tiltState.results[b2] || 0) - (tiltState.results[a] || 0);
     });
     valueFn = function (id) { return tiltState.results[id] || 0; };
+  } else if (game.kind === 'nightmarket' && grillState) {
+    snap.phase = grillState.phase; snap.variant = grillState.variant;
+    snap.choices = grillState.choices; snap.tie = !!grillState.tie;
+    snap.durationMs = grillState.durationMs; snap.progress = grillState.progress;
+    snap.ended = !!grillState.ended; snap.seqs = grillState.seqs;
+    snap.chooseRemainMs = grillState.chooseEndsAt
+      ? Math.max(0, grillState.chooseEndsAt - (paused ? pauseStartedAt : now)) : 0;
+    snap.startInMs = grillState.startAt ? grillState.startAt - (paused ? pauseStartedAt : now) : 0;
   } else if (game.kind === 'bomb' && bombState) {
     var elimRound = {};
     bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
@@ -8807,6 +9520,9 @@ function botScoreTick() {
       return liarRankValue(b2) - liarRankValue(a);
     });
     valueFn = liarRankValue;
+  } else if (game.kind === 'nightmarket' && grillState) {
+    ranked = grillRanked();
+    valueFn = function (id) { return (grillState.progress[id] || {}).points || 0; };
   }
   if (ranked && valueFn) {
     var ptsMap = tiePointsMap(ranked, valueFn);
@@ -8977,15 +9693,93 @@ function botActTick() {
           var mole = moleFor(game.seed, id, slot);
           var botTap = mole.bomb
             ? Math.random() < 0.16 - botTrait(id, 'moleSkill') * 0.08
-            : Math.random() < 0.58 + botTrait(id, 'moleSkill') * 0.34;
+            : (mole.skunk
+              ? Math.random() < 0.18 - botTrait(id, 'moleSkill') * 0.08
+              : Math.random() < 0.58 + botTrait(id, 'moleSkill') * 0.34);
           if (botTap) {
-            var pts = mole.bomb ? -30 : moleHitPoints(mole.golden, 260 + Math.random() * 320);
+            var pts = mole.bomb ? -30 : (mole.skunk ? -15 : moleHitPoints(mole.golden, 260 + Math.random() * 320));
             botMem[keyBase + 'mpts'] = (botMem[keyBase + 'mpts'] || 0) + pts;
-            if (!mole.bomb) botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
+            if (!mole.bomb && !mole.skunk) botMem[keyBase + 'mhits'] = (botMem[keyBase + 'mhits'] || 0) + 1;
             botMem[keyBase + 'mseq'] = (botMem[keyBase + 'mseq'] || 0) + 1;
             botEmit(id, { type: 'mole-progress', points: botMem[keyBase + 'mpts'],
               hits: botMem[keyBase + 'mhits'] || 0, seq: botMem[keyBase + 'mseq'] });
           }
+        }
+      }
+    } else if (kind === 'nightmarket' && grillState && !grillState.ended) {
+      if (grillState.phase === 'choose' && !grillState.choices[id]) {
+        if (botDue(keyBase + 'grillchoose', 400 + Math.random() * 1600)) {
+          botEmit(id, { type: 'grill-choose',
+            variant: Math.random() < 0.5 ? 'takoyaki' : 'steak' });
+        }
+      } else if (grillState.phase === 'go') {
+        if (!botMem[keyBase + 'grillItems']) {
+          botMem[keyBase + 'grillItems'] = grillItemsFor(game.seed, id, grillState.variant)
+            .map(function (it) {
+              var err = (1 - botTrait(id, 'grillSkill')) * 26;
+              return { offset: it.offset, heatMs: it.heatMs, flipHeat: null, served: false,
+                points: 0, label: '', perfect: false, flipAnimUntil: 0,
+                flipAt: 50 + (Math.random() * 2 - 1) * err,
+                serveAt: 100 + (Math.random() * 2 - 1) * err * 1.2 };
+            });
+          botMem[keyBase + 'grillPts'] = 0;
+          botMem[keyBase + 'grillServed'] = 0;
+          botMem[keyBase + 'grillPerfects'] = 0;
+          botMem[keyBase + 'grillSeq'] = 0;
+          botMem[keyBase + 'grillStep'] = 0;
+          botMem[keyBase + 'grillStepAt'] = 0;
+          botMem[keyBase + 'grillPrepDone'] = null;
+        }
+        if (botEvery(keyBase + 'grill', 300)) {
+          var gEl = Math.max(0, grillElapsed());
+          var gItems = botMem[keyBase + 'grillItems'];
+          /* takoyaki bots do the 4 prep steps in order first */
+          if (grillState.variant === 'takoyaki' &&
+              botMem[keyBase + 'grillStep'] < TAKO_STEPS.length) {
+            var stepDelay = 700 + (1 - botTrait(id, 'grillSkill')) * 2200;
+            if (gEl - botMem[keyBase + 'grillStepAt'] >= stepDelay) {
+              if (Math.random() < 0.12) botMem[keyBase + 'grillPts'] -= 10; /* wrong order */
+              botMem[keyBase + 'grillPts'] +=
+                grillStepPoints(gEl - botMem[keyBase + 'grillStepAt']);
+              botMem[keyBase + 'grillStep']++;
+              botMem[keyBase + 'grillStepAt'] = gEl;
+              if (botMem[keyBase + 'grillStep'] >= TAKO_STEPS.length) {
+                botMem[keyBase + 'grillPrepDone'] = gEl;
+              }
+            }
+          }
+          var cookEl = grillState.variant === 'takoyaki'
+            ? (botMem[keyBase + 'grillPrepDone'] == null ? -1
+              : gEl - botMem[keyBase + 'grillPrepDone'])
+            : gEl;
+          gItems.forEach(function (it) {
+            if (it.served || cookEl < 0) return;
+            var heat = grillHeat(it, cookEl);
+            if (it.flipHeat == null && heat >= it.flipAt) it.flipHeat = heat;
+            else if (it.flipHeat != null && heat >= Math.min(it.serveAt, 124)) {
+              it.served = true;
+              var rawPts = grillScoreItem(it.flipHeat, heat);
+              it.points = Math.round(rawPts * grillItemScale(grillState.variant));
+              it.label = grillLabel(it.flipHeat, heat, rawPts);
+              it.perfect = rawPts >= 90;
+              botMem[keyBase + 'grillPts'] += it.points;
+              botMem[keyBase + 'grillServed']++;
+              if (it.perfect) botMem[keyBase + 'grillPerfects']++;
+            }
+          });
+          botMem[keyBase + 'grillSeq']++;
+          botEmit(id, { type: 'grill-progress',
+            points: botMem[keyBase + 'grillPts'],
+            served: botMem[keyBase + 'grillServed'],
+            perfects: botMem[keyBase + 'grillPerfects'],
+            step: botMem[keyBase + 'grillStep'] || 0,
+            heats: gItems.map(function (it) {
+              return Math.round(clamp(cookEl < 0 ? 0 : grillHeat(it, cookEl), 0, 130));
+            }),
+            states: gItems.map(function (it) {
+              return it.served ? 2 : (it.flipHeat != null ? 1 : 0);
+            }),
+            seq: botMem[keyBase + 'grillSeq'] });
         }
       }
     } else if (kind === 'tilt' && tiltState && tiltState.phase === 'go' && !tiltState.ended) {
@@ -9260,7 +10054,7 @@ function checkSignature() {
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, reactState, pwState, diceState, ucState,
     drawState, raceState, tiltState, trafficState, moleState, bombState,
-    arrowState, memState, wwState];
+    arrowState, memState, wwState, grillState];
   states.forEach(function (s) {
     if (!s) return;
     parts.push([s.phase || '', s.round || 0, s.turn || 0, s.seq || 0,
@@ -9292,7 +10086,7 @@ function checkGameDone() {
       ucState.lastResult.winner) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [raceState, tiltState, trafficState, moleState, bombState,
-    arrowState, memState, diceState];
+    arrowState, memState, diceState, grillState];
   return endedStates.some(function (s) { return s && s.ended; });
 }
 function checkBadgeUpdate() {
@@ -9938,6 +10732,10 @@ function setPaused(on, byId, ts) {
     if (tiltState && tiltState.startAt && !tiltState.ended) { tiltState.startAt += duration; tiltState.lastFrame = performance.now(); tiltState.physAcc = 0; }
     if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
     if (moleState && moleState.startAt && !moleState.ended) moleState.startAt += duration;
+    if (grillState && !grillState.ended) {
+      if (grillState.startAt) grillState.startAt += duration;
+      if (grillState.chooseEndsAt) grillState.chooseEndsAt += duration;
+    }
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
       arrowState.deadlineAt += duration; arrowState.shownAt += duration;
     }
@@ -10160,7 +10958,7 @@ $('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
 updateWwVoiceButtons();
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1, 'tilt-pos': 1, 'draw-stroke': 1,
-  'traffic-progress': 1, 'mole-progress': 1 };
+  'traffic-progress': 1, 'mole-progress': 1, 'grill-progress': 1 };
 /* v27 sync fix: connect to BOTH brokers at once and publish to both.
    Before, each device fell back independently, so phone and projector
    could land on different brokers and never see each other (bots ran
@@ -10529,6 +11327,30 @@ function initLateJoin(msg) {
     if (snap.ended) showMoleEnd(snap.progress || {}, snap.hits || {});
     else if (snap.startInMs != null && snap.phase !== 'wait') applyMoleStart(Date.now() + snap.startInMs, snap.durationMs);
     else showMolePanel();
+  } else if (game.kind === 'nightmarket') {
+    grillState = newGrillState();
+    grillState.phase = snap.phase || 'choose';
+    grillState.variant = snap.variant || null;
+    grillState.choices = snap.choices || {};
+    grillState.tie = !!snap.tie;
+    grillState.durationMs = snap.durationMs || 45000;
+    grillState.progress = snap.progress || {};
+    grillState.seqs = snap.seqs || {};
+    grillState.scored = true;
+    grillState.ended = !!snap.ended;
+    grillState.chooseEndsAt = Date.now() + (snap.chooseRemainMs || 0);
+    game.players.forEach(function (id) {
+      if (!grillState.progress[id]) grillState.progress[id] = grillBlankProgress(grillState.variant || 'takoyaki');
+    });
+    if (snap.ended) showGrillEnd(snap.progress || {});
+    else if (grillState.variant && snap.phase !== 'choose') {
+      grillState.phase = 'choose';
+      applyGrillBegin(grillState.variant, Date.now() + (snap.startInMs || 0), snap.durationMs);
+      grillState.scored = true;
+    } else {
+      showGrillChoose();
+      grillState.tick = setInterval(grillTick, 200);
+    }
   } else if (game.kind === 'bomb') {
     bombState = { phase: snap.phase || 'wait', round: snap.round || 0,
       totalRounds: snap.totalRounds || bombRoundsFor(game.players.length), holder: snap.holder || null,
@@ -11008,7 +11830,7 @@ function handleMessage(msg) {
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
-           'race-progress', 'traffic-progress', 'mole-progress', 'tilt-alive',
+           'race-progress', 'traffic-progress', 'mole-progress', 'grill-choose', 'grill-progress', 'tilt-alive',
            'tilt-pos', 'tilt-out', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
            'ww-act'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
@@ -11112,6 +11934,17 @@ function electNewHost() {
         broadcast({ type: 'mole-start', startAt: moAt, durationMs: moleState.durationMs });
         applyMoleStart(moAt, moleState.durationMs);
       } else moleTick();
+    } else if (kind === 'nightmarket' && grillState && !grillState.ended) {
+      if (grillState.phase === 'choose') {
+        grillMaybeDecide();
+        if (grillState.phase === 'choose') {
+          var remainChoose = Math.max(1200, (grillState.chooseEndsAt || 0) - Date.now());
+          after(remainChoose, function () {
+            if (game && game.kind === 'nightmarket' && grillState &&
+                grillState.phase === 'choose' && game.hostId === myId) hostDecideGrill(true);
+          });
+        }
+      } else grillTick();
     } else if (kind === 'bomb' && bombState && !bombState.ended) {
       if (bombState.phase === 'wait' || !bombState.round) hostStartBombRound(1, null);
       else if (bombState.phase === 'boom') {
