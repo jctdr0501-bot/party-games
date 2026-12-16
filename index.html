@@ -1868,6 +1868,38 @@
     body.wwGame:not(.display) #panel .wwHead { font-size: 19px; }
   }
 
+  /* v67: memory pairs up (36/50/60, rows capped at 10) — dense boards
+     get smaller glyphs and, in manyPlayers, a taller board + 3-col
+     phone roster so cells stay tappable and nobody is cropped. */
+  .memBoard.dense { gap: 4px; }
+  .memBoard.dense .memCard { font-size: clamp(16px, 4.4vw, 28px); }
+  .memBoard.denser { gap: 3px; }
+  .memBoard.denser .memCard { font-size: clamp(15px, 4vw, 25px); }
+  body.display .memBoard.dense .memCard { font-size: clamp(24px, 3.4vw, 40px); }
+  body.display .memBoard.denser .memCard { font-size: clamp(22px, 3vw, 36px); }
+  @media (orientation: landscape) {
+    body.display.manyPlayers .memBoard.dense,
+    body.display.manyPlayers .memBoard.denser {
+      height: min(44vh, calc(330px * var(--ds, 1))); gap: calc(4px * var(--ds, 1)); }
+    body.display.manyPlayers .memBoard.dense .memCard { font-size: calc(23px * var(--ds, 1)); }
+    body.display.manyPlayers .memBoard.denser .memCard { font-size: calc(21px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display.manyPlayers .memBoard.dense,
+    body.display.manyPlayers .memBoard.denser { height: min(44dvh, 430px); gap: 4px; }
+    body.display.manyPlayers .memBoard.dense .memCard { font-size: 21px; }
+    body.display.manyPlayers .memBoard.denser .memCard { font-size: 19px; }
+  }
+  @media (max-width: 640px) {
+    body.memOpen.manyPlayers:not(.display) .memBoard {
+      height: min(34dvh, 300px); gap: 3px; margin-bottom: 6px; }
+    body.memOpen.manyPlayers:not(.display) .memBoard.dense .memCard { font-size: 18px; }
+    body.memOpen.manyPlayers:not(.display) .memBoard.denser .memCard { font-size: 16.5px; }
+    body.memOpen.manyPlayers:not(.display) #panel #memList {
+      grid-template-columns: repeat(3, 1fr); column-gap: 10px;
+      font-size: 10.5px; line-height: 1.45; }
+  }
+
 </style>
 </head>
 <body>
@@ -1964,7 +1996,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v66 · 2026-12-16</div>
+<div id="version">v67 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2027,8 +2059,8 @@ var GAMES = [
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
-  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
-  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' },
+  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，按鈕位置每題隨機打亂，越後面越快，點錯或太慢扣 1 顆心' },
+  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -7253,6 +7285,21 @@ function arrowDirFor(seed, round) {
   var rnd = mulberry32((seed + round * 613) | 0);
   return ARROW_DIRS[(rnd() * 4) | 0].id;
 }
+/* v67: the four direction buttons are shuffled into the cross slots
+   every question, so muscle memory points at the wrong button.
+   Derived from seed+round: every phone (and a late-join snapshot)
+   shows the SAME scramble — fair for everyone, no protocol change.
+   The identity layout is rejected so the pad is never in the old
+   fixed positions. Projector still only shows the question arrow. */
+var ARROW_SLOTS = ['up', 'left', 'right', 'down']; /* cross positions */
+function arrowLayoutFor(seed, round) {
+  var rnd = mulberry32((seed ^ 0x61727277) + round * 104729 | 0);
+  var layout = shuffled(ARROW_SLOTS, rnd);
+  if (layout.every(function (d, i) { return d === ARROW_SLOTS[i]; })) {
+    layout = [layout[1], layout[0], layout[3], layout[2]];
+  }
+  return layout; /* [top, left, right, bottom] slot -> direction id */
+}
 function arrowWindowFor(round) { return Math.max(1400, 3000 - (round - 1) * 130); }
 function arrowTotalFor(n) { return n <= 6 ? 10 : (n <= 15 ? 12 : 15); }
 function arrowPoints(elapsedMs, windowMs) {
@@ -7266,7 +7313,7 @@ function startArrow() {
   game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
   showPanel('<div class="pTitle">⬅️ 方向反應</div><div class="pBody">準備看箭頭！</div>' +
     setupLine(arrowState.total + ' 題 · 每人 3 顆心') +
-    '<div class="pSub">箭頭指哪邊就點哪邊，越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
+    '<div class="pSub">箭頭指哪邊就點哪邊，⚠️ 按鈕位置每題隨機打亂，別憑習慣點！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2000, arrowNextRound);
 }
@@ -7307,11 +7354,15 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
     (isDisplay || amSpectator() ? '' : ' · 我的心 ' + '❤️'.repeat(Math.max(0, myHearts))) + '</div>';
   if (!isDisplay && !amSpectator()) {
     if (myHearts > 0) {
+      var layout = arrowLayoutFor(game.seed, round);
+      var arrowBtn = function (id) {
+        return '<button class="arrowBtn" type="button" data-dir="' + id +
+          '" aria-label="' + arrowDirMeta(id).label + '">' + arrowDirMeta(id).emoji + '</button>';
+      };
       html += '<div class="arrowPad">' +
-        '<span></span><button class="arrowBtn" type="button" data-dir="up">⬆️</button><span></span>' +
-        '<button class="arrowBtn" type="button" data-dir="left">⬅️</button><span class="arrowCenter">🎯</span>' +
-        '<button class="arrowBtn" type="button" data-dir="right">➡️</button>' +
-        '<span></span><button class="arrowBtn" type="button" data-dir="down">⬇️</button><span></span></div>';
+        '<span></span>' + arrowBtn(layout[0]) + '<span></span>' +
+        arrowBtn(layout[1]) + '<span class="arrowCenter">🎯</span>' + arrowBtn(layout[2]) +
+        '<span></span>' + arrowBtn(layout[3]) + '<span></span></div>';
     } else {
       html += '<div class="pSub">💔 心用完了，旁觀大家比反應</div>';
     }
@@ -7478,13 +7529,17 @@ function showArrowEnd(msg) {
    and the same player flips again; a miss flips back after a beat and the
    turn passes. Host is authoritative for turn/flip validation and
    broadcasts the full board state after each flip. Pairs scale with the
-   player count: <=6 -> 24 pairs (48 cards), 7-15 -> 36 (72), 16+ -> 50 (100, 10x10). */
+   player count (v67, raised: 6 players finished half the old board in
+   one round): <=6 -> 36 pairs (72 cards, 9x8), 7-15 -> 50 (100,
+   10x10), 16+ -> 60 (120, 12x10). Rows cap at 10 so cells stay
+   tappable; dense boards use two-tap select (see memTap). */
 var MEM_SYMBOLS = ['🍎','🍌','🍇','🍓','🍊','🍍','🍑','🍒','🥝','🍉',
   '🍋','🥭','🫐','🍐','🎄','⛄','🎁','🔔','⭐','🦌',
   '🐶','🐱','🐰','🦊','🐼','🐸','🦁','🐷','🍩','🍦','⚽','🎸',
   '🍔','🍕','🌮','🍣','🍰','🧁','🍭','🍪','🏀','🏈','🎾','🏸',
-  '🎤','🎧','🚗','✈️','🚀','🏠'];
-function memPairsFor(n) { return n <= 6 ? 24 : (n <= 15 ? 36 : 50); }
+  '🎤','🎧','🚗','✈️','🚀','🏠',
+  '🐯','🦄','🐙','🦋','🐢','🦉','🦒','🦓','🐳','🦩'];
+function memPairsFor(n) { return n <= 6 ? 36 : (n <= 15 ? 50 : 60); }
 function memDeckFor(seed, pairs) {
   var rnd = mulberry32((seed ^ 0x6d656d) | 0);
   var deck = [];
@@ -7492,8 +7547,8 @@ function memDeckFor(seed, pairs) {
   return shuffled(deck, rnd);
 }
 function memColsFor(pairs, display) {
-  if (display) return pairs >= 50 ? 10 : 8;
-  return pairs <= 24 ? 6 : (pairs <= 36 ? 8 : 10);
+  /* same grid on phone and projector so 排-張 labels match everywhere */
+  return pairs <= 36 ? 9 : (pairs <= 50 ? 10 : 12);
 }
 function memTurnMs() { return 30000; }
 function newMemState() {
@@ -7616,7 +7671,8 @@ function showMemPanel() {
   var html = '<div class="pTitle">🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
     memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' + memState.pairs + ' 對</div>' +
     '<div class="pSub" id="memStatus">' + status + '</div>' +
-    '<div class="memBoard" style="grid-template-columns:repeat(' + cols + ',1fr);' +
+    '<div class="memBoard' + (memState.pairs >= 60 ? ' denser' : (memState.pairs >= 50 ? ' dense' : '')) +
+    '" style="grid-template-columns:repeat(' + cols + ',1fr);' +
     'grid-template-rows:repeat(' + rows + ',1fr)">' + cards + '</div>' +
     '<div class="revealList compactList" id="memList"></div>' +
     spectatorNote() + lobbyBtnHtml();
@@ -7694,7 +7750,7 @@ function memTap(idx) {
   if (!memState || memState.phase !== 'play' || memState.ended || paused || isDisplay || amSpectator()) return;
   if (memTurnId() !== myId) return;
   if (memState.matched[idx] || memState.open.indexOf(idx) >= 0 || memState.open.length >= 2) return;
-  /* dense boards (72/100 cards): first tap selects + magnifies the
+  /* dense boards (72/100/120 cards): first tap selects + magnifies the
      position in the status line, second tap on the same card flips it,
      so a fat-finger tap on a tiny cell cannot waste the turn */
   if (memState.pairs >= 36 && memState.sel !== idx) {
