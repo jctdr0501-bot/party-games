@@ -493,6 +493,21 @@
   @keyframes moleShake {
     0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); }
     55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  .bombPrank { font-size: clamp(19px, 3.4vw, 30px); font-weight: 900; color: #ffe9a3;
+    margin: 4px auto; animation: rpsPop .45s cubic-bezier(.34,1.8,.64,1) both; }
+  .bombItems { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px auto; }
+  .bombItemBtn { cursor: pointer; font-weight: 900; color: #201400; border: 2px solid #fff3c4;
+    background: linear-gradient(135deg, #ffd76a, #ff9d3c); border-radius: 999px;
+    padding: 10px 16px; font-size: 15px; }
+  .bombItemBtn:disabled { opacity: .38; cursor: default; filter: grayscale(.7); }
+  .bombBig.fakeFly { animation: bombFakeFly 1.15s ease-in-out both,
+    bombWobble .45s ease-in-out 1.15s infinite alternate; }
+  @keyframes bombFakeFly {
+    0% { transform: translate(0,0) rotate(0) scale(1); }
+    38% { transform: translate(150px,-64px) rotate(48deg) scale(.72); }
+    55% { transform: translate(168px,-52px) rotate(60deg) scale(.66); }
+    100% { transform: translate(0,0) rotate(0) scale(1); } }
+  .aliveChip.fakeTarget { animation: moleShake .5s ease 2; background: rgba(255,215,106,.4); }
   .bombBig.passIn { animation: bombPass .55s cubic-bezier(.3,1.4,.5,1) both,
     bombWobble .45s ease-in-out .55s infinite alternate; }
   @keyframes bombPass {
@@ -1138,6 +1153,14 @@
     background: linear-gradient(135deg, #ffd76a, #ff9d3c);
     box-shadow: 0 12px 36px rgba(0,0,0,.6); animation: wwVoicePulse 1.6s ease-in-out infinite; }
   #wwVoiceUnlockBtn.show { display: block; }
+  /* v42: skip the voice gate from the projector itself (panel is
+     pointer-events:none on display, so this is a fixed button) */
+  #wwVoiceSkipBtn { position: fixed; z-index: 60; display: none;
+    pointer-events: auto; cursor: pointer; font-weight: 800;
+    color: #eef4ff; background: rgba(16,12,44,.85);
+    border: 1.5px solid rgba(255,215,106,.65); border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #wwVoiceSkipBtn.show { display: block; }
   @keyframes wwVoicePulse { 0%,100% { transform: translateX(-50%) scale(1); }
     50% { transform: translateX(-50%) scale(1.045); } }
   #wwVoiceOk { position: fixed; left: 50%; transform: translateX(-50%);
@@ -1163,6 +1186,9 @@
       width: min(920px, calc(100vw - 434px * var(--ds, 1) - 60px)); }
     body.display #wwVoiceUnlockBtn { bottom: calc(14px * var(--ds, 1));
       font-size: calc(30px * var(--ds, 1)); padding: calc(14px * var(--ds, 1)) calc(34px * var(--ds, 1)); }
+    body.display #wwVoiceSkipBtn { right: calc(184px * var(--ds, 1));
+      bottom: calc(18px * var(--ds, 1)); font-size: calc(17px * var(--ds, 1));
+      padding: calc(10px * var(--ds, 1)) calc(18px * var(--ds, 1)); }
   }
   @media (orientation: portrait) {
     body.display.wwVoiceNeed #panelWrap {
@@ -1174,6 +1200,51 @@
       bottom: calc(216px + env(safe-area-inset-bottom, 0px));
       width: min(92vw, 560px); }
     body.display #wwVoiceOk { bottom: calc(216px + env(safe-area-inset-bottom, 0px)); }
+    body.display #wwVoiceSkipBtn { left: 50%; transform: translateX(-50%);
+      bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+      font-size: 17px; padding: 10px 20px; }
+  }
+  /* v42: music meta (label / next / status) moves ABOVE the YouTube
+     clip instead of to its right, so it can never cover the left live
+     feed column. Feed height is capped above the music bar. */
+  body.display #ytBar.show { flex-direction: column-reverse;
+    align-items: flex-start; gap: 6px; }
+  body.display #ytMeta { flex-direction: row; flex-wrap: wrap;
+    align-items: center; max-width: 248px; gap: 5px 8px; }
+  body.display #ytStatus { order: 3; flex-basis: 100%; white-space: normal; }
+  @media (orientation: landscape) {
+    body.display #liveFeed:not(.feedLobby) {
+      max-height: calc(100vh - 300px * var(--ds, 1)); overflow: hidden; }
+    body.display #liveFeed.feedLobby {
+      left: calc(268px * var(--ds, 1)); transform: none;
+      width: min(calc(520px * var(--ds, 1)), 42vw); }
+  }
+  @media (min-width: 901px) and (orientation: portrait) {
+    body.display #liveFeed { left: 268px; right: 12px; width: auto;
+      transform: none; }
+    body.display #liveFeed.feedLobby { bottom: 80px; }
+  }
+  @media (max-width: 900px) and (orientation: portrait) {
+    body.display #panelWrap {
+      padding-bottom: calc(286px + env(safe-area-inset-bottom, 0px)); }
+    body.display #panel, body.display.feedOn #panel {
+      max-height: calc(100dvh - 410px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.display.wwVoiceNeed #panelWrap {
+      padding-bottom: calc(392px + env(safe-area-inset-bottom, 0px)); }
+    body.display.wwVoiceNeed #panel {
+      max-height: calc(100dvh - 516px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.display #wwVoiceUnlockBtn {
+      bottom: calc(316px + env(safe-area-inset-bottom, 0px)); }
+    body.display #wwVoiceOk {
+      bottom: calc(316px + env(safe-area-inset-bottom, 0px)); }
+    body.display #wwVoiceSkipBtn {
+      bottom: calc(258px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 599px) and (orientation: portrait) {
+    body.display #liveFeed.feedLobby {
+      bottom: calc(282px + env(safe-area-inset-bottom, 0px)); }
   }
 </style>
 </head>
@@ -1250,6 +1321,7 @@
 <div id="panelWrap"><div id="panel"></div></div>
 <div id="liveFeed" aria-live="polite" aria-label="觀戰即時動態"></div>
 <button id="wwVoiceUnlockBtn" type="button">🔊 點我開啟狼人殺語音</button>
+<button id="wwVoiceSkipBtn" type="button">⏭️ 跳過語音直接開始</button>
 <div id="wwVoiceOk">🔊 狼人殺語音已開啟（投影播放）</div>
 
 <div id="reactions" aria-label="表情反應">
@@ -1264,7 +1336,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v41 · 2026-12-16</div>
+<div id="version">v42 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1325,7 +1397,7 @@ var GAMES = [
   { id: 'tilt', min: 1,     emoji: '📱', name: '傾斜平衡',     desc: '傾斜手機控制小球留在安全區，風越來越大，撐最久贏' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠冒出來快敲，敲越快分越高，金地鼠 30 分，時間依人數' },
-  { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位（至少 3 人）' },
+  { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 24/36/50 對' }
 ];
@@ -1618,10 +1690,18 @@ function feedFromMessage(msg) {
       }
       break;
     case 'mole-end': addFeed('🔨 打地鼠結束，看分數', null, 'molee:' + Date.now()); break;
-    case 'bomb-state':
+    case 'bomb-state': {
       feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
         '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
+      var pr = msg.lastPrank;
+      if (pr && pr.seq) {
+        var prText = pr.kind === 'target' ? '🎯 ' + feedName(pr.from) + ' 指定丟給 ' + feedName(pr.to) + '！'
+          : pr.kind === 'reverse' ? '🔀 ' + feedName(pr.from) + ' 反轉傳遞方向！'
+          : '🤡 ' + feedName(pr.from) + ' 假傳嚇 ' + feedName(pr.to) + '，假炸彈飛回來了！';
+        feedStateOnce('bombprank', String(pr.seq), prText, pr.from);
+      }
       break;
+    }
     case 'bomb-pass': addFeed('💣 ' + name + ' 把炸彈傳出去了', id,
       'bombp:' + msg.round + ':' + msg.seq); break;
     case 'bomb-boom': addFeed('💥 炸彈在 ' + feedName(msg.loser) + ' 手上爆炸！', msg.loser,
@@ -1654,7 +1734,7 @@ function feedFromMessage(msg) {
     }
     case 'memory-end': addFeed('🃏 記憶翻牌全部配完！', null, 'meme:' + Date.now()); break;
     case 'ww-state': {
-      var phaseNames = { role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
+      var phaseNames = { voiceWait: '等待開啟語音', role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
         witch: '女巫階段', guard: '守衛階段', dawn: '天亮公布', speech: '發言階段',
         vote: '投票階段', voteResult: '投票結果', hunter: '獵人階段', end: '遊戲結束' };
       var extra = '';
@@ -1673,6 +1753,18 @@ function feedFromMessage(msg) {
         '（存活 ' + ((msg.alive || []).length) + ' 人）', null);
       break;
     }
+    case 'ww-voice-ready':
+      if (game && game.kind === 'werewolf' && (msg.seed | 0) === game.seed &&
+          peers.get(msg.id) && peers.get(msg.id).display) {
+        wwMaybeReleaseVoiceWait('ready');
+      }
+      break;
+    case 'ww-voice-skip':
+      if (game && game.kind === 'werewolf' && (msg.seed | 0) === game.seed &&
+          peers.get(msg.id) && peers.get(msg.id).display) {
+        wwMaybeReleaseVoiceWait('skip');
+      }
+      break;
     case 'ww-act':
       /* anti-peek: no names/targets/roles in feed, only the public
          acted-count from ww-acted below */
@@ -5443,7 +5535,8 @@ function bombFuseMs(n) {
   var base = n <= 6 ? 9000 : (n <= 15 ? 12000 : 15000);
   return base + Math.round(Math.random() * 8000);
 }
-function bombNextHolder(alive, presentIds, afterId) {
+function bombNextHolder(alive, presentIds, afterId, dir) {
+  dir = dir === -1 ? -1 : 1;
   var ring = alive.filter(function (id) { return presentIds.indexOf(id) >= 0; });
   if (!ring.length) return null;
   var idx = ring.indexOf(afterId);
@@ -5451,17 +5544,37 @@ function bombNextHolder(alive, presentIds, afterId) {
     /* afterId is gone/eliminated: first ring member after it in roster order */
     var rosterIdx = game.players.indexOf(afterId);
     for (var i = 1; i <= game.players.length; i++) {
-      var cand = game.players[(rosterIdx + i) % game.players.length];
+      var cand = game.players[(rosterIdx + dir * i + game.players.length * i) % game.players.length];
       if (ring.indexOf(cand) >= 0) return cand;
     }
     return ring[0];
   }
-  return ring[(idx + 1) % ring.length];
+  return ring[(idx + dir + ring.length) % ring.length];
+}
+/* v42 prank items: each player gets one of each per GAME (not per
+   round). Only the holder can use one; the host validates holder,
+   target, remaining count and sequence, then broadcasts who pranked
+   whom in bomb-state.lastPrank for the projector/feed. */
+var BOMB_ITEMS = [
+  { id: 'target', emoji: '🎯', label: '指定丟給某人' },
+  { id: 'reverse', emoji: '🔀', label: '反轉方向' },
+  { id: 'fake', emoji: '🤡', label: '假傳嚇人' }
+];
+function bombItemsLeft(id, kind) {
+  var used = bombState && bombState.itemsUsed && bombState.itemsUsed[id];
+  return Math.max(0, 1 - ((used && used[kind]) || 0));
+}
+function bombPrankText(pr) {
+  if (!pr) return '';
+  if (pr.kind === 'target') return '🎯 ' + esc(playerLabel(pr.from)) + ' 指定丟給 ' + esc(playerLabel(pr.to)) + '！';
+  if (pr.kind === 'reverse') return '🔀 ' + esc(playerLabel(pr.from)) + ' 反轉傳遞方向！';
+  return '🤡 ' + esc(playerLabel(pr.from)) + ' 假傳嚇 ' + esc(playerLabel(pr.to)) + '，假炸彈飛回來了！';
 }
 function startBomb() {
   bombState = { phase: 'wait', round: 0, totalRounds: bombRoundsFor(game.players.length),
     holder: null, passes: 0, passMap: {}, alive: game.players.slice(), eliminated: [],
-    myTaps: 0, lastPassAt: 0, fuseT: null, scored: false, ended: false };
+    myTaps: 0, lastPassAt: 0, fuseT: null, scored: false, ended: false,
+    dir: 1, itemsUsed: {}, itemSeq: 0, lastPrank: null, fakeUntil: 0, itemPick: null };
   game.players.forEach(function (id) { bombState.passMap[id] = 0; });
   showBombPanel();
   if (game.hostId === myId) after(1800, function () { hostStartBombRound(1, null); });
@@ -5469,7 +5582,9 @@ function startBomb() {
 function bombStateMsg() {
   return { type: 'bomb-state', round: bombState.round, totalRounds: bombState.totalRounds,
     holder: bombState.holder, passes: bombState.passes, passMap: bombState.passMap,
-    alive: bombState.alive, eliminated: bombState.eliminated };
+    alive: bombState.alive, eliminated: bombState.eliminated,
+    dir: bombState.dir === -1 ? -1 : 1, itemsUsed: bombState.itemsUsed || {},
+    itemSeq: bombState.itemSeq | 0, lastPrank: bombState.lastPrank || null };
 }
 function hostStartBombRound(round, afterId) {
   if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
@@ -5479,6 +5594,10 @@ function hostStartBombRound(round, afterId) {
   bombState.round = round;
   bombState.phase = 'pass';
   bombState.passes = 0;
+  bombState.dir = 1;
+  bombState.lastPrank = null;
+  bombState.fakeUntil = 0;
+  bombState.itemPick = null;
   bombState.holder = afterId ? bombNextHolder(bombState.alive, present, afterId)
     : ring[(Math.random() * ring.length) | 0];
   bombState.lastPassAt = Date.now();
@@ -5489,7 +5608,9 @@ function hostStartBombRound(round, afterId) {
 }
 function applyBombState(msg) {
   if (!bombState) {
-    bombState = { passMap: {}, alive: game.players.slice(), eliminated: [], myTaps: 0, scored: false, ended: false };
+    bombState = { passMap: {}, alive: game.players.slice(), eliminated: [], myTaps: 0,
+      scored: false, ended: false, dir: 1, itemsUsed: {}, itemSeq: 0, lastPrank: null,
+      fakeUntil: 0, itemPick: null };
   }
   if (bombState.ended) return;
   var holderChanged = bombState.holder !== msg.holder || bombState.round !== msg.round;
@@ -5507,8 +5628,13 @@ function applyBombState(msg) {
   if (Array.isArray(msg.eliminated)) {
     bombState.eliminated = msg.eliminated.filter(function (e) { return e && isGamePlayer(e.id); });
   }
+  bombState.dir = msg.dir === -1 ? -1 : 1;
+  if (msg.itemsUsed) bombState.itemsUsed = msg.itemsUsed;
+  bombState.itemSeq = Math.max(0, msg.itemSeq | 0);
+  bombState.lastPrank = msg.lastPrank || null;
   if (holderChanged) {
     bombState.myTaps = 0;
+    bombState.itemPick = null;
     bombState.passAnimKey = bombState.round + ':' + bombState.passes;
   }
   showBombPanel();
@@ -5517,8 +5643,11 @@ function showBombPanel() {
   if (!bombState) return;
   var holder = bombState.holder;
   var mine = holder === myId && !isDisplay && !amSpectator();
+  var fakePrank = bombState.lastPrank && bombState.lastPrank.kind === 'fake' &&
+    Date.now() < (bombState.fakeUntil || 0);
   var aliveChips = bombState.alive.map(function (id) {
-    return '<span class="aliveChip' + (id === holder ? ' holding' : '') + '" style="border-color:' +
+    return '<span class="aliveChip' + (id === holder ? ' holding' : '') +
+      (fakePrank && bombState.lastPrank.to === id ? ' fakeTarget' : '') + '" style="border-color:' +
       playerColor(id) + '">' + (id === holder ? '💣 ' : '') + esc(playerLabel(id)) + '</span>';
   }).join('');
   var html = '<div class="pTitle">💣 傳炸彈 · 第 ' + Math.max(1, bombState.round) + ' / ' + bombState.totalRounds + ' 輪</div>' +
@@ -5528,10 +5657,12 @@ function showBombPanel() {
   } else {
     var passAnim = bombState.passes > 0 &&
       bombState.passAnimKey === bombState.round + ':' + bombState.passes;
-    html += '<div class="bombBig' + (passAnim ? ' passIn' : '') + '">💣</div>' +
+    html += '<div class="bombBig' + (fakePrank ? ' fakeFly' : passAnim ? ' passIn' : '') + '">💣</div>' +
+      (bombState.lastPrank ? '<div class="bombPrank">' + bombPrankText(bombState.lastPrank) + '</div>' : '') +
       '<div class="pBody">現在在 ' + dotHtml(holder) + '<b class="bombHolderPop" style="color:' + playerColor(holder) + '">' +
       esc(playerLabel(holder)) + '</b> 手上！</div>' +
-      '<div class="pSub">已傳 <b>' + bombState.passes + '</b> 次 · 還剩 ' + bombState.alive.length + ' 人</div>';
+      '<div class="pSub">已傳 <b>' + bombState.passes + '</b> 次 · 還剩 ' + bombState.alive.length +
+      ' 人 · 傳遞方向 ' + (bombState.dir === -1 ? '⬅️ 反向' : '➡️ 順向') + '</div>';
     if (mine) {
       html += '<button id="bombTapBtn" type="button">💣 快點我傳出去！<br><span style="font-size:20px">' +
         '●'.repeat(bombState.myTaps) + '○'.repeat(Math.max(0, 3 - bombState.myTaps)) + '</span></button>';
@@ -5540,10 +5671,40 @@ function showBombPanel() {
         ? '<div class="pSub">👀 盯著炸彈，傳到你手上要快點 3 下！</div>'
         : '<div class="pSub">💥 你已被淘汰，旁觀大家傳炸彈</div>';
     }
+    if (!isDisplay && !amSpectator() && bombState.alive.indexOf(myId) >= 0) {
+      if (mine && bombState.itemPick) {
+        html += '<div class="pSub">' + (bombState.itemPick === 'target'
+          ? '🎯 指定丟給誰？' : '🤡 假傳嚇誰？') + '</div><div class="bombItems">' +
+          bombState.alive.filter(function (id) { return id !== myId; }).map(function (id) {
+            return '<button class="bombItemBtn" type="button" data-bomb-item-target="' + id + '">' +
+              dotHtml(id) + esc(playerLabel(id)) + '</button>';
+          }).join('') +
+          '<button class="bombItemBtn" type="button" data-bomb-item-cancel="1">取消</button></div>';
+      } else {
+        html += '<div class="bombItems">' + BOMB_ITEMS.map(function (it) {
+          var left = bombItemsLeft(myId, it.id);
+          return '<button class="bombItemBtn" type="button" data-bomb-item="' + it.id + '"' +
+            (mine && left > 0 ? '' : ' disabled') + '>' + it.emoji + ' ' + it.label +
+            '（剩 ' + left + '）</button>';
+        }).join('') + '</div>' +
+        (mine ? '<div class="pSub">捉弄道具每人每局各 1 次，只有拿炸彈時能用</div>' : '');
+      }
+    }
   }
   html += '<div class="aliveChips">' + aliveChips + '</div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bomb-item]'), function (b) {
+    b.addEventListener('click', function () { bombUseItem(b.getAttribute('data-bomb-item'), null); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bomb-item-target]'), function (b) {
+    b.addEventListener('click', function () {
+      bombUseItem(bombState.itemPick, b.getAttribute('data-bomb-item-target'));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bomb-item-cancel]'), function (b) {
+    b.addEventListener('click', function () { bombState.itemPick = null; showBombPanel(); });
+  });
   var btn = $('bombTapBtn');
   if (btn) {
     btn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); bombTap(); });
@@ -5568,12 +5729,74 @@ function bombTap() {
   }
   showBombPanel();
 }
+function bombUseItem(kind, target) {
+  if (!bombState || bombState.phase !== 'pass' || bombState.ended || paused ||
+      isDisplay || amSpectator() || bombState.holder !== myId) return;
+  if (['target', 'reverse', 'fake'].indexOf(kind) < 0) return;
+  if (bombItemsLeft(myId, kind) <= 0) { showToast('這個道具本局已用完', 2000); return; }
+  if ((kind === 'target' || kind === 'fake') && !target) {
+    bombState.itemPick = kind;
+    showBombPanel();
+    return;
+  }
+  bombState.itemPick = null;
+  var msg = { type: 'bomb-item', round: bombState.round,
+    itemSeq: (bombState.itemSeq | 0) + 1, kind: kind, target: target || null };
+  if (game.hostId === myId) processBombItem(myId, msg);
+  else broadcast(msg);
+}
+function processBombItem(by, msg) {
+  if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
+  if (bombState.phase !== 'pass' || by !== bombState.holder) return;
+  if ((msg.itemSeq | 0) !== (bombState.itemSeq | 0) + 1) return;
+  if (Date.now() < (bombState.fakeUntil || 0)) return;
+  var kind = msg.kind;
+  if (['target', 'reverse', 'fake'].indexOf(kind) < 0) return;
+  if (bombItemsLeft(by, kind) <= 0) return;
+  var present = presentPlayers();
+  var target = msg.target;
+  if (kind !== 'reverse' &&
+      (!target || target === by || bombState.alive.indexOf(target) < 0 ||
+       present.indexOf(target) < 0)) return;
+  bombState.itemsUsed[by] = bombState.itemsUsed[by] || {};
+  bombState.itemsUsed[by][kind] = (bombState.itemsUsed[by][kind] || 0) + 1;
+  bombState.itemSeq = msg.itemSeq | 0;
+  var now = Date.now();
+  if (kind === 'fake') {
+    bombState.fakeUntil = now + 1150;
+    bombState.lastPrank = { kind: kind, from: by, to: target, seq: bombState.itemSeq };
+    broadcast(bombStateMsg());
+    applyBombState(bombStateMsg());
+    sfx('reveal');
+    after(1200, function () {
+      if (!game || game.kind !== 'bomb' || !bombState || bombState.ended ||
+          bombState.phase !== 'pass') return;
+      bombState.fakeUntil = 0;
+      showBombPanel();
+    });
+    return;
+  }
+  if (kind === 'reverse') {
+    bombState.dir = bombState.dir === -1 ? 1 : -1;
+    target = bombNextHolder(bombState.alive, present, by, bombState.dir);
+  }
+  if (!target || target === by) { hostEndBomb(); return; }
+  bombState.lastPassAt = now;
+  bombState.passes++;
+  bombState.passMap[by] = (bombState.passMap[by] || 0) + 1;
+  bombState.holder = target;
+  bombState.lastPrank = { kind: kind, from: by, to: target, seq: bombState.itemSeq };
+  broadcast(bombStateMsg());
+  applyBombState(bombStateMsg());
+  sfx('reveal');
+}
 function processBombPass(by, seq) {
   if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
   if (bombState.phase !== 'pass' || by !== bombState.holder || seq !== bombState.passes + 1) return;
+  if (Date.now() < (bombState.fakeUntil || 0)) return;
   var now = Date.now();
   if (bombState.passes > 0 && now - bombState.lastPassAt < 500) return; /* 3 taps take time */
-  var next = bombNextHolder(bombState.alive, presentPlayers(), by);
+  var next = bombNextHolder(bombState.alive, presentPlayers(), by, bombState.dir);
   if (!next || next === by) { hostEndBomb(); return; }
   bombState.lastPassAt = now;
   bombState.passes++;
@@ -6316,6 +6539,7 @@ function wwPhaseMs(phase) {
   return base || 15000;
 }
 var WW_PROMPTS = {
+  voiceWait: '遊戲即將開始',
   role: '遊戲開始，請長按手機上的按鈕查看自己的身分，不要讓別人看到',
   wolf: '天黑請閉眼。狼人請睜眼，請選擇今晚要襲擊的玩家',
   seer: '狼人請閉眼。預言家請睜眼，請選擇要查驗的玩家',
@@ -6358,9 +6582,13 @@ function updateWwVoiceButtons() {
     x.classList.toggle('sel', x.getAttribute('data-ww-voice-mode') === wwVoiceMode);
   });
   var inWw = !!(game && game.kind === 'werewolf');
-  var needBtn = isDisplay && inWw && wwVoiceMode === 'display' && !wwVoiceUnlocked;
+  var voiceWaiting = !!(inWw && wwState && wwState.phase === 'voiceWait');
+  var needBtn = isDisplay && inWw && wwVoiceMode === 'display' && !wwVoiceUnlocked &&
+    !(wwState && wwState.voiceSkipped);
   var ub = $('wwVoiceUnlockBtn');
   if (ub) ub.classList.toggle('show', needBtn);
+  var skb = $('wwVoiceSkipBtn');
+  if (skb) skb.classList.toggle('show', isDisplay && voiceWaiting && !wwVoiceUnlocked);
   document.body.classList.toggle('wwVoiceNeed', needBtn);
   var okEl = $('wwVoiceOk');
   if (okEl) okEl.classList.toggle('show',
@@ -6372,7 +6600,10 @@ function updateWwVoiceButtons() {
       var dispPeer = null;
       peers.forEach(function (peer) { if (peer.display) dispPeer = peer; });
       var dispUnlocked = isDisplay ? wwVoiceUnlocked : !!(dispPeer && dispPeer.wwUnlocked);
-      st.textContent = '🔊 狼人殺語音由投影播放' +
+      st.textContent = voiceWaiting
+        ? (isDisplay ? '⏳ 等待開啟語音：點下方大按鈕，出聲後自動開始（或跳過語音）'
+          : '⏳ 等待投影開啟語音，遊戲尚未開始')
+        : '🔊 狼人殺語音由投影播放' +
         (!isDisplay && !dispPeer ? ' · ⚠️ 還沒開投影模式（或手機切回主持手機播）'
           : dispUnlocked ? ' · 已開啟'
           : ' · ⚠️ 尚未開啟，請點投影畫面授權');
@@ -6483,10 +6714,12 @@ function wwUnlockVoice(test) {
   if (game && game.kind === 'werewolf' && wwState && wwVoiceThisDevice()) {
     var announced = wwAnnouncePhase(true, '狼人殺語音已開啟。');
     wwDirectSpeak = false;
+    wwNotifyVoiceReady();
     if (announced) return;
   }
   var spoke = wwSpeakRaw('狼人殺語音已開啟', false, true);
   wwDirectSpeak = false;
+  wwNotifyVoiceReady();
   if (!spoke) {
     showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
   }
@@ -6503,6 +6736,8 @@ function wwSetVoiceMode(mode, remote, opts) {
   } catch (e) {}
   if (mode === 'off') wwCancelVoice();
   updateWwVoiceButtons();
+  /* v42: switching away from projector voice releases the start gate */
+  if (mode !== 'display') wwMaybeReleaseVoiceWait('mode');
   if (!remote && !opts.localOnly) {
     broadcast({ type: 'ww-voice', mode: mode, manual: wwVoiceManual });
   }
@@ -6543,6 +6778,8 @@ function wwCycleVoiceMode() {
     wwUnlockVoice(true);
     updateWwVoiceButtons();
   });
+  var skb = $('wwVoiceSkipBtn');
+  if (skb) skb.addEventListener('click', function () { wwSkipVoiceWait(); });
 })();
 function wwSpeak(text, warnKey) {
   if (!text || !wwVoiceThisDevice() || paused) return false;
@@ -6605,7 +6842,65 @@ function newWwState() {
     night: 1, seq: 0, actions: {}, votes: {}, witch: { save: 1, poison: 1 },
     guardLast: null, lastDeaths: [], voteResult: null, speechOrder: [], speechIdx: 0,
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
-    seerNote: '', hunterReturn: null, pendingHunter: null, announced: '' };
+    seerNote: '', hunterReturn: null, pendingHunter: null, announced: '',
+    voiceWait: false, voiceSkipped: false };
+}
+/* v42 voice gate: in projector-voice mode the game does not start
+   (no role phase, no phase timer) until the projector tap speaks,
+   or someone skips. Demo / auto-check never wait. Already-unlocked
+   projector, phone mode and off mode start immediately. */
+var wwVoiceReleaseKey = '', wwVoiceReadySentKey = '';
+function wwDisplayPeer() {
+  var found = null;
+  peers.forEach(function (peer) { if (peer.display) found = peer; });
+  return found;
+}
+function wwNeedsVoiceWait() {
+  if (!game || game.kind !== 'werewolf') return false;
+  if (typeof demoMode !== 'undefined' && demoMode) return false;
+  if (typeof checkMode !== 'undefined' && checkMode) return false;
+  if (wwVoiceMode !== 'display') return false;
+  var disp = wwDisplayPeer();
+  return !(disp && disp.wwUnlocked);
+}
+function wwIsVoiceWaiting() {
+  return !!(game && game.kind === 'werewolf' && wwState && wwState.phase === 'voiceWait');
+}
+function wwNotifyVoiceReady() {
+  if (!isDisplay || !wwIsVoiceWaiting() || !wwVoiceUnlocked) return;
+  var key = game.seed + ':' + wwState.seq;
+  if (wwVoiceReadySentKey === key) return;
+  wwVoiceReadySentKey = key;
+  broadcast({ type: 'ww-voice-ready', seed: game.seed });
+  try { sendPresence(); } catch (e) {}
+}
+function wwSkipVoiceWait() {
+  if (!wwIsVoiceWaiting()) return;
+  if (game.hostId === myId) { wwReleaseVoiceWait(true); return; }
+  if (isDisplay) broadcast({ type: 'ww-voice-skip', seed: game.seed });
+}
+function wwReleaseVoiceWait(skipped) {
+  if (!wwIsVoiceWaiting() || game.hostId !== myId) return false;
+  wwVoiceReleaseKey = '';
+  wwState.voiceWait = false;
+  if (skipped) wwState.voiceSkipped = true;
+  wwSetPhase('role');
+  return true;
+}
+function wwMaybeReleaseVoiceWait(reason) {
+  if (!wwIsVoiceWaiting() || game.hostId !== myId) return false;
+  if (reason === 'skip') return wwReleaseVoiceWait(true);
+  if (reason === 'mode') return wwReleaseVoiceWait(false);
+  /* ready: let the projector finish "語音已開啟" before role prompt */
+  var key = game.seed + ':' + wwState.seq;
+  if (wwVoiceReleaseKey === key) return true;
+  wwVoiceReleaseKey = key;
+  after(2000, function () {
+    if (wwVoiceReleaseKey !== key) return;
+    wwVoiceReleaseKey = '';
+    if (wwIsVoiceWaiting() && game.hostId === myId) wwReleaseVoiceWait(false);
+  });
+  return true;
 }
 function startWerewolf() {
   if (game.players.length < 6) {
@@ -6615,8 +6910,18 @@ function startWerewolf() {
     return;
   }
   wwState = newWwState();
-  if (game.hostId === myId) wwSetPhase('role');
-  else showWerewolf();
+  if (wwNeedsVoiceWait()) {
+    wwState.phase = 'voiceWait';
+    wwState.voiceWait = true;
+    wwState.deadlineAt = 0;
+  }
+  if (game.hostId === myId) {
+    if (wwState.voiceWait) {
+      wwState.seq++;
+      broadcast(wwPublicState());
+      applyWwState(wwPublicState(), true);
+    } else wwSetPhase('role');
+  } else showWerewolf();
 }
 function wwPublicState() {
   return { type: 'ww-state', phase: wwState.phase, night: wwState.night, seq: wwState.seq,
@@ -6626,11 +6931,14 @@ function wwPublicState() {
     voteResult: wwState.voteResult, speechOrder: wwState.speechOrder.slice(),
     speechIdx: wwState.speechIdx, winner: wwState.winner,
     hunterReturn: wwState.hunterReturn,
-    remainMs: Math.max(0, Math.round(wwState.deadlineAt - Date.now())) };
+    voiceWait: wwState.phase === 'voiceWait', voiceSkipped: !!wwState.voiceSkipped,
+    remainMs: wwState.phase === 'voiceWait' ? 0
+      : Math.max(0, Math.round(wwState.deadlineAt - Date.now())) };
 }
 function wwSetPhase(phase) {
   if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState || wwState.winner) return;
   wwState.phase = phase;
+  wwState.voiceWait = phase === 'voiceWait';
   wwState.seq++;
   wwState.myActed = false;
   wwState.seerNote = '';
@@ -6665,10 +6973,14 @@ function applyWwState(msg, local) {
   wwState.speechIdx = msg.speechIdx | 0;
   wwState.winner = msg.winner || null;
   wwState.hunterReturn = msg.hunterReturn || null;
-  wwState.deadlineAt = Date.now() + clamp(msg.remainMs || 0, 0, 120000);
+  wwState.voiceWait = msg.phase === 'voiceWait' || !!msg.voiceWait;
+  wwState.voiceSkipped = !!msg.voiceSkipped;
+  wwState.deadlineAt = wwState.voiceWait ? 0
+    : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
   if (phaseChanged) { wwState.myActed = false; wwState.seerNote = ''; }
   showWerewolf();
   wwAnnouncePhase(false);
+  wwNotifyVoiceReady(); /* already-unlocked projector releases a stale gate */
   if (wwState.winner) wwScoreOnce();
 }
 function wwScoreOnce() {
@@ -6749,10 +7061,15 @@ function wwStartSpeech() {
   wwSetPhase('speech');
 }
 function wwAdvance() {
-  if (!wwState || wwState.winner) return;
+  if (!wwState || wwState.winner || wwState.phase === 'voiceWait') return;
   var cfg = wwConfig(game.players.length);
   var phase = wwState.phase;
-  if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
+  if (phase === 'voiceWait') {
+    head = isDisplay ? '🔊 等待開啟狼人殺語音' : '⏳ 等待投影開啟語音';
+    sub = isDisplay
+      ? '請點下方大按鈕「點我開啟狼人殺語音」，出聲後自動開始；不想等也可以跳過語音直接開始。'
+      : '遊戲尚未開始，階段計時還沒跑。請投影那邊點「開啟狼人殺語音」，出聲後自動開始。';
+  } else if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
   if (phase === 'wolf') { wwSetPhase('seer'); return; }
   if (phase === 'seer') { if (cfg.witch) wwSetPhase('witch'); else if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
   if (phase === 'witch') { if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
@@ -6854,8 +7171,8 @@ function wwProcessAct(by, msg) {
 }
 function wwSceneHtml() {
   var phase = wwState.phase;
-  var night = ['role', 'wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
-  var icon = phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
+  var night = ['voiceWait', 'role', 'wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
+  var icon = phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
     : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
   return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
     '<span class="wwOrb">' + (night ? '🌙' : '☀️') + '</span>' +
@@ -6874,7 +7191,8 @@ function wwChipsHtml() {
   }).join('') + '</div>';
 }
 function wwIdentityHtml() {
-  if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) return '';
+  if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0 ||
+      (wwState && wwState.phase === 'voiceWait')) return '';
   return '<div class="wwIdWrap"><button class="pBtn wwIdBtn" id="wwIdBtn" type="button">' +
     '🙈 長按查看我的身分（放開就遮住）</button>' +
     '<div class="wwIdBox" id="wwIdBox">身分已遮住</div></div>';
@@ -6957,7 +7275,9 @@ function showWerewolf() {
     wwSceneHtml() +
     '<div class="pBody wwHead">' + head + '</div>' +
     '<div class="pSub">' + sub + '</div>' +
-    '<div class="pSub">⏱️ 剩 <b id="wwCount">--</b> 秒' +
+    (phase === 'voiceWait'
+      ? '<div class="pSub">⏸️ 尚未開始 · 等待語音授權</div>'
+      : '<div class="pSub">⏱️ 剩 <b id="wwCount">--</b> 秒') +
     (nightAct || phase === 'vote'
       ? ' · 已操作 <b id="wwActed">' +
         Object.keys(phase === 'vote' ? wwState.votes : wwState.actions).length +
@@ -7016,6 +7336,9 @@ function showWerewolf() {
     html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
   }
   html += wwChipsHtml();
+  if (phase === 'voiceWait' && !isDisplay && game.hostId === myId) {
+    html += '<div class="pRow"><button class="pBtn primary" id="wwVoiceSkipHost" type="button">⏭️ 跳過語音直接開始</button></div>';
+  }
   if (!isDisplay && game.hostId === myId) {
     html += '<div class="wwVoiceBar">' +
       '<button class="toolPill" id="wwVoiceUnlock" type="button">🔊 開啟語音（主持手機）</button>' +
@@ -7041,6 +7364,7 @@ function showWerewolf() {
     });
   });
   panelBtn('wwAgain', function () { startGameBroadcast('werewolf'); });
+  panelBtn('wwVoiceSkipHost', function () { wwSkipVoiceWait(); });
   panelBtn('wwSkipSpeech', function () {
     if (game.hostId === myId && wwState.phase === 'speech') wwAdvance();
   });
@@ -7097,7 +7421,8 @@ function showWerewolf() {
     }
     var el = $('wwCount');
     if (el) {
-      var remain = paused ? Math.max(0, pauseStartedAt - 0) && Math.max(0, wwState.deadlineAt - pauseStartedAt)
+      var remain = !wwState.deadlineAt ? 0
+        : paused ? Math.max(0, wwState.deadlineAt - pauseStartedAt)
         : Math.max(0, wwState.deadlineAt - Date.now());
       el.textContent = Math.ceil(remain / 1000);
     }
@@ -7107,6 +7432,7 @@ function wwResumeAsHost() {
   if (!wwState || wwState.winner) return;
   broadcast(wwPublicState());
   applyWwState(wwPublicState(), true);
+  if (wwState.phase === 'voiceWait') return; /* gate holds until ready/skip */
   var seqAt = wwState.seq;
   var remain = Math.max(1500, wwState.deadlineAt - Date.now());
   after(remain, function () {
@@ -7515,8 +7841,18 @@ function botActTick() {
         !bombState.ended && bombState.holder === id) {
       if (botDue(keyBase + 'bomb' + bombState.round + ':' + bombState.passes,
           800 + Math.random() * 1100)) {
-        botEmit(id, { type: 'bomb-pass', round: bombState.round,
-          seq: bombState.passes + 1 });
+        var itemKinds = BOMB_ITEMS.map(function (it) { return it.id; })
+          .filter(function (k) { return bombItemsLeft(id, k) > 0; });
+        var others = bombState.alive.filter(function (x) { return x !== id; });
+        if (itemKinds.length && others.length && Math.random() < 0.38) {
+          var ik = botPick(itemKinds);
+          botEmit(id, { type: 'bomb-item', round: bombState.round,
+            itemSeq: (bombState.itemSeq | 0) + 1, kind: ik,
+            target: ik === 'reverse' ? null : botPick(others) });
+        } else {
+          botEmit(id, { type: 'bomb-pass', round: bombState.round,
+            seq: bombState.passes + 1 });
+        }
       }
     } else if (kind === 'arrow' && arrowState && arrowState.phase === 'q' &&
         !arrowState.ended && (arrowState.hearts[id] || 0) > 0 && !arrowState.answers[id]) {
@@ -8429,7 +8765,7 @@ function setPaused(on, byId, ts) {
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
       arrowState.deadlineAt += duration; arrowState.shownAt += duration;
     }
-    if (wwState && !wwState.winner && wwState.deadlineAt) wwState.deadlineAt += duration;
+    if (wwState && !wwState.winner && wwState.deadlineAt > 0) wwState.deadlineAt += duration;
     if (memState && !memState.ended && memState.turnDeadlineAt) {
       memState.turnDeadlineAt += duration;
     }
@@ -8638,7 +8974,7 @@ var QOS0_TYPES = { presence: 1, reaction: 1, 'race-progress': 1, 'tilt-alive': 1
    uid. Important messages queue while offline and flush on connect. */
 var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
 var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
-  'ww-voice': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1 };
+  'ww-voice': 1, 'ww-voice-ready': 1, 'ww-voice-skip': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1 };
 function broadcast(obj) {
   obj.id = myId;
   if (!obj.uid) obj.uid = myId + ':' + Date.now() + ':' + (++msgUidSeq);
@@ -8803,6 +9139,8 @@ function gameSnapshot() {
     snap.totalRounds = bombState.totalRounds; snap.holder = bombState.holder;
     snap.passes = bombState.passes; snap.passMap = bombState.passMap;
     snap.alive = bombState.alive; snap.eliminated = bombState.eliminated;
+    snap.dir = bombState.dir; snap.itemsUsed = bombState.itemsUsed;
+    snap.itemSeq = bombState.itemSeq; snap.lastPrank = bombState.lastPrank;
     snap.ended = !!bombState.ended;
   } else if (game.kind === 'arrow' && arrowState) {
     snap.phase = arrowState.phase; snap.round = arrowState.round; snap.total = arrowState.total;
@@ -8996,7 +9334,9 @@ function initLateJoin(msg) {
       totalRounds: snap.totalRounds || bombRoundsFor(game.players.length), holder: snap.holder || null,
       passes: snap.passes || 0, passMap: snap.passMap || {}, alive: snap.alive || game.players.slice(),
       eliminated: snap.eliminated || [], myTaps: 0, lastPassAt: 0, fuseT: null,
-      scored: true, ended: !!snap.ended };
+      scored: true, ended: !!snap.ended, dir: snap.dir === -1 ? -1 : 1,
+      itemsUsed: snap.itemsUsed || {}, itemSeq: snap.itemSeq | 0,
+      lastPrank: snap.lastPrank || null, fakeUntil: 0, itemPick: null };
     if (snap.ended) showBombEnd(snap);
     else if (snap.phase === 'boom') {
       var lastElim = bombState.eliminated[bombState.eliminated.length - 1];
@@ -9147,6 +9487,7 @@ function handleMessage(msg) {
         }
         renderLobby();
       }
+      if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
       updateRoomPill(); updateScoreboard(); refreshDisplayAudio(); updateWwVoiceButtons();
       if (isNew) {
         sendPresence();
@@ -9367,6 +9708,11 @@ function handleMessage(msg) {
         processBombPass(msg.id, msg.seq | 0);
       }
       break;
+    case 'bomb-item':
+      if (game && game.kind === 'bomb' && bombState && msg.round === bombState.round) {
+        processBombItem(msg.id, msg);
+      }
+      break;
     case 'bomb-boom':
       if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) applyBombBoom(msg);
       break;
@@ -9440,7 +9786,7 @@ function handleMessage(msg) {
            'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal',
            'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'race-progress', 'traffic-progress', 'mole-progress', 'tilt-alive',
-           'tilt-pos', 'tilt-out', 'bomb-pass', 'arrow-answer', 'memory-flip',
+           'tilt-pos', 'tilt-out', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
            'ww-act'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
@@ -9628,7 +9974,7 @@ function removePeer(id) {
         if (bombPresentAlive.length < 2) hostEndBomb();
         else if (bombState.holder === id) {
           /* holder left: hand to next player on the same fuse */
-          bombState.holder = bombNextHolder(bombState.alive, presentPlayers(), id);
+          bombState.holder = bombNextHolder(bombState.alive, presentPlayers(), id, bombState.dir);
           bombState.lastPassAt = Date.now();
           broadcast(bombStateMsg());
           applyBombState(bombStateMsg());
