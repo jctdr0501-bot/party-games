@@ -1877,6 +1877,34 @@
     .grillStepBtn { min-height: 68px; font-size: 17px; }
     .grillHole { min-height: 54px; font-size: 26px; }
   }
+
+  /* v59: customer tasting reactions at grill settlement */
+  .grillCustomers { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:8px auto 4px; }
+  .grillCustomer { position:relative; min-width:104px; padding:8px 12px 7px; border-radius:16px;
+    background:rgba(255,247,224,.10); border:1.5px solid rgba(255,215,106,.45);
+    animation:grillCustomerPop .55s cubic-bezier(.2,1.6,.4,1) both; }
+  .grillCustomer .cFace { display:block; font-size:42px; line-height:1.1; }
+  .grillCustomer .cText { display:block; font-size:15px; font-weight:900; color:#fff7e0; }
+  .grillCustomer .cFx { position:absolute; top:-8px; right:6px; font-size:18px; letter-spacing:1px;
+    animation:grillFxFloat 1.15s ease-out .25s both; pointer-events:none; }
+  .grillCustomer.yum { border-color:#4dff9d; box-shadow:0 0 18px rgba(77,255,157,.35); }
+  .grillCustomer.yum .cFace { animation:grillYumBounce .55s ease-in-out .35s 3; }
+  .grillCustomer.yuck { border-color:#ff6a7a; }
+  .grillCustomer.yuck .cFace { animation:grillShake .4s ease .35s 2; }
+  .grillReact { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px;
+    font-size:.92em; font-weight:900; vertical-align:middle; animation:grillCustomerPop .5s ease both; }
+  .grillReact.yum { background:rgba(77,255,157,.20); color:#8dffb8; }
+  .grillReact.meh { background:rgba(255,215,106,.18); color:#ffe9a3; }
+  .grillReact.yuck { background:rgba(255,106,122,.20); color:#ffb3bc; }
+  @keyframes grillCustomerPop { 0%{transform:scale(.55);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes grillYumBounce { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-7px) scale(1.12)} }
+  @keyframes grillFxFloat { 0%{transform:translateY(6px);opacity:0} 35%{opacity:1} 100%{transform:translateY(-16px);opacity:0} }
+  body.display .grillCustomer { min-width:calc(150px * var(--ds,1)); }
+  body.display .grillCustomer .cFace { font-size:calc(58px * var(--ds,1)); }
+  body.display .grillCustomer .cText { font-size:calc(20px * var(--ds,1)); }
+  @media (prefers-reduced-motion: reduce) {
+    .grillCustomer, .grillCustomer .cFace, .grillCustomer .cFx, .grillReact { animation:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1973,7 +2001,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v58 · 2026-12-16</div>
+<div id="version">v59 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -6832,6 +6860,7 @@ function grillSendProgress(force) {
 }
 function applyGrillProgress(id, msg) {
   if (!grillState || grillState.ended || !isGamePlayer(id)) return;
+  var prevP = grillState.progress[id] || {};
   if (grillState.phase !== 'count' && grillState.phase !== 'go') return;
   var seq = msg.seq | 0;
   if (seq <= (grillState.seqs[id] || 0)) return;
@@ -6850,6 +6879,20 @@ function applyGrillProgress(id, msg) {
   };
   while (grillState.progress[id].heats.length < cfg.items) grillState.progress[id].heats.push(0);
   while (grillState.progress[id].states.length < cfg.items) grillState.progress[id].states.push(0);
+  /* v59: projector/spectators hear stall actions (globally throttled
+     inside sfx so 25 players never stack into noise) */
+  if ((isDisplay || amSpectator()) && id !== myId) {
+    var np = grillState.progress[id];
+    if ((np.served || 0) > (prevP.served || 0)) sfx('grill-serve');
+    else if ((np.step || 0) > (prevP.step || 0)) {
+      var doneStep = TAKO_STEPS[Math.min(np.step, TAKO_STEPS.length) - 1];
+      if (doneStep) sfx(doneStep.id === 'oil' ? 'grill-oil'
+        : doneStep.id === 'octopus' ? 'grill-octopus' : 'grill-batter');
+    } else if ((np.states || []).filter(function (x) { return x === 1; }).length >
+               (prevP.states || []).filter(function (x) { return x === 1; }).length) {
+      sfx('grill-flip');
+    }
+  }
 }
 function grillItemStateText(it, heat) {
   if (it.served) return it.label + ' ' + (it.points >= 0 ? '+' : '') + it.points;
@@ -6997,7 +7040,7 @@ function grillServeItem(it, heat, auto) {
   grillState.myPoints += it.points;
   grillState.myServed++;
   if (it.perfect) grillState.myPerfects++;
-  if (!auto) sfx(it.points >= 70 * grillItemScale(grillState.variant) ? 'right' : 'wrong');
+  if (!auto) sfx('grill-serve');
   if (navigator.vibrate && it.points < 0) navigator.vibrate(70);
 }
 function grillStepTap(i, btn) {
@@ -7020,10 +7063,11 @@ function grillStepTap(i, btn) {
   grillState.myPoints += pts;
   grillState.myStep++;
   grillState.stepStartedElapsed = el;
-  sfx('click');
+  sfx(TAKO_STEPS[i].id === 'oil' ? 'grill-oil'
+    : TAKO_STEPS[i].id === 'octopus' ? 'grill-octopus' : 'grill-batter');
   if (grillState.myStep >= TAKO_STEPS.length) {
     grillState.prepDoneElapsed = el;
-    sfx('go');
+    setTimeout(function () { sfx('go'); }, 420);
   }
   grillSendProgress(true);
   showGrillPanel();
@@ -7038,7 +7082,7 @@ function grillTap(i) {
   if (it.flipHeat == null) {
     it.flipHeat = heat;
     it.flipAnimUntil = Date.now() + 350;
-    sfx('click');
+    sfx('grill-flip');
   } else {
     grillServeItem(it, heat, false);
   }
@@ -7123,6 +7167,22 @@ function hostEndGrill() {
   broadcast({ type: 'grill-end', variant: grillState.variant, progress: grillState.progress });
   showGrillEnd(grillState.progress);
 }
+
+/* v59: customer reaction from doneness score (max ~300).
+   >=70% delicious, >=35% ordinary, below that unhappy. */
+function grillReaction(points) {
+  var ratio = (points || 0) / 300;
+  if (ratio >= 0.70) return { id: 'yum', face: '😋', fx: '⭐💖⭐', text: '客人：太好吃了！', chip: '😋 好吃 ⭐💖' };
+  if (ratio >= 0.35) return { id: 'meh', face: '😐', fx: '・', text: '客人：普通，還可以', chip: '😐 普通' };
+  return { id: 'yuck', face: '🤢', fx: '💨', text: '客人：不好吃…', chip: '🤢 不好吃' };
+}
+function grillCustomerHtml(points, label) {
+  var r = grillReaction(points);
+  return '<div class="grillCustomers" aria-label="客人試吃反應">' +
+    '<div class="grillCustomer ' + r.id + '"><span class="cFx">' + r.fx + '</span>' +
+    '<span class="cFace">' + r.face + '</span>' +
+    '<span class="cText">' + esc(label) + ' ' + r.text + '</span></div></div>';
+}
 function showGrillEnd(progress) {
   if (!grillState) grillState = newGrillState();
   grillState.ended = true;
@@ -7145,17 +7205,29 @@ function showGrillEnd(progress) {
   var medals = ['🥇', '🥈', '🥉'];
   var rows = ranked.map(function (id, idx) {
     var p = grillState.progress[id] || {};
+    var react = grillReaction(p.points || 0);
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
       ' — ' + (p.points || 0) + ' 分（起鍋 ' + (p.served || 0) + '/' + cfg.items +
       ' · 完美 ' + (p.perfects || 0) + '）' +
+      '<span class="grillReact ' + react.id + '" style="animation-delay:' +
+        Math.min(idx * 0.12, 1.2).toFixed(2) + 's">' + react.chip + '</span>' +
       ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
   }).join('');
   if (!grillState.scored && !isDisplay && !amSpectator() && pts[myId]) {
     grillState.scored = true;
     addScore(pts[myId]);
   }
+  var focusId = (!isDisplay && !amSpectator() && isGamePlayer(myId)) ? myId : ranked[0];
+  var focusPts = (grillState.progress[focusId] || {}).points || 0;
   showGameEndPanel('nightmarket', '🏮 夜市美食 · ' + cfg.emoji + ' ' + cfg.name,
-    '🏆 ' + esc(playerLabel(ranked[0])) + ' 烤得最剛好！', rows);
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 烤得最剛好！' +
+      grillCustomerHtml(focusPts, isDisplay || amSpectator() ? '冠軍客人' : '你的客人'), rows);
+  /* reaction sound after the win jingle finishes, never stacked on it */
+  var reactSfx = 'grill-' + grillReaction(focusPts).id;
+  if (!grillState.reactPlayed) { grillState.reactPlayed = true;
+  setTimeout(function () {
+    if (game && game.kind === 'nightmarket' && grillState && grillState.ended) sfx(reactSfx);
+  }, 750); }
 }
 
 /* ---- 💣 傳炸彈 ----
@@ -10320,6 +10392,25 @@ function tone(freq, when, dur, type, peak, dest, slideTo) {
   osc.connect(g); g.connect(dest);
   osc.start(when); osc.stop(when + dur + 0.05);
 }
+var lastGrillSfxAt = 0;
+function grillNoise(when, dur, filterType, f0, f1, peak, q) {
+  try {
+    var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 0.7);
+    var src = audioCtx.createBufferSource(); src.buffer = buf;
+    var filt = audioCtx.createBiquadFilter(); filt.type = filterType; filt.Q.value = q || 0.8;
+    filt.frequency.setValueAtTime(f0, when);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), when + dur);
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(peak, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(filt); filt.connect(g); g.connect(sfxGain);
+    src.start(when);
+  } catch (e) {}
+}
 function sfx(name) {
   /* v27 anti-peek: in werewolf every phone makes the SAME sound
      regardless of role or action result (no win/wrong/right tells) */
@@ -10329,6 +10420,14 @@ function sfx(name) {
   }
   if (!audioCtx || !sfxOn) return;
   if (!isDisplay && displayDucked) return;
+  /* v59: grill action sounds are short and rate-limited so rapid taps
+     or many players on the projector never overlap into a blast;
+     the compressor in initAudio is the final limiter. */
+  if (name.indexOf('grill-') === 0) {
+    var nowMs = Date.now();
+    if (nowMs - lastGrillSfxAt < 140) return;
+    lastGrillSfxAt = nowMs;
+  }
   var t = audioCtx.currentTime + 0.01;
   if (name === 'click') tone(660, t, 0.09, 'sine', 0.5, sfxGain);
   else if (name === 'vote') { tone(880, t, 0.1, 'sine', 0.5, sfxGain); tone(1175, t + 0.07, 0.12, 'sine', 0.4, sfxGain); }
@@ -10339,6 +10438,45 @@ function sfx(name) {
   else if (name === 'reveal') { tone(740, t, 0.16, 'triangle', 0.5, sfxGain); tone(988, t + 0.1, 0.24, 'triangle', 0.5, sfxGain); }
   else if (name === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.34, 'triangle', 0.55, sfxGain); });
   else if (name === 'pause') tone(440, t, 0.14, 'sine', 0.45, sfxGain, 349);
+  /* v59 night-market stall sounds (all synth, low gain) */
+  else if (name === 'grill-oil') { /* brush + sizzle */
+    grillNoise(t, 0.42, 'highpass', 3800, 5200, 0.20, 0.7);
+    tone(1560, t + 0.03, 0.10, 'sine', 0.06, sfxGain, 1980);
+  }
+  else if (name === 'grill-batter') { /* pour: soft glugs descending */
+    tone(420, t, 0.16, 'sine', 0.22, sfxGain, 240);
+    tone(360, t + 0.13, 0.16, 'sine', 0.18, sfxGain, 210);
+    grillNoise(t, 0.30, 'lowpass', 900, 500, 0.10, 0.8);
+  }
+  else if (name === 'grill-octopus') { /* plop into batter */
+    tone(520, t, 0.14, 'sine', 0.30, sfxGain, 170);
+    grillNoise(t + 0.02, 0.18, 'bandpass', 700, 420, 0.14, 1.2);
+  }
+  else if (name === 'grill-flip') { /* spatula whoosh + sizzle */
+    grillNoise(t, 0.22, 'bandpass', 500, 2400, 0.22, 1.4);
+    grillNoise(t + 0.10, 0.30, 'highpass', 4200, 5600, 0.13, 0.7);
+  }
+  else if (name === 'grill-serve') { /* plate ding + last sizzle */
+    tone(1568, t, 0.28, 'sine', 0.24, sfxGain);
+    tone(2093, t + 0.02, 0.22, 'sine', 0.13, sfxGain);
+    grillNoise(t, 0.26, 'highpass', 4600, 6000, 0.08, 0.7);
+  }
+  else if (name === 'grill-yum') { /* happy nom-nom arpeggio */
+    [784, 988, 1175, 1568].forEach(function (f, i) {
+      tone(f, t + i * 0.11, 0.24, 'triangle', 0.34, sfxGain);
+    });
+    tone(520, t + 0.50, 0.12, 'sine', 0.20, sfxGain, 760);
+    tone(520, t + 0.66, 0.14, 'sine', 0.20, sfxGain, 820);
+  }
+  else if (name === 'grill-meh') { /* shrug: two flat notes */
+    tone(587, t, 0.20, 'triangle', 0.26, sfxGain);
+    tone(554, t + 0.22, 0.28, 'triangle', 0.26, sfxGain);
+  }
+  else if (name === 'grill-yuck') { /* descending wah + gag */
+    tone(466, t, 0.34, 'triangle', 0.32, sfxGain, 220);
+    tone(392, t + 0.30, 0.42, 'triangle', 0.30, sfxGain, 164);
+    grillNoise(t + 0.05, 0.25, 'bandpass', 600, 300, 0.10, 1.5);
+  }
   else if (name === 'boom') {
     tone(160, t, 0.7, 'sine', 0.9, sfxGain, 38);
     tone(90, t, 0.9, 'triangle', 0.8, sfxGain, 30);
