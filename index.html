@@ -1815,7 +1815,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v51 · 2026-12-16</div>
+<div id="version">v53 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2309,13 +2309,19 @@ function confetti() {
 function showPanel(html) { var p = $('panel'); p.innerHTML = html; p.scrollTop = 0;
   document.body.classList.remove('memOpen'); $('panelWrap').classList.add('show'); }
 function hidePanel() { document.body.classList.remove('memOpen'); $('panelWrap').classList.remove('show'); }
+/* v52: only the host (or demo/check/bot operator, who is the host of
+   that run) may end the whole game and pull the projector to lobby.
+   Ordinary/dead/spectator players leaving only affects themselves. */
+function canEndWholeGame(id) {
+  id = id || myId;
+  if (id === myId && (demoMode || checkMode)) return true;
+  if (game && id === game.hostId) return true;
+  return false;
+}
 function lobbyBtnHtml() {
-  /* v43: demo/check spectator is the operator — their lobby button must
-     take the projector back too, not just their own phone */
-  var operator = demoMode || checkMode || (typeof botOwnerId !== 'undefined' && botOwnerId === myId && bots.length);
-  return (amSpectator() && !operator)
-    ? '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 離開觀戰回大廳（只影響自己）</button></div>'
-    : '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>';
+  return canEndWholeGame()
+    ? '<div><button class="pClose" data-act="lobby" type="button">🏠 結束遊戲回大廳重新投票（全房間）</button></div>'
+    : '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 回大廳（只影響自己，不結束本局）</button></div>';
 }
 function bindLobbyBtn() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-act="lobby"]'), function (b) {
@@ -2650,7 +2656,7 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
     '<div class="pSub">' + esc(note) + '</div>' +
     '<div class="bigWord">' + meta.emoji + ' ' + meta.name + '</div>' +
     '<div class="pSub">準備開始…</div>' +
-    '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>');
+    '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 回大廳（只影響自己）</button></div>');
   bindLobbyBtn();
   if (!isDisplay) {
     /* if the settler vanished before starting, next players take over */
@@ -2722,7 +2728,7 @@ function initGame(kind, hostId, seed, players, opts) {
     showPanel('<div class="pTitle">' + (gm3 ? gm3.emoji + ' ' + gm3.name : '遊戲') + '</div>' +
       '<div class="pBody">至少需要 ' + minPlayersFor(kind) + ' 位玩家</div>' +
       '<div class="pSub">目前只有 ' + players.length + ' 人，邀朋友掃 QR 加入後再開局</div>' +
-      '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>');
+      '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 回大廳（只影響自己）</button></div>');
     bindLobbyBtn();
     renderLobby();
     return;
@@ -2761,6 +2767,9 @@ function initGame(kind, hostId, seed, players, opts) {
   if (starters[kind]) starters[kind]();
 }
 function toLobby(remote, selfOnly) {
+  /* v52 central guard: a non-host local "back to lobby" never broadcasts,
+     whatever button/path called it (pause menu, dead player, spectator) */
+  if (!remote && !selfOnly && game && !canEndWholeGame()) selfOnly = true;
   paused = false;
   if (typeof pauseWrap !== 'undefined' && pauseWrap) pauseWrap.style.display = 'none';
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
@@ -4439,10 +4448,13 @@ function showLiarPanel() {
   } else if (st.phase === 'result' && st.lastResult) {
     var r = st.lastResult;
     var bidOk = r.actual >= st.bid.qty;
-    html += '<div class="pBody">' + (bidOk ? '✅ 喊價成立！' : '🤥 吹牛被抓包！') + '</div>' +
+    html += '<div class="pBody">' + (bidOk ? '😅 抓失敗' : '🤥 吹牛！被抓到了') + '</div>' +
       '<div class="pSub">' + esc(playerLabel(st.bid.by)) + ' 喊 <b>' + st.bid.qty + ' 個 ' +
       st.bid.face + ' 點</b>，實際有 <b>' + r.actual + ' 個</b>' +
       (st.bid.face !== 1 ? '（含萬用 1 點）' : '（喊 1 點，1 不萬用）') + '<br>' +
+      (bidOk
+        ? '他沒吹牛，所以喊「開」的人 ' + esc(playerLabel(r.loser)) + ' 輸了！<br>'
+        : '他吹牛被抓到，所以喊的人 ' + esc(playerLabel(r.loser)) + ' 輸了！<br>') +
       '🏅 ' + esc(playerLabel(r.winner)) + ' 贏 <b>+3 分</b> · 💥 ' +
       esc(playerLabel(r.loser)) + ' 輸 <b>−3 分</b>' +
       '（目前 ' + esc(playerLabel(r.winner)) + ' ' + (st.points[r.winner] || 0) +
@@ -9704,6 +9716,9 @@ function updatePauseBtn() {
 }
 function refreshPauseLabels() {
   $('pauseSfx').textContent = '🔊 音效 ' + (sfxOn ? '開' : '關');
+  $('pauseEnd').textContent = canEndWholeGame()
+    ? '🏠 結束遊戲（全房間回大廳）'
+    : '🏠 離開本局回大廳（只影響自己）';
 }
 function setPaused(on, byId, ts) {
   if (on && !paused && game) {
@@ -9761,7 +9776,10 @@ $('pauseResume').addEventListener('click', function () {
   setPaused(false, myId, ts);
 });
 $('pauseRestart').addEventListener('click', function () {
-  if (isDisplay || amSpectator() || !game) return;
+  if (isDisplay || amSpectator() || !game || !canEndWholeGame()) {
+    showToast('只有主持人可以重新開始<span class="sub">你可以離開本局回大廳，只影響自己</span>', 2600);
+    return;
+  }
   var kind = game.kind;
   var ts = Date.now();
   broadcast({ type: 'resume', ts: ts });
@@ -9770,9 +9788,14 @@ $('pauseRestart').addEventListener('click', function () {
 });
 $('pauseEnd').addEventListener('click', function () {
   if (isDisplay || amSpectator()) return;
+  var whole = canEndWholeGame();
   paused = false;
   pauseWrap.style.display = 'none';
-  toLobby(false);
+  if (!whole) {
+    /* leaving by myself must not leave everyone else frozen */
+    broadcast({ type: 'resume', ts: Date.now() });
+  }
+  toLobby(false, !whole);
 });
 $('pauseYtToggle').addEventListener('click', function () { sendYtRemote('toggle'); });
 $('pauseYtNext').addEventListener('click', function () { sendYtRemote('next'); });
@@ -10482,7 +10505,7 @@ function handleMessage(msg) {
          message was lost — projector must never stay on a dead game */
       if (game && !msg.display && !msg.inGame && msg.lobbyAt &&
           msg.lobbyAt > (game.startedAt || 0) &&
-          (msg.id === game.hostId || msg.id === botOwnerId)) {
+          msg.id === game.hostId) {
         toLobby(true);
         return;
       }
@@ -10569,7 +10592,11 @@ function handleMessage(msg) {
     case 'game-end':
       if (game && game.kind === msg.kind && !game.finished) { hidePanel(); finishGame(); }
       break;
-    case 'lobby': toLobby(true); break;
+    case 'lobby':
+      /* v52: ignore lobby from anyone but host/operator; also ignore
+         when no game here (would wipe local votes/settling) */
+      if (game && canEndWholeGame(msg.id)) toLobby(true);
+      break;
     case 'pause': setPaused(true, msg.id, msg.ts); break;
     case 'resume': setPaused(false, msg.id, msg.ts); break;
     case 'score': peerScores[msg.id] = clamp(Math.round(msg.score || 0), 0, 99999); updateScoreboard(); break;
