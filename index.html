@@ -1964,7 +1964,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v65 · 2026-12-16</div>
+<div id="version">v66 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2013,7 +2013,7 @@ try { myName = sanitizeName(localStorage.getItem('partyName') || ''); } catch (e
 if (isDisplay) myName = '';
 
 var GAMES = [
-  { id: 'quiz', min: 1,     emoji: '🧠', name: '搶答王',       desc: '題數依人數 8/10/12 題，答對依速度得分，最高 1000 分' },
+  { id: 'quiz', min: 1,     emoji: '🧠', name: '搶答王',       desc: '一局 15 題，答對依速度得分，最高 1000 分' },
   { id: 'xmas', min: 1,     emoji: '🎄', name: '聖誕搶答',     desc: '全聖誕主題，題數依人數 8/10/12 題，答對依速度得分' },
   { id: 'rps', min: 2,      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
   { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
@@ -2039,7 +2039,7 @@ function gameLocked(id, n) { return (n == null ? playerCount() : n) < minPlayers
 function eligibleGames(n) { return GAMES.filter(function (g) { return !gameLocked(g.id, n); }); }
 /* v14: difficulty / pacing scales with the player count fixed at game start */
 function tierRounds(n) { return n <= 6 ? 3 : (n <= 15 ? 5 : 7); }
-function quizTotalFor(n) { return n <= 6 ? 8 : (n <= 15 ? 10 : 12); }
+function quizTotalFor(n, kind) { return kind === 'quiz' ? 15 : (n <= 6 ? 8 : (n <= 15 ? 10 : 12)); } /* v66: 搶答王固定15題；聖誕題庫24題維持8/10/12避免太快重複 */
 function drawTotalFor(n) { return n <= 6 ? Math.max(1, Math.min(n, 6)) : (n <= 15 ? 8 : 10); }
 function drawTimeFor(n) { return n <= 6 ? 60000 : (n <= 15 ? 75000 : 90000); }
 function ucCountFor(n) { return n <= 6 ? 1 : (n <= 10 ? 2 : (n <= 16 ? 3 : 4)); }
@@ -2998,20 +2998,20 @@ Array.prototype.forEach.call(document.querySelectorAll('.reactBtn'), function (b
 /* ================= 🧠 搶答王 ================= */
 var QUIZ = [
   ['台灣最高的山是哪一座？', ['玉山', '雪山', '合歡山', '阿里山'], 0],
-  ['聖誕老人住在哪裡的傳說最廣為人知？', ['北極', '南極', '冰島', '格陵蘭'], 0],
+  ['傳說中聖誕老人住在哪裡？', ['北極', '南極', '冰島', '夏威夷'], 0],
   ['特斯拉 Model 3 的電池主要裝在哪裡？', ['車底', '後車廂', '引擎室', '車頂'], 0],
   ['撲克牌一副（不含鬼牌）有幾張？', ['52張', '54張', '48張', '56張'], 0],
   ['台灣夜市「大腸包小腸」的大腸指的是？', ['糯米腸', '豬大腸', '香腸', '米血'], 0],
   ['聖誕樹頂上傳統放什麼？', ['星星', '月亮', '鈴鐺', '雪人'], 0],
   ['台灣國道一號最北端在哪個城市？', ['基隆', '台北', '新北', '桃園'], 0],
-  ['KTV 切歌的英文是？', ['Skip', 'Cut', 'Change', 'Next please'], 0],
+  ['KTV「切歌」跳到下一首，英文常用哪個字？', ['Skip', 'Cut', 'Change', 'Replay'], 0],
   ['人類第一次登陸月球是哪一年？', ['1969', '1959', '1979', '1989'], 0],
   ['台灣手搖飲的「珍珠」是用什麼做的？', ['樹薯粉', '米粉', '麵粉', '玉米粉'], 0],
   ['哪個樂團唱了《Last Christmas》？', ['Wham!', 'ABBA', 'Queen', 'The Beatles'], 0],
   ['打保齡球全倒英文叫？', ['Strike', 'Spare', 'Home run', 'Touchdown'], 0],
   ['台灣人說的「尾牙」通常在農曆哪一天？', ['十二月十六', '正月初二', '八月十五', '五月初五'], 0],
-  ['哪種咖啡最濃烈、小杯飲用？', ['Espresso', 'Latte', 'Americano', 'Cappuccino'], 0],
-  ['聖誕節交換禮物源自哪個傳統？', ['聖尼古拉斯節', '感恩節', '復活節', '萬聖節'], 0],
+  ['哪種咖啡通常以小杯濃縮方式飲用？', ['Espresso', 'Latte', 'Americano', 'Cappuccino'], 0],
+  ['聖誕送禮傳統常被認為與哪位聖人有關？', ['聖尼古拉斯', '聖派翠克', '聖瓦倫丁', '聖喬治'], 0],
   ['哪一種起司是披薩最常用的？', ['莫札瑞拉', '切達', '藍紋', '帕瑪森'], 0],
   ['台灣的「珍奶」英文通稱是？', ['Bubble tea', 'Pearl milk', 'Ball tea', 'Milk balls'], 0],
   ['台灣最長的河流是哪一條？', ['濁水溪', '高屏溪', '淡水河', '大甲溪'], 0],
@@ -3022,7 +3022,7 @@ var QUIZ = [
   ['馬祖「藍眼淚」主要是什麼造成的？', ['夜光藻', '水母', '螢火蟲', '珊瑚產卵'], 0],
   ['澎湖柱狀玄武岩是怎麼形成的？', ['火山熔岩冷卻', '河水沖刷', '人工雕刻', '冰河切割'], 0],
   ['金門傳統聚落常見的守護神像是？', ['風獅爺', '石敢當', '土地公', '媽祖'], 0],
-  ['小琉球海域最常看到哪種保育動物？', ['綠蠵龜', '鯨鯊', '儒艮', '北極熊'], 0],
+  ['小琉球海域最常看到的海龜是哪一種？', ['綠蠵龜', '革龜', '赤蠵龜', '欖蠵龜'], 0],
   ['台灣高鐵最南端的車站是哪一站？', ['左營站', '高雄站', '台南站', '屏東站'], 0],
   ['台灣黑熊胸前通常有什麼圖案？', ['白色 V 字', '白色圓圈', '黑色星星', '黃色條紋'], 0],
   ['蝙蝠屬於哪一類動物？', ['哺乳類', '鳥類', '昆蟲', '兩棲類'], 0],
@@ -3048,12 +3048,12 @@ var QUIZ = [
   ['足球比賽一隊同時在場上有幾人？', ['11 人', '9 人', '10 人', '12 人'], 0],
   ['籃球在三分線外投進得幾分？', ['3 分', '2 分', '4 分', '5 分'], 0],
   ['奧運旗幟上有幾個圓環？', ['5 個', '4 個', '6 個', '7 個'], 0],
-  ['羽毛球比賽用的球通常有幾根羽毛？', ['16 根', '10 根', '12 根', '20 根'], 0],
+  ['傳統羽毛球通常有幾根羽毛？', ['16 根', '10 根', '12 根', '20 根'], 0],
   ['圍棋棋盤標準是幾路？', ['19 路', '15 路', '13 路', '21 路'], 0],
   ['象棋中紅方的將領叫什麼？', ['帥', '將', '王', '皇'], 0],
-  ['棒球打者連續幾次好球未擊中會被三振？', ['3 次', '2 次', '4 次', '5 次'], 0],
-  ['桌球比賽一局通常先到幾分獲勝？', ['11 分', '21 分', '15 分', '25 分'], 0],
-  ['台灣最南端在哪裡？', ['鵝鑾鼻', '墾丁大街', '恆春鎮', '台東市'], 0],
+  ['棒球打者累計幾次好球會被三振出局？', ['3 次', '2 次', '4 次', '5 次'], 0],
+  ['桌球一局通常先到幾分、並領先 2 分獲勝？', ['11 分', '21 分', '15 分', '25 分'], 0],
+  ['台灣本島最南端在哪裡？', ['鵝鑾鼻', '墾丁大街', '恆春鎮', '台東市'], 0],
   ['哪個城市有「風城」的稱號？', ['新竹', '台中', '嘉義', '基隆'], 0],
   ['玉井芒果產地在哪個縣市？', ['台南', '高雄', '屏東', '南投'], 0],
   ['台北 101 地上共有幾層樓？', ['101 層', '88 層', '100 層', '120 層'], 0],
@@ -3070,7 +3070,7 @@ var QUIZ = [
   ['蜘蛛有幾條腿？', ['8 條', '6 條', '10 條', '4 條'], 0],
   ['螞蟻有幾條腿？', ['6 條', '8 條', '4 條', '10 條'], 0],
   ['年輕的向日葵花盤會跟著什麼轉？', ['太陽', '月亮', '風', '雨'], 0],
-  ['彩虹通常有幾種顏色？', ['7 種', '5 種', '6 種', '8 種'], 0],
+  ['彩虹傳統上分成幾種顏色？', ['7 種', '5 種', '6 種', '8 種'], 0],
   ['地球繞太陽一圈大約要多久？', ['一年', '一個月', '一天', '十年'], 0],
   ['冰融化後會變成什麼？', ['水', '水蒸氣', '雪', '霧'], 0],
   ['露營睡覺保暖通常用什麼？', ['睡袋', '雨衣', '浴巾', '桌巾'], 0],
@@ -3085,11 +3085,11 @@ var QUIZ = [
   ['過年吃年糕象徵什麼？', ['步步高升', '長命百歲', '招財進寶', '早生貴子'], 0],
   ['元宵節晚上常看什麼？', ['花燈', '龍舟', '風箏', '煙火比賽'], 0],
   ['萬聖節是哪一天？', ['10 月 31 日', '10 月 1 日', '11 月 11 日', '9 月 30 日'], 0],
-  ['奧運會每幾年舉辦一次？', ['4 年', '2 年', '3 年', '5 年'], 0],
+  ['夏季奧運通常每幾年舉辦一次？', ['4 年', '2 年', '3 年', '5 年'], 0],
   ['馬拉松全程大約幾公里？', ['42 公里', '21 公里', '30 公里', '50 公里'], 0],
   ['羽毛球場中央隔著什麼？', ['球網', '繩子', '牆壁', '水池'], 0],
   ['奧運游泳池標準長度是幾公尺？', ['50 公尺', '25 公尺', '100 公尺', '30 公尺'], 0],
-  ['圍棋對局時誰先下子？', ['黑棋', '白棋', '猜拳決定', '年紀小的人'], 0],
+  ['圍棋分先對局時誰先下子？', ['黑棋', '白棋', '猜拳決定', '年紀小的人'], 0],
   ['標準骰子相對兩面的點數和是多少？', ['7', '6', '8', '10'], 0],
   ['保齡球一局共有幾格？', ['10 格', '9 格', '12 格', '8 格'], 0],
   ['籃球比賽一隊同時在場上有幾人？', ['5 人', '6 人', '7 人', '4 人'], 0],
@@ -3121,7 +3121,7 @@ var QUIZ = [
 /* ================= 🎄 聖誕搶答題庫 ================= */
 var XMAS_QUIZ = [
   ['平安夜是每年的哪一天？', ['12 月 24 日', '12 月 25 日', '12 月 23 日', '1 月 1 日'], 0],
-  ['傳說中聖誕老人住在哪裡？', ['北極', '南極', '冰島', '格陵蘭島'], 0],
+  ['傳說中聖誕老人住在哪裡？', ['北極', '南極', '冰島', '夏威夷'], 0],
   ['傳說中幫聖誕老人拉雪橇的是什麼動物？', ['馴鹿', '麋鹿', '馬', '哈士奇'], 0],
   ['鼻子紅紅、會發光的馴鹿叫什麼名字？', ['魯道夫', '唐納', '閃電', '彗星'], 0],
   ['聖誕樹的最頂端傳統上放什麼？', ['星星', '月亮', '鈴鐺', '雪人'], 0],
@@ -3131,7 +3131,7 @@ var XMAS_QUIZ = [
   ['拐杖糖的形狀像什麼？', ['拐杖', '雨傘', '鑰匙', '湯匙'], 0],
   ['聖誕歌曲 Jingle Bells 的中文歌名是？', ['鈴兒響叮噹', '平安夜', '聖誕快樂', '小星星'], 0],
   ['英文 Merry Christmas 是什麼意思？', ['聖誕快樂', '新年快樂', '生日快樂', '晚安'], 0],
-  ['聖誕節交換禮物的傳統源自哪個節日？', ['聖尼古拉斯節', '感恩節', '復活節', '萬聖節'], 0],
+  ['聖誕送禮傳統常被認為與哪位聖人有關？', ['聖尼古拉斯', '聖派翠克', '聖瓦倫丁', '聖喬治'], 0],
   ['澳洲的聖誕節是在什麼季節？', ['夏天', '冬天', '秋天', '雨季'], 0],
   ['芬蘭的聖誕老人村位在哪個城市？', ['羅瓦涅米', '赫爾辛基', '坦佩雷', '奧盧'], 0],
   ['堆雪人時，雪人的鼻子常用什麼蔬菜？', ['紅蘿蔔', '小黃瓜', '玉米', '茄子'], 0],
@@ -3192,7 +3192,7 @@ function quizPickIndex(cfg, seen, used, rndValue) {
 }
 function startQuiz(kind) {
   if (quizState && quizState.tick) clearInterval(quizState.tick);
-  quizState = { round: 0, total: quizTotalFor(game.players.length), used: {}, qi: -1, answers: {}, answered: false, resolved: false, scored: false, tick: null };
+  quizState = { round: 0, total: quizTotalFor(game.players.length, kind), used: {}, qi: -1, answers: {}, answered: false, resolved: false, scored: false, tick: null };
   showPanel('<div class="pTitle">' + quizCfg().title + '</div><div class="pBody">準備搶答！</div>' +
     setupLine(quizState.total + ' 題 · 每題 10 秒') + '<div class="pSub">答對依速度得分，越快越高，最高 1000 分<br>每人每題只能答一次，答錯 0 分不能改</div>' + lobbyBtnHtml());
   bindLobbyBtn();
@@ -3222,7 +3222,7 @@ function showQuizQuestion(round, qi, remainMs, total) {
   if (quizState && quizState.round === round && !quizState.resolved && quizState.qi === qi) return;
   if (!quizState) quizState = { used: {} };
   if (total) quizState.total = total;
-  if (!quizState.total) quizState.total = quizTotalFor(game.players.length);
+  if (!quizState.total) quizState.total = quizTotalFor(game.players.length, game.kind);
   if (quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   quizState.qi = qi; quizState.round = round;
   quizState.baseScores = {};
@@ -11118,7 +11118,7 @@ function initLateJoin(msg) {
   if (snap.finished) {
     showJoinWait('🏁 這局剛結束<br><span style="font-size:17px">等大家回大廳或再來一局，你自動一起玩</span>');
   } else if (isQuizKind(game.kind)) {
-    quizState = { round: snap.round || 0, total: snap.total || quizTotalFor(game.players.length), used: {}, qi: -1, answers: {}, answered: false,
+    quizState = { round: snap.round || 0, total: snap.total || quizTotalFor(game.players.length, game.kind), used: {}, qi: -1, answers: {}, answered: false,
       resolved: true, scored: false, tick: null };
     if (snap.round > 0 && snap.qi >= 0 && !snap.resolved && snap.remainMs > 1200) {
       showQuizQuestion(snap.round, snap.qi, snap.remainMs, snap.total);
