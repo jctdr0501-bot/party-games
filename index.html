@@ -930,6 +930,16 @@
     body.display .lightBanner { font-size: calc(52px * var(--ds, 1)); }
   }
 
+  /* v38 connection diagnostics: room tail + link state + online count,
+     so phone vs projector can be compared at a glance */
+  #netDiag { position: fixed; right: 12px; top: calc(16px + env(safe-area-inset-top, 0px));
+    z-index: 26; pointer-events: none; white-space: nowrap; font-size: 11px;
+    letter-spacing: .04em; padding: 3px 9px; border-radius: 999px;
+    background: rgba(14,10,44,.66); color: rgba(200,214,250,.85); }
+  #qrHint { display: none; font-size: 13.5px; font-weight: 800; line-height: 1.5;
+    color: #b45309; }
+  #qrHint.show { display: block; }
+  body.display #qrCard.mini #qrHint { display: none; }
   #version { position: fixed; left: 14px; z-index: 26; pointer-events: none;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)); color: rgba(200,214,250,.5); font-size: 11px; letter-spacing: .08em; }
   #confetti { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
@@ -983,7 +993,9 @@
       top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto;
       white-space: nowrap; padding: 3px 9px; border-radius: 999px;
       background: rgba(14,10,44,.66); color: rgba(200,214,250,.78); }
-    body:not(.display) #roomPill { max-width: calc(100vw - 168px); }
+    body:not(.display) #roomPill { max-width: calc(100vw - 184px); }
+    body:not(.display) #netDiag { top: calc(42px + env(safe-area-inset-top, 0px));
+      font-size: 10.5px; padding: 2px 8px; }
     body:not(.display) #roomText { overflow: hidden; text-overflow: ellipsis;
       white-space: nowrap; }
     /* v34: vote text wraps instead of being clipped by ellipsis */
@@ -1020,14 +1032,18 @@
      live feed + mini QR (bottom) so the panel never slides under them */
   @media (orientation: landscape) {
     body.display #toast { top: calc(72px * var(--ds, 1)); }
+    body.display #netDiag { left: calc(14px * var(--ds, 1)); right: auto;
+      top: calc(52px * var(--ds, 1)); font-size: calc(11.5px * var(--ds, 1));
+      padding: calc(3px * var(--ds, 1)) calc(9px * var(--ds, 1)); }
+    body.display #lobby { padding-top: calc(80px * var(--ds, 1)); }
     body.display #panelWrap {
-      padding: calc(70px * var(--ds, 1)) calc(20px * var(--ds, 1))
+      padding: calc(86px * var(--ds, 1)) calc(20px * var(--ds, 1))
         calc(112px * var(--ds, 1)) calc(20px * var(--ds, 1));
       align-items: flex-start; }
     body.display #panel {
-      max-height: calc(100vh - 182px * var(--ds, 1)); }
+      max-height: calc(100vh - 198px * var(--ds, 1)); }
     body.display.feedOn #panel {
-      max-height: calc(100vh - 182px * var(--ds, 1)); }
+      max-height: calc(100vh - 198px * var(--ds, 1)); }
     body.display #liveFeed { max-width: 52vw; }
     /* v34: version scaled with the projector fit; YT strip lifted so
        its bottom edge never covers the version text */
@@ -1039,6 +1055,11 @@
   @media (max-width: 900px) and (orientation: portrait) {
     body.display #scoreboard { top: calc(62px + env(safe-area-inset-top, 0px));
       left: 12px; right: 12px; transform: none; max-width: none; }
+    body.display #netDiag { top: calc(14px + env(safe-area-inset-top, 0px));
+      font-size: 10.5px; padding: 2px 8px; }
+    body.display #roomPill { max-width: calc(100vw - 220px); }
+    body.display #roomText { overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; }
     body.display #panelWrap {
       padding: calc(124px + env(safe-area-inset-top, 0px)) 12px
         calc(204px + env(safe-area-inset-bottom, 0px)) 12px;
@@ -1111,6 +1132,7 @@
   <div class="qrTitle">📱 手機掃 QR 加入一起玩</div>
   <div id="qrBox"></div>
   <div id="qrCount">已加入 0 人</div>
+  <div id="qrHint"></div>
   <div id="qrUrl"></div>
 </div>
 
@@ -1153,7 +1175,8 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v37 · 2026-12-16</div>
+<div id="version">v38 · 2026-12-16</div>
+<div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1174,7 +1197,7 @@ var myId = (function () {
 var myColor = PLAYER_COLORS[(Math.random() * PLAYER_COLORS.length) | 0];
 var joinedAt = Date.now();
 var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
-var netClient = null, netOnline = false;
+var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
 var settling = false;
 var myScore = 0, peerScores = {};
@@ -8174,6 +8197,12 @@ $('pauseSfx').addEventListener('click', function () {
 var roomParam = urlParams ? (urlParams.get('room') || '') : '';
 var room = '';
 var needsRoom = false;
+/* v38: the old fixed room is retired. Phones still holding that link
+   were playing in a different room from the projector and never synced;
+   treat it as a dead link (scan the projector QR) instead of joining.
+   A display link carrying it mints a fresh room below. */
+var STALE_ROOM = 'a7cgz662dw';
+var staleRoomLink = roomParam === STALE_ROOM;
 function mintRoomCode() {
   var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
   var code = '';
@@ -8182,7 +8211,7 @@ function mintRoomCode() {
 }
 function validRoomCode(c) { return /^[a-zA-Z0-9_-]{4,24}$/.test(c || ''); }
 if (isDisplay) {
-  if (validRoomCode(roomParam)) {
+  if (validRoomCode(roomParam) && !staleRoomLink) {
     room = roomParam; // join this room as projector (incl. tab refresh)
   } else {
     room = mintRoomCode(); // bare display link: fresh private room
@@ -8194,10 +8223,10 @@ if (isDisplay) {
     u.searchParams.set('display', '1');
     window.history.replaceState(null, '', u.toString());
   } catch (e) {}
-} else if (validRoomCode(roomParam)) {
+} else if (validRoomCode(roomParam) && !staleRoomLink) {
   room = roomParam;
 } else {
-  needsRoom = true;
+  needsRoom = true; // bare URL or retired fixed room: no MQTT, no game
 }
 var TOPIC = room ? 'muse-party-games/v1/' + room : '';
 $('meDot').style.background = myColor;
@@ -8217,6 +8246,7 @@ function joinUrl() {
 }
 function displayUrl() { return joinUrl() + '&display=1'; }
 var qrRendered = false;
+var displayZeroSince = null, displayZeroTimer = null;
 function updateQrCard() {
   if (!isDisplay) return;
   var card = $('qrCard');
@@ -8224,6 +8254,25 @@ function updateQrCard() {
   $('qrCount').textContent = game
     ? playerCount() + ' 人已加入 · 晚到的掃我觀戰等下一局'
     : '已加入 ' + playerCount() + ' 人';
+  /* v38: projector sitting at 0 joined for 20s usually means phones are
+     on an old link / different room — say so on the QR card */
+  var hint = $('qrHint');
+  if (!game && playerCount() === 0) {
+    if (!displayZeroSince) {
+      displayZeroSince = Date.now();
+      if (displayZeroTimer) clearTimeout(displayZeroTimer);
+      displayZeroTimer = setTimeout(updateQrCard, 20500);
+    }
+    var showHint = Date.now() - displayZeroSince >= 20000;
+    hint.textContent = showHint
+      ? '⚠️ 還沒人加入：請確認手機掃的是這個 QR，舊連結已失效' : '';
+    hint.classList.toggle('show', showHint);
+  } else {
+    displayZeroSince = null;
+    if (displayZeroTimer) { clearTimeout(displayZeroTimer); displayZeroTimer = null; }
+    hint.textContent = '';
+    hint.classList.remove('show');
+  }
   if (qrRendered) return;
   qrRendered = true;
   var url = joinUrl();
@@ -8347,7 +8396,9 @@ function updateRoomPill() {
   pill.classList.toggle('online', netOnline);
   pill.classList.toggle('offline', !netOnline);
   if (needsRoom) {
-    $('roomText').textContent = '🎄 露營派對房 · 掃投影 QR 加入';
+    $('roomText').textContent = staleRoomLink
+      ? '🎄 舊連結已失效 · 掃投影 QR 加入'
+      : '🎄 露營派對房 · 掃投影 QR 加入';
   } else if (isDisplay) {
     $('roomText').textContent = '🎄 露營派對房 · 📽️ 投影模式 · ' + n + ' 人已加入';
   } else {
@@ -8355,11 +8406,19 @@ function updateRoomPill() {
       ? ('🎄 露營派對房 · ' + n + ' 人在線' + (displayOnline() ? ' · 📽️ 大螢幕' : ''))
       : ('🎄 露營派對房 · ' + n + ' 人 · 連線中');
   }
+  /* v38 diagnostics: compare room tail / state / count across devices */
+  var diagCode = room || roomParam || '';
+  var diagState = needsRoom ? '斷線'
+    : netOnline ? '已連線' : netEverOnline ? '斷線' : '連線中';
+  $('netDiag').textContent = '房間 …' + (diagCode ? diagCode.slice(-4) : '----') +
+    ' · ' + diagState + ' · 在線 ' + (netOnline ? n : 0) + ' 人';
   updateQrCard();
 }
 $('roomPill').addEventListener('click', function () {
   if (needsRoom) {
-    showToast('📱 請掃投影大螢幕的 QR code 加入<span class="sub">直接開投影連結會產生新房間，舊 QR 會失效</span>', 5200);
+    showToast(staleRoomLink
+      ? '📱 舊連結已失效，請掃投影大螢幕 QR 加入新房間'
+      : '📱 請掃投影大螢幕的 QR code 加入<span class="sub">直接開投影連結會產生新房間，舊 QR 會失效</span>', 5200);
     return;
   }
   var invite = joinUrl();
@@ -9287,7 +9346,7 @@ function removePeer(id) {
 
 function connectNet() {
   updateRoomPill();
-  if (needsRoom || !room || !window.mqtt) return;
+  if (needsRoom || !room || !window.mqtt) return; // stale/bare link: never connect
   var brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   netClients = brokers.map(function (url, bi) {
     var client = window.mqtt.connect(url, {
@@ -9296,7 +9355,7 @@ function connectNet() {
       will: { topic: TOPIC, payload: JSON.stringify({ type: 'bye', id: myId }), qos: 0, retain: false }
     });
     client.on('connect', function () {
-      netOnline = true;
+      netOnline = true; netEverOnline = true;
       client.subscribe(TOPIC, { qos: 0 });
       sendPresence();
       flushNetOutbox();
@@ -9307,6 +9366,10 @@ function connectNet() {
       try { handleMessage(JSON.parse(payload.toString())); } catch (e) {}
     });
     client.on('close', function () {
+      netOnline = netClients.some(function (c) { return c && c.connected; });
+      updateRoomPill();
+    });
+    client.on('offline', function () {
       netOnline = netClients.some(function (c) { return c && c.connected; });
       updateRoomPill();
     });
@@ -9382,9 +9445,18 @@ window.addEventListener('beforeunload', function () {
 })();
 
 if (needsRoom) {
-  $('lede').textContent = '📱 請掃投影大螢幕上的 QR code 加入露營派對房。直接開啟投影連結會產生新房間，舊 QR 會失效，這樣陌生人就不能亂入。';
-  $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800;line-height:1.7;padding:28px 12px">📱 掃大螢幕 QR code 加入<br><span style="font-size:15px;opacity:.85">或請朋友傳這次的邀請連結給你</span></div>';
+  if (staleRoomLink) {
+    $('lede').textContent = '📱 舊連結已失效，請掃投影大螢幕 QR 加入新房間。';
+    $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:21px;font-weight:900;line-height:1.7;padding:28px 12px">📱 舊連結已失效<br>請掃投影大螢幕 QR 加入新房間<br><span style="font-size:15px;opacity:.85">這個舊房間不會連線、也不能玩，避免跟大螢幕不同步</span></div>';
+  } else {
+    $('lede').textContent = '📱 請掃投影大螢幕上的 QR code 加入露營派對房。直接開啟投影連結會產生新房間，舊 QR 會失效，這樣陌生人就不能亂入。';
+    $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800;line-height:1.7;padding:28px 12px">📱 掃大螢幕 QR code 加入<br><span style="font-size:15px;opacity:.85">或請朋友傳這次的邀請連結給你</span></div>';
+  }
   $('voteBar').style.display = 'none';
+  document.querySelectorAll('.lobbyTools, .botTools').forEach(function (el) {
+    el.style.display = 'none';
+  });
+  $('reactions').style.display = 'none';
   updateRoomPill();
 } else {
   renderLobby();
