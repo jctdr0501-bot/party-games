@@ -301,6 +301,10 @@
   body.display .wwOpts { max-height: none; }
   .aliveChip.wwDeadChip { opacity: .42; filter: grayscale(.9); text-decoration: line-through; }
   .wwSeerNote { color: #ffd76a; font-weight: 900; font-size: 17px; }
+  /* v49: chosen target is unmistakable and can be changed */
+  #panel .wwOpts .pBtn.sel, #panel .pBtn.wwActSel {
+    background: rgba(255,215,106,.92); color: #23113d; border: 3px solid #fff;
+    box-shadow: 0 0 0 3px #ff6ec7, 0 0 18px rgba(255,215,106,.9); font-weight: 900; }
 
   /* v25 liar's dice: realistic pip faces (white die, black pips, red 1) */
   .dieFace { position: relative; display: inline-block; width: 46px; height: 46px;
@@ -1811,7 +1815,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v48 · 2026-12-16</div>
+<div id="version">v51 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2217,8 +2221,14 @@ function feedFromMessage(msg) {
         vote: '投票階段', voteResult: '投票結果', hunter: '獵人階段', end: '遊戲結束' };
       var extra = '';
       if (msg.phase === 'dawn') {
-        extra = (msg.lastDeaths && msg.lastDeaths.length)
-          ? '，昨晚 ' + msg.lastDeaths.map(feedName).join('、') + ' 死亡' : '，平安夜';
+        var ln2 = msg.lastNight;
+        if (ln2 && (ln2.kill || ln2.poison)) {
+          var bits = [];
+          if (ln2.kill) bits.push(feedName(ln2.kill) + (ln2.saved ? ' 被狼襲擊、女巫解藥救活'
+            : ln2.guardBlocked ? ' 被狼襲擊、被守護擋下' : ' 被狼人殺了'));
+          if (ln2.poison) bits.push(feedName(ln2.poison) + ' 被女巫毒死');
+          extra = '，昨晚 ' + bits.join('；');
+        } else extra = '，平安夜';
       } else if (msg.phase === 'speech' && msg.speechOrder) {
         extra = '，請 ' + feedName(msg.speechOrder[msg.speechIdx | 0]) + ' 發言';
       } else if (msg.phase === 'voteResult' && msg.voteResult) {
@@ -5247,12 +5257,39 @@ function showRaceEnd(progress, order) {
    Wind grows over time; last one alive wins. iOS needs an explicit
    DeviceOrientation permission tap; drag fallback if no sensor. */
 var tiltState = null;
-var lastOrientation = { beta: null, gamma: null, at: 0 };
-window.addEventListener('deviceorientation', function (ev) {
-  if (ev && ev.beta !== null && ev.gamma !== null) {
-    lastOrientation = { beta: ev.beta, gamma: ev.gamma, at: Date.now() };
+var lastOrientation = { beta: null, gamma: null, at: 0, src: '' };
+function tiltOnOrientation(ev) {
+  if (ev && ev.beta !== null && ev.beta !== undefined &&
+      ev.gamma !== null && ev.gamma !== undefined &&
+      isFinite(ev.beta) && isFinite(ev.gamma)) {
+    lastOrientation = { beta: ev.beta, gamma: ev.gamma, at: Date.now(), src: 'orientation' };
   }
-});
+}
+window.addEventListener('deviceorientation', tiltOnOrientation, true);
+window.addEventListener('deviceorientationabsolute', tiltOnOrientation, true);
+/* v51 fallback: some Android WebViews never fire deviceorientation but do
+   fire devicemotion. Derive equivalent beta/gamma from the gravity vector
+   (only used when orientation data is stale, so it never fights it). */
+window.addEventListener('devicemotion', function (ev) {
+  if (Date.now() - lastOrientation.at < 900 && lastOrientation.src === 'orientation') return;
+  var g = ev && ev.accelerationIncludingGravity;
+  if (!g || g.x === null || g.y === null || g.z === null) return;
+  var mag = Math.hypot(g.x, g.y, g.z);
+  if (!(mag > 4 && mag < 16)) return;
+  var gamma = -Math.asin(clamp(g.x / mag, -1, 1)) * 180 / Math.PI;
+  var beta = Math.asin(clamp(g.y / mag, -1, 1)) * 180 / Math.PI;
+  lastOrientation = { beta: beta, gamma: gamma, at: Date.now(), src: 'motion' };
+}, true);
+function tiltSensorFresh(ms) {
+  return lastOrientation.at > 0 && Date.now() - lastOrientation.at < (ms || 1500);
+}
+function tiltCalibrate() {
+  if (!tiltSensorFresh(1500)) return false;
+  tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+  tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
+  tiltState.sensorOk = true;
+  return true;
+}
 function tiltWindAt(elapsedMs, seed) {
   var t = elapsedMs / 1000;
   var strength = Math.min(1.15, 0.22 + t * 0.022); /* grows: ~full at 42s */
@@ -5274,7 +5311,8 @@ function newTiltState() {
     base: null, smooth: null, outAt: null, outsideMs: 0,
     lastFrame: 0, lastSent: 0, lastPosSent: 0, lastListAt: 0, lastStatusAt: 0,
     lastAlive: {}, remoteBalls: {}, els: null, arenaW: 0, arenaH: 0,
-    physAcc: 0, raf: null, scored: false, ended: false, tick: null, drag: null, sensorOk: false };
+    physAcc: 0, raf: null, scored: false, ended: false, tick: null, drag: null, sensorOk: false,
+    panelAt: Date.now(), lastTiltDeg: null };
   game.players.forEach(function (id) { st.alive[id] = true; });
   return st;
 }
@@ -5296,6 +5334,7 @@ function startTiltLoop() {
 function startTilt() {
   tiltState = newTiltState();
   showTiltPanel();
+  startTiltLoop(); /* v51: ball already responds during wait/countdown */
   if (game.hostId === myId) {
     after(1600, function () {
       if (!game || game.kind !== 'tilt' || !tiltState || tiltState.phase !== 'wait') return;
@@ -5311,6 +5350,9 @@ function applyTiltStart(startAt, seed) {
   tiltState.startAt = startAt;
   tiltState.seed = seed;
   tiltState.physAcc = 0;
+  tiltState.ball.x = 0; tiltState.ball.y = 0; tiltState.ball.vx = 0; tiltState.ball.vy = 0;
+  tiltState.renderBall.x = 0; tiltState.renderBall.y = 0;
+  tiltState.panelAt = Date.now();
   showTiltPanel();
   startTiltLoop();
 }
@@ -5320,9 +5362,11 @@ function tiltElapsed() {
   return now - tiltState.startAt;
 }
 function showTiltPanel() {
-  var needPerm = !isDisplay && !amSpectator() &&
-    typeof DeviceOrientationEvent !== 'undefined' &&
-    typeof DeviceOrientationEvent.requestPermission === 'function';
+  var needPerm = !isDisplay && !amSpectator() && (
+    (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') ||
+    (typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function'));
   var html = '<div class="pTitle">📱 傾斜平衡</div>' +
     setupLine('安全區會移動、風越來越大，撐最久贏') +
     '<div class="pSub" id="tiltStatus">準備中…</div>';
@@ -5330,6 +5374,8 @@ function showTiltPanel() {
     if (needPerm) {
       html += '<div class="pRow"><button class="pBtn primary" id="tiltPerm" type="button">📱 允許傾斜感應</button></div>';
     }
+    html += '<div class="pSub" id="tiltSensor">📡 感應偵測中…傾斜手機看看小球會不會動</div>' +
+      '<div class="pRow"><button class="pBtn" id="tiltCalib" type="button">🎯 重新校準水平</button></div>';
     html += '<div class="tiltArena" id="tiltArena">' +
       '<div class="tiltSafe" id="tiltSafe"></div>' +
       '<div class="tiltBall" id="tiltBall"></div>' +
@@ -5353,19 +5399,38 @@ function showTiltPanel() {
   bindLobbyBtn();
   tiltState.els = null; /* re-cache against the fresh panel */
   panelBtn('tiltPerm', function () {
+    var reqs = [];
     try {
-      DeviceOrientationEvent.requestPermission().then(function (res) {
-        if (res === 'granted') {
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function')
+        reqs.push(DeviceOrientationEvent.requestPermission());
+    } catch (e) {}
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' &&
+          typeof DeviceMotionEvent.requestPermission === 'function')
+        reqs.push(DeviceMotionEvent.requestPermission());
+    } catch (e) {}
+    Promise.all(reqs.map(function (r) { return r.catch(function () { return 'denied'; }); }))
+      .then(function (res) {
+        if (res.indexOf('granted') >= 0) {
           tiltState.sensorOk = true;
-          showToast('📱 傾斜感應已開啟<span class="sub">拿好手機，倒數結束開始平衡</span>', 2400);
+          tiltState.panelAt = Date.now();
+          setTimeout(function () { tiltCalibrate(); }, 350);
+          showToast('📱 傾斜感應已開啟<span class="sub">傾斜手機，小球應該跟著動</span>', 2400);
           var b = $('tiltPerm'); if (b) b.style.display = 'none';
         } else {
           showToast('未允許感應<span class="sub">改用手指拖曳小球玩</span>', 2600);
         }
-      }).catch(function () {
-        showToast('感應開啟失敗<span class="sub">改用手指拖曳小球玩</span>', 2600);
       });
-    } catch (e) {}
+  });
+  panelBtn('tiltCalib', function () {
+    if (tiltCalibrate()) {
+      tiltState.ball.x = 0; tiltState.ball.y = 0;
+      tiltState.ball.vx = 0; tiltState.ball.vy = 0;
+      showToast('🎯 已校準<span class="sub">目前姿勢當作水平</span>', 1600);
+    } else {
+      showToast('還沒偵測到感應<span class="sub">先允許感應，或用手指拖曳小球</span>', 2400);
+    }
   });
   var arena = $('tiltArena');
   if (arena && !isDisplay && !amSpectator()) {
@@ -5398,7 +5463,7 @@ function tiltEls() {
     dots[d.getAttribute('data-tilt-dot')] = d;
   });
   tiltState.els = { arena: arena, safe: $('tiltSafe'), ball: $('tiltBall'),
-    wind: $('tiltWind'), status: $('tiltStatus'), dots: dots };
+    wind: $('tiltWind'), status: $('tiltStatus'), sensor: $('tiltSensor'), dots: dots };
   tiltState.arenaW = arena.clientWidth;
   tiltState.arenaH = arena.clientHeight;
   return tiltState.els;
@@ -5428,18 +5493,17 @@ function tiltWindText(wind) {
 }
 /* one fixed physics step (120 Hz): sensor input is low-pass smoothed so
    jittery deviceorientation events never reach the ball directly */
-function tiltPhysicsStep(dt, el) {
-  var wind = tiltWindAt(el, tiltState.seed);
-  var safe = tiltSafeAt(el, tiltState.seed);
+function tiltPhysicsStep(dt, el, preview) {
+  var wind = preview ? { x: 0, y: 0, strength: 0 } : tiltWindAt(el, tiltState.seed);
+  var safe = tiltSafeAt(Math.max(0, el), tiltState.seed);
   var ball = tiltState.ball;
   var ax = wind.x * 1.55, ay = wind.y * 1.55;
-  if (!tiltState.base && Date.now() - lastOrientation.at < 800) {
-    tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-    tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-    tiltState.sensorOk = true;
-  }
-  var hasSensor = tiltState.base && Date.now() - lastOrientation.at < 1200;
-  if (hasSensor) {
+  if (!tiltState.base) tiltCalibrate();
+  var hasSensor = tiltState.base && tiltSensorFresh(1500);
+  if (tiltState.drag) {
+    ax += (tiltState.drag.x - ball.x) * 9;
+    ay += (tiltState.drag.y - ball.y) * 9;
+  } else if (hasSensor) {
     if (!tiltState.smooth) tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
     var k = 1 - Math.exp(-dt * 16); /* ~60ms time constant */
     var dBeta = ((lastOrientation.beta - tiltState.smooth.beta + 540) % 360) - 180;
@@ -5450,19 +5514,23 @@ function tiltPhysicsStep(dt, el) {
     var db = clamp(((tiltState.smooth.beta - tiltState.base.beta + 540) % 360) - 180, -38, 38);
     var angle = 0;
     try { angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (e) {}
-    if (angle === 90) { ax += db * 0.085; ay += -dg * 0.085; }
-    else if (angle === -90 || angle === 270) { ax += -db * 0.085; ay += dg * 0.085; }
-    else if (angle === 180) { ax += -dg * 0.085; ay += -db * 0.085; }
-    else { ax += dg * 0.085; ay += db * 0.085; }
-  } else if (tiltState.drag) {
-    ax += (tiltState.drag.x - ball.x) * 7;
-    ay += (tiltState.drag.y - ball.y) * 7;
+    tiltState.lastTiltDeg = { dg: Math.round(dg), db: Math.round(db) };
+    var gain = 0.11; /* v51: a 10-degree tilt is clearly visible */
+    if (angle === 90) { ax += db * gain; ay += -dg * gain; }
+    else if (angle === -90 || angle === 270) { ax += -db * gain; ay += dg * gain; }
+    else if (angle === 180) { ax += -dg * gain; ay += -db * gain; }
+    else { ax += dg * gain; ay += db * gain; }
   }
   var damp = Math.pow(0.28, dt);
   ball.vx = (ball.vx + ax * dt) * damp;
   ball.vy = (ball.vy + ay * dt) * damp;
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
+  if (preview) {
+    ball.x = clamp(ball.x, -0.92, 0.92); ball.y = clamp(ball.y, -0.92, 0.92);
+    tiltState.outsideMs = 0;
+    return;
+  }
   var distSafe = Math.hypot(ball.x - safe.x, ball.y - safe.y);
   if (distSafe > safe.r || Math.abs(ball.x) > 1 || Math.abs(ball.y) > 1) {
     tiltState.outsideMs += dt * 1000;
@@ -5517,26 +5585,51 @@ function tiltRender() {
     if (els.wind.textContent !== wt) els.wind.textContent = wt;
   }
 }
+function tiltSensorStatus(els) {
+  if (!els || !els.sensor || isDisplay || amSpectator()) return;
+  var txt;
+  if (tiltSensorFresh(1500)) {
+    var d = tiltState.lastTiltDeg;
+    txt = '✅ 已偵測傾斜' + (d ? '（左右 ' + d.dg + '° · 前後 ' + d.db + '°）' : '') +
+      '，小球跟著手機動';
+  } else if (Date.now() - tiltState.panelAt > 2500) {
+    txt = '⚠️ 未偵測到傾斜感應：iPhone 請點「允許傾斜感應」；' +
+      'Android 請確認瀏覽器感應器權限。也可以直接用手指拖曳小球';
+  } else {
+    txt = '📡 感應偵測中…傾斜手機看看小球會不會動';
+  }
+  if (els.sensor.textContent !== txt) els.sensor.textContent = txt;
+}
 function tiltFrame(now) {
   if (!game || game.kind !== 'tilt' || !tiltState || tiltState.ended) return;
   var frameDt = clamp((now - (tiltState.lastFrame || now)) / 1000, 0, 0.1);
   tiltState.lastFrame = now;
   var el = tiltElapsed();
   var els = tiltEls();
-  if (el < 0) {
+  if (el < 0 || tiltState.phase === 'wait') {
     if (els && els.status) {
-      var cd = '🚦 拿好手機保持水平校準… <b style="font-size:26px;color:#ffd76a">' +
-        Math.ceil(-el / 1000) + '</b>';
+      var cd = tiltState.phase === 'wait'
+        ? '🚦 準備中…先傾斜手機試試小球'
+        : '🚦 拿好手機… <b style="font-size:26px;color:#ffd76a">' +
+          Math.ceil(-el / 1000) + '</b>';
       if (els.status.innerHTML !== cd) els.status.innerHTML = cd;
     }
-    if (Date.now() - lastOrientation.at < 800) {
-      tiltState.base = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-      tiltState.smooth = { beta: lastOrientation.beta, gamma: lastOrientation.gamma };
-      tiltState.sensorOk = true;
+    /* v51 preview: ball responds to tilt/drag before the start, and the
+       calibration base no longer follows the phone every frame (that made
+       the ball look frozen). Base = first reading or the calibrate button. */
+    if (!isDisplay && !amSpectator() && !paused) {
+      tiltState.physAcc = Math.min(tiltState.physAcc + frameDt, 0.12);
+      var pstep = 1 / 120;
+      while (tiltState.physAcc >= pstep) {
+        tiltPhysicsStep(pstep, 0, true);
+        tiltState.physAcc -= pstep;
+      }
+      var prk = 1 - Math.exp(-frameDt * 22);
+      tiltState.renderBall.x += (tiltState.ball.x - tiltState.renderBall.x) * prk;
+      tiltState.renderBall.y += (tiltState.ball.y - tiltState.renderBall.y) * prk;
     }
-    tiltState.ball.x = 0; tiltState.ball.y = 0; tiltState.ball.vx = 0; tiltState.ball.vy = 0;
-    tiltState.renderBall.x = 0; tiltState.renderBall.y = 0;
     tiltRender();
+    tiltSensorStatus(els);
     if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
     return;
   }
@@ -5586,6 +5679,7 @@ function tiltFrame(now) {
       els.status.innerHTML = '⏱️ ' + (Math.max(0, el) / 1000).toFixed(1) + ' 秒 · 存活 <b>' + aliveCount +
         ' / ' + game.players.length + '</b> 人 · ' + tiltWindText(tiltWindAt(el, tiltState.seed));
     }
+    tiltSensorStatus(els);
   }
   if (now - tiltState.lastListAt > 500) { tiltState.lastListAt = now; updateTiltList(); }
   if (game.hostId === myId && !tiltState.ended) {
@@ -7188,7 +7282,7 @@ function wwPhaseMs(phase) {
   }
   var n = game ? game.players.length : 8;
   var base = { role: 18000, wolf: 25000, seer: 20000, witch: 25000, guard: 20000,
-    dawn: 8000, vote: 30000, voteResult: 8000, hunter: 20000 }[phase];
+    dawn: 12000, vote: 30000, voteResult: 8000, hunter: 20000 }[phase];
   if (phase === 'speech') base = n <= 10 ? 15000 : 10000;
   return base || 15000;
 }
@@ -7306,8 +7400,14 @@ try {
 function wwAudioFilesForState() {
   if (!wwState) return null;
   var ph = wwState.phase;
-  if (ph === 'dawn') return ['audio/wake-yawn.mp3', 'audio/birds.mp3',
-    wwState.lastDeaths.length ? 'audio/dawn-death.mp3' : 'audio/dawn-peace.mp3'];
+  if (ph === 'dawn') {
+    var dawnFiles = ['audio/wake-yawn.mp3', 'audio/birds.mp3'];
+    var ln = wwState.lastNight;
+    if (wwState.lastDeaths.length) dawnFiles.push('audio/dawn-death.mp3');
+    else if (!ln || (!ln.kill && !ln.poison)) dawnFiles.push('audio/dawn-peace.mp3');
+    /* saved / guard-blocked night: no prerecorded line fits, TTS detail follows */
+    return dawnFiles;
+  }
   if (ph === 'speech') return [wwState.speechIdx > 0 ? 'audio/next-speech.mp3' : 'audio/speech.mp3'];
   if (ph === 'voteResult') return [wwState.voteResult && wwState.voteResult.elim
     ? 'audio/vote-elim.mp3' : 'audio/vote-tie.mp3'];
@@ -7317,13 +7417,17 @@ function wwAudioFilesForState() {
 function wwStopAudio() {
   if (wwAudioEl) { try { wwAudioEl.pause(); } catch (e) {} wwAudioEl = null; }
 }
-function wwPlayAudioSeq(files, fallbackText) {
+function wwPlayAudioSeq(files, fallbackText, afterText) {
   var token = ++wwSpeakToken;
   wwStopAudio();
   var idx = 0;
   function next() {
     if (token !== wwSpeakToken) return;
-    if (idx >= files.length) { wwAudioEl = null; return; }
+    if (idx >= files.length) { wwAudioEl = null;
+      /* v50: names cannot be prerecorded; TTS reads the dawn detail
+         after the yawn/birds/prerecorded line (display shows it too) */
+      if (afterText) wwSpeakRaw(afterText, false, false);
+      return; }
     var a = new Audio(files[idx++]);
     wwAudioEl = a;
     a.onended = next;
@@ -7437,7 +7541,8 @@ function wwUnlockVoice(test) {
     var files = wwAudioFilesForState();
     if (files) {
       wwPlayAudioSeq(['audio/unlock.mp3'].concat(files),
-        '狼人殺語音已開啟。' + wwPromptForState());
+        '狼人殺語音已開啟。' + wwPromptForState(),
+        wwState.phase === 'dawn' ? wwDawnReportText() : null);
       wwState.announced = [game.seed, wwState.night, wwState.seq, wwState.phase,
         wwState.speechIdx, wwState.winner || ''].join(':');
       wwDirectSpeak = false;
@@ -7513,7 +7618,7 @@ function wwCycleVoiceMode() {
   var skb = $('wwVoiceSkipBtn');
   if (skb) skb.addEventListener('click', function () { wwSkipVoiceWait(); });
 })();
-function wwSpeak(text, warnKey, files) {
+function wwSpeak(text, warnKey, files, afterText) {
   if (!text || !wwVoiceThisDevice() || paused) return false;
   if (!wwVoiceUnlocked) {
     if (wwVoiceWarnedKey !== warnKey) {
@@ -7525,17 +7630,32 @@ function wwSpeak(text, warnKey, files) {
     updateWwVoiceButtons();
     return false;
   }
-  if (files && files.length) return wwPlayAudioSeq(files, text);
+  if (files && files.length) return wwPlayAudioSeq(files, text, afterText);
   return wwSpeakRaw(text, false, wwDirectSpeak);
 }
+/* v50 dawn report: who the wolves killed, who the witch poisoned,
+   who the witch saved with the antidote. Public at dawn on projector
+   and phones; names are spoken by TTS after the prerecorded line. */
+function wwDawnReportLines() {
+  var ln = wwState && wwState.lastNight;
+  if (!ln || (!ln.kill && !ln.poison)) return ['昨晚是平安夜，沒有人死亡'];
+  var lines = [];
+  if (ln.kill) {
+    if (ln.saved) lines.push(playerLabel(ln.kill) + ' 被狼人襲擊，女巫用解藥把他救活了');
+    else if (ln.guardBlocked) lines.push(playerLabel(ln.kill) + ' 被狼人襲擊，但被守護擋下，沒有死亡');
+    else lines.push(playerLabel(ln.kill) + ' 被狼人殺了');
+  }
+  if (ln.poison) lines.push(playerLabel(ln.poison) + ' 被女巫毒死了');
+  if (!wwState.lastDeaths.length && lines.length) lines.push('昨晚沒有人死亡');
+  return lines;
+}
+function wwDawnReportText() { return '天亮了。' + wwDawnReportLines().join('。'); }
 /* Public prompt for the current phase — identical for every role. */
 function wwPromptForState() {
   if (!wwState) return '';
   var say = WW_PROMPTS[wwState.phase] || '';
   if (wwState.phase === 'dawn') {
-    say = wwState.lastDeaths.length
-      ? '天亮了。昨晚 ' + wwState.lastDeaths.map(function (id) { return playerLabel(id); }).join('、') + ' 死亡'
-      : '天亮了。昨晚是平安夜，沒有人死亡';
+    say = wwDawnReportText();
   } else if (wwState.phase === 'speech') {
     var sp = wwState.speechOrder[wwState.speechIdx];
     say = sp ? '請 ' + playerLabel(sp) + ' 發言' : say;
@@ -7564,7 +7684,8 @@ function wwAnnouncePhase(force, prefix) {
   var say = wwPromptForState();
   if (!say) return false;
   var files = prefix ? null : wwAudioFilesForState();
-  if (wwSpeak((prefix || '') + say, key, files)) {
+  if (wwSpeak((prefix || '') + say, key, files,
+      wwState.phase === 'dawn' && files ? wwDawnReportText() : null)) {
     wwState.announced = key;
     return true;
   }
@@ -7574,8 +7695,9 @@ function newWwState() {
   var roles = wwRolesFor(game.players, game.seed);
   return { roles: roles, alive: game.players.slice(), dead: [], phase: 'role',
     night: 1, seq: 0, actions: {}, votes: {}, witch: { save: 1, poison: 1 },
-    guardLast: null, lastDeaths: [], voteResult: null, speechOrder: [], speechIdx: 0,
+    guardLast: null, lastDeaths: [], lastNight: null, voteResult: null, speechOrder: [], speechIdx: 0,
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
+    myTarget: undefined, myAct: null, nightActions: {}, phaseStartedAt: 0,
     seerNote: '', hunterReturn: null, pendingHunter: null, announced: '',
     voiceWait: false, voiceSkipped: false };
 }
@@ -7660,8 +7782,9 @@ function startWerewolf() {
 function wwPublicState() {
   return { type: 'ww-state', phase: wwState.phase, night: wwState.night, seq: wwState.seq,
     alive: wwState.alive.slice(), dead: wwState.dead.slice(),
-    actions: wwState.actions, votes: wwState.votes, witch: wwState.witch,
+    actions: wwState.actions, nightActions: wwState.nightActions, votes: wwState.votes, witch: wwState.witch,
     guardLast: wwState.guardLast, lastDeaths: wwState.lastDeaths.slice(),
+    lastNight: wwState.lastNight,
     voteResult: wwState.voteResult, speechOrder: wwState.speechOrder.slice(),
     speechIdx: wwState.speechIdx, winner: wwState.winner,
     hunterReturn: wwState.hunterReturn,
@@ -7675,8 +7798,10 @@ function wwSetPhase(phase) {
   wwState.voiceWait = phase === 'voiceWait';
   wwState.seq++;
   wwState.myActed = false;
-  wwState.seerNote = '';
+  wwState.myTarget = undefined; wwState.myAct = null;
+  if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; }
   wwState.actions = {};
+  wwState.phaseStartedAt = Date.now();
   if (phase === 'vote') wwState.votes = {};
   wwState.deadlineAt = Date.now() + wwPhaseMs(phase);
   var seqAt = wwState.seq;
@@ -7700,10 +7825,17 @@ function applyWwState(msg, local) {
   if (Array.isArray(msg.alive)) wwState.alive = msg.alive.filter(isGamePlayer);
   if (Array.isArray(msg.dead)) wwState.dead = msg.dead.filter(function (d) { return d && isGamePlayer(d.id); });
   wwState.actions = msg.actions || {};
+  if (msg.nightActions) wwState.nightActions = msg.nightActions;
   wwState.votes = msg.votes || {};
   if (msg.witch) wwState.witch = { save: msg.witch.save ? 1 : 0, poison: msg.witch.poison ? 1 : 0 };
   wwState.guardLast = msg.guardLast || null;
   wwState.lastDeaths = Array.isArray(msg.lastDeaths) ? msg.lastDeaths.filter(isGamePlayer) : [];
+  wwState.lastNight = (msg.lastNight && typeof msg.lastNight === 'object') ? {
+    kill: isGamePlayer(msg.lastNight.kill) ? msg.lastNight.kill : null,
+    saved: isGamePlayer(msg.lastNight.saved) ? msg.lastNight.saved : null,
+    poison: isGamePlayer(msg.lastNight.poison) ? msg.lastNight.poison : null,
+    guardBlocked: isGamePlayer(msg.lastNight.guardBlocked) ? msg.lastNight.guardBlocked : null
+  } : null;
   wwState.voteResult = msg.voteResult || null;
   wwState.speechOrder = Array.isArray(msg.speechOrder) ? msg.speechOrder.filter(isGamePlayer) : [];
   wwState.speechIdx = msg.speechIdx | 0;
@@ -7713,7 +7845,9 @@ function applyWwState(msg, local) {
   wwState.voiceSkipped = !!msg.voiceSkipped;
   wwState.deadlineAt = wwState.voiceWait ? 0
     : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
-  if (phaseChanged) { wwState.myActed = false; wwState.seerNote = ''; }
+  if (phaseChanged) { wwState.myActed = false; wwState.myTarget = undefined;
+    wwState.myAct = null; wwState.phaseStartedAt = Date.now();
+    if (msg.phase === 'wolf' || msg.phase === 'role') wwState.seerNote = ''; }
   showWerewolf();
   wwAnnouncePhase(false);
   wwNotifyVoiceReady(); /* already-unlocked projector releases a stale gate */
@@ -7760,7 +7894,9 @@ function wwResolveNight(actions, alive, roles, witch, guardLast) {
   if (poison && deaths.every(function (d) { return d.id !== poison; })) {
     deaths.push({ id: poison, cause: 'poison' });
   }
-  return { kill: kill, save: save, poison: poison, guard: guard, deaths: deaths };
+  return { kill: kill, save: save, poison: poison, guard: guard, deaths: deaths,
+    savedId: save ? kill : null,
+    guardBlocked: (kill && !save && guard === kill) ? kill : null };
 }
 function wwKill(deaths) {
   deaths.forEach(function (d) {
@@ -7800,6 +7936,23 @@ function wwStartSpeech() {
 }
 function wwAdvance() {
   if (!wwState || wwState.winner || wwState.phase === 'voiceWait') return;
+  /* v49: a night phase can never be skipped/shortened in a real game,
+     even if a duplicate/stale timer fires: wolf -> seer -> witch ->
+     guard each run their full time so the seer always sees the phase. */
+  if (!checkMode && !demoMode &&
+      ['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0 &&
+      wwState.phaseStartedAt) {
+    var elapsed = Date.now() - wwState.phaseStartedAt;
+    var need = wwPhaseMs(wwState.phase) - 600;
+    if (elapsed < need) {
+      var seqHold = wwState.seq;
+      after(need - elapsed, function () {
+        if (game && game.kind === 'werewolf' && wwState &&
+            wwState.seq === seqHold && game.hostId === myId) wwAdvance();
+      });
+      return;
+    }
+  }
   var cfg = wwConfig(game.players.length);
   var phase = wwState.phase;
   if (phase === 'voiceWait') {
@@ -7859,11 +8012,13 @@ function wwAdvance() {
   }
 }
 function wwDawn() {
-  var res = wwResolveNight(wwState.actions, wwState.alive, wwState.roles, wwState.witch, wwState.guardLast);
+  var res = wwResolveNight(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles, wwState.witch, wwState.guardLast);
   if (res.save) wwState.witch.save = 0;
   if (res.poison) wwState.witch.poison = 0;
   wwState.guardLast = res.guard || null;
   wwState.pendingHunter = wwHunterPending(res.deaths) ? true : null;
+  wwState.lastNight = { kill: res.kill, saved: res.savedId,
+    poison: res.poison, guardBlocked: res.guardBlocked };
   wwKill(res.deaths);
   wwSetPhase('dawn');
 }
@@ -7895,12 +8050,24 @@ function wwProcessAct(by, msg) {
      count (public, anti-peek) still matches everyone else */
   if (wwState.phase === 'wolf' && wwState.roles[by] === 'wolf' &&
       target && wwState.roles[target] === 'wolf') target = null;
+  var act = msg.act || null;
+  /* v50 host validation: antidote only when someone was wolf-killed
+     and the antidote remains; poison only while it remains. One act
+     per night, so save + poison the same night is impossible. */
+  if (wwState.phase === 'witch' && wwState.roles[by] === 'witch') {
+    var victimNow = wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles);
+    if (act === 'save' && (!victimNow || !wwState.witch.save)) act = 'none';
+    if (act === 'poison' && (!wwState.witch.poison || !target)) act = 'none';
+  }
   if (wwState.phase === 'vote') {
-    if (wwState.votes[by] !== undefined) return;
-    wwState.votes[by] = target;
+    wwState.votes[by] = target; /* v49: can change until phase ends */
   } else {
-    if (wwState.actions[by]) return;
-    wwState.actions[by] = { target: target, act: msg.act || null };
+    wwState.actions[by] = { target: target, act: act };
+    if (!wwState.nightActions) wwState.nightActions = {};
+    /* accumulate across wolf/seer/witch/guard (actions reset per phase,
+       but dawn resolution + witch victim need the whole night) */
+    if (['wolf', 'witch', 'guard'].indexOf(wwState.phase) >= 0)
+      wwState.nightActions[by] = wwState.actions[by];
   }
   if (game.hostId === myId) {
     /* keep everyone's mirror fresh for host takeover, without re-render spam:
@@ -7970,6 +8137,13 @@ function wwBindIdentity() {
     } else if (role === 'witch') {
       extra = '<br>解藥 ' + (wwState.witch.save ? '還在' : '已用完') +
         ' · 毒藥 ' + (wwState.witch.poison ? '還在' : '已用完');
+      if (wwState.phase === 'witch') {
+        var wVictim = wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles);
+        extra += wVictim
+          ? '<br>今晚 ' + esc(playerLabel(wVictim)) + ' 被狼人襲擊' +
+            (wwState.witch.save ? '，要用解藥救他嗎？' : '，但解藥已用完')
+          : '<br>今晚沒有人被狼殺，不用救人';
+      }
     } else if (role === 'guard' && wwState.guardLast) {
       extra = '<br>上一晚守了 ' + esc(playerLabel(wwState.guardLast)) + '，今晚不能再守他';
     }
@@ -8003,12 +8177,9 @@ function showWerewolf() {
     head = WW_PROMPTS[phase];
     sub = '全員都在手機上點選一樣的名單，動作相同看不出角色；時間到才進入下一階段。';
   } else if (phase === 'dawn') {
-    head = wwState.lastDeaths.length
-      ? '☀️ 天亮了，昨晚 ' + wwState.lastDeaths.map(function (id) {
-          return esc(playerLabel(id));
-        }).join('、') + ' 死亡'
-      : '☀️ 天亮了，昨晚是平安夜';
-    sub = '還剩 ' + wwState.alive.length + ' 人存活，準備發言找狼人。';
+    head = '☀️ 天亮了';
+    sub = wwDawnReportLines().map(function (l) { return esc(l); }).join('<br>') +
+      '<br>還剩 ' + wwState.alive.length + ' 人存活，準備發言找狼人。';
   } else if (phase === 'speech') {
     var sp = wwState.speechOrder[wwState.speechIdx];
     head = '🎤 請 ' + (sp ? esc(playerLabel(sp)) : '') + ' 發言';
@@ -8061,24 +8232,40 @@ function showWerewolf() {
       : wwState.alive.length <= 16 ? 'wwOptsMd' : 'wwOptsLg';
     html += '<div class="pOpts wwOpts ' + optsTier + '">' + wwState.alive.map(function (id) {
       var noTarget = iAmWolf && wwState.roles[id] === 'wolf';
+      var chosen = wwState.myTarget === id;
       return '<button class="pBtn' + (noTarget ? ' wwNoTarget' : '') +
+        (chosen ? ' sel' : '') +
         '" type="button" data-ww-target="' + id + '"' +
         (noTarget ? ' disabled aria-disabled="true"' : '') + '>' +
-        dotHtml(id) + esc(playerLabel(id)) + '</button>';
+        (chosen ? '✅ ' : '') + dotHtml(id) + esc(playerLabel(id)) + '</button>';
     }).join('') + '</div>';
     if (phase === 'witch') {
+      /* v50: same buttons/layout for everyone (anti-peek); only the
+         real witch's phone shows who was wolf-killed and only asks
+         about the antidote when there is someone to save. */
+      var iAmWitch = wwRoleOf(myId) === 'witch';
+      var wVictim2 = wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles);
+      var saveOff = iAmWitch && (!wVictim2 || !wwState.witch.save);
+      var poisonOff = iAmWitch && !wwState.witch.poison;
+      var witchHint = !iAmWitch
+        ? '先點一位玩家，再點要用什麼（全員介面相同）'
+        : wVictim2
+          ? (wwState.witch.save
+            ? '🧪 今晚 ' + esc(playerLabel(wVictim2)) + ' 被狼人襲擊，要用解藥救他嗎？點「解藥救人」救他；或先點一位玩家再點毒藥；不用藥就點不用藥（解藥毒藥不能同晚全用）'
+            : '🧪 今晚 ' + esc(playerLabel(wVictim2)) + ' 被狼人襲擊，但解藥已用完。可以選一位玩家毒，或不用藥')
+          : '🧪 今晚沒有人被狼殺，不用救人。可以先點一位玩家再點毒藥，或不用藥';
       html += '<div class="pRow">' +
-        '<button class="pBtn" type="button" data-ww-act="save">🧪 解藥救人</button>' +
-        '<button class="pBtn" type="button" data-ww-act="poison">☠️ 毒藥毒人</button>' +
-        '<button class="pBtn" type="button" data-ww-act="none">⏭️ 不用藥</button></div>' +
-        '<div class="pSub" id="wwWitchHint">先點一位玩家，再點要用什麼（全員介面相同）</div>';
+        '<button class="pBtn' + (wwState.myAct === 'save' ? ' wwActSel' : '') + (saveOff ? ' wwNoTarget' : '') + '" type="button" data-ww-act="save"' + (saveOff ? ' disabled aria-disabled="true"' : '') + '>' + (wwState.myAct === 'save' ? '✅ ' : '') + '🧪 解藥救人</button>' +
+        '<button class="pBtn' + (wwState.myAct === 'poison' ? ' wwActSel' : '') + (poisonOff ? ' wwNoTarget' : '') + '" type="button" data-ww-act="poison"' + (poisonOff ? ' disabled aria-disabled="true"' : '') + '>' + (wwState.myAct === 'poison' ? '✅ ' : '') + '☠️ 毒藥毒人</button>' +
+        '<button class="pBtn' + (wwState.myAct === 'none' ? ' wwActSel' : '') + '" type="button" data-ww-act="none">' + (wwState.myAct === 'none' ? '✅ ' : '') + '⏭️ 不用藥</button></div>' +
+        '<div class="pSub" id="wwWitchHint">' + witchHint + '</div>';
     } else if (phase === 'vote') {
-      html += '<div class="pRow"><button class="pBtn" type="button" data-ww-target="">🙊 棄票</button></div>';
+      html += '<div class="pRow"><button class="pBtn' + (wwState.myActed && !wwState.myTarget ? ' sel' : '') + '" type="button" data-ww-target="">' + (wwState.myActed && !wwState.myTarget ? '✅ ' : '') + '🙊 棄票</button></div>';
     } else if (phase === 'hunter') {
-      html += '<div class="pRow"><button class="pBtn" type="button" data-ww-target="">⏭️ 不開槍</button></div>';
+      html += '<div class="pRow"><button class="pBtn' + (wwState.myActed && !wwState.myTarget ? ' sel' : '') + '" type="button" data-ww-target="">' + (wwState.myActed && !wwState.myTarget ? '✅ ' : '') + '⏭️ 不開槍</button></div>';
     }
     html += '<div class="pSub" id="wwMyStatus">' +
-      (wwState.myActed ? '✅ 已確認，等時間到進入下一階段' : '點一位玩家確認') + '</div>';
+      (wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人' : '點一位玩家確認') + '</div>';
     if (wwState.seerNote) {
       html += '<div class="pSub wwSeerNote">' + esc(wwState.seerNote) + '</div>';
     }
@@ -8131,10 +8318,11 @@ function showWerewolf() {
   panelBtn('wwSkipSpeech', function () {
     if (game.hostId === myId && wwState.phase === 'speech') wwAdvance();
   });
-  var selTarget = null;
+  var selTarget = wwState.myTarget === undefined ? null : wwState.myTarget;
   function wwConfirm(target, act) {
-    if (wwState.myActed || paused) return;
+    if (paused) return;
     wwState.myActed = true;
+    wwState.myTarget = target; wwState.myAct = act || null;
     var msg = { type: 'ww-act', phase: phase, night: wwState.night,
       seq: wwState.seq, target: target || null, act: act || null };
     broadcast(msg);
@@ -8148,15 +8336,16 @@ function showWerewolf() {
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (b) {
     b.addEventListener('click', function () {
-      if (wwState.myActed || paused) return;
+      if (paused) return;
       var t = b.getAttribute('data-ww-target') || null;
       if (phase === 'wolf' && wwRoleOf(myId) === 'wolf' && t &&
           wwState.roles[t] === 'wolf') return; /* v47: no wolf-on-wolf */
       if (phase === 'witch') {
-        selTarget = t;
+        selTarget = t; wwState.myTarget = t;
         Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (x) {
           x.classList.toggle('sel', x === b);
         });
+        showWerewolf(); return;
         var hint = $('wwWitchHint');
         if (hint) hint.textContent = '已選 ' + playerLabel(t) + '，再點解藥／毒藥／不用藥確認';
         sfx('click');
@@ -8167,15 +8356,22 @@ function showWerewolf() {
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-ww-act]'), function (b) {
     b.addEventListener('click', function () {
-      if (wwState.myActed || paused) return;
+      if (paused) return;
       var act = b.getAttribute('data-ww-act');
+      if (wwRoleOf(myId) === 'witch' && act === 'save' &&
+          !wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles)) {
+        var hint0 = $('wwWitchHint');
+        if (hint0) hint0.textContent = '今晚沒有人被狼殺，不用救人';
+        sfx('wrong');
+        return;
+      }
       if (act === 'poison' && !selTarget) {
         var hint = $('wwWitchHint');
         if (hint) hint.textContent = '先點一位要毒的玩家，再點毒藥';
         sfx('wrong');
         return;
       }
-      wwConfirm(act === 'save' ? wwWolfTarget(wwState.actions, wwState.alive, wwState.roles) : selTarget, act);
+      wwConfirm(act === 'save' ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles) : selTarget, act);
     });
   });
   if (wwState.tick) clearInterval(wwState.tick);
@@ -8731,7 +8927,7 @@ function botWerewolfAct(b, keyBase) {
     var good = alive.filter(function (x) { return wwState.roles[x] !== 'wolf'; });
     target = botPick(good.length ? good : alive);
   } else if (phase === 'witch' && role === 'witch') {
-    var victim = wwWolfTarget(wwState.actions, alive, wwState.roles);
+    var victim = wwWolfTarget(wwState.nightActions || wwState.actions, alive, wwState.roles);
     var r = Math.random();
     if (wwState.witch.save && victim && r < 0.55) { act = 'save'; target = victim; }
     else if (wwState.witch.poison && r < 0.75) {
