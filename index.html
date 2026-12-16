@@ -1641,6 +1641,80 @@
     body.display #liveFeed:not(.feedLobby) { max-width: 212px; }
     body.display #wwVoiceUnlockBtn { max-width: 52vw; }
   }
+
+  /* v48: phone werewolf big tap targets. Root cause of the tiny/clipped
+     buttons: manyPlayers (>6) compact rules shrank wwOpts to 30px,
+     chips to 9.5px and made the voice bar nowrap + overflow-x:auto.
+     These rules come last and win; tiers by player count keep 25p
+     usable. Voice controls are a 2x2 grid, never horizontal scroll. */
+  @media (max-width: 640px) {
+    body.wwGame:not(.display) #panelWrap {
+      padding-top: calc(150px + env(safe-area-inset-top, 0px)); }
+    body.wwGame:not(.display) #panel {
+      max-height: calc(100dvh - 214px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.wwGame.wwMid:not(.display) #panelWrap {
+      padding-top: calc(178px + env(safe-area-inset-top, 0px)); }
+    body.wwGame.wwMid:not(.display) #panel {
+      max-height: calc(100dvh - 242px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.wwGame.wwBig:not(.display) #panelWrap {
+      padding-top: calc(206px + env(safe-area-inset-top, 0px)); }
+    body.wwGame.wwBig:not(.display) #panel {
+      max-height: calc(100dvh - 270px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    /* voice controls: two rows of big buttons, no clipping/scroll */
+    body:not(.display) .wwVoiceBar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      flex-wrap: initial; overflow: visible; white-space: normal;
+      width: 100%; max-width: 520px; margin: 10px auto; padding: 0; }
+    body:not(.display) .wwVoiceBar .toolPill {
+      min-height: 48px; width: 100%; padding: 10px 8px; font-size: 15px;
+      font-weight: 800; line-height: 1.3; white-space: normal;
+      overflow-wrap: anywhere; touch-action: manipulation; }
+    /* target options by alive count */
+    body:not(.display) #panel .wwOpts { max-height: none; overflow: visible;
+      gap: 8px; }
+    body:not(.display) #panel .wwOpts.wwOptsSm {
+      grid-template-columns: repeat(3, 1fr); }
+    body:not(.display) #panel .wwOpts.wwOptsSm .pBtn {
+      min-height: 52px; font-size: 16px; padding: 8px 4px; }
+    body:not(.display) #panel .wwOpts.wwOptsMd {
+      grid-template-columns: repeat(4, 1fr); }
+    body:not(.display) #panel .wwOpts.wwOptsMd .pBtn {
+      min-height: 48px; font-size: 14.5px; padding: 6px 3px; }
+    body:not(.display) #panel .wwOpts.wwOptsLg {
+      grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    body:not(.display) #panel .wwOpts.wwOptsLg .pBtn {
+      min-height: 44px; font-size: 13.5px; padding: 5px 2px; }
+    /* alive roster chips, enlarged */
+    body:not(.display) .wwChips { display: grid; gap: 6px; width: 100%;
+      margin: 10px auto 4px; }
+    body:not(.display) .wwChips.wwChipsSm {
+      grid-template-columns: repeat(3, 1fr); }
+    body:not(.display) .wwChips.wwChipsMd {
+      grid-template-columns: repeat(4, 1fr); }
+    body:not(.display) .wwChips.wwChipsLg {
+      grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    body:not(.display) .wwChips .aliveChip {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 34px; padding: 6px 4px; font-size: 14.5px; line-height: 1.3;
+      white-space: normal; overflow: visible; text-overflow: clip;
+      overflow-wrap: anywhere; text-align: center; }
+    body:not(.display) .wwChips.wwChipsMd .aliveChip {
+      min-height: 32px; font-size: 13.5px; }
+    body:not(.display) .wwChips.wwChipsLg .aliveChip {
+      min-height: 30px; font-size: 12.5px; padding: 4px 2px; }
+    /* every other werewolf phone button >= 44px */
+    body.wwGame:not(.display) #panel .wwIdBtn {
+      min-height: 52px; font-size: 16px; padding: 12px 10px; }
+    body.wwGame:not(.display) #panel [data-ww-act],
+    body.wwGame:not(.display) #panel .pRow .pBtn {
+      min-height: 52px; font-size: 16px; padding: 10px 8px; }
+    body.wwGame:not(.display) #panel .pClose {
+      min-height: 44px; font-size: 14.5px; padding: 10px 20px; }
+    body.wwGame:not(.display) #panel .wwHead { font-size: 19px; }
+  }
 </style>
 </head>
 <body>
@@ -1737,7 +1811,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v47 · 2026-12-16</div>
+<div id="version">v48 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2647,6 +2721,11 @@ function initGame(kind, hostId, seed, players, opts) {
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
     seed: seed, finished: false, startedAt: Date.now() };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
+  document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
+  document.body.classList.toggle('wwMid', kind === 'werewolf' &&
+    players.length > 9 && players.length <= 16);
+  document.body.classList.toggle('wwBig', kind === 'werewolf' &&
+    players.length > 16);
   updateQrCard();
   updateFeedVisibility();
   $('lobby').style.display = 'none';
@@ -2691,7 +2770,7 @@ function toLobby(remote, selfOnly) {
   trafficState = moleState = bombState = arrowState = memState = null;
   wwState = null;
   demoMode = false;
-  document.body.classList.remove('manyPlayers');
+  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig');
   wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
@@ -7857,7 +7936,9 @@ function wwSceneHtml() {
     '</div>';
 }
 function wwChipsHtml() {
-  return '<div class="aliveChips wwChips">' + game.players.map(function (id) {
+  var tier = game.players.length <= 9 ? 'wwChipsSm'
+    : game.players.length <= 16 ? 'wwChipsMd' : 'wwChipsLg';
+  return '<div class="aliveChips wwChips ' + tier + '">' + game.players.map(function (id) {
     var dead = !wwIsAlive(id);
     var speaking = wwState.phase === 'speech' &&
       wwState.speechOrder[wwState.speechIdx] === id;
@@ -7976,7 +8057,9 @@ function showWerewolf() {
       html += '<div class="pSub">你已出局，但可以決定要不要開槍（全員介面相同）</div>';
     }
     var iAmWolf = phase === 'wolf' && wwRoleOf(myId) === 'wolf';
-    html += '<div class="pOpts wwOpts">' + wwState.alive.map(function (id) {
+    var optsTier = wwState.alive.length <= 9 ? 'wwOptsSm'
+      : wwState.alive.length <= 16 ? 'wwOptsMd' : 'wwOptsLg';
+    html += '<div class="pOpts wwOpts ' + optsTier + '">' + wwState.alive.map(function (id) {
       var noTarget = iAmWolf && wwState.roles[id] === 'wolf';
       return '<button class="pBtn' + (noTarget ? ' wwNoTarget' : '') +
         '" type="button" data-ww-target="' + id + '"' +
