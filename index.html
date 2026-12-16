@@ -1900,6 +1900,36 @@
       font-size: 10.5px; line-height: 1.45; }
   }
 
+  /* v68 sync audit: board/list column counts depend ONLY on player
+     count, never on phone-vs-projector, so every screen shows the
+     same layout/order (memory 6-vs-8 columns was the reported bug;
+     same class of divergence existed in lanes/lists/options). */
+  #panel .pOpts { grid-template-columns: 1fr 1fr; }
+  #panel .pOpts.drawOpts { grid-template-columns: repeat(4, 1fr); }
+  #panel .pOpts.quizRevealOpts { grid-template-columns: 1fr 1fr; }
+  .wwTallyGrid { grid-template-columns: repeat(3, 1fr); }
+  body.manyPlayers .wwTallyGrid { grid-template-columns: repeat(5, 1fr); }
+  #panel .wwOpts.wwOptsSm { grid-template-columns: repeat(3, 1fr); }
+  #panel .wwOpts.wwOptsMd { grid-template-columns: repeat(4, 1fr); }
+  #panel .wwOpts.wwOptsLg { grid-template-columns: repeat(5, 1fr); }
+  .wwChips { display: grid; gap: 6px; width: 100%; }
+  .wwChips.wwChipsSm { grid-template-columns: repeat(3, 1fr); }
+  .wwChips.wwChipsMd { grid-template-columns: repeat(4, 1fr); }
+  .wwChips.wwChipsLg { grid-template-columns: repeat(5, 1fr); }
+  body.manyPlayers .raceLanes.many { display: grid; grid-template-columns: 1fr 1fr; }
+  body.manyPlayers #panel .revealList, body.manyPlayers #panel .rankList {
+    display: grid; grid-template-columns: repeat(3, 1fr); columns: auto; }
+  body.manyPlayers #panel #tiltList, body.manyPlayers #panel #memList,
+  body.manyPlayers #panel #moleList, body.manyPlayers #panel #arrowList,
+  body.manyPlayers #panel .rpsScoreList {
+    display: grid; grid-template-columns: repeat(5, 1fr); columns: auto; }
+  body.manyPlayers .liarRevealList { display: grid; grid-template-columns: repeat(3, 1fr); }
+  body.manyPlayers .aliveChips { display: grid; grid-template-columns: repeat(5, 1fr); }
+  body.manyPlayers .liarChips { grid-template-columns: repeat(3, 1fr); }
+  body.manyPlayers .liarHistory div:nth-child(n+4) { display: block; }
+  body.display .moleGrid { max-width: min(520px, 60vh); }
+  body.display .arrowPad { grid-template-columns: repeat(3, 82px); }
+
 </style>
 </head>
 <body>
@@ -1996,7 +2026,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v67 · 2026-12-16</div>
+<div id="version">v68 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2577,8 +2607,7 @@ function finishGame() {
     var head, sub;
     if (top.score === 0) { head = '比賽結束'; sub = '大家都沒得分，再來一局？'; }
     else if (tied) { head = '🤝 平手！'; sub = '最高分 ' + top.score + ' 分，再來一局分勝負'; }
-    else if (top.id === myId) { head = '👑 你贏了！'; sub = top.score + ' 分，冠軍就是你'; }
-    else { head = '🏆 ' + playerLabel(top.id) + ' 獲勝'; sub = top.score + ' 分，下局討回來'; }
+    else { head = '🏆 ' + playerLabel(top.id) + ' 獲勝'; sub = top.score + ' 分'; }
     var medals = ['🥇', '🥈', '🥉'];
     var podOrder = entries.length >= 3 ? [entries[1], entries[0], entries[2]] : entries.slice(0, 3);
     var podRank = entries.length >= 3 ? [1, 0, 2] : [0, 1, 2].slice(0, entries.length);
@@ -3369,16 +3398,17 @@ function showQuizReveal(round, results) {
     ? '⚡ 最快答對：' + dotHtml(fastest.id) + '<b>' + esc(playerLabel(fastest.id)) + '</b> · ' +
       (fastest.elapsed / 1000).toFixed(1) + ' 秒 · +' + fastest.points + ' 分'
     : '😅 這題沒有人答對';
-  var myHtml = isDisplay
-    ? '📽️ 大螢幕不計分 · ' + correctOnes.length + ' / ' + game.players.length + ' 人答對'
-    : (mine && mine.correct
-      ? '🎉 你答對了 +' + mine.points + ' 分（' + (mine.elapsed / 1000).toFixed(1) + ' 秒）'
-      : (mine ? '這題你得 0 分，下一題討回來！' : '這題你沒作答，0 分'));
+  /* v68: same reveal text on phones and projector */
+  var myHtml = correctOnes.length + ' / ' + game.players.length + ' 人答對';
+  var choiceCounts = [0, 0, 0, 0];
+  Object.keys(quizState.answers).forEach(function (id) {
+    var c = quizState.answers[id].choice;
+    if (c >= 0 && c < 4) choiceCounts[c]++;
+  });
   var revealOpts = quizOptions(qi).map(function (o, oIdx) {
-    var mineChoice = quizState.answers[myId] && quizState.answers[myId].choice === oIdx;
-    return '<button class="pBtn' + (o.right ? ' right' : (mineChoice ? ' wrong' : '')) +
+    return '<button class="pBtn' + (o.right ? ' right' : '') +
       '" type="button" disabled style="--i:' + oIdx + '">' +
-      (o.right ? '✅ ' : (mineChoice ? '❌ ' : '')) + esc(o.t) + '</button>';
+      (o.right ? '✅ ' : '') + esc(o.t) + '（' + choiceCounts[oIdx] + ' 人選）</button>';
   }).join('');
   showPanel('<div class="pTitle">' + quizCfg().title + ' · 第 ' + round + ' / ' + (quizState.total || 8) + ' 題揭曉</div>' +
     '<div class="pSub">' + esc(quizCfg().bank[qi][0]) + '</div>' +
@@ -3629,12 +3659,9 @@ function showRpsReady(round, readyMap) {
   rpsState.ready = readyMap || rpsState.ready || {};
   var head = rpsState.lastScoreHtml ||
     ('<div class="pTitle">✊ 猜拳大賽 · 第 ' + round + ' / ' + (rpsState.total || 3) + ' 回合計分板</div>');
-  var controls;
-  if (isDisplay) {
-    controls = '<div class="pSub" style="margin-top:10px">⏳ 等大家準備好下一回合（全員準備自動開始）</div>' +
-      '<div class="aliveChips" id="rpsReadyList">' + rpsReadyListHtml() + '</div>';
-  } else if (amSpectator()) {
-    controls = '<div class="pSub" style="margin-top:10px">⏳ 等大家準備好下一回合…（看投影顯示誰還沒準備）</div>';
+  var controls = '<div class="pSub" style="margin-top:10px">⏳ 等大家準備好下一回合（全員準備自動開始）</div>' +
+    '<div class="aliveChips" id="rpsReadyList">' + rpsReadyListHtml() + '</div>';
+  if (isDisplay || amSpectator()) {
   } else {
     controls = '<div class="pRow"><button class="pBtn primary" id="rpsReadyBtn" type="button"' +
       (rpsState.myReady ? ' disabled' : '') + '>' +
@@ -3678,7 +3705,7 @@ function updateRpsReadyUi() {
   if (cnt) {
     var present = presentPlayers();
     var done = present.filter(function (id) { return rpsState.ready && rpsState.ready[id]; }).length;
-    cnt.textContent = '已準備 ' + done + ' / ' + present.length + ' 人（誰還沒準備看投影）';
+    cnt.textContent = '已準備 ' + done + ' / ' + present.length + ' 人';
   }
   var btn = $('rpsReadyBtn');
   if (btn && rpsState.myReady) { btn.disabled = true; btn.textContent = '✅ 已準備，等其他人…'; }
@@ -3843,13 +3870,24 @@ function registerReactClaim(round, claimantId, elapsed) {
   if (!reactState.claims.some(function (c) { return c.id === claimantId; }))
     reactState.claims.push({ id: claimantId, elapsed: elapsed });
   updateReactStatus();
-  if (reactState.resolving) return;
+  /* v68: only the host decides the winner and broadcasts it, so a
+     claim arriving late on one screen cannot crown a different
+     winner there than on the projector. */
+  if (game.hostId !== myId || reactState.resolving) return;
   reactState.resolving = true;
-  /* wait a beat so a faster claim still in flight can arrive */
   after(650, function () {
     if (!reactState || reactState.round !== round || reactState.resolved) return;
-    reactState.resolved = true;
     var winner = reactState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
+    broadcast({ type: 'react-result', round: round,
+      winner: winner ? winner.id : null, elapsed: winner ? winner.elapsed : null,
+      claims: reactState.claims, out: Object.keys(reactState.out) });
+    showReactResult(round, winner ? winner.id : null, winner ? winner.elapsed : null);
+  });
+}
+function showReactResult(round, winnerId, elapsed) {
+    if (!reactState || reactState.round !== round || reactState.resolved) return;
+    reactState.resolved = true;
+    var winner = winnerId ? { id: winnerId, elapsed: elapsed } : null;
     if (winner) {
       var rBtn = $('reactBtn'), rStatus = $('reactStatus');
       if (rBtn) { rBtn.disabled = true; rBtn.classList.remove('wait'); rBtn.classList.add('go');
@@ -3860,7 +3898,6 @@ function registerReactClaim(round, claimantId, elapsed) {
       else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 最快（' + fmtMs(winner.elapsed) + '）', 2200); }
     }
     if (game && game.hostId === myId) after(2400, reactNextRound);
-  });
 }
 
 /* ================= 🔢 終極密碼 =================
@@ -4506,7 +4543,7 @@ function updateLiarReadyUi() {
     var done = present.filter(function (id) {
       return diceState.ready && diceState.ready[id];
     }).length;
-    cnt.textContent = '已準備 ' + done + ' / ' + present.length + ' 人（誰還沒準備看投影）';
+    cnt.textContent = '已準備 ' + done + ' / ' + present.length + ' 人';
   }
   var btn = $('liarReadyBtn');
   if (btn && diceState.myReady) {
@@ -4757,7 +4794,8 @@ function showLiarPanel() {
       '<div class="pSub">驗證 ' + esc(playerLabel(st.bid.by)) + ' 喊的 <b>' + st.bid.qty +
       ' 個 ' + st.bid.face + ' 點</b>…大家亮骰中</div>' +
       '<div class="liarDiceRow">' + [0, 1, 2, 3, 4].map(function (i) {
-        return dieFaceHtml(1 + ((Math.random() * 6) | 0), 'lg rolling');
+        /* v68: seeded faces so every screen rolls the same dice */
+        return dieFaceHtml(1 + (hashStr(game.seed + ':liarReveal:' + st.round + ':' + i) % 6), 'lg rolling');
       }).join('') + '</div>';
   } else if (st.phase === 'result' && st.lastResult) {
     var r = st.lastResult;
@@ -4788,13 +4826,10 @@ function showLiarPanel() {
       (st.round >= st.totalRounds ? ' · 最後一回合，看完統計再結算總分'
         : ' · 看完統計，大家準備好再下一回合重新搖一樣多顆') + '</div>';
     var finalRound = st.round >= st.totalRounds;
-    if (isDisplay) {
-      html += '<div class="pSub" style="margin-top:10px">⏳ 等大家看完統計、準備好' +
-        (finalRound ? '看最終結果' : '下一回合') + '（全員準備自動開始）</div>' +
-        '<div class="aliveChips" id="liarReadyList">' + liarReadyListHtml() + '</div>';
-    } else if (amSpectator() || !isGamePlayer(myId)) {
-      html += '<div class="pSub" style="margin-top:10px">⏳ 等大家看完統計、準備好' +
-        (finalRound ? '看最終結果' : '下一回合') + '…（看投影顯示誰還沒準備）</div>';
+    html += '<div class="pSub" style="margin-top:10px">⏳ 等大家看完統計、準備好' +
+      (finalRound ? '看最終結果' : '下一回合') + '（全員準備自動開始）</div>' +
+      '<div class="aliveChips" id="liarReadyList">' + liarReadyListHtml() + '</div>';
+    if (isDisplay || amSpectator() || !isGamePlayer(myId)) {
     } else {
       html += '<div class="pRow"><button class="pBtn primary" id="liarReadyBtn" type="button"' +
         (st.myReady ? ' disabled' : '') + '>' +
@@ -4928,12 +4963,19 @@ function showUndercover() {
     return;
   }
   var eliminatedMe = alive.indexOf(myId) < 0;
+  var ucChips = '<div class="aliveChips">' + alive.map(function (id, idx) {
+      return '<span class="aliveChip' + (idx === ucState.turn % alive.length ? ' holding' : '') +
+        '" style="border-color:' + playerColor(id) + '">' +
+        (idx < ucState.turn ? '✅ ' : (idx === ucState.turn % alive.length ? '🎤 ' : '')) +
+        esc(playerLabel(id)) + '</span>';
+    }).join('') + '</div>';
   var html = '<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' + ucSetupText() +
     '<div class="pSub">你的詞是（不要唸出來！）</div>' +
     '<div class="bigWord">' + esc(myUcWord()) + '</div>' +
     (eliminatedMe
       ? '<div class="pSub">你已被淘汰，旁觀大家抓臥底 👀</div>'
       : '<div class="pSub">輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 描述自己的詞（一句話，不能說出詞本身）</div>');
+  html += ucChips;
   if (turnId === myId && !eliminatedMe) {
     html += '<div class="pRow"><button class="pBtn primary" id="ucDone" type="button">✅ 我描述完了</button></div>';
   }
@@ -4987,8 +5029,10 @@ function showUcVote() {
     (eliminatedMe ? ' · 你已被淘汰，旁觀投票' : ' · 點你懷疑的人，票最高淘汰') + '</div>';
   if (!eliminatedMe) {
     html += '<div class="pOpts">' +
-      alive.filter(function (id) { return id !== myId; }).map(function (id) {
-        return '<button class="pBtn" type="button" data-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
+      alive.map(function (id) {
+        return id === myId
+          ? '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>'
+          : '<button class="pBtn" type="button" data-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
       }).join('') + '</div>';
   }
   html += ucEliminatedText() + '<div class="pSub" id="ucVoteStatus"></div>';
@@ -5286,6 +5330,11 @@ function drawMaybeAllWrong() {
 }
 function showDrawReveal(round, winnerId, pts) {
   if (!drawState || drawState.round !== round) return;
+  if (!drawState.resolved && winnerId && !drawState.scoredReveal) {
+    drawState.scoredReveal = true;
+    if (winnerId === myId) addScore(pts);
+    else if (drawState.drawer === myId) addScore(300);
+  }
   drawState.resolved = true;
   drawState.resolving = false;
   if (drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
@@ -5335,16 +5384,24 @@ function setupDrawCanvas(iAmDrawer) {
     var p = pos(e);
     var seg = { x0: drawState.lastPt.x, y0: drawState.lastPt.y, x1: p.x, y1: p.y, color: drawState.color };
     drawSegment(seg);
+    /* v68: queue EVERY segment and flush in batches — throttling by
+       dropping segments made the projector canvas differ from the
+       drawer's phone (missing strokes). */
+    drawState.pendingSegs = drawState.pendingSegs || [];
+    drawState.pendingSegs.push(seg);
     var now = performance.now();
-    if (now - drawState.lastSent > 24) {
-      drawState.lastSent = now;
-      broadcast({ type: 'draw-stroke', round: drawState.round, seg: seg });
-    }
+    if (now - drawState.lastSent > 40) flushDrawSegs();
     drawState.lastPt = p;
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) {
-    canvas.addEventListener(ev, function () { drawState.lastPt = null; });
+    canvas.addEventListener(ev, function () { drawState.lastPt = null; flushDrawSegs(); });
   });
+}
+function flushDrawSegs() {
+  if (!drawState || !drawState.pendingSegs || !drawState.pendingSegs.length) return;
+  drawState.lastSent = performance.now();
+  broadcast({ type: 'draw-stroke', round: drawState.round, segs: drawState.pendingSegs });
+  drawState.pendingSegs = [];
 }
 function drawSegment(seg, record) {
   if (!drawState || !drawState.ctx) return;
@@ -5376,14 +5433,19 @@ function registerDrawClaim(round, claimantId, elapsed) {
   if ((elapsed || 0) > (drawState.timeMs || 60000)) return;
   /* v29: the first correct guess ends the round immediately; later
      claims (including other bots in the same tick) are ignored. */
+  /* v68: host decides the first correct guess and broadcasts the
+     reveal; other screens wait for it instead of crowning whoever
+     arrived first locally. */
+  if (game.hostId !== myId) return;
   var winner = { id: claimantId,
     elapsed: clamp(Math.round(elapsed || 0), 0, drawState.timeMs || 60000) };
   drawState.claims = [winner];
   drawState.resolving = true;
   var pts = drawPoints(winner.elapsed);
+  broadcast({ type: 'draw-reveal', round: round, winner: winner.id, pts: pts });
   showDrawReveal(round, winner.id, pts);
-  if (winner.id === myId) { addScore(pts); sfx('right'); confetti(); showToast('🎨 你第一個猜對！+' + pts + ' 分', 2200); }
-  else if (drawState.drawer === myId) { addScore(300); sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對，你畫得好 +300 分', 2200); }
+  if (winner.id === myId) { sfx('right'); confetti(); showToast('🎨 你第一個猜對！+' + pts + ' 分', 2200); }
+  else if (drawState.drawer === myId) { sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對，你畫得好 +300 分', 2200); }
   else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
   if (game && game.hostId === myId) after(2800, drawNextRound);
 }
@@ -5887,6 +5949,10 @@ function showTiltPanel() {
       '<div class="pRow"><button class="pBtn" id="tiltCalib" type="button">🎯 重新校準水平</button></div>';
     html += '<div class="tiltArena" id="tiltArena">' +
       '<div class="tiltSafe" id="tiltSafe"></div>' +
+      game.players.filter(function (id) { return id !== myId; }).map(function (id) {
+        return '<div class="tiltDot" data-tilt-dot="' + esc(id) + '" style="background:' +
+          playerColor(id) + '"><span>' + esc(playerLabel(id)) + '</span></div>';
+      }).join('') +
       '<div class="tiltBall" id="tiltBall"></div>' +
       '<div class="tiltWind" id="tiltWind"></div></div>' +
       '<div class="pSub tiltDesc">手機保持直向，傾斜控制小球留在綠色安全區；倒數結束會以你拿手機的姿勢自動校準，沒感應器也可以用手指拖曳小球</div>';
@@ -6642,7 +6708,9 @@ function showTrafficEnd(progress, order) {
    hole locks that slot so mashing every cell cannot work. */
 function moleCfg(n) { return { durationMs: n <= 6 ? 30000 : (n <= 15 ? 35000 : 40000), slotMs: 750 }; }
 function moleFor(seed, id, slot) {
-  var h = hashStr(seed + ':mole:' + id + ':' + slot);
+  /* v68: same spawn on every screen (was per-player, so phones and
+     projector could never show the same board) */
+  var h = hashStr(seed + ':mole:' + slot);
   var bomb = (h % 5) === 4;
   var skunk = !bomb && ((h >> 4) % 6) === 5;
   return { cell: h % 9, bomb: bomb, skunk: skunk, golden: !bomb && !skunk && (h % 7) === 0 };
@@ -6704,13 +6772,12 @@ function showMolePanel() {
   var html = '<div class="pTitle">🔨 打地鼠</div>' +
     setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分') +
     '<div class="pSub" id="moleStatus">準備中…</div>';
-  if (!isDisplay && !amSpectator()) {
-    html += '<div class="moleGrid" id="moleGrid">' +
-      [0,1,2,3,4,5,6,7,8].map(function (c) {
-        return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞">' + moleSceneHtml('') + '</button>';
-      }).join('') + '</div>' +
-      '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈扣 30 分 · 🦨 臭鼬扣 15 分，別敲</div>';
-  }
+  html += '<div class="moleGrid" id="moleGrid">' +
+    [0,1,2,3,4,5,6,7,8].map(function (c) {
+      return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞"' +
+        ((isDisplay || amSpectator()) ? ' disabled' : '') + '>' + moleSceneHtml('') + '</button>';
+    }).join('') + '</div>' +
+    '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈扣 30 分 · 🦨 臭鼬扣 15 分，別敲</div>';
   html += '<div class="revealList compactList" id="moleList"></div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
@@ -6756,17 +6823,15 @@ function moleTick() {
       return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
     })[0];
     status.innerHTML = '⏱️ 剩 <b>' + Math.ceil(remain / 1000) + ' 秒</b>' +
-      (isDisplay || amSpectator()
-        ? ' · 目前領先 ' + dotHtml(moleLeader) + '<b>' + esc(playerLabel(moleLeader)) + '</b> ' +
-          (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分 · 炸彈扣 30 · 臭鼬扣 15'
-        : ' · 我敲到 <b>' + moleState.myHits + '</b> 隻 · <b>' + moleState.myPoints + '</b> 分');
+      ' · 目前領先 ' + dotHtml(moleLeader) + '<b>' + esc(playerLabel(moleLeader)) + '</b> ' +
+      (moleState.progress[moleLeader] || 0) + ' 分 · 金地鼠 30 分 · 炸彈扣 30 · 臭鼬扣 15';
   }
   var slot = Math.floor(el / moleState.slotMs);
   if (slot !== moleState.lastSlot) {
     moleState.lastSlot = slot;
     moleState.slotDone = false;
     moleState.wrongCell = -1;
-    if (!isDisplay && !amSpectator() && el < moleState.durationMs) {
+    if (el < moleState.durationMs) {
       var mole = moleFor(game.seed, myId, slot);
       Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (b) {
         var c = Number(b.getAttribute('data-cell'));
@@ -7351,13 +7416,14 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
   var html = '<div class="pTitle">⬅️ 方向反應 · 第 ' + round + ' / ' + arrowState.total + ' 題</div>' +
     '<div class="arrowBig slide-' + dir + '">' + meta.emoji + '</div>' +
     '<div class="pSub" id="arrowStatus">點「' + meta.label + '」！剩 ' + (arrowState.windowMs / 1000).toFixed(1) + ' 秒' +
-    (isDisplay || amSpectator() ? '' : ' · 我的心 ' + '❤️'.repeat(Math.max(0, myHearts))) + '</div>';
-  if (!isDisplay && !amSpectator()) {
-    if (myHearts > 0) {
+    '</div>';
+  if (true) {
+    if (myHearts > 0 || isDisplay || amSpectator()) {
       var layout = arrowLayoutFor(game.seed, round);
       var arrowBtn = function (id) {
-        return '<button class="arrowBtn" type="button" data-dir="' + id +
-          '" aria-label="' + arrowDirMeta(id).label + '">' + arrowDirMeta(id).emoji + '</button>';
+        return '<button class="arrowBtn" type="button" data-dir="' + id + '"' +
+          ((isDisplay || amSpectator()) ? ' disabled' : '') +
+          ' aria-label="' + arrowDirMeta(id).label + '">' + arrowDirMeta(id).emoji + '</button>';
       };
       html += '<div class="arrowPad">' +
         '<span></span>' + arrowBtn(layout[0]) + '<span></span>' +
@@ -7476,11 +7542,7 @@ function showArrowReveal(msg) {
   });
   var mine = byId[myId];
   var correctCount = (msg.results || []).filter(function (r) { return r.correct; }).length;
-  var head = isDisplay || amSpectator()
-    ? arrowDirMeta(msg.dir).emoji + ' ' + correctCount + ' 人答對'
-    : (mine && mine.correct ? '🎉 答對 +' + mine.gained + ' 分'
-      : (mine && mine.answered ? '💔 點錯方向，扣 1 顆心'
-        : ((arrowState.hearts[myId] || 0) > 0 || (mine && mine.hearts > 0) ? '💔 太慢了，扣 1 顆心' : '💔 心用完了，旁觀中')));
+  var head = arrowDirMeta(msg.dir).emoji + ' ' + correctCount + ' 人答對';
   showPanel('<div class="pTitle">⬅️ 方向反應 · 第 ' + msg.round + ' / ' + (msg.total || arrowState.total) + ' 題揭曉</div>' +
     '<div class="arrowBig revealPop">' + arrowDirMeta(msg.dir).emoji + '</div>' +
     '<div class="pBody">' + esc(head) + '</div>' +
@@ -7546,8 +7608,9 @@ function memDeckFor(seed, pairs) {
   for (var i = 0; i < pairs; i++) { deck.push(i); deck.push(i); }
   return shuffled(deck, rnd);
 }
-function memColsFor(pairs, display) {
-  /* same grid on phone and projector so 排-張 labels match everywhere */
+function memColsFor(pairs) {
+  /* v68: columns depend ONLY on pair count — identical grid, order
+     and 排-張 labels on every phone and the projector */
   return pairs <= 36 ? 9 : (pairs <= 50 ? 10 : 12);
 }
 function memTurnMs() { return 30000; }
@@ -7625,7 +7688,7 @@ function showMemPanel() {
   if (!memState) return;
   var turnId = memTurnId();
   var myTurn = memState.phase === 'play' && turnId === myId && !isDisplay && !amSpectator();
-  var cols = memColsFor(memState.pairs, isDisplay);
+  var cols = memColsFor(memState.pairs);
   var rows = Math.ceil(memState.deck.length / cols);
   /* v24 flip animation: the panel is rebuilt on every state change, so a
      card whose face changed is first rendered in its PREVIOUS face state
@@ -7757,7 +7820,7 @@ function memTap(idx) {
     memState.sel = idx;
     sfx('click');
     showMemPanel();
-    var cols = memColsFor(memState.pairs, false);
+    var cols = memColsFor(memState.pairs);
     var st = $('memStatus');
     if (st) st.innerHTML = '🔍 已選第 <b>' + (Math.floor(idx / cols) + 1) + ' 排第 ' +
       (idx % cols + 1) + ' 張</b>，再點一次翻開（點別張改選）';
@@ -9043,6 +9106,27 @@ function showWerewolf() {
         : phase === 'witch' ? '先點一位玩家，再點解藥／毒藥／不用藥確認'
         : phase === 'seer' ? '點一位玩家查驗（每晚都可以查一位）'
         : '點一位玩家確認') + '</div>';
+  } else if (nightAct || phase === 'vote') {
+    /* v68: same target grid/order on projector, spectator and dead
+       players (disabled, no selection shown = no role leak) */
+    var optsTier2 = wwState.alive.length <= 9 ? 'wwOptsSm'
+      : wwState.alive.length <= 16 ? 'wwOptsMd' : 'wwOptsLg';
+    html += '<div class="pOpts wwOpts ' + optsTier2 + '">' + wwState.alive.map(function (id) {
+      return '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
+    }).join('') + '</div>';
+    if (phase === 'witch') {
+      html += '<div class="pRow"><button class="pBtn" type="button" disabled>🧪 解藥救人</button>' +
+        '<button class="pBtn" type="button" disabled>☠️ 毒藥毒人</button>' +
+        '<button class="pBtn" type="button" disabled>⏭️ 不用藥</button></div>';
+    } else if (phase === 'vote') {
+      html += '<div class="pRow"><button class="pBtn" type="button" disabled>🙊 棄票</button></div>';
+    } else if (phase === 'hunter') {
+      html += '<div class="pRow"><button class="pBtn" type="button" disabled>⏭️ 不開槍</button></div>';
+    }
+    if (!isDisplay && game.players.indexOf(myId) >= 0 && !meAlive)
+      html += '<div class="pSub">💀 你已出局，觀戰公開流程（看不到別人的身分）</div>';
+    else if (amSpectator())
+      html += '<div class="pSub">👀 觀戰中（投影與觀戰都看不到任何人的角色），這局結束回大廳自動一起玩</div>';
   } else if (!isDisplay && game.players.indexOf(myId) >= 0 && !meAlive && phase !== 'end') {
     html += '<div class="pSub">💀 你已出局，觀戰公開流程（看不到別人的身分）</div>';
   } else if (amSpectator()) {
@@ -11584,6 +11668,13 @@ function handleMessage(msg) {
       }
       break;
     case 'react-click': registerReactClaim(msg.round, msg.id, msg.elapsed != null ? msg.elapsed : (reactState && reactState.greenLocal ? (msg.ts || Date.now()) - reactState.greenLocal : 9999)); break;
+    case 'react-result':
+      if (game && game.kind === 'reaction' && reactState && msg.id === game.hostId) {
+        if (Array.isArray(msg.claims)) reactState.claims = msg.claims;
+        if (Array.isArray(msg.out)) msg.out.forEach(function (id) { reactState.out[id] = true; });
+        showReactResult(msg.round, msg.winner || null, msg.elapsed);
+      }
+      break;
     case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
     case 'pw-state':
       if (game && game.kind === 'password' && pwState && !pwState.over && msg.id === game.hostId &&
@@ -11626,7 +11717,10 @@ function handleMessage(msg) {
       }
       break;
     case 'draw-stroke':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved && msg.seg) drawSegment(msg.seg);
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved) {
+        if (Array.isArray(msg.segs)) msg.segs.forEach(function (sg) { drawSegment(sg); });
+        else if (msg.seg) drawSegment(msg.seg);
+      }
       break;
     case 'draw-clear':
       if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved) clearDrawCanvas();
