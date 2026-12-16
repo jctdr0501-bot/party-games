@@ -1246,6 +1246,129 @@
     body.display #liveFeed.feedLobby {
       bottom: calc(282px + env(safe-area-inset-bottom, 0px)); }
   }
+
+  /* v43: 25 participants on projector, all visible, no scrolling.
+     body.manyPlayers is set when a game starts with >12 players.
+     Lists go multi-column compact; lanes 3 columns; chips/options
+     shrink; scoreboard wraps instead of hiding names off-screen. */
+  @media (orientation: landscape) {
+    body.display.manyPlayers #scoreboard { flex-wrap: wrap; overflow: visible;
+      white-space: normal; justify-content: flex-end; row-gap: calc(2px * var(--ds, 1));
+      column-gap: calc(9px * var(--ds, 1)); font-size: calc(13.5px * var(--ds, 1));
+      padding: calc(6px * var(--ds, 1)) calc(14px * var(--ds, 1)); max-width: 56vw; }
+    body.display.manyPlayers #scoreboard .sbScore { font-size: calc(15px * var(--ds, 1)); }
+    body.display.manyPlayers #panelWrap { padding-top: calc(118px * var(--ds, 1)); }
+    body.display.manyPlayers #panel, body.display.manyPlayers.feedOn #panel {
+      max-height: calc(100vh - 256px * var(--ds, 1));
+      padding: calc(16px * var(--ds, 1)) calc(24px * var(--ds, 1)) calc(12px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .pTitle { font-size: calc(17px * var(--ds, 1)); margin-bottom: calc(5px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .pBody { font-size: calc(32px * var(--ds, 1)); margin-bottom: calc(7px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .pSub { font-size: calc(16.5px * var(--ds, 1)); line-height: 1.45; margin-bottom: calc(7px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .bigWord { font-size: calc(52px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .pOpts { grid-template-columns: repeat(5, 1fr); gap: calc(7px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .pOpts.quizRevealOpts { grid-template-columns: repeat(4, 1fr); }
+    body.display.manyPlayers #panel .pBtn { min-height: calc(44px * var(--ds, 1));
+      font-size: calc(17px * var(--ds, 1)); padding: calc(6px * var(--ds, 1)); }
+    body.display.manyPlayers .raceLanes.many { grid-template-columns: repeat(3, 1fr);
+      column-gap: calc(16px * var(--ds, 1)); max-height: none; overflow: visible; }
+    body.display.manyPlayers .raceLanes.many .raceLane { gap: calc(5px * var(--ds, 1)); margin-bottom: calc(3px * var(--ds, 1)); }
+    body.display.manyPlayers .raceLanes.many .raceName { flex-basis: calc(56px * var(--ds, 1)); font-size: calc(13px * var(--ds, 1)); }
+    body.display.manyPlayers .raceLanes.many .raceTrack { height: calc(23px * var(--ds, 1)); }
+    body.display.manyPlayers .raceLanes.many .raceCar { font-size: calc(18px * var(--ds, 1)); }
+    body.display.manyPlayers .raceLanes.many .racePct { flex-basis: calc(38px * var(--ds, 1)); font-size: calc(12.5px * var(--ds, 1)); }
+    body.display.manyPlayers #panel .compactList, body.display.manyPlayers #panel .revealList,
+    body.display.manyPlayers .rankList { columns: 3; column-gap: calc(24px * var(--ds, 1));
+      font-size: calc(15.5px * var(--ds, 1)); line-height: 1.5; max-height: none;
+      overflow: visible; max-width: none; margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display.manyPlayers .aliveChips { gap: calc(4px * var(--ds, 1)); max-width: none; margin-top: calc(5px * var(--ds, 1)); }
+    body.display.manyPlayers .aliveChip { font-size: calc(14.5px * var(--ds, 1));
+      padding: calc(3px * var(--ds, 1)) calc(9px * var(--ds, 1)); }
+    body.display.manyPlayers .liarRevealList { display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: calc(5px * var(--ds, 1)); max-height: none; overflow: visible; max-width: none; }
+    body.display.manyPlayers #panel .diceRow { padding: calc(4px * var(--ds, 1)) calc(8px * var(--ds, 1));
+      margin-bottom: 0; font-size: calc(14px * var(--ds, 1)); gap: calc(5px * var(--ds, 1)); }
+    body.display.manyPlayers .dieFace.sm { width: calc(26px * var(--ds, 1)); height: calc(26px * var(--ds, 1)); }
+    body.display.manyPlayers .liarHistory { font-size: calc(14px * var(--ds, 1)); line-height: 1.45; max-width: none; }
+    body.display.manyPlayers .tiltArena { width: min(calc(340px * var(--ds, 1)), 44vh); margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display.manyPlayers #drawCanvas { width: min(100%, 42vh); }
+    body.display.manyPlayers .arrowBig { font-size: calc(84px * var(--ds, 1)); }
+    body.display.manyPlayers .bombBig { font-size: calc(76px * var(--ds, 1)); }
+    body.display.manyPlayers .lightBanner { font-size: calc(36px * var(--ds, 1));
+      padding: calc(7px * var(--ds, 1)) calc(12px * var(--ds, 1)); margin-bottom: calc(7px * var(--ds, 1)); }
+    body.display.manyPlayers .wwScene { height: calc(58px * var(--ds, 1)); }
+    body.display.manyPlayers .wwOrb { font-size: calc(34px * var(--ds, 1)); }
+    body.display.manyPlayers .wwIcon { font-size: calc(40px * var(--ds, 1)); }
+    body.display.manyPlayers .podium .medal { font-size: calc(30px * var(--ds, 1)); }
+    body.display.manyPlayers .podium .podName { font-size: calc(16px * var(--ds, 1)); }
+    body.display.manyPlayers .podium .podScore { font-size: calc(19px * var(--ds, 1)); }
+    body.display.manyPlayers .rpsTallyNames { font-size: calc(14.5px * var(--ds, 1)); line-height: 1.5; }
+    body.display.manyPlayers .bombScene { max-width: calc(400px * var(--ds, 1)); }
+    body.display.manyPlayers .countText { font-size: calc(16px * var(--ds, 1)); }
+    body.display.manyPlayers .countText b { font-size: calc(21px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display.manyPlayers #scoreboard { flex-wrap: wrap; overflow: visible;
+      white-space: normal; font-size: 13px; row-gap: 2px; }
+    body.display.manyPlayers #panel .pBody { font-size: 28px; }
+    body.display.manyPlayers #panel .pSub { font-size: 16px; margin-bottom: 7px; }
+    body.display.manyPlayers #panel .pOpts { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    body.display.manyPlayers #panel .pBtn { min-height: 44px; font-size: 16px; padding: 6px; }
+    body.display.manyPlayers .raceLanes.many { display: grid; grid-template-columns: 1fr 1fr;
+      column-gap: 14px; max-height: none; overflow: visible; }
+    body.display.manyPlayers .raceLanes.many .raceName { flex-basis: 52px; font-size: 12.5px; }
+    body.display.manyPlayers .raceLanes.many .raceTrack { height: 23px; }
+    body.display.manyPlayers .raceLanes.many .raceCar { font-size: 18px; }
+    body.display.manyPlayers .raceLanes.many .racePct { flex-basis: 36px; font-size: 12px; }
+    body.display.manyPlayers #panel .compactList, body.display.manyPlayers #panel .revealList,
+    body.display.manyPlayers .rankList { columns: 2; column-gap: 22px; font-size: 15px;
+      line-height: 1.5; max-height: none; overflow: visible; max-width: none; }
+    body.display.manyPlayers .aliveChip { font-size: 14px; padding: 3px 9px; }
+    body.display.manyPlayers .liarRevealList { display: grid; grid-template-columns: 1fr 1fr;
+      gap: 5px; max-height: none; overflow: visible; max-width: none; }
+    body.display.manyPlayers .dieFace.sm { width: 26px; height: 26px; }
+    body.display.manyPlayers .tiltArena { width: min(78vw, 300px); }
+    body.display.manyPlayers #drawCanvas { width: min(100%, 40vh); }
+    body.display.manyPlayers .arrowBig { font-size: 84px; }
+    body.display.manyPlayers .bombBig { font-size: 76px; }
+    body.display.manyPlayers .lightBanner { font-size: 34px; padding: 7px 12px; }
+  }
+
+  @media (orientation: landscape) {
+    body.display.manyPlayers .memBoard { height: min(40vh, calc(430px * var(--ds, 1))); max-width: calc(760px * var(--ds, 1)); gap: calc(5px * var(--ds, 1)); }
+    body.display.manyPlayers .memCard { font-size: calc(26px * var(--ds, 1)); }
+    body.display.manyPlayers .wwOpts { max-height: none; overflow: visible; }
+    body.display.manyPlayers .rpsTallyRow { margin-bottom: calc(6px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display.manyPlayers .memBoard { height: min(38dvh, 430px); gap: 5px; }
+    body.display.manyPlayers .memCard { font-size: 24px; }
+    body.display.manyPlayers .wwOpts { max-height: none; overflow: visible; }
+  }
+
+  @media (orientation: landscape) {
+    body.display.manyPlayers .liarChips .aliveChip { font-size: calc(12.5px * var(--ds, 1)); }
+    body.display.manyPlayers .liarHistory div:nth-child(n+4) { display: none; }
+    body.display.manyPlayers .liarBidBanner { font-size: calc(26px * var(--ds, 1));
+      padding: calc(7px * var(--ds, 1)) calc(12px * var(--ds, 1)); margin-bottom: calc(6px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display.manyPlayers .liarChips .aliveChip { font-size: 12.5px; }
+    body.display.manyPlayers .liarHistory div:nth-child(n+4) { display: none; }
+  }
+
+  @media (orientation: landscape) {
+    body.display.manyPlayers #tiltList, body.display.manyPlayers #memList,
+    body.display.manyPlayers #moleList, body.display.manyPlayers #arrowList {
+      columns: 5; column-gap: calc(18px * var(--ds, 1)); }
+    body.display.manyPlayers .tiltArena { width: min(calc(300px * var(--ds, 1)), 36vh); }
+    /* liar reveal: chips already show everyone; keep reveal grid dominant */
+    body.display.manyPlayers .liarRevealList { grid-template-columns: repeat(5, 1fr); }
+    body.display.manyPlayers .liarRevealList .diceRow { flex-wrap: wrap; justify-content: center; }
+  }
+  @media (orientation: portrait) {
+    body.display.manyPlayers #tiltList, body.display.manyPlayers #memList { columns: 3; }
+    body.display.manyPlayers .liarRevealList { grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -1336,7 +1459,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v42 · 2026-12-16</div>
+<div id="version">v43 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -1360,6 +1483,7 @@ var joinedAt = Date.now();
 var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
 var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
+var lastLobbyAt = 0;   /* v43: when we last returned everyone to lobby */
 var settling = false;
 var myScore = 0, peerScores = {};
 var timers = [];
@@ -1822,7 +1946,10 @@ function showPanel(html) { var p = $('panel'); p.innerHTML = html; p.scrollTop =
   document.body.classList.remove('memOpen'); $('panelWrap').classList.add('show'); }
 function hidePanel() { document.body.classList.remove('memOpen'); $('panelWrap').classList.remove('show'); }
 function lobbyBtnHtml() {
-  return amSpectator()
+  /* v43: demo/check spectator is the operator — their lobby button must
+     take the projector back too, not just their own phone */
+  var operator = demoMode || checkMode || (typeof botOwnerId !== 'undefined' && botOwnerId === myId && bots.length);
+  return (amSpectator() && !operator)
     ? '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 離開觀戰回大廳（只影響自己）</button></div>'
     : '<div><button class="pClose" data-act="lobby" type="button">🏠 回大廳重新投票</button></div>';
 }
@@ -1831,7 +1958,7 @@ function bindLobbyBtn() {
     b.addEventListener('click', function () { toLobby(false); });
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-act="lobbySelf"]'), function (b) {
-    b.addEventListener('click', function () { toLobby(true); });
+    b.addEventListener('click', function () { toLobby(true, true); });
   });
 }
 function panelBtn(id, fn) { var b = $(id); if (b) b.addEventListener('click', fn); }
@@ -2212,7 +2339,8 @@ function initGame(kind, hostId, seed, players, opts) {
   }
   game = { kind: kind, hostId: hostId, players: players.slice(),
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
-    seed: seed, finished: false };
+    seed: seed, finished: false, startedAt: Date.now() };
+  document.body.classList.toggle('manyPlayers', players.length > 12);
   updateQrCard();
   updateFeedVisibility();
   $('lobby').style.display = 'none';
@@ -2237,7 +2365,7 @@ function initGame(kind, hostId, seed, players, opts) {
   };
   if (starters[kind]) starters[kind]();
 }
-function toLobby(remote) {
+function toLobby(remote, selfOnly) {
   paused = false;
   if (typeof pauseWrap !== 'undefined' && pauseWrap) pauseWrap.style.display = 'none';
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
@@ -2257,6 +2385,7 @@ function toLobby(remote) {
   trafficState = moleState = bombState = arrowState = memState = null;
   wwState = null;
   demoMode = false;
+  document.body.classList.remove('manyPlayers');
   wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
@@ -2270,7 +2399,15 @@ function toLobby(remote) {
   renderLobby();
   updateQrCard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
-  if (!remote && !isDisplay) broadcast({ type: 'lobby' });
+  if (!remote && !isDisplay && !selfOnly) {
+    /* v43: one lobby message can be lost (broker hiccup); repeat it and
+       stamp presence so a projector that missed all three still heals */
+    lastLobbyAt = Date.now();
+    var lobbyAt = lastLobbyAt;
+    broadcast({ type: 'lobby', lobbyAt: lobbyAt });
+    setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 700);
+    setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 1800);
+  }
   sendPresence();
 }
 
@@ -2627,9 +2764,10 @@ function showQuizReveal(round, results) {
       ? quizState.baseScores[id] : (id === myId ? myScore : (peerScores[id] || 0));
     return { id: id, score: base + (byId[id] ? byId[id].points : 0) };
   }).sort(function (a, b) { return b.score - a.score; });
-  var medals = ['🥇', '🥈', '🥉', '4.', '5.'];
-  var topRows = projected.slice(0, 5).map(function (e, idx) {
-    return '<div>' + medals[idx] + ' ' + dotHtml(e.id) + esc(playerLabel(e.id)) +
+  var medals = ['🥇', '🥈', '🥉'];
+  /* v43: projector shows every participant ranked, not just top 5 */
+  var topRows = (isDisplay ? projected : projected.slice(0, 5)).map(function (e, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(e.id) + esc(playerLabel(e.id)) +
       '<span class="rScore">' + e.score + ' 分</span></div>';
   }).join('');
   var fastHtml = fastest
@@ -7482,7 +7620,7 @@ function applyBots(list, owner) {
   botOwnerId = owner || botOwnerId;
   bots.forEach(function (b) {
     peers.set(b.id, { color: b.color, joined: Date.now(), lastSeen: Date.now(),
-      inGame: !!game, display: false, name: b.name, bot: true });
+      inGame: !!game, display: false, name: b.name, bot: true, lobbyAt: lastLobbyAt });
     if (peerScores[b.id] == null) peerScores[b.id] = botScores[b.id] || 0;
   });
   if (!game) renderLobby();
@@ -9006,6 +9144,8 @@ function flushNetOutbox() {
 function sendPresence() {
   broadcast({ type: 'presence', color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
+    lobbyAt: lastLobbyAt, gameKind: game ? game.kind : null,
+    gameSeed: game ? game.seed : null,
     display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore,
     bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId,
     botVotes: botOwnerId === myId ? (function () {
@@ -9486,6 +9626,15 @@ function handleMessage(msg) {
           votes.delete(msg.id);
         }
         renderLobby();
+      }
+      /* v43 presence heal: if the host (or bot operator) is back in the
+         lobby after this game started, follow them even if every lobby
+         message was lost — projector must never stay on a dead game */
+      if (game && !msg.display && !msg.inGame && msg.lobbyAt &&
+          msg.lobbyAt > (game.startedAt || 0) &&
+          (msg.id === game.hostId || msg.id === botOwnerId)) {
+        toLobby(true);
+        return;
       }
       if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
       updateRoomPill(); updateScoreboard(); refreshDisplayAudio(); updateWwVoiceButtons();
