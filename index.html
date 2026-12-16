@@ -1582,6 +1582,57 @@
     body.manyPlayers:not(.display) .wwVoiceBar .toolPill {
       padding: 4px 9px; font-size: 11.5px; }
   }
+
+  /* v45: phone spectator/check fit (8 players now compact), banner
+     clear of scoreboard, no cropped participant lists */
+  #checkBadge { z-index: 65 !important; }
+  #wwVoiceUnlockBtn { z-index: 70; }
+  @media (max-width: 640px) {
+    body.checkOn:not(.display) #liveFeed { display: none !important; }
+    body.checkOn:not(.display) #checkBadge {
+      left: 12px !important; right: 12px; top: auto !important;
+      bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+      text-align: center; font-size: 13px !important; padding: 7px 10px !important; }
+    body.checkOn:not(.display) #panelWrap {
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important; }
+    body.checkOn:not(.display) #panel {
+      max-height: calc(100dvh - 306px - env(safe-area-inset-top, 0px)) !important; }
+    body.manyPlayers:not(.display) #panel .rankList,
+    body.manyPlayers:not(.display) #panel .revealList,
+    body.manyPlayers:not(.display) #panel .compactList {
+      display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px;
+      font-size: 11.5px; line-height: 1.55; max-height: none; overflow: visible; }
+    body.manyPlayers:not(.display) #panel .rankList > div { white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    body.manyPlayers:not(.display) .arrowBig { font-size: 38px; line-height: 1.05;
+      margin: 0 0 2px; }
+    body.manyPlayers:not(.display) .moleGrid { max-width: 240px; gap: 6px; }
+    body.manyPlayers:not(.display) .moleCell { min-height: 42px; font-size: 28px; }
+    body.manyPlayers:not(.display) .memBoard { height: min(20dvh, 180px); }
+    body.manyPlayers:not(.display) .raceLanes { max-height: none; overflow: visible; }
+    body.manyPlayers:not(.display) .tiltArena { width: min(38vw, 132px); }
+    body.manyPlayers:not(.display) .tiltBall { width: 26px; height: 26px; }
+    body.manyPlayers:not(.display) .tiltDot { width: 18px; height: 18px; }
+    body.manyPlayers:not(.display) .tiltDot span { font-size: 9px;
+      background: rgba(5,8,30,.72); padding: 0 3px; border-radius: 6px; }
+    body.manyPlayers:not(.display) .tiltDot:nth-child(even) span {
+      top: auto; bottom: 100%; }
+    body.manyPlayers:not(.display) #panel .quizRevealOpts { grid-template-columns: 1fr 1fr; }
+    body.manyPlayers:not(.display) #panel .quizRevealOpts .pBtn { min-height: 38px; font-size: 13px; }
+    body.manyPlayers:not(.display) #panel .bigWord { font-size: 26px; margin: 2px 0 4px; }
+    body.manyPlayers:not(.display) .rpsTallyNames { white-space: normal;
+      overflow-wrap: anywhere; font-size: 12px; line-height: 1.45; }
+    body.manyPlayers:not(.display) .wwChips .aliveChip { white-space: normal;
+      overflow: visible; text-overflow: clip; line-height: 1.25; }
+    body.manyPlayers:not(.display) #drawCanvas {
+      width: min(100%, calc((100dvh - 590px) * 1.3333)); }
+    body.manyPlayers:not(.display) .drawOpts { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    body.manyPlayers:not(.display) .drawOpts .pBtn { min-height: 40px; font-size: 12.5px; padding: 4px 2px; }
+  }
+  @media (orientation: landscape) {
+    body.display #liveFeed:not(.feedLobby) { max-width: 212px; }
+    body.display #wwVoiceUnlockBtn { max-width: 52vw; }
+  }
 </style>
 </head>
 <body>
@@ -1672,7 +1723,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v44 · 2026-12-16</div>
+<div id="version">v45 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2555,7 +2606,7 @@ function initGame(kind, hostId, seed, players, opts) {
   game = { kind: kind, hostId: hostId, players: players.slice(),
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
     seed: seed, finished: false, startedAt: Date.now() };
-  document.body.classList.toggle('manyPlayers', players.length > 12);
+  document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
   updateQrCard();
   updateFeedVisibility();
   $('lobby').style.display = 'none';
@@ -2806,7 +2857,7 @@ function quizCfg() { return QUIZ_BANKS[game && game.kind] || QUIZ_BANKS.quiz; }
 var quizState = null;
 var QUIZ_TIME_MS = 10000;
 function quizOptions(qi) {
-  var q = quizCfg().bank[qi];
+  var q = quizCfg().bank[qi] || quizCfg().bank[0] || ['?', ['A','B','C','D'], 0];
   var opts = q[1].map(function (t, idx) { return { t: t, right: idx === q[2] }; });
   return shuffled(opts, mulberry32(qi * 7919 + 13));
 }
@@ -2981,7 +3032,7 @@ function showQuizReveal(round, results) {
   }).sort(function (a, b) { return b.score - a.score; });
   var medals = ['🥇', '🥈', '🥉'];
   /* v43: projector shows every participant ranked, not just top 5 */
-  var topRows = (isDisplay ? projected : projected.slice(0, 5)).map(function (e, idx) {
+  var topRows = projected.map /* v45: every participant, phone too */(function (e, idx) {
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(e.id) + esc(playerLabel(e.id)) +
       '<span class="rScore">' + e.score + ' 分</span></div>';
   }).join('');
@@ -4558,6 +4609,18 @@ function showUcResult(result) {
   else if (result.winner) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
   else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪描述</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
+  if (!result.winner && game.hostId === myId &&
+      (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
+       (typeof demoMode !== 'undefined' && demoMode))) {
+    var ucRoundAt = ucState.round;
+    after(3500, function () {
+      if (!game || game.kind !== 'undercover' || !ucState || ucState.phase !== 'result' ||
+          ucState.round !== ucRoundAt || game.hostId !== myId) return;
+      var nxt = { round: ucState.round + 1, alive: ucAlive(), eliminated: ucState.eliminated.slice() };
+      broadcast({ type: 'uc-next', round: nxt.round, alive: nxt.alive, eliminated: nxt.eliminated });
+      ucNextRound(nxt.round, nxt.alive, nxt.eliminated);
+    });
+  }
   showPanel('<div class="pTitle">🕵️ 誰是臥底 · 第 ' + ucState.round + ' 輪結果</div>' + ucSetupText() +
     '<div class="pBody ucHeadPop">' + esc(head) + '</div>' +
     '<div class="pSub">' + esc(sub) + '</div>' +
@@ -4687,6 +4750,7 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
           drawState.wrongs[myId] = true;
           broadcast({ type: 'draw-wrong', round: round });
           updateDrawStatus();
+          drawMaybeAllWrong();
         }
       });
     });
@@ -4717,6 +4781,20 @@ function updateDrawStatus() {
     (wrongIds.length ? '<br>猜錯：' + wrongIds.map(function (id) {
       return dotHtml(id) + esc(playerLabel(id));
     }).join('　') : '');
+}
+function drawMaybeAllWrong() {
+  if (!game || game.kind !== 'draw' || !drawState || drawState.resolved) return;
+  var guessers = game.players.filter(function (id) { return id !== drawState.drawer; });
+  var wrongN = guessers.filter(function (id) { return drawState.wrongs && drawState.wrongs[id]; }).length;
+  if (guessers.length && wrongN >= guessers.length) {
+    var r = drawState.round;
+    showDrawReveal(r, null, 0);
+    showToast('🎨 大家都猜錯了<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>', 2400);
+    if (game.hostId === myId) {
+      broadcast({ type: 'draw-reveal', round: r, winner: null, pts: 0 });
+      after(2600, drawNextRound);
+    }
+  }
 }
 function showDrawReveal(round, winnerId, pts) {
   if (!drawState || drawState.round !== round) return;
@@ -4920,7 +4998,7 @@ function showRacePanel() {
   var html = '<div class="pTitle">🏎️ 快速點賽車</div>' +
     setupLine('距離 ' + raceState.distance + ' 下 · ' + Math.round(raceState.durationMs / 1000) + ' 秒') +
     '<div class="pSub" id="raceStatus">準備中…</div>' +
-    '<div class="raceLanes' + (game.players.length > 12 ? ' many' : '') + '">' + lanes + '</div>';
+    '<div class="raceLanes' + (game.players.length > 6 ? ' many' : '') + '">' + lanes + '</div>';
   if (!isDisplay && !amSpectator()) {
     html += '<button id="raceTapBtn" type="button" disabled>🚦 等綠燈…</button>' +
       '<div class="pSub" style="margin-top:10px">用手指快速點按鈕加速（人類點速上限保護，連點器無效）</div>';
@@ -5591,7 +5669,7 @@ function showTrafficPanel() {
     '<div class="lightBanner wait" id="trafficLight">🚦 準備…</div>' +
     '<div class="pSub" id="trafficStatus">綠燈狂點前進，紅燈停！紅燈還點退回 ' +
     trafficPenalty(trafficState.distance) + ' 步</div>' +
-    '<div class="raceLanes' + (game.players.length > 12 ? ' many' : '') + '">' + lanes + '</div>';
+    '<div class="raceLanes' + (game.players.length > 6 ? ' many' : '') + '">' + lanes + '</div>';
   if (!isDisplay && !amSpectator()) {
     html += '<button id="trafficTapBtn" type="button" disabled>🚦 等綠燈…</button>';
   }
@@ -6210,6 +6288,7 @@ function processBombItem(by, msg) {
   if (kind !== 'reverse' &&
       (!target || target === by || bombState.alive.indexOf(target) < 0 ||
        present.indexOf(target) < 0)) return;
+  bombState.itemsUsed[by] = bombState.itemsUsed[by] || {};
   bombState.itemsUsed[by] = bombState.itemsUsed[by] || {};
   bombState.itemsUsed[by][kind] = (bombState.itemsUsed[by][kind] || 0) + 1;
   bombState.itemSeq = msg.itemSeq | 0;
@@ -6984,6 +7063,10 @@ function wwWinnerFor(alive, roles) {
   return null;
 }
 function wwPhaseMs(phase) {
+  if (typeof checkMode !== 'undefined' && checkMode) {
+    return { role: 2500, wolf: 3500, seer: 3000, witch: 3500, guard: 3000,
+      dawn: 1800, speech: 1200, vote: 4000, voteResult: 1800, hunter: 3000 }[phase] || 2500;
+  }
   var n = game ? game.players.length : 8;
   var base = { role: 18000, wolf: 25000, seer: 20000, witch: 25000, guard: 20000,
     dawn: 8000, vote: 30000, voteResult: 8000, hunter: 20000 }[phase];
@@ -7400,7 +7483,9 @@ function wwSetPhase(phase) {
   var seqAt = wwState.seq;
   broadcast(wwPublicState());
   applyWwState(wwPublicState(), true);
-  after(wwPhaseMs(phase), function () {
+  var wwWait = wwPhaseMs(phase);
+  /* checkMode phases are already short; after() would shrink again */
+  (checkMode ? function (ms, fn) { return setTimeout(fn, ms); } : after)(wwWait, function () {
     if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState) return;
     if (wwState.seq !== seqAt || wwState.winner) return;
     wwAdvance();
@@ -7620,6 +7705,17 @@ function wwProcessAct(by, msg) {
   }
   var el = $('wwActed');
   if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
+  if (game.hostId === myId && (checkMode || demoMode) && !wwState.winner) {
+    var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
+    var needN = wwState.phase === 'hunter' ? 1 : wwState.alive.length;
+    if (actedN >= needN) {
+      var seqDone = wwState.seq;
+      setTimeout(function () {
+        if (game && game.kind === 'werewolf' && wwState && wwState.seq === seqDone &&
+            game.hostId === myId && !wwState.winner) wwAdvance();
+      }, 500);
+    }
+  }
 }
 function wwSceneHtml() {
   var phase = wwState.phase;
@@ -8208,17 +8304,23 @@ function botActTick() {
     } else if (kind === 'draw' && drawState && !drawState.resolved &&
         !(drawState.claims && drawState.claims.length) && drawState.round > 0) {
       if (drawState.drawer === id) {
-        if (botEvery(keyBase + 'stroke' + drawState.round, 260)) {
-          var t = (Date.now() % 4000) / 4000;
-          var x0 = 0.15 + 0.7 * Math.abs(Math.sin(t * 6.28 + bIdx));
-          var y0 = 0.2 + 0.6 * Math.abs(Math.cos(t * 4.4 + bIdx * 2));
+        if (botEvery(keyBase + 'stroke' + drawState.round, 110)) {
+          var t = (Date.now() % 6000) / 6000;
+          var nx = 0.5 + 0.34 * Math.sin(t * 12.56 + bIdx);
+          var ny = 0.5 + 0.32 * Math.sin(t * 18.84 + bIdx * 2);
+          var last = botMem[keyBase + 'strokePt' + drawState.round] || { x: nx, y: ny };
+          botMem[keyBase + 'strokePt' + drawState.round] = { x: nx, y: ny };
           botEmit(id, { type: 'draw-stroke', round: drawState.round,
-            seg: { x0: x0, y0: y0, x1: x0 + 0.05, y1: y0 + 0.04, color: '#22306e' } });
+            seg: { x0: last.x, y0: last.y, x1: nx, y1: ny, color: '#22306e' } });
         }
       } else if (!drawState.claims.some(function (c) { return c.id === id; }) &&
           !drawState.wrongs[id]) {
-        if (botDue(keyBase + 'draw' + drawState.round, 3500 + Math.random() * 7000)) {
-          if (Math.random() < 0.65) {
+        var drawGuessers = game.players.filter(function (x) { return x !== drawState.drawer; });
+        var drawWrongN = drawGuessers.filter(function (x) { return drawState.wrongs[x]; }).length;
+        var lastGuesser = drawWrongN >= drawGuessers.length - 1;
+        if (botDue(keyBase + 'draw' + drawState.round,
+            (checkMode ? 1800 : 3500) + Math.random() * (checkMode ? 3500 : 7000)) || lastGuesser) {
+          if (lastGuesser || Math.random() < 0.75) {
             botEmit(id, { type: 'draw-claim', round: drawState.round,
               elapsed: clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs) });
           } else {
@@ -8404,7 +8506,7 @@ function botWerewolfAct(b, keyBase) {
   if (['wolf', 'seer', 'witch', 'guard', 'hunter', 'vote'].indexOf(phase) < 0) return;
   if (phase !== 'hunter' && !wwIsAlive(id)) return;
   if (wwState.actions[id] || wwState.votes[id] !== undefined) return;
-  if (!botDue(keyBase + 'ww' + wwState.seq, 1200 + Math.random() * 5000)) return;
+  if (!botDue(keyBase + 'ww' + wwState.seq, checkMode ? 300 + Math.random() * 1200 : 1200 + Math.random() * 5000)) return;
   var alive = wwState.alive.slice();
   var role = wwRoleOf(id);
   var target = null, act = null;
@@ -8558,7 +8660,7 @@ function checkSignature() {
       s.scores ? Object.keys(s.scores).reduce(function (a, k) {
         return a + (s.scores[k] || 0);
       }, 0) : '',
-      s.turnId || '', s.holder || '', s.passes || 0,
+      s.turnId || '', s.holder || '', s.passes || 0, s.wrongs ? Object.keys(s.wrongs).length : 0, s.strokes ? Math.floor(s.strokes.length / 20) : 0, s.lastResult ? 'lr' : '',
       s.history ? s.history.length : 0,
       s.answers ? Object.keys(s.answers).length : 0,
       s.flips ? Object.keys(s.flips).reduce(function (a, k) {
@@ -8584,6 +8686,7 @@ function checkGameDone() {
 function checkBadgeUpdate() {
   var el = $('checkBadge');
   var run = checkRun || remoteCheck;
+  document.body.classList.toggle('checkOn', !!run);
   if (!run) { if (el) el.remove(); return; }
   if (!el) {
     el = document.createElement('div');
@@ -8650,7 +8753,7 @@ function checkStart(allowNoDisplay) {
   checkNext();
 }
 function checkOnError(ev) {
-  if (checkRun) checkRun.errors.push(String(ev.message || ev.type || 'error'));
+  if (checkRun) checkRun.errors.push(String(ev.message || ev.type || 'error') + (ev.error && ev.error.stack ? ' @ ' + String(ev.error.stack).split('\n')[1] : ''));
 }
 function checkNext() {
   if (!checkRun) return;
@@ -10128,6 +10231,7 @@ function handleMessage(msg) {
         drawState.wrongs = drawState.wrongs || {};
         drawState.wrongs[msg.id] = true;
         updateDrawStatus();
+        drawMaybeAllWrong();
       }
       break;
     case 'draw-reveal':
