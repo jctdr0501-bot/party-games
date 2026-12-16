@@ -524,9 +524,21 @@
     filter: drop-shadow(0 10px 28px rgba(0,209,255,.45)); }
   body.display .arrowBig { font-size: clamp(150px, 18vw, 230px); }
   .arrowPad { display: grid; grid-template-columns: repeat(3, 82px); gap: 10px; justify-content: center; margin: 6px auto 12px; }
+  /* v72 chaos: seeded tilt / colour / decoy word per button (CSS vars),
+     identical on every phone and the projector */
+  .arrowBigGlyph { display: inline-block; transform: rotate(var(--tilt, 0deg)); }
+  .arrowDecoyWord { display: inline-block; font-size: .52em; font-weight: 900; line-height: 1;
+    margin-left: .18em; vertical-align: .32em; transform: rotate(var(--wtilt, 0deg));
+    text-shadow: 0 4px 18px rgba(0,0,0,.55); }
   .arrowBtn { width: 82px; height: 82px; border-radius: 20px; cursor: pointer; font-size: 48px; line-height: 1;
-    background: rgba(38,52,118,.85); border: 1.5px solid rgba(120,180,255,.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--abg, rgba(38,52,118,.85)); border: 2px solid var(--abd, rgba(120,180,255,.5));
+    transform: rotate(var(--tile, 0deg));
     touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .arrowBtn .arrowGlyph { display: block; font-size: .78em; line-height: 1.05;
+    transform: rotate(var(--tilt, 0deg)); pointer-events: none; }
+  .arrowBtn .arrowWord { display: block; font-size: .36em; font-weight: 900; line-height: 1.1;
+    color: var(--aword, #fff); text-shadow: 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }
   .arrowBtn:active { transform: scale(.93); }
   .arrowBtn.right { background: rgba(14,96,58,.95); border-color: #4dff9d; }
   .arrowBtn.wrong { background: rgba(120,28,48,.95); border-color: #ff6a7a; }
@@ -687,8 +699,6 @@
     border: 1.5px solid rgba(196,154,255,.55);
     box-shadow: inset 0 0 0 3px rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4); }
   .memFront { background: linear-gradient(160deg, #3b2a7a, #1c1445); }
-  .memFront::after { content: attr(data-pos); position: absolute; right: 3px; bottom: 2px;
-    font-size: 8px; font-weight: 700; color: rgba(220,228,255,.45); letter-spacing: .02em; }
   .memBack { transform: rotateY(180deg);
     background: linear-gradient(160deg, #fff7e0, #ffe1a8); border-color: #ffd76a;
     box-shadow: 0 0 20px rgba(255,200,80,.55); }
@@ -1878,6 +1888,35 @@
   body.display .moleGrid { max-width: min(520px, 60vh); }
   body.display .arrowPad { grid-template-columns: repeat(3, 82px); }
 
+
+  /* v71: draw tools — two touch rows (44px targets), colour strip
+     scrolls sideways so 14 colours never push the canvas off-screen.
+     Drawer header compacts to pay for the extra row. */
+  .drawTools { display: block; margin-bottom: 8px; }
+  .drawToolRow { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .drawToolRow:last-child { margin-bottom: 0; }
+  .drawTools .toolBtn { flex: 1 1 0; min-height: 44px; padding: 6px 4px; font-size: 14.5px;
+    font-weight: 800; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .drawTools .toolBtn.sel { background: rgba(245,158,11,.92); border-color: #ffd76a; color: #231303; }
+  .drawTools .toolBtn:disabled { opacity: .35; cursor: default; }
+  .drawTools .widthBtn { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; }
+  .drawTools .widthDot { display: block; border-radius: 50%; background: currentColor; }
+  .swatchRow { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; overflow-x: auto;
+    padding: 5px 3px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .swatchRow::-webkit-scrollbar { display: none; }
+  .swatchRow .swatch { flex: 0 0 38px; width: 38px; height: 38px; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent; }
+  #panel:has(.drawTools) .bigWord { font-size: 32px; margin: 2px 0 6px; }
+  #panel:has(.drawTools) .pTitle { margin-bottom: 4px; }
+  @media (max-width: 640px) {
+    body:not(.display) #panel:has(.drawTools) #drawCanvas {
+      width: min(100%, calc((100dvh - 605px) * 1.3333)); }
+    body.manyPlayers:not(.display) #panel:has(.drawTools) #drawCanvas {
+      width: min(100%, calc((100dvh - 640px) * 1.3333)); }
+    body:not(.display) #panel:has(.drawTools) .drawCountdown { padding: 4px 10px 6px; margin: 2px auto 6px; }
+    body:not(.display) #panel:has(.drawTools) .drawCountdownText { font-size: 21px; margin-bottom: 3px; }
+    body:not(.display) #panel:has(.drawTools) #drawStatus { font-size: 12.5px; margin-bottom: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -1974,7 +2013,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v69 · 2026-12-16</div>
+<div id="version">v72 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2028,15 +2067,15 @@ var GAMES = [
   { id: 'rps', min: 2,      emoji: '✊', name: '猜拳大賽',     desc: '同時出拳一起揭曉，贏幾個人得幾分，回合依人數 3/5/7' },
   { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
-  { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '每回合骰子一樣多，輪流喊幾個幾點，不信就喊開驗證；贏 +3 分、輸 −3 分，固定回合比總分' },
+  { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '自己點按骰骰子，每回合一樣多，輪流喊幾個幾點，不信就喊開驗證；贏 +3 分、輸 −3 分，固定回合比總分' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
-  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫，其他人四選一，第一人猜對立即結束' },
+  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫（筆粗/橡皮擦/填色/復原），其他人四選一，第一人猜對立即結束' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，撿加速/氮氣衝刺、小心香蕉皮，先到終點得分最高' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
-  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '箭頭指哪邊點哪邊，按鈕位置每題隨機打亂，越後面越快，點錯或太慢扣 1 顆心' },
+  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，位置/角度/顏色/文字全是干擾，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
@@ -2272,7 +2311,8 @@ function feedFromMessage(msg) {
       break;
     case 'pw-end': addFeed('💥 ' + feedName(msg.loser) + ' 猜中終極密碼 ' + msg.secret + '，爆炸！',
       msg.loser, 'pwend:' + msg.loser + ':' + msg.secret); break;
-    case 'liar-commit': addFeed(name + ' 已搖骰（骰子保密）', id, 'liarc:' + msg.round + ':' + id); break;
+    case 'liar-rolling': addFeed(name + ' 骰子中…', id, 'liarrol:' + msg.round + ':' + id); break;
+    case 'liar-commit': addFeed(name + ' 已骰完（骰子保密）', id, 'liarc:' + msg.round + ':' + id); break;
     case 'liar-bid': addFeed(name + ' 喊 ' + (msg.qty | 0) + ' 個 ' + (msg.face | 0) + ' 點', id,
       'liarb:' + msg.round + ':' + id + ':' + msg.qty + ':' + msg.face); break;
     case 'liar-challenge': addFeed(name + ' 喊「開」！全員亮骰驗證', id, 'liarch:' + msg.round + ':' + id); break;
@@ -2354,14 +2394,9 @@ function feedFromMessage(msg) {
     case 'arrow-answer': addFeed(name + ' 已作答', id, 'arrowa:' + msg.round + ':' + id); break;
     case 'arrow-reveal': addFeed('⬅️ 第 ' + msg.round + ' 題揭曉', null, 'arrowr:' + msg.round); break;
     case 'arrow-end': addFeed('⬅️ 方向反應結束', null, 'arrowe:' + Date.now()); break;
-    case 'memory-flip': {
-      var cols = 8;
-      try { cols = memColsFor(memState ? memState.pairs : 36, true); } catch (e) {}
-      var idx = msg.idx | 0;
-      addFeed('🃏 ' + name + ' 翻開第 ' + (Math.floor(idx / cols) + 1) + ' 排第 ' +
-        (idx % cols + 1) + ' 張', id, 'memf:' + id + ':' + idx + ':' + Date.now());
+    case 'memory-flip':
+      addFeed('🃏 ' + name + ' 翻開一張牌', id, 'memf:' + id + ':' + Date.now());
       break;
-    }
     case 'memory-state': {
       var matchedN = Array.isArray(msg.matched) ? msg.matched.length / 2 : 0;
       var turnId = game && game.players && game.players.length
@@ -4027,6 +4062,20 @@ function liarCommitHash(seed, round, id, dice, salt) {
   return hashStr(seed + ':liar:' + round + ':' + id + ':' + dice.join(',') + ':' + salt);
 }
 /* pure rule helpers (also exercised by the node simulation) */
+/* v70: crypto-grade randomness for every tap re-roll (rejection
+   sampling so faces are unbiased); Math.random only as last resort */
+function liarCryptoInt(max) {
+  try {
+    var buf = new Uint32Array(1), limit = Math.floor(4294967296 / max) * max;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  } catch (e) { return (Math.random() * max) | 0; }
+}
+function liarRollDiceCrypto(count) {
+  var dice = [];
+  for (var i = 0; i < count; i++) dice.push(1 + liarCryptoInt(6));
+  return { dice: dice, salt: liarCryptoInt(1000000000) };
+}
 function liarIsLegalBid(qty, face, prev, totalDice) {
   if (!Number.isInteger(qty) || !Number.isInteger(face)) return false;
   if (qty < 1 || qty > totalDice || face < 1 || face > 6) return false;
@@ -4079,7 +4128,8 @@ function newLiarState() {
     challenger: null, myDice: null, mySalt: 0, rolledRound: 0,
     rolledAt: 0, sentRevealRound: 0, turnDeadlineAt: 0, turnOfflineSince: 0,
     selQty: 1, selFace: 2, selKey: '', tick: null, scored: false, ended: false,
-    lastResult: null, endMsg: null, listSig: '', ready: {}, myReady: false };
+    lastResult: null, endMsg: null, listSig: '', ready: {}, myReady: false,
+    rolling: {}, myRollTaps: 0, myRollTimer: null, myRollPreview: null };
   game.players.forEach(function (id) {
     st.counts[id] = per; st.points[id] = 0; st.wins[id] = 0; st.losses[id] = 0;
   });
@@ -4139,8 +4189,12 @@ function hostStartLiarRound(round, starterId) {
   diceState.lastResult = null;
   diceState.ready = {};
   diceState.myReady = false;
+  diceState.rolling = {};
+  diceState.myRollTaps = 0;
+  diceState.myRollPreview = null;
+  if (diceState.myRollTimer) { clearTimeout(diceState.myRollTimer); diceState.myRollTimer = null; }
   diceState.turnId = presentAlive.indexOf(starterId) >= 0 ? starterId : presentAlive[0];
-  diceState.turnDeadlineAt = performance.now() + 12000;
+  diceState.turnDeadlineAt = performance.now() + 25000;
   broadcastLiarState();
   applyLiarState(liarStateMsg());
   scheduleLiarRollTimeout(round);
@@ -4153,6 +4207,7 @@ function liarStateMsg() {
     participants: diceState.participants.slice(), commits: diceState.commits,
     bid: diceState.bid, history: diceState.history.slice(-12),
     turnId: diceState.turnId, challenger: diceState.challenger, ready: diceState.ready || {},
+    rolling: diceState.rolling || {},
     turnRemainMs: (diceState.phase === 'bid' || diceState.phase === 'roll')
       ? Math.max(0, Math.round(diceState.turnDeadlineAt - performance.now())) : 0 };
 }
@@ -4189,7 +4244,19 @@ function applyLiarState(msg) {
   }
   if (roundChanged || diceState.phase !== 'result') diceState.myReady = false;
   else if (diceState.ready && diceState.ready[myId]) diceState.myReady = true;
-  if (roundChanged) { diceState.reveals = {}; diceState.invalid = {}; diceState.lastResult = null; }
+  if (msg.rolling && typeof msg.rolling === 'object') {
+    Object.keys(msg.rolling).forEach(function (id) {
+      if (isGamePlayer(id) && msg.rolling[id]) diceState.rolling[id] = true;
+    });
+  }
+  if (roundChanged) {
+    diceState.reveals = {}; diceState.invalid = {}; diceState.lastResult = null;
+    diceState.rolling = {}; diceState.myRollTaps = 0; diceState.myRollPreview = null;
+    if (diceState.myRollTimer) { clearTimeout(diceState.myRollTimer); diceState.myRollTimer = null; }
+    if (msg.rolling) Object.keys(msg.rolling).forEach(function (id) {
+      if (isGamePlayer(id) && msg.rolling[id]) diceState.rolling[id] = true;
+    });
+  }
   /* refreshed player: restore own hand from sessionStorage so the
      reveal still matches the commitment made before the refresh */
   if (!isDisplay && !amSpectator() && liarIsParticipant(myId) &&
@@ -4206,7 +4273,7 @@ function applyLiarState(msg) {
     } catch (e) {}
   }
   diceState.turnDeadlineAt = performance.now() +
-    clamp(msg.turnRemainMs || 0, 0, diceState.phase === 'roll' ? 12000 : 30000);
+    clamp(msg.turnRemainMs || 0, 0, diceState.phase === 'roll' ? 25000 : 30000);
   diceState.turnOfflineSince = 0;
   showLiarPanel();
   if (diceState.tick) clearInterval(diceState.tick);
@@ -4215,44 +4282,84 @@ function applyLiarState(msg) {
   liarMaybeReveal();
 }
 function liarMaybeRoll() {
+  /* v70: no auto-roll. The player taps to roll/re-roll (crypto random
+     each tap); 1.5s after the last tap the hand is decided and only
+     then committed. A hand restored from sessionStorage was already
+     decided before a refresh, so it re-commits as-is. */
   if (!diceState || diceState.phase !== 'roll' || isDisplay || amSpectator()) return;
   if (!liarIsParticipant(myId)) return;
-  var count = diceState.counts[myId];
-  if (diceState.rolledRound !== diceState.round || !diceState.myDice ||
-      diceState.myDice.length !== count) {
-    var restored = null;
-    try {
-      var saved = JSON.parse(sessionStorage.getItem('partyLiarDice') || 'null');
-      if (saved && saved.seed === game.seed && saved.round === diceState.round &&
-          Array.isArray(saved.dice) && saved.dice.length === count &&
-          saved.dice.every(function (d) { return d >= 1 && d <= 6; })) restored = saved;
-    } catch (e) {}
-    if (restored) {
-      diceState.myDice = restored.dice.slice();
-      diceState.mySalt = restored.salt | 0;
-    } else {
-      diceState.myDice = [];
-      for (var i = 0; i < count; i++) diceState.myDice.push(1 + ((Math.random() * 6) | 0));
-      diceState.mySalt = (Math.random() * 1e9) | 0;
-      try {
-        sessionStorage.setItem('partyLiarDice', JSON.stringify(
-          { seed: game.seed, round: diceState.round, dice: diceState.myDice, salt: diceState.mySalt }));
-      } catch (e) {}
+  if (diceState.rolledRound === diceState.round && diceState.myDice) {
+    var commit0 = liarCommitHash(game.seed, diceState.round, myId, diceState.myDice, diceState.mySalt);
+    if (diceState.commits[myId] !== commit0) {
+      broadcast({ type: 'liar-commit', round: diceState.round, commit: commit0 });
+      processLiarCommit(myId, diceState.round, commit0);
     }
+    return;
+  }
+  var count = diceState.counts[myId];
+  var restored = null;
+  try {
+    var saved = JSON.parse(sessionStorage.getItem('partyLiarDice') || 'null');
+    if (saved && saved.seed === game.seed && saved.round === diceState.round &&
+        Array.isArray(saved.dice) && saved.dice.length === count &&
+        saved.dice.every(function (d) { return d >= 1 && d <= 6; })) restored = saved;
+  } catch (e) {}
+  if (restored) {
+    diceState.myDice = restored.dice.slice();
+    diceState.mySalt = restored.salt | 0;
     diceState.rolledRound = diceState.round;
     diceState.rolledAt = performance.now();
     showLiarPanel();
-    var roundAt = diceState.round;
-    setTimeout(function () {
-      if (game && game.kind === 'dice' && diceState && diceState.round === roundAt &&
-          diceState.phase === 'roll') showLiarPanel();
-    }, 980);
+    liarMaybeRoll();
   }
-  var commit = liarCommitHash(game.seed, diceState.round, myId, diceState.myDice, diceState.mySalt);
-  if (diceState.commits[myId] !== commit) {
-    broadcast({ type: 'liar-commit', round: diceState.round, commit: commit });
-    processLiarCommit(myId, diceState.round, commit);
+  /* otherwise wait for the player to tap 骰骰子 (timeout auto-rolls) */
+}
+function liarTapRoll() {
+  if (!diceState || diceState.phase !== 'roll' || paused || isDisplay || amSpectator()) return;
+  if (!liarIsParticipant(myId) || diceState.rolledRound === diceState.round) return;
+  var hand = liarRollDiceCrypto(diceState.counts[myId]);
+  diceState.myRollPreview = hand;
+  diceState.myRollTaps = (diceState.myRollTaps || 0) + 1;
+  diceState.rolledAt = performance.now();
+  sfx('click');
+  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+  if (!diceState.rolling[myId]) {
+    diceState.rolling[myId] = true;
+    broadcast({ type: 'liar-rolling', round: diceState.round });
+    if (game.hostId === myId) processLiarRolling(myId, diceState.round);
   }
+  showLiarPanel();
+  /* decide 1.5s after the LAST tap; every extra tap re-rolls + resets */
+  if (diceState.myRollTimer) clearTimeout(diceState.myRollTimer);
+  var roundAt = diceState.round;
+  diceState.myRollTimer = setTimeout(function () {
+    diceState.myRollTimer = null;
+    liarDecideRoll(roundAt);
+  }, 1500);
+}
+function liarDecideRoll(roundAt) {
+  if (!game || game.kind !== 'dice' || !diceState || diceState.phase !== 'roll') return;
+  if (diceState.round !== roundAt || diceState.rolledRound === diceState.round) return;
+  if (!liarIsParticipant(myId)) return;
+  var hand = diceState.myRollPreview || liarRollDiceCrypto(diceState.counts[myId]);
+  diceState.myDice = hand.dice.slice();
+  diceState.mySalt = hand.salt | 0;
+  diceState.myRollPreview = null;
+  diceState.rolledRound = diceState.round;
+  diceState.rolledAt = performance.now();
+  try {
+    sessionStorage.setItem('partyLiarDice', JSON.stringify(
+      { seed: game.seed, round: diceState.round, dice: diceState.myDice, salt: diceState.mySalt }));
+  } catch (e) {}
+  sfx('right');
+  showLiarPanel();
+  liarMaybeRoll(); /* broadcasts the commitment hash */
+}
+function processLiarRolling(by, round) {
+  if (!game || game.kind !== 'dice' || !diceState || diceState.ended) return;
+  if (diceState.phase !== 'roll' || round !== diceState.round) return;
+  if (!liarIsParticipant(by)) return;
+  if (!diceState.rolling[by]) { diceState.rolling[by] = true; showLiarPanel(); }
 }
 function processLiarCommit(by, round, commit) {
   if (!game || game.kind !== 'dice' || !diceState || diceState.ended) return;
@@ -4281,9 +4388,24 @@ function liarCheckCommits() {
   }
 }
 function scheduleLiarRollTimeout(round) {
-  after(12500, function () {
+  after(25500, function () {
     if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
     if (diceState.phase !== 'roll' || diceState.round !== round) return;
+    /* host never tapped: auto-roll own hand so the round can proceed;
+       other non-tappers are dropped below as before */
+    if (liarIsParticipant(myId) && diceState.rolledRound !== diceState.round) {
+      liarDecideRoll(round);
+      after(600, function () {
+        if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
+        if (diceState.phase !== 'roll' || diceState.round !== round) return;
+        diceState.participants = diceState.participants.filter(function (id) {
+          return diceState.commits[id] != null;
+        });
+        if (diceState.participants.length < 2) { hostEndLiar(); return; }
+        hostBeginLiarBidding();
+      });
+      return;
+    }
     diceState.participants = diceState.participants.filter(function (id) {
       return diceState.commits[id] != null;
     });
@@ -4573,6 +4695,14 @@ function liarTick(displayOnly) {
     el.textContent = remain + ' 秒';
     el.className = remain <= 5 ? 'liarCount urgent' : 'liarCount';
   }
+  /* roll deadline near and I never tapped/decided: auto-roll once so
+     I am not dropped from the round (preview hand is kept if tapped) */
+  if (diceState.phase === 'roll' && !isDisplay && !amSpectator() &&
+      liarIsParticipant(myId) && diceState.rolledRound !== diceState.round &&
+      diceState.turnDeadlineAt - performance.now() < 2500) {
+    if (diceState.myRollTimer) { clearTimeout(diceState.myRollTimer); diceState.myRollTimer = null; }
+    liarDecideRoll(diceState.round);
+  }
   if (displayOnly || game.hostId !== myId) return;
   if (diceState.phase === 'roll') { liarCheckCommits(); return; }
   if (diceState.phase === 'reveal') { liarCheckReveals(); return; }
@@ -4592,7 +4722,7 @@ function liarResumeAsHost() {
     var present = liarPresentPlayers();
     hostStartLiarRound(1, present.length ? present[0] : game.players[0]);
   } else if (diceState.phase === 'roll') {
-    diceState.turnDeadlineAt = performance.now() + 12000;
+    diceState.turnDeadlineAt = performance.now() + 25000;
     broadcastLiarState();
     applyLiarState(liarStateMsg());
     scheduleLiarRollTimeout(diceState.round);
@@ -4628,9 +4758,14 @@ function liarChipsHtml() {
     var p = diceState.points[id] || 0;
     var cls = 'aliveChip' +
       (diceState.phase === 'bid' && diceState.turnId === id ? ' liarTurn' : '');
+    var rollMark = '';
+    if (diceState.phase === 'roll' && diceState.participants.indexOf(id) >= 0) {
+      rollMark = diceState.commits[id] != null ? ' ✅已骰完'
+        : (diceState.rolling && diceState.rolling[id] ? ' 🎲骰子中…' : ' ⏳還沒骰');
+    }
     return '<span class="' + cls + '">' + dotHtml(id) + esc(playerLabel(id)) +
       ' 🎲×' + diceState.perPlayer + ' · ' + (p > 0 ? '+' : '') + p + ' 分' +
-      (diceState.bid && diceState.bid.by === id ? ' 📣' : '') + '</span>';
+      (diceState.bid && diceState.bid.by === id ? ' 📣' : '') + rollMark + '</span>';
   }).join('') + '</div>';
 }
 function liarHistoryHtml() {
@@ -4661,21 +4796,32 @@ function showLiarPanel() {
       '1 點是萬用牌（喊 1 點時不萬用）· 每回合 30 秒，逾時自動喊開</div>';
   } else if (st.phase === 'roll') {
     var committed = st.participants.filter(function (id) { return st.commits[id] != null; }).length;
-    html += '<div class="pBody">🎲 搖骰子中…</div>' +
-      '<div class="pSub">已搖好 ' + committed + ' / ' + st.participants.length +
-      ' 人 · 剩 <span id="liarCount" class="liarCount">12 秒</span></div>';
-    if (iAmIn && st.myDice && st.rolledRound === st.round) {
-      var rolling = performance.now() - st.rolledAt < 900;
-      html += '<div class="liarMyDice"><div class="liarMyLabel">你的骰子（只有你看得到）</div>' +
+    var decided = iAmIn && st.rolledRound === st.round;
+    html += '<div class="pBody">🎲 ' + (iAmIn && !decided ? '自己骰骰子！' : '大家骰骰子中…') + '</div>' +
+      '<div class="pSub">已骰完 ' + committed + ' / ' + st.participants.length +
+      ' 人 · 剩 <span id="liarCount" class="liarCount">25 秒</span></div>';
+    if (iAmIn && decided && st.myDice) {
+      html += '<div class="liarMyDice"><div class="liarMyLabel">✅ 你的骰子已決定（只有你看得到）</div>' +
+        '<div class="liarDiceRow">' + liarDiceHtml(st.myDice, 0, 'lg') +
+        '</div></div><div class="pSub">等其他人骰完就開始喊價</div>';
+    } else if (iAmIn) {
+      var preview = st.myRollPreview ? st.myRollPreview.dice : null;
+      html += '<div class="liarMyDice"><div class="liarMyLabel">' +
+        (preview ? '🎲 骰子中…停下來 1.5 秒就決定（已骰 ' + (st.myRollTaps || 0) + ' 次）'
+                 : '點下面按鈕骰骰子，可以多按幾次') + '</div>' +
         '<div class="liarDiceRow">' +
-        (rolling
-          ? st.myDice.map(function () { return dieFaceHtml(1 + ((Math.random() * 6) | 0), 'lg rolling'); }).join('')
-          : liarDiceHtml(st.myDice, 0, 'lg')) +
-        '</div></div>';
+        (preview
+          ? preview.map(function () { return dieFaceHtml(1 + liarCryptoInt(6), 'lg rolling'); }).join('')
+          : Array.from({ length: st.perPlayer }, function () { return dieFaceHtml(6, 'lg'); }).join('')) +
+        '</div></div>' +
+        '<div class="pRow"><button class="pBtn primary" id="liarRollBtn" type="button"' +
+        (paused ? ' disabled' : '') + '>🎲 ' +
+        (preview ? '再骰一次' : '骰骰子') + '</button></div>' +
+        '<div class="pSub">每次點按都重新隨機，停止點擊後 1.5 秒自動決定</div>';
     } else if (!isDisplay && !amSpectator() && !liarIsParticipant(myId)) {
       html += '<div class="pSub">👀 這回合你不在場上，下一回合自動加入</div>';
     } else {
-      html += '<div class="pSub">大家在自己的手機看骰子，大螢幕不顯示任何人的骰子</div>';
+      html += '<div class="pSub">大家在自己的手機骰骰子，大螢幕只顯示誰已骰完，不顯示骰子</div>';
     }
   } else if (st.phase === 'bid') {
     var bidHtml = st.bid
@@ -4784,6 +4930,10 @@ function showLiarPanel() {
   showPanel(html);
   bindLobbyBtn();
   updateLiarReadyUi();
+  var rollBtn = $('liarRollBtn');
+  if (rollBtn) rollBtn.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault(); liarTapRoll();
+  });
   panelBtn('liarReadyBtn', function () {
     if (!diceState || diceState.phase !== 'result' || diceState.myReady || paused) return;
     diceState.myReady = true;
@@ -5121,6 +5271,14 @@ var DRAW_WORDS = [
   '鬧鐘', '帆船', '蜘蛛', '蛋糕', '眼鏡蛇', '摩天輪',
   '聖誕樹', '麋鹿', '薑餅屋', '聖誕襪', '雪橇', '鈴鐺', '禮物盒', '聖誕帽', '拐杖糖', '聖誕老人'
 ];
+var DRAW_BG = '#f7f9ff';
+var DRAW_COLORS = [
+  ['#111827', '黑色'], ['#22306e', '深藍'], ['#0284c7', '藍色'], ['#38bdf8', '天藍'],
+  ['#16a34a', '綠色'], ['#84cc16', '草綠'], ['#facc15', '黃色'], ['#f59e0b', '橘色'],
+  ['#e0245e', '紅色'], ['#ec4899', '粉紅'], ['#9333ea', '紫色'], ['#92400e', '咖啡色'],
+  ['#6b7280', '灰色'], ['#ffffff', '白色']
+];
+var DRAW_WIDTHS = [3, 7, 14, 24];
 var drawState = null;
 function startDraw() {
   drawState = { round: 0, used: {}, total: drawTotalFor(game.players.length), timeMs: drawTimeFor(game.players.length) };
@@ -5165,7 +5323,8 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
   var keepTotal = total || (drawState && drawState.total) || drawTotalFor(game.players.length);
   var keepTime = timeMs || (drawState && drawState.timeMs) || drawTimeFor(game.players.length);
   drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal, timeMs: keepTime,
-    claims: [], wrongs: {}, resolving: false, resolved: false, answered: false, color: '#22306e', lastPt: null, lastSent: 0,
+    claims: [], wrongs: {}, resolving: false, resolved: false, answered: false, color: '#22306e', tool: 'pen', width: 7,
+    lastPt: null, lastSent: 0, seq: 0, seqBuf: {}, seqTimer: null, groupSeq: 0, activePtr: null, flushTimer: null,
     strokes: [], shownAt: performance.now(), tick: null };
   var iAmDrawer = drawer === myId;
   var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
@@ -5179,11 +5338,26 @@ function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
     '<div class="pSub" id="drawStatus"></div>' +
     '<canvas id="drawCanvas" width="800" height="600"></canvas>';
   if (iAmDrawer) {
-    html += '<div class="drawTools">' +
-      ['#22306e', '#e0245e', '#f59e0b', '#16a34a', '#0284c7', '#111827'].map(function (c, idx) {
-        return '<button class="swatch' + (idx === 0 ? ' sel' : '') + '" type="button" data-color="' + c + '" style="background:' + c + '" aria-label="畫筆顏色"></button>';
-      }).join('') +
-      '<button class="toolBtn" id="drawClear" type="button">🧽 清除</button></div>';
+    html += '<div class="drawTools" role="toolbar" aria-label="畫畫工具">' +
+      '<div class="drawToolRow">' +
+        '<button class="toolBtn sel" type="button" data-tool="pen">✏️ 畫筆</button>' +
+        '<button class="toolBtn" type="button" data-tool="eraser">🧽 橡皮擦</button>' +
+        '<button class="toolBtn" type="button" data-tool="fill">🪣 填色</button>' +
+        '<button class="toolBtn" id="drawUndo" type="button" disabled>↩️ 復原</button>' +
+        '<button class="toolBtn" id="drawClear" type="button" disabled>🗑️ 清空</button>' +
+      '</div>' +
+      '<div class="drawToolRow">' +
+        DRAW_WIDTHS.map(function (w) {
+          var d = Math.max(4, Math.round(w * 0.85));
+          return '<button class="toolBtn widthBtn' + (w === 7 ? ' sel' : '') + '" type="button" data-width="' + w +
+            '" aria-label="筆粗細 ' + w + '"><span class="widthDot" style="width:' + d + 'px;height:' + d + 'px"></span></button>';
+        }).join('') +
+        '<div class="swatchRow" aria-label="顏色（可左右滑）">' +
+        DRAW_COLORS.map(function (c) {
+          return '<button class="swatch' + (c[0] === '#22306e' ? ' sel' : '') + '" type="button" data-color="' + c[0] +
+            '" style="background:' + c[0] + '" aria-label="' + c[1] + '"></button>';
+        }).join('') + '</div>' +
+      '</div></div>';
   } else {
     html += '<div class="pOpts drawOpts">' + options.map(function (oi) {
       return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi] || '神秘物品') + '</button>';
@@ -5284,6 +5458,7 @@ function showDrawReveal(round, winnerId, pts) {
     b.disabled = true;
     if (Number(b.getAttribute('data-opt')) === drawState.wordIdx) b.classList.add('right');
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.drawTools button'), function (b) { b.disabled = true; });
   var el = $('drawStatus');
   if (el) el.innerHTML = winnerId
     ? '🎉 ' + dotHtml(winnerId) + '<b>' + esc(playerLabel(winnerId)) + '</b> 猜對了「' +
@@ -5291,74 +5466,284 @@ function showDrawReveal(round, winnerId, pts) {
       esc(playerLabel(drawState.drawer)) + ' +300 分'
     : '⏰ 時間到！答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」';
 }
+function updateDrawToolUI() {
+  if (!drawState) return;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) {
+    b.classList.toggle('sel', b.getAttribute('data-tool') === drawState.tool);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-width]'), function (b) {
+    b.classList.toggle('sel', Number(b.getAttribute('data-width')) === drawState.width);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (b) {
+    b.classList.toggle('sel', b.getAttribute('data-color') === drawState.color);
+  });
+  var ops = drawState.strokes || [];
+  var undo = $('drawUndo'), clear = $('drawClear');
+  if (undo) undo.disabled = !ops.length || drawState.resolved;
+  if (clear) clear.disabled = !ops.length || drawState.resolved ||
+    (ops.length === 1 && ops[0].k === 'c');
+}
 function setupDrawCanvas(iAmDrawer) {
   var canvas = $('drawCanvas');
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   drawState.ctx = ctx;
+  paintDrawBg();
   if (!iAmDrawer || isDisplay) return;
-  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (s) {
-    s.addEventListener('click', function () {
-      drawState.color = s.getAttribute('data-color');
-      Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (x) { x.classList.toggle('sel', x === s); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) {
+    b.addEventListener('click', function () {
+      drawState.tool = b.getAttribute('data-tool');
+      updateDrawToolUI();
     });
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-width]'), function (b) {
+    b.addEventListener('click', function () {
+      drawState.width = Number(b.getAttribute('data-width')) || 7;
+      if (drawState.tool === 'fill') drawState.tool = 'pen';
+      updateDrawToolUI();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (sw) {
+    sw.addEventListener('click', function () {
+      drawState.color = sw.getAttribute('data-color');
+      if (drawState.tool === 'eraser') drawState.tool = 'pen';
+      updateDrawToolUI();
+    });
+  });
+  panelBtn('drawUndo', function () {
+    if (!drawState || drawState.resolved || paused || !(drawState.strokes || []).length) return;
+    flushDrawSegs();
+    var op = { k: 'u' };
+    drawOpApply(op);
+    sendDrawMsg({ type: 'draw-op', op: op });
+    updateDrawToolUI();
+  });
   panelBtn('drawClear', function () {
-    if (!drawState || drawState.resolved || paused) return;
-    clearDrawCanvas();
-    broadcast({ type: 'draw-clear', round: drawState.round });
+    if (!drawState || drawState.resolved || paused || !(drawState.strokes || []).length) return;
+    flushDrawSegs();
+    var op = { k: 'c' };
+    drawOpApply(op);
+    sendDrawMsg({ type: 'draw-op', op: op });
+    updateDrawToolUI();
   });
   function pos(e) {
     var r = canvas.getBoundingClientRect();
     return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
   }
-  canvas.addEventListener('pointerdown', function (e) {
-    if (paused || !drawState || drawState.resolved) return;
-    canvas.setPointerCapture(e.pointerId);
-    drawState.lastPt = pos(e);
-  });
-  canvas.addEventListener('pointermove', function (e) {
-    if (!drawState.lastPt || paused || drawState.resolved) return;
-    var p = pos(e);
-    var seg = { x0: drawState.lastPt.x, y0: drawState.lastPt.y, x1: p.x, y1: p.y, color: drawState.color };
+  function addSeg(a, b) {
+    var erase = drawState.tool === 'eraser';
+    var seg = { k: 's', g: drawState.groupSeq, x0: a.x, y0: a.y, x1: b.x, y1: b.y,
+      color: erase ? DRAW_BG : drawState.color,
+      w: erase ? Math.max(drawState.width, 14) : drawState.width };
+    if (erase) seg.e = 1;
     drawSegment(seg);
-    /* v68: queue EVERY segment and flush in batches — throttling by
+    /* v68/v71: queue EVERY segment and flush in batches — throttling by
        dropping segments made the projector canvas differ from the
        drawer's phone (missing strokes). */
     drawState.pendingSegs = drawState.pendingSegs || [];
     drawState.pendingSegs.push(seg);
-    var now = performance.now();
-    if (now - drawState.lastSent > 40) flushDrawSegs();
+    if (performance.now() - drawState.lastSent > 40) flushDrawSegs();
+    else if (!drawState.flushTimer) {
+      drawState.flushTimer = setTimeout(function () {
+        if (drawState) drawState.flushTimer = null;
+        flushDrawSegs();
+      }, 55);
+    }
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (paused || !drawState || drawState.resolved || drawState.activePtr != null) return;
+    e.preventDefault();
+    drawState.activePtr = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = pos(e);
+    if (drawState.tool === 'fill') {
+      flushDrawSegs();
+      var op = { k: 'f', x: p.x, y: p.y, color: drawState.color };
+      drawOpApply(op);
+      sendDrawMsg({ type: 'draw-op', op: op });
+      updateDrawToolUI();
+      return;
+    }
+    drawState.groupSeq++;
     drawState.lastPt = p;
+    addSeg(p, p); /* a tap leaves a dot */
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drawState || drawState.activePtr !== e.pointerId || !drawState.lastPt ||
+        paused || drawState.resolved || drawState.tool === 'fill') return;
+    e.preventDefault();
+    var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
+    if (!evs.length) evs = [e];
+    evs.forEach(function (ev) {
+      var p = pos(ev);
+      var dx = p.x - drawState.lastPt.x, dy = p.y - drawState.lastPt.y;
+      /* simplify sub-3px jitter: fewer segments to sync, same picture */
+      if (dx * dx + dy * dy < 0.000012) return;
+      addSeg(drawState.lastPt, p);
+      drawState.lastPt = p;
+    });
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) {
-    canvas.addEventListener(ev, function () { drawState.lastPt = null; flushDrawSegs(); });
+    canvas.addEventListener(ev, function (e) {
+      if (!drawState || drawState.activePtr !== e.pointerId) return;
+      drawState.activePtr = null;
+      drawState.lastPt = null;
+      flushDrawSegs();
+      updateDrawToolUI();
+    });
   });
+  updateDrawToolUI();
+}
+/* v71: every drawer action (stroke batch / fill / clear / undo) carries
+   a sequence number and travels QoS1 + offline queue, so the projector
+   applies them in the exact order the drawer made them — no lost or
+   reordered segments. Receivers buffer a gap briefly, then skip it
+   rather than freezing the canvas forever. */
+function sendDrawMsg(obj) {
+  if (!drawState) return;
+  obj.round = drawState.round;
+  obj.seq = ++drawState.seq;
+  broadcast(obj);
 }
 function flushDrawSegs() {
   if (!drawState || !drawState.pendingSegs || !drawState.pendingSegs.length) return;
+  if (drawState.flushTimer) { clearTimeout(drawState.flushTimer); drawState.flushTimer = null; }
   drawState.lastSent = performance.now();
-  broadcast({ type: 'draw-stroke', round: drawState.round, segs: drawState.pendingSegs });
+  var segs = drawState.pendingSegs;
   drawState.pendingSegs = [];
+  sendDrawMsg({ type: 'draw-stroke', segs: segs });
+}
+function applyDrawMsg(msg) {
+  if (msg.type === 'draw-stroke') {
+    if (Array.isArray(msg.segs)) msg.segs.forEach(function (sg) { drawSegment(sg); });
+    else if (msg.seg) drawSegment(msg.seg);
+  } else if (msg.type === 'draw-op') {
+    drawOpApply(msg.op || {});
+  } else if (msg.type === 'draw-clear') {
+    drawOpApply({ k: 'c' });
+  }
+}
+function receiveDrawMsg(msg) {
+  if (!drawState) return;
+  if (msg.seq == null) { applyDrawMsg(msg); return; } /* bot drawer */
+  if (msg.seq <= drawState.seq) return;
+  drawState.seqBuf[msg.seq] = msg;
+  while (drawState.seqBuf[drawState.seq + 1]) {
+    var next = drawState.seqBuf[drawState.seq + 1];
+    delete drawState.seqBuf[drawState.seq + 1];
+    drawState.seq++;
+    applyDrawMsg(next);
+  }
+  if (Object.keys(drawState.seqBuf).length && !drawState.seqTimer) {
+    var st = drawState;
+    drawState.seqTimer = setTimeout(function () {
+      if (drawState !== st) return;
+      st.seqTimer = null;
+      var keys = Object.keys(st.seqBuf).map(Number).sort(function (a, b) { return a - b; });
+      if (!keys.length) return;
+      st.seq = keys[0] - 1; /* gap never arrived: skip, keep drawing */
+      keys.forEach(function (k) {
+        var m = st.seqBuf[k];
+        delete st.seqBuf[k];
+        st.seq = k;
+        applyDrawMsg(m);
+      });
+    }, 1500);
+  }
+}
+function drawColorOk(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }
+function paintDrawBg() {
+  if (!drawState || !drawState.ctx) return;
+  drawState.ctx.fillStyle = DRAW_BG;
+  drawState.ctx.fillRect(0, 0, 800, 600);
+}
+function redrawDrawCanvas() {
+  if (!drawState || !drawState.ctx) return;
+  paintDrawBg();
+  (drawState.strokes || []).slice().forEach(function (op) { drawOpApply(op, false); });
+}
+/* op log: {k:'s'} segment, {k:'f'} fill, {k:'c'} clear, {k:'u'} undo.
+   Undo removes the last stroke group (or fill/clear) and replays the
+   log, so phone, projector and late-join snapshot all match. */
+function drawOpApply(op, record) {
+  if (!drawState || !op) return;
+  if (op.k === 'u') {
+    var ops = drawState.strokes || [];
+    if (!ops.length) return;
+    var last = ops[ops.length - 1];
+    if (last.k === 's' && last.g != null) {
+      while (ops.length && ops[ops.length - 1].k === 's' &&
+             ops[ops.length - 1].g === last.g) ops.pop();
+    } else {
+      ops.pop();
+    }
+    redrawDrawCanvas();
+    return;
+  }
+  if (record !== false && drawState.strokes) {
+    drawState.strokes.push(op);
+    while (drawState.strokes.length > 5000) drawState.strokes.shift();
+  }
+  if (op.k === 'c') { paintDrawBg(); return; }
+  if (op.k === 'f') { drawFloodFill(op); return; }
+  drawSegment(op, false);
 }
 function drawSegment(seg, record) {
-  if (!drawState || !drawState.ctx) return;
+  if (!drawState || !drawState.ctx || !seg) return;
   if (record !== false && drawState.strokes) {
     drawState.strokes.push(seg);
-    if (drawState.strokes.length > 3000) drawState.strokes.shift();
+    while (drawState.strokes.length > 5000) drawState.strokes.shift();
   }
   var ctx = drawState.ctx;
-  ctx.strokeStyle = seg.color || '#22306e';
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = drawColorOk(seg.color) ? seg.color : '#22306e';
+  ctx.lineWidth = clamp(Number(seg.w) || 7, 1, 40);
   ctx.beginPath();
-  ctx.moveTo(seg.x0 * 800, seg.y0 * 600);
-  ctx.lineTo(seg.x1 * 800, seg.y1 * 600);
+  ctx.moveTo(clamp(Number(seg.x0) || 0, 0, 1) * 800, clamp(Number(seg.y0) || 0, 0, 1) * 600);
+  ctx.lineTo(clamp(Number(seg.x1) || 0, 0, 1) * 800, clamp(Number(seg.y1) || 0, 0, 1) * 600);
   ctx.stroke();
 }
+function drawFloodFill(op) {
+  if (!drawState || !drawState.ctx || !drawColorOk(op.color)) return;
+  var ctx = drawState.ctx;
+  var sx = clamp(Math.round((Number(op.x) || 0) * 799), 0, 799);
+  var sy = clamp(Math.round((Number(op.y) || 0) * 599), 0, 599);
+  var img = ctx.getImageData(0, 0, 800, 600);
+  var data = img.data;
+  var ti = (sy * 800 + sx) * 4;
+  var tr = data[ti], tg = data[ti + 1], tb = data[ti + 2];
+  var fr = parseInt(op.color.slice(1, 3), 16);
+  var fg = parseInt(op.color.slice(3, 5), 16);
+  var fb = parseInt(op.color.slice(5, 7), 16);
+  if (Math.abs(tr - fr) < 8 && Math.abs(tg - fg) < 8 && Math.abs(tb - fb) < 8) return;
+  var tol = 48;
+  function match(i) {
+    return Math.abs(data[i] - tr) <= tol && Math.abs(data[i + 1] - tg) <= tol &&
+      Math.abs(data[i + 2] - tb) <= tol;
+  }
+  var seen = new Uint8Array(800 * 600);
+  var stack = [sy * 800 + sx];
+  seen[sy * 800 + sx] = 1;
+  while (stack.length) {
+    var idx = stack.pop();
+    var x = idx % 800, y = (idx / 800) | 0;
+    var x0 = x;
+    while (x0 > 0 && !seen[y * 800 + x0 - 1] && match((y * 800 + x0 - 1) * 4)) x0--;
+    var x1 = x;
+    while (x1 < 799 && !seen[y * 800 + x1 + 1] && match((y * 800 + x1 + 1) * 4)) x1++;
+    for (var cx = x0; cx <= x1; cx++) {
+      var ci = y * 800 + cx;
+      seen[ci] = 1;
+      var di = ci * 4;
+      data[di] = fr; data[di + 1] = fg; data[di + 2] = fb; data[di + 3] = 255;
+      if (y > 0 && !seen[ci - 800] && match((ci - 800) * 4)) { seen[ci - 800] = 1; stack.push(ci - 800); }
+      if (y < 599 && !seen[ci + 800] && match((ci + 800) * 4)) { seen[ci + 800] = 1; stack.push(ci + 800); }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
 function clearDrawCanvas() {
-  if (drawState) drawState.strokes = [];
-  if (drawState && drawState.ctx) drawState.ctx.clearRect(0, 0, 800, 600);
+  paintDrawBg();
 }
 function drawPoints(elapsedMs) {
   var limit = (drawState && drawState.timeMs) || 60000;
@@ -6691,7 +7076,54 @@ function arrowLayoutFor(seed, round) {
   }
   return layout; /* [top, left, right, bottom] slot -> direction id */
 }
-function arrowWindowFor(round) { return Math.max(1400, 3000 - (round - 1) * 130); }
+/* v72: full chaos every question — shuffled slots (above) PLUS a tilted
+   question arrow with a decoy word in a clashing colour, and buttons
+   whose glyph is tilted, tile is rotated, colour is random and printed
+   word NEVER matches its own arrow (Stroop-style). Rule stays simple:
+   tap the direction the ARROW points; ignore words and colours.
+   Everything derives from seed+round+dir, so every phone, spectator
+   and the projector render the identical scramble — fair, and late
+   joiners / snapshot restores need no extra protocol fields. */
+var ARROW_CHAOS_COLORS = [
+  { bg: 'rgba(190,24,93,.88)', bd: '#f9a8d4', word: '#fde68a' },
+  { bg: 'rgba(29,78,216,.88)', bd: '#93c5fd', word: '#fda4af' },
+  { bg: 'rgba(4,120,87,.88)', bd: '#6ee7b7', word: '#fcd34d' },
+  { bg: 'rgba(194,65,12,.88)', bd: '#fdba74', word: '#a5f3fc' },
+  { bg: 'rgba(109,40,217,.88)', bd: '#c4b5fd', word: '#bef264' },
+  { bg: 'rgba(15,118,110,.88)', bd: '#5eead4', word: '#fda4af' },
+  { bg: 'rgba(161,98,7,.88)', bd: '#fde047', word: '#bfdbfe' },
+  { bg: 'rgba(159,18,57,.88)', bd: '#fda4af', word: '#a7f3d0' }
+];
+function arrowChaosFor(seed, round, dir) {
+  var rnd = mulberry32(((seed ^ 0x763732) + round * 99991) | 0);
+  var ids = ARROW_DIRS.map(function (d) { return d.id; });
+  var layout = arrowLayoutFor(seed, round);
+  /* decoy word for the big arrow: never the true direction */
+  var others = ids.filter(function (id) { return id !== dir; });
+  var decoyDir = others[(rnd() * others.length) | 0];
+  /* button words: a derangement — no button's word matches its arrow */
+  var words = null;
+  for (var tries = 0; tries < 24 && !words; tries++) {
+    var cand = shuffled(ids, rnd);
+    if (layout.every(function (id, i) { return cand[i] !== id; })) words = cand;
+  }
+  if (!words) words = layout.map(function (id) { return ids[(ids.indexOf(id) + 1) % 4]; });
+  var tilts = shuffled([-34, -26, -18, 18, 26, 34], rnd);
+  var tiles = shuffled([-8, -5, 5, 8], rnd);
+  var colors = shuffled(ARROW_CHAOS_COLORS, rnd);
+  var buttons = {};
+  layout.forEach(function (id, i) {
+    buttons[id] = { wordDir: words[i], tilt: tilts[i], tile: tiles[i], color: colors[i] };
+  });
+  return {
+    layout: layout, decoyDir: decoyDir, buttons: buttons,
+    bigTilt: [-20, -13, 13, 20][(rnd() * 4) | 0],
+    wordTilt: [-14, -8, 8, 14][(rnd() * 4) | 0],
+    wordColor: colors[4 + ((rnd() * 4) | 0)].word
+  };
+}
+/* Stroop chaos needs a beat more thinking time than plain arrows */
+function arrowWindowFor(round) { return Math.max(1900, 3500 - (round - 1) * 140); }
 function arrowTotalFor(n) { return n <= 6 ? 10 : (n <= 15 ? 12 : 15); }
 function arrowPoints(elapsedMs, windowMs) {
   var e = clamp(elapsedMs || 0, 0, windowMs);
@@ -6704,7 +7136,7 @@ function startArrow() {
   game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
   showPanel('<div class="pTitle">⬅️ 方向反應</div><div class="pBody">準備看箭頭！</div>' +
     setupLine(arrowState.total + ' 題 · 每人 3 顆心') +
-    '<div class="pSub">箭頭指哪邊就點哪邊，⚠️ 按鈕位置每題隨機打亂，別憑習慣點！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
+    '<div class="pSub">👀 只看箭頭指哪邊就點哪邊！⚠️ 按鈕位置每題打亂，箭頭會歪、顏色亂跳、上面的字全是騙人的，別被字帶走！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   if (game.hostId === myId) after(2000, arrowNextRound);
 }
@@ -6739,17 +7171,26 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
   arrowState.shownAt = arrowState.deadlineAt - arrowState.windowMs;
   var meta = arrowDirMeta(dir);
   var myHearts = arrowState.hearts[myId] || 0;
+  var chaos = arrowChaosFor(game.seed, round, dir);
   var html = '<div class="pTitle">⬅️ 方向反應 · 第 ' + round + ' / ' + arrowState.total + ' 題</div>' +
-    '<div class="arrowBig slide-' + dir + '">' + meta.emoji + '</div>' +
-    '<div class="pSub" id="arrowStatus">點「' + meta.label + '」！剩 ' + (arrowState.windowMs / 1000).toFixed(1) + ' 秒' +
-    '</div>';
+    '<div class="arrowBig slide-' + dir + '">' +
+    '<span class="arrowBigGlyph" style="--tilt:' + chaos.bigTilt + 'deg">' + meta.emoji + '</span>' +
+    '<span class="arrowDecoyWord" style="color:' + chaos.wordColor + ';--wtilt:' + chaos.wordTilt + 'deg">' +
+    arrowDirMeta(chaos.decoyDir).label + '</span></div>' +
+    '<div class="pSub" id="arrowStatus">👀 看箭頭方向點，字和顏色都是騙人的！剩 ' +
+    (arrowState.windowMs / 1000).toFixed(1) + ' 秒</div>';
   if (true) {
     if (myHearts > 0 || isDisplay || amSpectator()) {
-      var layout = arrowLayoutFor(game.seed, round);
+      var layout = chaos.layout;
       var arrowBtn = function (id) {
+        var b = chaos.buttons[id];
         return '<button class="arrowBtn" type="button" data-dir="' + id + '"' +
           ((isDisplay || amSpectator()) ? ' disabled' : '') +
-          ' aria-label="' + arrowDirMeta(id).label + '">' + arrowDirMeta(id).emoji + '</button>';
+          ' style="--abg:' + b.color.bg + ';--abd:' + b.color.bd + ';--aword:' + b.color.word +
+          ';--tilt:' + b.tilt + 'deg;--tile:' + b.tile + 'deg"' +
+          ' aria-label="' + arrowDirMeta(id).label + '">' +
+          '<span class="arrowGlyph">' + arrowDirMeta(id).emoji + '</span>' +
+          '<span class="arrowWord">' + arrowDirMeta(b.wordDir).label + '</span></button>';
       };
       html += '<div class="arrowPad">' +
         '<span></span>' + arrowBtn(layout[0]) + '<span></span>' +
@@ -6798,7 +7239,7 @@ function updateArrowList() {
     var aliveCount = game.players.filter(function (id) { return (arrowState.hearts[id] || 0) > 0; }).length;
     var answeredCount = Object.keys(arrowState.answers).length;
     var remainMs = arrowState.deadlineAt ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
-    status.innerHTML = '點「' + arrowDirMeta(arrowState.dir).label + '」！⏱️ 剩 <b>' +
+    status.innerHTML = '👀 看箭頭方向點，字和顏色都是騙人的！⏱️ 剩 <b>' +
       (remainMs / 1000).toFixed(1) + ' 秒</b> · 已答 <b>' +
       answeredCount + ' / ' + aliveCount + '</b> 人';
   }
@@ -6868,7 +7309,8 @@ function showArrowReveal(msg) {
   });
   var mine = byId[myId];
   var correctCount = (msg.results || []).filter(function (r) { return r.correct; }).length;
-  var head = arrowDirMeta(msg.dir).emoji + ' ' + correctCount + ' 人答對';
+  var head = '正解是「' + arrowDirMeta(msg.dir).label + '」' + arrowDirMeta(msg.dir).emoji +
+    ' · ' + correctCount + ' 人答對';
   showPanel('<div class="pTitle">⬅️ 方向反應 · 第 ' + msg.round + ' / ' + (msg.total || arrowState.total) + ' 題揭曉</div>' +
     '<div class="arrowBig revealPop">' + arrowDirMeta(msg.dir).emoji + '</div>' +
     '<div class="pBody">' + esc(head) + '</div>' +
@@ -7027,7 +7469,6 @@ function showMemPanel() {
     var isMatched = !!memState.matched[idx];
     var isOpen = memState.open.indexOf(idx) >= 0;
     var face = isMatched || isOpen;
-    var posLabel = (Math.floor(idx / cols) + 1) + '-' + (idx % cols + 1);
     var flipping = prevFace && prevFace[idx] !== face;
     var justMatched = isMatched && prevMatched && !prevMatched[idx];
     var renderOpen = flipping ? !face : face;
@@ -7040,7 +7481,7 @@ function showMemPanel() {
       ((myTurn && !face && memState.open.length < 2) ? '' : ' disabled') +
       ' aria-label="' + (face ? '已翻開' : '蓋著的牌') + '">' +
       '<span class="memInner">' +
-      '<span class="memFace memFront" data-pos="' + posLabel + '">✦</span>' +
+      '<span class="memFace memFront">✦</span>' +
       '<span class="memFace memBack">' + MEM_SYMBOLS[sym] + '</span>' +
       '</span></button>';
   }).join('');
@@ -7140,16 +7581,14 @@ function memTap(idx) {
   if (memTurnId() !== myId) return;
   if (memState.matched[idx] || memState.open.indexOf(idx) >= 0 || memState.open.length >= 2) return;
   /* dense boards (72/100/120 cards): first tap selects + magnifies the
-     position in the status line, second tap on the same card flips it,
+     magnified, second tap on the same card flips it,
      so a fat-finger tap on a tiny cell cannot waste the turn */
   if (memState.pairs >= 36 && memState.sel !== idx) {
     memState.sel = idx;
     sfx('click');
     showMemPanel();
-    var cols = memColsFor(memState.pairs);
     var st = $('memStatus');
-    if (st) st.innerHTML = '🔍 已選第 <b>' + (Math.floor(idx / cols) + 1) + ' 排第 ' +
-      (idx % cols + 1) + ' 張</b>，再點一次翻開（點別張改選）';
+    if (st) st.innerHTML = '🔍 已選好一張牌（粉紅框），再點一次翻開（點別張改選）';
     return;
   }
   memState.sel = -1;
@@ -8917,7 +9356,8 @@ function botActTick() {
           var last = botMem[keyBase + 'strokePt' + drawState.round] || { x: nx, y: ny };
           botMem[keyBase + 'strokePt' + drawState.round] = { x: nx, y: ny };
           botEmit(id, { type: 'draw-stroke', round: drawState.round,
-            seg: { x0: last.x, y0: last.y, x1: nx, y1: ny, color: '#22306e' } });
+            seg: { k: 's', x0: last.x, y0: last.y, x1: nx, y1: ny, w: 7,
+              color: DRAW_COLORS[[1, 2, 4, 8, 10, 0][bIdx % 6]][0] } });
         }
       } else if (!drawState.claims.some(function (c) { return c.id === id; }) &&
           !drawState.wrongs[id]) {
@@ -9014,11 +9454,12 @@ function botActTick() {
       }
     } else if (kind === 'arrow' && arrowState && arrowState.phase === 'q' &&
         !arrowState.ended && (arrowState.hearts[id] || 0) > 0 && !arrowState.answers[id]) {
-      if (botDue(keyBase + 'arrow' + arrowState.round, 500 + Math.random() * 1300)) {
+      if (botDue(keyBase + 'arrow' + arrowState.round, 650 + Math.random() * 1500)) {
         var dirs = ARROW_DIRS.map(function (d) { return d.id; });
+        /* v72 Stroop chaos fools bots too: lower accuracy, slower */
         botEmit(id, { type: 'arrow-answer', round: arrowState.round,
-          dir: Math.random() < 0.62 + botTrait(id, 'arrowSkill') * 0.32 ? arrowState.dir : botPick(dirs),
-          elapsed: 500 + Math.round(Math.random() * 1200) });
+          dir: Math.random() < 0.45 + botTrait(id, 'arrowSkill') * 0.35 ? arrowState.dir : botPick(dirs),
+          elapsed: 650 + Math.round(Math.random() * 1400) });
       }
     } else if (kind === 'memory' && memState && memState.phase === 'play' &&
         !memState.ended && memTurnId() === id) {
@@ -9065,9 +9506,8 @@ function botLiarAct(b, keyBase) {
   if (diceState.phase === 'roll' && diceState.commits[id] == null) {
     if (botDue(keyBase + 'liarRoll' + diceState.round, 500 + Math.random() * 1200)) {
       var count = diceState.perPlayer; /* v28: equal dice every round */
-      var dice = [];
-      for (var i = 0; i < count; i++) dice.push(1 + ((Math.random() * 6) | 0));
-      var salt = (Math.random() * 1e9) | 0;
+      var hand = liarRollDiceCrypto(count);
+      var dice = hand.dice, salt = hand.salt;
       botMem[keyBase + 'dice' + diceState.round] = { dice: dice, salt: salt };
       botEmit(id, { type: 'liar-commit', round: diceState.round,
         commit: liarCommitHash(game.seed, diceState.round, id, dice, salt) });
@@ -10278,7 +10718,7 @@ $('botCheck').addEventListener('click', checkStart);
 $('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
 updateWwVoiceButtons();
 
-var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1, 'draw-stroke': 1,
+var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
 /* v27 sync fix: connect to BOTH brokers at once and publish to both.
    Before, each device fell back independently, so phone and projector
@@ -10288,7 +10728,7 @@ var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, '
 var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
 var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   'ww-voice': 1, 'ww-voice-ready': 1, 'ww-voice-skip': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1,
-  'yt-remote': 1, 'yt-state': 1 };
+  'yt-remote': 1, 'yt-state': 1, 'draw-stroke': 1, 'draw-op': 1, 'draw-clear': 1 };
 function broadcast(obj) {
   obj.id = myId;
   if (!obj.sentAt) obj.sentAt = Date.now();
@@ -10410,7 +10850,8 @@ function gameSnapshot() {
     snap.timeMs = drawState.timeMs;
     snap.resolved = !!drawState.resolved;
     snap.elapsedMs = drawState.shownAt ? clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs || 60000) : 0;
-    snap.strokes = (drawState.strokes || []).slice(-3000);
+    snap.strokes = (drawState.strokes || []).slice(-5000);
+    snap.drawSeq = drawState.seq || 0;
   } else if (game.kind === 'rps' && rpsState) {
     snap.round = rpsState.round || 0;
     snap.total = rpsState.total;
@@ -10567,8 +11008,9 @@ function initLateJoin(msg) {
       showDrawRound(snap.round, snap.drawer, snap.wordIdx, snap.options || [], snap.total, snap.timeMs);
       drawState.shownAt = performance.now() - (snap.elapsedMs || 0);
       updateDrawStatus();
-      (snap.strokes || []).forEach(function (seg) { drawSegment(seg, false); });
       drawState.strokes = (snap.strokes || []).slice();
+      drawState.seq = snap.drawSeq || 0;
+      redrawDrawCanvas();
       showToast('👀 本局已開始，觀戰等下一局<span class="sub">可以看畫面，但不能猜答案計分</span>', 3600);
     } else {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
@@ -11003,13 +11445,12 @@ function handleMessage(msg) {
       }
       break;
     case 'draw-stroke':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved) {
-        if (Array.isArray(msg.segs)) msg.segs.forEach(function (sg) { drawSegment(sg); });
-        else if (msg.seg) drawSegment(msg.seg);
-      }
-      break;
+    case 'draw-op':
     case 'draw-clear':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved) clearDrawCanvas();
+      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round &&
+          !drawState.resolved && msg.id === drawState.drawer) {
+        receiveDrawMsg(msg);
+      }
       break;
     case 'draw-claim': registerDrawClaim(msg.round, msg.id, msg.elapsed | 0); break;
     case 'draw-wrong':
@@ -11090,6 +11531,9 @@ function handleMessage(msg) {
     case 'arrow-end':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
       break;
+    case 'liar-rolling':
+      if (game && game.kind === 'dice') processLiarRolling(msg.id, msg.round | 0);
+      break;
     case 'liar-commit':
       if (game && game.kind === 'dice') processLiarCommit(msg.id, msg.round | 0, msg.commit >>> 0);
       break;
@@ -11141,7 +11585,7 @@ function handleMessage(msg) {
     case 'bot-msg':
       if (msg.msg && isBot(msg.msg.id) &&
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
-           'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
+           'liar-rolling', 'liar-commit', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
            'ww-act'].indexOf(msg.msg.type) >= 0) {
