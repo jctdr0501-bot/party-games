@@ -1126,6 +1126,55 @@
     body.display #liveFeed .feedItem:nth-last-child(n+3) { display: none; }
     body.display #musicHint { top: calc(118px + env(safe-area-inset-top, 0px)); bottom: auto; }
   }
+
+  /* v41: projector feed moves to a left column (panel shifts right,
+     clear of the mini QR) so it can never cover player chips;
+     big tap-to-enable voice button under the panel. */
+  #wwVoiceUnlockBtn { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+    display: none; pointer-events: auto; cursor: pointer;
+    font-size: clamp(22px, 3.4vw, 34px); font-weight: 900; color: #201400;
+    padding: 16px 34px; border-radius: 999px; border: 3px solid #fff3c4;
+    background: linear-gradient(135deg, #ffd76a, #ff9d3c);
+    box-shadow: 0 12px 36px rgba(0,0,0,.6); animation: wwVoicePulse 1.6s ease-in-out infinite; }
+  #wwVoiceUnlockBtn.show { display: block; }
+  @keyframes wwVoicePulse { 0%,100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.045); } }
+  #wwVoiceOk { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 59;
+    display: none; pointer-events: none; font-size: 15px; font-weight: 800;
+    color: #b8ffd0; background: rgba(8,40,24,.72); padding: 6px 16px;
+    border-radius: 999px; border: 1px solid rgba(125,255,168,.5); }
+  #wwVoiceOk.show { display: block; }
+  @media (orientation: landscape) {
+    body.display #liveFeed:not(.feedLobby) {
+      left: calc(10px * var(--ds, 1)); right: auto; transform: none;
+      top: calc(104px * var(--ds, 1)); bottom: auto;
+      width: calc(212px * var(--ds, 1)); max-width: 24vw; }
+    body.display #liveFeed:not(.feedLobby) .feedItem {
+      white-space: normal; overflow: visible; text-overflow: clip;
+      font-size: calc(16px * var(--ds, 1)); line-height: 1.4; margin-top: 4px; }
+    body.display #liveFeed:not(.feedLobby) .feedItem:nth-last-child(n+3) { display: block; }
+    body.display #panelWrap {
+      padding-left: calc(238px * var(--ds, 1));
+      padding-right: calc(196px * var(--ds, 1));
+      justify-content: flex-start; }
+    body.display #panel, body.display.feedOn #panel {
+      width: min(920px, calc(100vw - 434px * var(--ds, 1) - 60px)); }
+    body.display #wwVoiceUnlockBtn { bottom: calc(14px * var(--ds, 1));
+      font-size: calc(30px * var(--ds, 1)); padding: calc(14px * var(--ds, 1)) calc(34px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display.wwVoiceNeed #panelWrap {
+      padding-bottom: calc(300px + env(safe-area-inset-bottom, 0px)); }
+    body.display.wwVoiceNeed #panel {
+      max-height: calc(100dvh - 424px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.display #wwVoiceUnlockBtn {
+      bottom: calc(216px + env(safe-area-inset-bottom, 0px));
+      width: min(92vw, 560px); }
+    body.display #wwVoiceOk { bottom: calc(216px + env(safe-area-inset-bottom, 0px)); }
+  }
 </style>
 </head>
 <body>
@@ -1200,6 +1249,8 @@
 
 <div id="panelWrap"><div id="panel"></div></div>
 <div id="liveFeed" aria-live="polite" aria-label="觀戰即時動態"></div>
+<button id="wwVoiceUnlockBtn" type="button">🔊 點我開啟狼人殺語音</button>
+<div id="wwVoiceOk">🔊 狼人殺語音已開啟（投影播放）</div>
 
 <div id="reactions" aria-label="表情反應">
   <button class="reactBtn" type="button" data-emoji="❤️" aria-label="愛心">❤️</button>
@@ -1213,7 +1264,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v40 · 2026-12-16</div>
+<div id="version">v41 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -6306,6 +6357,14 @@ function updateWwVoiceButtons() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-ww-voice-mode]'), function (x) {
     x.classList.toggle('sel', x.getAttribute('data-ww-voice-mode') === wwVoiceMode);
   });
+  var inWw = !!(game && game.kind === 'werewolf');
+  var needBtn = isDisplay && inWw && wwVoiceMode === 'display' && !wwVoiceUnlocked;
+  var ub = $('wwVoiceUnlockBtn');
+  if (ub) ub.classList.toggle('show', needBtn);
+  document.body.classList.toggle('wwVoiceNeed', needBtn);
+  var okEl = $('wwVoiceOk');
+  if (okEl) okEl.classList.toggle('show',
+    isDisplay && inWw && wwVoiceMode === 'display' && wwVoiceUnlocked);
   var st = $('wwVoiceStatus');
   if (st) {
     if (wwVoiceMode === 'off') st.textContent = '🔇 狼人殺語音已關閉（看投影文字）';
@@ -6335,6 +6394,7 @@ function updateWwVoiceButtons() {
    transient error. wwCancelVoice invalidates pending retries so a
    pause / mode-off never resurrects speech. */
 var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey = '';
+var wwDirectSpeak = false; /* set inside a tap handler: speak synchronously (iPad Safari) */
 try {
   if (window.speechSynthesis) {
     speechSynthesis.getVoices();
@@ -6351,7 +6411,7 @@ function wwCancelVoice() {
   if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
 }
-function wwSpeakRaw(text, isRetry) {
+function wwSpeakRaw(text, isRetry, direct) {
   try {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
     var token = ++wwSpeakToken;
@@ -6399,7 +6459,13 @@ function wwSpeakRaw(text, isRetry) {
       speechSynthesis.speak(u);
       try { speechSynthesis.resume(); } catch (e) {}
     }
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
+    if (direct) {
+      /* Inside the user's tap: iPad Safari only authorizes TTS when
+         speak() runs synchronously in the gesture handler, so no
+         setTimeout here even if a stale utterance is queued. */
+      try { speechSynthesis.cancel(); } catch (e) {}
+      enqueue();
+    } else if (speechSynthesis.speaking || speechSynthesis.pending) {
       speechSynthesis.cancel();
       setTimeout(enqueue, 90);
     } else enqueue();
@@ -6408,15 +6474,20 @@ function wwSpeakRaw(text, isRetry) {
 }
 function wwUnlockVoice(test) {
   wwVoiceUnlocked = true;
+  wwDirectSpeak = true;
   updateWwVoiceButtons();
   try { sendPresence(); } catch (e) {}
-  if (!test) return;
+  if (!test) { wwDirectSpeak = false; return; }
   /* Mid-game unlock: confirm AND read the current public phase, so the
      host does not miss the stage already in progress. */
   if (game && game.kind === 'werewolf' && wwState && wwVoiceThisDevice()) {
-    if (wwAnnouncePhase(true, '狼人殺語音已開啟。')) return;
+    var announced = wwAnnouncePhase(true, '狼人殺語音已開啟。');
+    wwDirectSpeak = false;
+    if (announced) return;
   }
-  if (!wwSpeakRaw('狼人殺語音已開啟')) {
+  var spoke = wwSpeakRaw('狼人殺語音已開啟', false, true);
+  wwDirectSpeak = false;
+  if (!spoke) {
     showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
   }
 }
@@ -6465,6 +6536,14 @@ function wwCycleVoiceMode() {
   else showToast('🐺 狼人殺語音：' + wwVoiceModeLabel() +
     '<span class="sub">語音只播公開流程，全員一致，不播角色內容</span>', 3200);
 }
+(function () {
+  var ub = $('wwVoiceUnlockBtn');
+  if (ub) ub.addEventListener('click', function () {
+    /* Direct speak inside this click handler = the iPad authorization. */
+    wwUnlockVoice(true);
+    updateWwVoiceButtons();
+  });
+})();
 function wwSpeak(text, warnKey) {
   if (!text || !wwVoiceThisDevice() || paused) return false;
   if (!wwVoiceUnlocked) {
@@ -6477,7 +6556,7 @@ function wwSpeak(text, warnKey) {
     updateWwVoiceButtons();
     return false;
   }
-  return wwSpeakRaw(text);
+  return wwSpeakRaw(text, false, wwDirectSpeak);
 }
 /* Public prompt for the current phase — identical for every role. */
 function wwPromptForState() {
@@ -8090,10 +8169,9 @@ function requestDisplayFullscreen() {
   } catch (e) { /* unsupported: ignore */ }
 }
 function firstInteractionFullscreen() {
-  wwVoiceUnlocked = true; /* any tap on projector authorizes its TTS too */
-  try { sendPresence(); } catch (e) {}
-  updateWwVoiceButtons();
-  if (wwVoiceMode === 'display') wwAnnouncePhase(false);
+  if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
+    wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
+  }
   if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
   else if (isDisplay && !ytOn) { initAudio(); startYtMusic(); }
   if (fsLocalTried) return;
@@ -8265,10 +8343,9 @@ if (isDisplay) {
     if (e.key === ' ' || e.key === 'Spacebar') e.preventDefault();
   });
   $('musicHint').addEventListener('click', function () {
-    wwVoiceUnlocked = true;
-    try { sendPresence(); } catch (e) {}
-    updateWwVoiceButtons();
-    if (wwVoiceMode === 'display') wwAnnouncePhase(false);
+    if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
+      wwUnlockVoice(true);
+    }
     initAudio();
     sfx('click');
     if (ytWwAutoPaused) { ytWwHint(); return; }
