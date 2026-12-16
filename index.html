@@ -750,6 +750,10 @@
     background: linear-gradient(92deg,#ff6ec7,#ffd76a);
     box-shadow: 0 6px 18px rgba(255,110,199,.45); }
   #ytNext:active { transform: scale(.95); }
+  #ytStatus { font-size: 12.5px; font-weight: 900; color: #ffd76a; white-space: nowrap;
+    padding: 3px 10px; border-radius: 999px; background: rgba(10,10,38,.78);
+    border: 1px solid rgba(255,215,106,.55); text-shadow: none; }
+  #ytStatus.playing { color: #4dff9d; border-color: rgba(77,255,157,.6); }
 
   #nameWrap { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
     padding: 16px; background: rgba(5,3,20,.68); backdrop-filter: blur(5px); }
@@ -1089,6 +1093,39 @@
     body.display #ytLabel { font-size: 11px; }
     body.display #ytNext { min-height: 28px; padding: 4px 10px; font-size: 12px; }
   }
+
+  /* v39 projector overlap fix (iPad landscape screenshot): scoreboard
+     moves top-right clear of the room pill, live feed shows only the
+     latest 2 lines on display, and the panel reserves a taller bottom
+     band so feed + YouTube strip sit below it, never on top of it. */
+  @media (orientation: landscape) {
+    body.display #roomPill { max-width: 44vw; }
+    body.display #roomText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.display #scoreboard { left: auto; right: calc(14px * var(--ds, 1));
+      transform: none; top: calc(10px * var(--ds, 1)); max-width: 52vw; }
+    body.display #panelWrap {
+      padding: calc(92px * var(--ds, 1)) calc(20px * var(--ds, 1))
+        calc(138px * var(--ds, 1)) calc(20px * var(--ds, 1)); }
+    body.display #panel, body.display.feedOn #panel {
+      max-height: calc(100vh - 230px * var(--ds, 1)); }
+    body.display #liveFeed { width: min(calc(560px * var(--ds, 1)), 46vw);
+      bottom: calc(8px * var(--ds, 1)); }
+    body.display #liveFeed .feedItem:nth-last-child(n+3) { display: none; }
+    body.display #musicHint { top: calc(64px * var(--ds, 1)); bottom: auto; }
+    body.display #lobby { padding-top: calc(92px * var(--ds, 1));
+      padding-bottom: calc(138px * var(--ds, 1)); }
+    /* compact werewolf scene so the whole panel fits without scrolling
+       (display panel cannot be scrolled by remote) */
+    body.display .wwScene { height: calc(84px * var(--ds, 1)); margin-bottom: calc(8px * var(--ds, 1)); }
+    body.display .wwOrb { font-size: calc(44px * var(--ds, 1)); }
+    body.display .wwIcon { font-size: calc(52px * var(--ds, 1)); }
+    body.display .wwEyes { top: calc(22px * var(--ds, 1)); font-size: calc(24px * var(--ds, 1)); }
+    body.display #wwVoiceStatus { font-size: calc(17px * var(--ds, 1)); font-weight: 800; }
+  }
+  @media (orientation: portrait) {
+    body.display #liveFeed .feedItem:nth-last-child(n+3) { display: none; }
+    body.display #musicHint { top: calc(118px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  }
 </style>
 </head>
 <body>
@@ -1144,6 +1181,7 @@
   </div>
   <div id="ytMeta">
     <span id="ytLabel">🎧 Club EDM</span>
+    <span id="ytStatus">⏸ 音樂未播放 · 點左下 ▶</span>
     <button id="ytNext" type="button">⏭ 換一首</button>
   </div>
 </div>
@@ -1175,7 +1213,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v38 · 2026-12-16</div>
+<div id="version">v39 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -6255,9 +6293,19 @@ function updateWwVoiceButtons() {
     x.classList.toggle('sel', x.getAttribute('data-ww-voice-mode') === wwVoiceMode);
   });
   var st = $('wwVoiceStatus');
-  if (st) st.textContent = wwVoiceMode === 'off' ? '🔇 狼人殺語音已關閉（看投影文字）'
-    : wwVoiceMode === 'display' ? '🔊 狼人殺語音由投影播放'
-    : '🔊 狼人殺語音由主持手機播放' + (wwVoiceUnlocked ? '' : '（主持人請點開啟語音）');
+  if (st) {
+    if (wwVoiceMode === 'off') st.textContent = '🔇 狼人殺語音已關閉（看投影文字）';
+    else if (wwVoiceMode === 'display') st.textContent = '🔊 狼人殺語音由投影播放' +
+      (isDisplay && !wwVoiceUnlocked ? '（尚未開啟，請點投影畫面）' : '');
+    else {
+      var hostId = game ? game.hostId : null;
+      var hostUnlocked = hostId === myId ? wwVoiceUnlocked
+        : !!(hostId && peers.get(hostId) && peers.get(hostId).wwUnlocked);
+      st.textContent = '🔊 狼人殺語音由主持手機' +
+        (hostId ? '（' + playerLabel(hostId) + '）' : '') + '播放' +
+        (hostUnlocked ? ' · 已開啟' : ' · ⚠️ 尚未開啟，請主持人手機按「開啟語音」');
+    }
+  }
 }
 /* v35 TTS reliability: keep a reference to the utterance (Chrome can
    garbage-collect it mid-speech), never cancel+speak in the same tick
@@ -6340,6 +6388,7 @@ function wwSpeakRaw(text, isRetry) {
 function wwUnlockVoice(test) {
   wwVoiceUnlocked = true;
   updateWwVoiceButtons();
+  try { sendPresence(); } catch (e) {}
   if (!test) return;
   /* Mid-game unlock: confirm AND read the current public phase, so the
      host does not miss the stage already in progress. */
@@ -7904,6 +7953,17 @@ function ytSrc(mix) {
     '?autoplay=1&loop=1&playlist=' + mix.id + '&playsinline=1&rel=0&enablejsapi=1' + origin;
 }
 var ytPaused = false;
+var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
+function setYtStatus(text, playing) {
+  var el = $('ytStatus'); if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('playing', !!playing);
+}
+function ytHintShow(text) {
+  var h = $('musicHint'); if (!h) return;
+  if (text) h.textContent = text;
+  h.classList.remove('done');
+}
 /* ---- projector fullscreen (display mode only) ----
    Browsers only allow fullscreen from a user gesture, so the first local
    interaction (tap / remote OK / space) requests it. A phone 🎵 remote
@@ -7926,7 +7986,9 @@ function requestDisplayFullscreen() {
 }
 function firstInteractionFullscreen() {
   wwVoiceUnlocked = true; /* any tap on projector authorizes its TTS too */
+  try { sendPresence(); } catch (e) {}
   if (wwVoiceMode === 'display') wwAnnouncePhase(false);
+  if (isDisplay && !ytOn) { initAudio(); startYtMusic(); }
   if (fsLocalTried) return;
   fsLocalTried = true;
   requestDisplayFullscreen();
@@ -7944,28 +8006,26 @@ function toggleDisplayFullscreen() {
 function ytCommand(cmd) {
   if (!isDisplay) return;
   if (cmd === 'next') {
-    if (!ytOn) { initAudio(); $('musicHint').classList.add('done'); startYtMusic(); ytPaused = false; return; }
+    if (!ytOn) { initAudio(); startYtMusic(); return; }
     ytIdx = (ytIdx + 1) % YT_MIXES.length;
-    ytPaused = false;
+    ytPaused = false; ytState = -1;
     loadYtMix();
-    showToast('⏭ 換 mix：' + YT_MIXES[ytIdx].label, 2200);
+    showToast('⏭ 換 mix：' + YT_MIXES[ytIdx].label +
+      '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2200);
     return;
   }
-  if (!ytOn) {
-    initAudio();
-    $('musicHint').classList.add('done');
-    startYtMusic();
-    ytPaused = false;
-    return;
-  }
-  var func = (cmd === 'pause' || (cmd === 'toggle' && !ytPaused)) ? 'pauseVideo' : 'playVideo';
+  if (!ytOn) { initAudio(); startYtMusic(); return; }
+  /* Toggle from the player's REAL state: before anything has played
+     ytState is not 1, so the first OK press plays instead of pausing. */
+  var func = (cmd === 'pause' || (cmd === 'toggle' && ytState === 1)) ? 'pauseVideo' : 'playVideo';
   try {
     $('ytFrame').contentWindow.postMessage(
       JSON.stringify({ event: 'command', func: func, args: [] }), '*');
-    ytPaused = (func === 'pauseVideo');
-    showToast(ytPaused ? '⏸ 投影音樂已暫停' : '▶ 投影音樂播放中', 1800);
+    if (func === 'pauseVideo') { setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false); }
+    else setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
   } catch (e) {
-    showToast('⚠️ 音樂控制失敗<span class="sub">請點左下角 YouTube 播放鍵</span>', 3000);
+    setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
+    ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
   }
 }
 function sendYtRemote(cmd) {
@@ -7978,15 +8038,19 @@ function sendYtRemote(cmd) {
   showToast(cmd === 'next' ? '⏭ 已送出換歌' : '🎵 已送出投影音樂播放/暫停', 1800);
 }
 function ytFallback() {
-  if (!ytOn) return;
+  if (!ytOn || ytState === 1) return;
   if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+  setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
+  ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
   showToast('⚠️ YouTube 音樂還沒播出來<span class="sub">點左下角播放鍵，或按 ⏭ 換一首；音效照常</span>', 5200);
 }
 function loadYtMix() {
   var mix = YT_MIXES[ytIdx];
   $('ytLabel').textContent = mix.label;
+  ytState = -1;
+  setYtStatus('⏳ 音樂載入中…沒聲音點左下 ▶', false);
   if (ytLoadTimer) clearTimeout(ytLoadTimer);
-  ytLoadTimer = setTimeout(ytFallback, 9000);
+  ytLoadTimer = setTimeout(ytFallback, 6000);
   $('ytFrame').src = ytSrc(mix);
 }
 function startYtMusic() {
@@ -7994,12 +8058,39 @@ function startYtMusic() {
   ytOn = true;
   $('ytBar').classList.add('show');
   loadYtMix();
-  showToast('🎧 YouTube 派對音樂<span class="sub">手機按 🎵 或遙控器 OK 播放/暫停，→ 換 mix；沒聲音就點左下角播放鍵</span>', 4200);
+  ytHintShow('🔊 音樂載入中…沒聲音請點左下角 YouTube ▶ 播放鍵');
+  showToast('🎧 YouTube 派對音樂載入中<span class="sub">狀態看左下角；沒聲音就點 YouTube ▶ 播放鍵</span>', 4200);
 }
 if (isDisplay) {
   $('ytFrame').addEventListener('load', function () {
     if (!ytOn) return;
-    if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+    /* Ask YouTube to report playerState; iframe load alone does NOT
+       mean music is playing (autoplay is often blocked/paused). */
+    try {
+      $('ytFrame').contentWindow.postMessage(
+        JSON.stringify({ event: 'listening', id: 'ytFrame' }), '*');
+    } catch (e) {}
+  });
+  window.addEventListener('message', function (ev) {
+    if (!ytOn || !/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\//, ''))) return;
+    var data = ev.data;
+    try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return; }
+    var st = null;
+    if (data && data.event === 'onStateChange' && typeof data.info === 'number') st = data.info;
+    else if (data && data.info && typeof data.info.playerState === 'number') st = data.info.playerState;
+    if (st === null) return;
+    ytState = st;
+    ytPaused = (st === 2);
+    if (st === 1) {
+      if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+      setYtStatus('🎧 音樂播放中', true);
+      $('musicHint').classList.add('done');
+    } else if (st === 2) {
+      setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
+      ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
+    } else if (st === 3) {
+      setYtStatus('⏳ 音樂緩衝中…', false);
+    }
   });
   $('ytFrame').addEventListener('error', ytFallback);
   $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
@@ -8059,9 +8150,9 @@ if (isDisplay) {
     wwVoiceUnlocked = true;
     if (wwVoiceMode === 'display') wwAnnouncePhase(false);
     initAudio();
-    $('musicHint').classList.add('done');
     sfx('click');
-    startYtMusic();
+    if (!ytOn) startYtMusic();
+    else ytCommand('toggle');
   });
 }
 
@@ -8388,7 +8479,7 @@ function sendPresence() {
       bots.forEach(function (b) { if (votes.has(b.id)) m[b.id] = votes.get(b.id); });
       return m;
     })() : undefined,
-    wwVoice: wwVoiceMode });
+    wwVoice: wwVoiceMode, wwUnlocked: wwVoiceUnlocked });
 }
 function updateRoomPill() {
   var n = playerCount();
@@ -8818,7 +8909,8 @@ function handleMessage(msg) {
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
       peers.set(msg.id, { color: safeColor(msg.color),
         joined: msg.joined || Date.now(), lastSeen: Date.now(), inGame: !!msg.inGame,
-        display: !!msg.display, name: sanitizeName(msg.name || '') });
+        display: !!msg.display, name: sanitizeName(msg.name || ''),
+        wwUnlocked: !!msg.wwUnlocked });
       if (msg.display) votes.delete(msg.id);
       if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
       if (msg.botVotes && !game && !settling) {
@@ -8843,7 +8935,7 @@ function handleMessage(msg) {
         }
         renderLobby();
       }
-      updateRoomPill(); updateScoreboard(); refreshDisplayAudio();
+      updateRoomPill(); updateScoreboard(); refreshDisplayAudio(); updateWwVoiceButtons();
       if (isNew) {
         sendPresence();
         if (msg.display) {
