@@ -1947,15 +1947,90 @@
     body:not(.display) #panel:has(.drawTools) .drawCountdownText { font-size: 21px; margin-bottom: 3px; }
     body:not(.display) #panel:has(.drawTools) #drawStatus { font-size: 12.5px; margin-bottom: 6px; }
   }
+
+  /* v76: online roster — tap the room pill (👥) to see who is here.
+     Anchored under the pill, semi-transparent, no full-screen backdrop,
+     so the game stays visible; tap outside / ✕ / Esc closes it. */
+  #roomPill .rosterIcon { flex: none; font-size: 15px; line-height: 1; }
+  body.display #roomPill { pointer-events: auto; cursor: pointer; }
+  #rosterPanel { position: fixed; left: 14px;
+    top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 44;
+    width: min(340px, calc(100vw - 28px)); max-height: min(72dvh, 580px);
+    display: none; flex-direction: column; padding: 14px; border-radius: 20px;
+    color: #f2f5ff; background: rgba(16,12,44,.88);
+    border: 1.5px solid rgba(255,110,199,.55);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  #rosterPanel.show { display: flex; }
+  .rosterHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #rosterTitle { font-size: 19px; font-weight: 900; letter-spacing: .04em; }
+  #rosterClose { flex: none; min-width: 44px; min-height: 44px; padding: 6px 14px;
+    border-radius: 999px; cursor: pointer; font-size: 14.5px; font-weight: 900; color: #eef4ff;
+    background: rgba(38,52,118,.85); border: 1.5px solid rgba(120,180,255,.5); }
+  #rosterClose:active { transform: scale(.95); }
+  #rosterSummary { margin: 4px 0 10px; font-size: 13.5px; font-weight: 800;
+    line-height: 1.55; color: rgba(222,233,255,.92); }
+  #rosterList { display: flex; flex-direction: column; gap: 6px; min-height: 0;
+    overflow-y: auto; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+  .rosterRow { display: flex; align-items: center; gap: 9px; min-height: 44px;
+    padding: 7px 11px; border-radius: 13px; background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12); }
+  .rosterRow.me { background: rgba(255,215,106,.16); border-color: rgba(255,215,106,.65); }
+  .rosterRow.displayRow { opacity: .88; border-style: dashed; }
+  .rosterDot { width: 12px; height: 12px; border-radius: 50%; flex: none;
+    border: 2px solid rgba(255,255,255,.85); }
+  .rosterName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; font-size: 15.5px; font-weight: 800; }
+  .rosterTags { display: flex; gap: 4px; flex: none; }
+  .rosterTag { font-size: 11.5px; font-weight: 900; line-height: 1; padding: 4px 8px;
+    border-radius: 999px; white-space: nowrap; color: #eef4ff;
+    background: rgba(120,180,255,.28); border: 1px solid rgba(120,180,255,.5); }
+  .rosterTag.bot { background: rgba(196,154,255,.3); border-color: rgba(196,154,255,.6); }
+  .rosterTag.spec { background: rgba(255,215,106,.25); border-color: rgba(255,215,106,.6); }
+  .rosterTag.proj { background: rgba(77,216,255,.25); border-color: rgba(77,216,255,.6); }
+  .rosterEmpty { text-align: center; font-size: 14.5px; font-weight: 800; line-height: 1.6;
+    padding: 14px 8px; color: rgba(222,233,255,.9); }
+  #rosterCopy { width: 100%; min-height: 48px; margin-top: 12px; border: none; cursor: pointer;
+    border-radius: 14px; font-size: 15.5px; font-weight: 900; color: #20082e;
+    background: linear-gradient(92deg,#ff6ec7,#ffd76a);
+    box-shadow: 0 8px 22px rgba(255,110,199,.4); }
+  #rosterCopy:active { transform: scale(.98); }
+  .rosterNote { margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700;
+    color: rgba(208,224,255,.8); }
+  body.display #rosterPanel { left: max(10px, calc(14px * var(--ds, 1)));
+    top: calc(max(56px, calc(56px * var(--ds, 1))) + env(safe-area-inset-top, 0px));
+    width: min(calc(100vw - 28px), max(320px, calc(400px * var(--ds, 1))));
+    max-height: calc(100dvh - 130px); background: rgba(16,12,44,.84); }
+  body.display #rosterTitle { font-size: max(19px, calc(23px * var(--ds, 1))); }
+  body.display #rosterSummary { font-size: max(14px, calc(16px * var(--ds, 1))); }
+  body.display .rosterRow { min-height: max(46px, calc(52px * var(--ds, 1))); }
+  body.display .rosterName { font-size: max(16px, calc(19px * var(--ds, 1))); }
+  body.display .rosterTag { font-size: max(12px, calc(13.5px * var(--ds, 1))); }
+  @media (max-width: 640px) {
+    #rosterPanel { left: 10px; width: min(330px, calc(100vw - 20px));
+      top: calc(58px + env(safe-area-inset-top, 0px)); }
+  }
 </style>
 </head>
 <body>
 
-<button id="roomPill" type="button" title="點一下複製邀請連結">
+<button id="roomPill" type="button" title="點一下看在線名單" aria-haspopup="dialog" aria-expanded="false">
   <span class="netDot" aria-hidden="true"></span>
   <span id="roomText">連線中…</span>
+  <span class="rosterIcon" aria-hidden="true">👥</span>
   <span class="meDot" id="meDot" aria-hidden="true"></span>
 </button>
+
+<div id="rosterPanel" role="dialog" aria-label="在線名單">
+  <div class="rosterHead">
+    <span id="rosterTitle">👥 在線名單</span>
+    <button id="rosterClose" type="button">✕ 關閉</button>
+  </div>
+  <div id="rosterSummary"></div>
+  <div id="rosterList"></div>
+  <button id="rosterCopy" type="button">🔗 複製邀請連結</button>
+  <div class="rosterNote">點名單外任何地方就關閉</div>
+</div>
 
 <div id="scoreboard" aria-label="排行榜"></div>
 
@@ -2043,7 +2118,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v75 · 2026-12-16</div>
+<div id="version">v76 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2975,6 +3050,7 @@ function initGame(kind, hostId, seed, players, opts) {
   document.querySelector('.lobbyTools').style.display = 'none';
   resetScores();
   updateScoreboard();
+  updateRoomPill(); /* v76: roster spectator tags follow the new game */
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   /* v40: werewolf pauses projector music + speaks from projector;
      any other game (incl. direct transition) restores music first.
@@ -3038,6 +3114,7 @@ function toLobby(remote, selfOnly) {
     setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 700);
     setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 1800);
   }
+  updateRoomPill(); /* v76: spectators become players again in the roster */
   sendPresence();
 }
 
@@ -11011,6 +11088,7 @@ function closeNamePrompt(save) {
   sendPresence();
   renderLobby();
   updateScoreboard();
+  updateRoomPill(); /* v76: roster shows the new name immediately */
 }
 $('nameSave').addEventListener('click', function () { closeNamePrompt(true); });
 $('nameSkip').addEventListener('click', function () { closeNamePrompt(false); });
@@ -11129,15 +11207,89 @@ function updateRoomPill() {
     : netOnline ? '已連線' : netEverOnline ? '斷線' : '連線中';
   $('netDiag').textContent = '房間 …' + (diagCode ? diagCode.slice(-4) : '----') +
     ' · ' + diagState + ' · 在線 ' + (netOnline ? n : 0) + ' 人';
+  if (typeof rosterOpen !== 'undefined' && rosterOpen) renderRoster();
   updateQrCard();
 }
-$('roomPill').addEventListener('click', function () {
-  if (needsRoom) {
-    showToast(staleRoomLink
-      ? '📱 舊連結已失效，請掃投影大螢幕 QR 加入新房間'
-      : '📱 請掃投影大螢幕的 QR code 加入<span class="sub">直接開投影連結會產生新房間，舊 QR 會失效</span>', 5200);
-    return;
+/* v76 online roster: tap the room pill to see who is in the room.
+   Rebuilt from the same presence data as the pill count, and re-rendered
+   from updateRoomPill() so joins/leaves/renames/bots/spectator changes
+   show up live while the panel is open. The projector is listed with a
+   📽️ tag but never counted as a player. Copy-invite moved into the
+   panel so the pill tap has one clear job. */
+var rosterOpen = false;
+function rosterEntries() {
+  var entries = [];
+  if (isDisplay) {
+    entries.push({ id: myId, name: '投影大螢幕（這台）', color: '#4dd8ff',
+      joined: joinedAt, self: true, display: true, bot: false, spectator: false });
+  } else {
+    entries.push({ id: myId, name: playerLabel(myId), color: myColor,
+      joined: joinedAt, self: true, display: false, bot: false,
+      spectator: amSpectator() });
   }
+  peers.forEach(function (peer, id) {
+    if (id === myId) return;
+    var bot = !!peer.bot || isBot(id);
+    var name = peer.display ? '投影大螢幕'
+      : (peer.name || ('玩家·' + String(id).slice(0, 3).toUpperCase()));
+    if (bot) name = name.replace(/^🤖\s*/, '') || '機器人';
+    entries.push({ id: id, name: name, color: safeColor(peer.color),
+      joined: peer.joined || 0, self: false, display: !!peer.display,
+      bot: bot, spectator: !peer.display && isSpectator(id) });
+  });
+  function rank(e) {
+    if (e.self && !e.display) return 0;
+    if (e.display) return 5;
+    if (e.bot) return e.spectator ? 4 : 3;
+    return e.spectator ? 2 : 1;
+  }
+  entries.sort(function (a, b) {
+    return rank(a) - rank(b) || (a.joined - b.joined) ||
+      String(a.name).localeCompare(String(b.name), 'zh-Hant');
+  });
+  return entries;
+}
+function renderRoster() {
+  var panel = $('rosterPanel');
+  if (!panel) return;
+  var entries = rosterEntries();
+  var players = entries.filter(function (e) { return !e.display; });
+  var botsN = players.filter(function (e) { return e.bot; }).length;
+  var specN = players.filter(function (e) { return e.spectator; }).length;
+  var dispN = entries.length - players.length;
+  var parts = ['玩家 ' + players.length + ' 人', '真人 ' + (players.length - botsN) + ' 人'];
+  if (botsN) parts.push('🤖 機器人 ' + botsN + ' 個');
+  if (specN) parts.push('👀 觀戰 ' + specN + ' 人');
+  if (dispN) parts.push('📽️ 投影 ' + dispN + ' 台（不算玩家）');
+  $('rosterSummary').textContent = '共 ' + players.length + ' 人在線 · ' + parts.join(' · ') +
+    (netOnline ? '' : ' · ⚠️ 連線中，名單可能還沒更新');
+  var html = entries.map(function (e) {
+    var tags = '';
+    if (e.display) tags += '<span class="rosterTag proj">📽️ 投影</span>';
+    if (e.bot) tags += '<span class="rosterTag bot">🤖 機器人</span>';
+    if (e.spectator) tags += '<span class="rosterTag spec">👀 觀戰</span>';
+    if (game && game.hostId === e.id && !e.display) {
+      tags += '<span class="rosterTag">👑 主持</span>';
+    }
+    return '<div class="rosterRow' + (e.self && !e.display ? ' me' : '') +
+      (e.display ? ' displayRow' : '') + '">' +
+      '<span class="rosterDot" style="background:' + safeColor(e.color) + '"></span>' +
+      '<span class="rosterName">' + esc(e.name) + '</span>' +
+      (tags ? '<span class="rosterTags">' + tags + '</span>' : '') + '</div>';
+  }).join('');
+  if (!players.length) {
+    html += '<div class="rosterEmpty">還沒有玩家加入<br>請大家掃 QR code 進來一起玩</div>';
+  }
+  $('rosterList').innerHTML = html;
+}
+function setRosterOpen(open) {
+  rosterOpen = !!open;
+  var panel = $('rosterPanel');
+  if (panel) panel.classList.toggle('show', rosterOpen);
+  $('roomPill').setAttribute('aria-expanded', rosterOpen ? 'true' : 'false');
+  if (rosterOpen) renderRoster();
+}
+function copyInviteLink() {
   var invite = joinUrl();
   function done() {
     showToast('🔗 邀請連結已複製<span class="sub">傳給朋友，他們開了就進露營派對房，不用登入</span>', 5200);
@@ -11149,6 +11301,30 @@ $('roomPill').addEventListener('click', function () {
   } else {
     showToast('🎄 露營派對房<span class="sub">複製網址列的完整連結傳給朋友</span>', 5200);
   }
+}
+$('roomPill').addEventListener('click', function () {
+  if (needsRoom) {
+    showToast(staleRoomLink
+      ? '📱 舊連結已失效，請掃投影大螢幕 QR 加入新房間'
+      : '📱 請掃投影大螢幕的 QR code 加入<span class="sub">直接開投影連結會產生新房間，舊 QR 會失效</span>', 5200);
+    return;
+  }
+  setRosterOpen(!rosterOpen);
+});
+$('rosterClose').addEventListener('click', function () { setRosterOpen(false); });
+$('rosterCopy').addEventListener('click', copyInviteLink);
+/* tap anywhere outside the panel closes it; swallow that tap so closing
+   the roster mid-game never also answers / clicks a game button */
+document.addEventListener('pointerdown', function (e) {
+  if (!rosterOpen) return;
+  var panel = $('rosterPanel'), pill = $('roomPill');
+  if ((panel && panel.contains(e.target)) || (pill && pill.contains(e.target))) return;
+  setRosterOpen(false);
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+document.addEventListener('keydown', function (e) {
+  if (rosterOpen && e.key === 'Escape') setRosterOpen(false);
 });
 
 
