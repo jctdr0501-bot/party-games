@@ -724,6 +724,9 @@
     transition: transform .48s cubic-bezier(.34,1.3,.5,1); }
   .memCard.is-open .memInner { transform: rotateY(180deg); }
   .memCard.flipping .memInner { will-change: transform; }
+  .memCard.flipping-open .memInner { transition-duration: .56s; }
+  .memCard.flipping-closed .memInner { transition-duration: .46s;
+    transition-timing-function: cubic-bezier(.45,.1,.4,1); }
   .memFace { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
     border: 1.5px solid rgba(196,154,255,.55);
@@ -2526,6 +2529,155 @@
       font-size: 14px; padding: 9px 12px; }
     body.display #ytNext { min-height: 44px; }
   }
+
+  /* ===== v78: undercover hold-to-peek card + memory card quality =====
+     Undercover: identical covered card for every player; the word is
+     only inserted into the DOM while the card is actively held and is
+     removed on release/leave/cancel, so a neighbour (or a screenshot
+     of the covered state) never sees it. No identity is shown: an
+     undercover player only ever sees their own word, same as everyone. */
+  /* v79: vote pick-then-confirm */
+  #panel .ucOpts .pBtn.ucPickSel { background: rgba(255,215,106,.94); color: #23113d;
+    border: 3px solid #fff; box-shadow: 0 0 0 3px #ff6ec7, 0 0 18px rgba(255,215,106,.9);
+    font-weight: 900; opacity: 1; }
+  #panel .ucOpts .pBtn.ucPickSel:disabled { opacity: 1; }
+  #ucConfirmVote { min-height: 52px; font-size: 19px; }
+  #ucConfirmVote:disabled { opacity: .45; }
+  .ucWordWrap { margin: 4px auto 12px; max-width: 460px; width: 100%; }
+  .ucWordCard { display: block; width: 100%; min-height: 118px; padding: 0;
+    border: none; background: none; cursor: pointer; color: inherit;
+    font: inherit; perspective: 760px; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent; outline: none; }
+  .ucWordCard:focus-visible { outline: 3px solid #ffd76a; outline-offset: 3px;
+    border-radius: 20px; }
+  .ucWordInner { position: relative; display: block; width: 100%; height: 118px;
+    transform-style: preserve-3d;
+    transition: transform .34s cubic-bezier(.34,1.25,.5,1); }
+  .ucWordCard.is-held .ucWordInner { transform: rotateY(180deg) scale(1.015); }
+  .ucWordFace { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; overflow: hidden;
+    border-radius: 20px; backface-visibility: hidden;
+    -webkit-backface-visibility: hidden; padding: 10px 14px; text-align: center; }
+  .ucWordFace::before { content: ""; position: absolute; inset: 6px;
+    border-radius: 15px; border: 1.5px solid rgba(255,215,106,.55);
+    pointer-events: none; }
+  .ucWordFace::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, rgba(255,255,255,.20) 0%,
+      rgba(255,255,255,0) 42%); pointer-events: none; }
+  .ucWordCover { color: #ffe9a3;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(255,215,106,.34) 0 2px, transparent 3px),
+      radial-gradient(circle at 82% 18%, rgba(255,110,199,.30) 0 2px, transparent 3px),
+      radial-gradient(circle at 72% 84%, rgba(77,216,255,.28) 0 2px, transparent 3px),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 7px, transparent 7px 14px),
+      linear-gradient(155deg, #4b1d78 0%, #25104f 52%, #12082e 100%);
+    border: 1.5px solid rgba(255,215,106,.72);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28),
+      inset 0 -14px 28px rgba(0,0,0,.34), 0 12px 30px rgba(0,0,0,.48); }
+  .ucWordCover .ucCoverArt { font-size: 30px; line-height: 1;
+    filter: drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
+  .ucWordCover b { font-size: clamp(19px, 5vw, 24px); letter-spacing: .05em; }
+  .ucWordCover small, .ucWordReveal small { font-size: 12.5px; font-weight: 800;
+    color: rgba(238,244,255,.82); }
+  .ucWordReveal { transform: rotateY(180deg); color: #2a1602;
+    background: radial-gradient(circle at 50% 18%, #fffdf4 0%, #fff3cf 55%, #ffd98a 100%);
+    border: 1.5px solid #ffd76a;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 -12px 24px rgba(190,120,20,.22), 0 12px 30px rgba(0,0,0,.42),
+      0 0 26px rgba(255,200,80,.38); }
+  .ucWordReveal small { color: rgba(90,55,5,.72); }
+  .ucWordReveal .ucWordText { font-size: clamp(34px, 9vw, 52px); font-weight: 900;
+    line-height: 1.12; letter-spacing: .07em; color: #7a2d12;
+    text-shadow: 0 1px 0 #fff, 0 5px 16px rgba(190,120,20,.30);
+    overflow-wrap: anywhere; }
+  body.manyPlayers:not(.display) .ucWordWrap { margin-bottom: 8px; }
+  body.manyPlayers:not(.display) .ucWordCard,
+  body.manyPlayers:not(.display) .ucWordInner { min-height: 80px; height: 80px; }
+  body.manyPlayers:not(.display) .ucWordCover .ucCoverArt { font-size: 20px; }
+  body.manyPlayers:not(.display) .ucWordCover b { font-size: 17px; }
+  body.manyPlayers:not(.display) .ucWordReveal .ucWordText { font-size: 32px; }
+  @media (max-width: 640px) {
+    .ucWordCard, .ucWordInner { min-height: 108px; height: 108px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ucWordInner, .memInner { transition-duration: .01ms; }
+    .memCard.justMatched .memBack, .memSpark { animation: none; }
+  }
+
+  /* Memory cards: festive card-back, glossy symbol face, true 3D flip
+     both ways. Only the flipped/matched cards animate (transform and
+     opacity only); the 72/100/120-card board itself stays static. */
+  .memCard { perspective: 680px; -webkit-tap-highlight-color: transparent; }
+  .memInner { transition: transform .54s cubic-bezier(.32,1.28,.48,1);
+    transform-origin: 50% 50%; }
+  .memCard.is-open .memInner { transform: rotateY(180deg); }
+  .memCard.flipping { z-index: 3; }
+  .memCard.flipping .memInner { will-change: transform; }
+  .memCard.flipping-open .memInner { transition-duration: .56s; }
+  .memCard.flipping-closed .memInner { transition-duration: .46s;
+    transition-timing-function: cubic-bezier(.45,.1,.4,1); }
+  .memFace { overflow: hidden; isolation: isolate; }
+  .memFace::before { content: ""; position: absolute; inset: 3px; z-index: 1;
+    border-radius: inherit; border: 1px solid rgba(255,215,106,.48);
+    pointer-events: none; }
+  .memFace::after { content: ""; position: absolute; inset: 0; z-index: 2;
+    background: linear-gradient(118deg, rgba(255,255,255,.24) 0%,
+      rgba(255,255,255,0) 40%); pointer-events: none; }
+  .memFront { color: #ffe9a3;
+    background:
+      radial-gradient(circle at 22% 20%, rgba(255,215,106,.40) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 78% 26%, rgba(255,255,255,.34) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 64% 80%, rgba(255,110,199,.32) 0 1.5px, transparent 2.5px),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 6px, transparent 6px 12px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.10) 0 6px, transparent 6px 12px),
+      linear-gradient(155deg, #5b2382 0%, #2a1458 54%, #150a38 100%);
+    border-color: rgba(255,215,106,.68);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.30),
+      inset 0 -8px 16px rgba(0,0,0,.34), 0 4px 11px rgba(0,0,0,.42); }
+  .memCoverArt { position: relative; z-index: 3; line-height: 1;
+    font-size: .92em; filter: drop-shadow(0 2px 5px rgba(0,0,0,.48)); }
+  .memBack { color: #3a2400;
+    background: radial-gradient(circle at 50% 24%, #fffef8 0%, #fff5d8 56%, #ffe0a0 100%);
+    border-color: #ffd76a;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 -8px 16px rgba(190,120,20,.20), 0 4px 13px rgba(0,0,0,.38); }
+  .memBack::before { border-color: rgba(214,150,35,.42); }
+  .memSymbol { position: relative; z-index: 3; line-height: 1;
+    filter: drop-shadow(0 3px 5px rgba(90,55,5,.28)); }
+  .memCard.matched .memBack { color: #eafff2;
+    background: radial-gradient(circle at 50% 22%, #2fa866 0%, #147a49 58%, #0a4d2d 100%);
+    border-color: #4dff9d; opacity: 1;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.34),
+      inset 0 -8px 16px rgba(0,0,0,.26), 0 4px 12px rgba(0,0,0,.36); }
+  .memCard.matched .memBack::before { border-color: rgba(180,255,214,.55); }
+  .memCard.justMatched { z-index: 4; }
+  .memCard.justMatched .memBack { animation: memMatchBounce .68s cubic-bezier(.34,1.6,.5,1) .16s both; }
+  @keyframes memMatchBounce {
+    0% { transform: rotateY(180deg) scale(1); }
+    38% { transform: rotateY(180deg) scale(1.14); }
+    68% { transform: rotateY(180deg) scale(.96); }
+    100% { transform: rotateY(180deg) scale(1); } }
+  .memCard.justMatched .memBack::after {
+    background: radial-gradient(circle, rgba(180,255,214,.78) 0%,
+      rgba(77,255,157,.28) 46%, rgba(77,255,157,0) 72%);
+    animation: memMatchGlow .68s ease-out .16s both; }
+  @keyframes memMatchGlow {
+    from { opacity: 0; transform: scale(.55); }
+    35% { opacity: 1; }
+    to { opacity: 0; transform: scale(1.25); } }
+  .memSpark { position: absolute; left: 50%; top: 50%; z-index: 5;
+    width: 5px; height: 5px; margin: -2.5px; border-radius: 50%;
+    background: #ffe9a3; pointer-events: none; opacity: 0;
+    animation: memSparkFly .68s ease-out both;
+    animation-delay: calc(.16s + var(--si, 0) * 28ms); }
+  @keyframes memSparkFly {
+    0% { opacity: 0; transform: translate(0,0) scale(.5); }
+    22% { opacity: 1; }
+    100% { opacity: 0;
+      transform: translate(calc(var(--sx, 0) * 1px), calc(var(--sy, 0) * 1px)) scale(1.15); } }
+  .memBoard.denser .memFace::before { inset: 2px; }
+  .memBoard.denser .memCoverArt { font-size: .82em; }
 </style>
 </head>
 <body>
@@ -2636,7 +2788,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v77 · 2026-12-16</div>
+<div id="version">v79 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2698,7 +2850,7 @@ var GAMES = [
   { id: 'reaction', min: 1, emoji: '⚡', name: '反應速度',     desc: '等綠燈亮起最快點擊，搶跑扣分，回合依人數 3/5/7' },
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
   { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '自己點按骰骰子；4 人以上自動 2–3 人一組，隊友看得到彼此骰子，輪到你們組誰都可以喊；贏組 +3 分、輸組 −3 分' },
-  { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '臥底數依人數 1–4 人，描述投票淘汰臥底（至少 4 人）' },
+  { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '不淘汰比積分：現場發言投票，投中臥底 +2、臥底騙成功 +3（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫（筆粗/橡皮擦/填色/復原），其他人四選一，第一人猜對立即結束' },
   { id: 'race', min: 1,     emoji: '🏎️', name: '快速點賽車',   desc: '快速點按鈕加速，撿加速/氮氣衝刺、小心香蕉皮，先到終點得分最高' },
@@ -2971,9 +3123,7 @@ function feedFromMessage(msg) {
         feedName(msg.loser) + ' 輸 −3 分', msg.loser,
         'liarres:' + msg.round + ':' + msg.loser);
       break;
-    case 'uc-describe-done': addFeed(name + ' 描述完了', id, 'ucd:' + id + ':' + Date.now()); break;
-    case 'uc-turn': addFeed('🕵️ 換下一位描述', null, 'uct:' + msg.turn + ':' + Date.now()); break;
-    case 'uc-phase': addFeed('🕵️ 描述結束，進入投票', null, 'ucp:' + Date.now()); break;
+    case 'uc-phase': addFeed('🕵️ 發言結束，進入投票', null, 'ucp:' + Date.now()); break;
     case 'uc-vote': addFeed(name + ' 已投票', id, 'ucv:' + id + ':' + Date.now()); break;
     case 'uc-result': addFeed('🕵️ 臥底投票結果公布', null, 'ucr:' + Date.now()); break;
     case 'draw-start': addFeed('🎨 ' + feedName(msg.drawer) + ' 正在畫畫，大家猜', msg.drawer,
@@ -6346,13 +6496,43 @@ var UC_PAIRS = [
   ['下雨', '下雪'], ['春天', '秋天'], ['生日', '畢業典禮'], ['動物園', '水族館']
 ];
 var ucState = null;
-function ucSetup(players, seed) {
-  var rnd = mulberry32(seed);
+function ucRoundsFor(n) { return n <= 6 ? 5 : (n <= 12 ? 4 : 3); }
+function ucPairIdxFor(seed, round) {
+  var rnd = mulberry32((seed ^ 0x51ab3c) + round * 7919);
+  var idx = (rnd() * UC_PAIRS.length) | 0;
+  if (round > 1 && idx === ucPairIdxFor(seed, round - 1)) idx = (idx + 1) % UC_PAIRS.length;
+  return idx;
+}
+/* v79 scoring (no elimination): each round re-deals undercovers + a new
+   word pair. Civilians who voted for an undercover +2; each undercover
+   judged separately: +3 if not the top-voted (ties count as caught),
+   0 if caught as (joint) highest votes. */
+function ucSetup(players, seed, round) {
+  round = round || 1;
+  var rnd = mulberry32((seed ^ 0x9e3779b9) + round * 104729);
   var order = shuffled(players, rnd);
   return {
     undercovers: order.slice(0, ucCountFor(players.length)),
-    pairIdx: (rnd() * UC_PAIRS.length) | 0
+    pairIdx: ucPairIdxFor(seed, round)
   };
+}
+function ucPointsFor(players, undercovers, votes) {
+  var tally = {}, points = {};
+  players.forEach(function (id) { tally[id] = 0; points[id] = 0; });
+  Object.keys(votes || {}).forEach(function (voter) {
+    if (players.indexOf(voter) >= 0 && players.indexOf(votes[voter]) >= 0 &&
+        votes[voter] !== voter) tally[votes[voter]]++;
+  });
+  var max = 0;
+  players.forEach(function (id) { if (tally[id] > max) max = tally[id]; });
+  players.forEach(function (id) {
+    if (undercovers.indexOf(id) >= 0) {
+      points[id] = (max > 0 && tally[id] >= max) ? 0 : 3;
+    } else if (votes && undercovers.indexOf(votes[id]) >= 0) {
+      points[id] = 2;
+    }
+  });
+  return { tally: tally, max: max, points: points };
 }
 function ucIsUnder(id) { return !!(ucState && ucState.undercovers.indexOf(id) >= 0); }
 function ucPresent(id) { return id === myId || peers.has(id) || (typeof isBot === 'function' && isBot(id)); }
@@ -6384,17 +6564,13 @@ function ucStartCountdown(secs, label) {
   ucState.tick = myTick;
 }
 function ucAlive() { return (ucState && ucState.alive) || game.players; }
-function ucDescribeSecs(n) { return n <= 6 ? 20 : (n <= 10 ? 15 : 10); }
-function ucWinnerFor(alive) {
-  var under = alive.filter(function (id) { return ucIsUnder(id); }).length;
-  var civ = alive.length - under;
-  if (under === 0) return 'civ';
-  if (under >= civ) return 'under';
-  return null;
-}
+/* v79: speaking happens live in the room; the timer is only a relaxed
+   backstop (45s + 15s per alive player, capped 4 min), anyone alive can
+   press 發言完畢 to move to voting sooner. */
+function ucDescribeSecs(n) { return Math.min(240, 45 + n * 15); }
 function ucSetupText() {
-  return setupLine('臥底 ' + ucState.undercovers.length + ' 人 · 第 ' + ucState.round + ' 輪 · 剩 ' +
-    ucAlive().length + ' 人 · 每人描述約 ' + ucDescribeSecs(game.players.length) + ' 秒一句話');
+  return setupLine('第 ' + ucState.round + ' / ' + ucState.totalRounds + ' 輪 · 臥底 ' +
+    ucState.undercovers.length + ' 人 · 共 ' + game.players.length + ' 人 · 不淘汰比積分');
 }
 function startUndercover() {
   if (game.players.length < 4) {
@@ -6406,7 +6582,8 @@ function startUndercover() {
   var setup = ucSetup(game.players, game.seed);
   if (ucState && ucState.tick) clearInterval(ucState.tick);
   ucState = { undercovers: setup.undercovers, pairIdx: setup.pairIdx, phase: 'describe',
-    round: 1, turn: 0, alive: game.players.slice(), eliminated: [], votes: {}, voted: false,
+    round: 1, totalRounds: ucRoundsFor(game.players.length), scores: {},
+    turn: 0, alive: game.players.slice(), eliminated: [], votes: {}, voted: false, pick: null,
     lastResult: null, scored: false, tick: null, describeTimer: null, voteTimer: null, countRemainMs: 0 };
   showUndercover();
 }
@@ -6414,110 +6591,157 @@ function myUcWord() {
   var pair = UC_PAIRS[ucState.pairIdx] || ['臥底詞', '平民詞'];
   return ucIsUnder(myId) ? pair[0] : pair[1];
 }
-function ucEliminatedText() {
-  if (!ucState.eliminated.length) return '';
-  return '<div class="pSub">已淘汰：' + ucState.eliminated.map(function (id) {
-    return esc(playerLabel(id));
-  }).join('、') + '</div>';
+function ucScoreLineHtml() {
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (ucState.scores[b] || 0) - (ucState.scores[a] || 0);
+  });
+  return '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
+    return esc(playerLabel(id)) + ' ' + (ucState.scores[id] || 0) + ' 分';
+  }).join(' · ') + '</div>';
+}
+
+/* v78: hold-to-peek word card (same idea as werewolf identity).
+   The covered card is identical for every player and the word is not
+   in the DOM at all until held; only the player's OWN word is shown,
+   never whether they are the undercover. */
+function ucWordCardHtml() {
+  if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) return '';
+  return '<div class="ucWordWrap">' +
+    '<button class="ucWordCard" id="ucWordCard" type="button" ' +
+    'aria-label="按住查看你的詞，放開就遮住">' +
+    '<span class="ucWordInner">' +
+    '<span class="ucWordFace ucWordCover">' +
+    '<span class="ucCoverArt">🕵️🎄✦</span>' +
+    '<b>按住查看你的詞</b><small>放開就遮住 · 不要唸出來</small></span>' +
+    '<span class="ucWordFace ucWordReveal"><small>你的詞</small>' +
+    '<span class="ucWordText" id="ucWordText">已遮住</span>' +
+    '<small>放開立刻遮住</small></span>' +
+    '</span></button></div>';
+}
+function bindUcWordCard() {
+  var card = $('ucWordCard'), text = $('ucWordText');
+  if (!card || !text) return;
+  var activePointer = null, keyHeld = false;
+  function show() {
+    text.textContent = myUcWord();
+    card.classList.add('is-held');
+  }
+  function hide() {
+    activePointer = null; keyHeld = false;
+    text.textContent = '已遮住';
+    card.classList.remove('is-held');
+  }
+  card.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (activePointer !== null) return;
+    activePointer = ev.pointerId;
+    show();
+  });
+  card.addEventListener('pointermove', function (ev) {
+    if (activePointer === null || ev.pointerId !== activePointer) return;
+    var r = card.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right ||
+        ev.clientY < r.top || ev.clientY > r.bottom) hide();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']
+    .forEach(function (name) {
+      card.addEventListener(name, function (ev) {
+        if (activePointer !== null && ev.pointerId !== undefined &&
+            ev.pointerId !== activePointer) return;
+        hide();
+      });
+    });
+  card.addEventListener('click', function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+  });
+  card.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  card.addEventListener('selectstart', function (ev) { ev.preventDefault(); });
+  card.addEventListener('keydown', function (ev) {
+    if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) {
+      ev.preventDefault(); keyHeld = true; show();
+    }
+  });
+  card.addEventListener('keyup', function (ev) {
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); hide(); }
+  });
+  card.addEventListener('blur', hide);
+}
+function ucOrderChipsHtml(alive) {
+  return '<div class="aliveChips">' + alive.map(function (id, idx) {
+    return '<span class="aliveChip" style="border-color:' + playerColor(id) + '">' +
+      (idx + 1) + '. ' + esc(playerLabel(id)) + '</span>';
+  }).join('') + '</div>';
 }
 function showUndercover() {
   if (!ucState) return;
   ucState.phase = 'describe';
   var alive = ucAlive();
-  var turnId = alive[ucState.turn % alive.length];
+  /* v79: speaking is live in the room, in the suggested order below;
+     the system no longer forces one-by-one turns. Any alive player can
+     press 發言完畢，開始投票 (host validates and broadcasts). */
   if (amSpectator() || isDisplay) {
-    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' + ucSetupText() +
-      '<div class="pBody">輪到 ' + dotHtml(turnId) + esc(playerLabel(turnId)) + ' 描述</div>' +
-      '<div class="pSub">第 ' + (Math.min(ucState.turn, alive.length - 1) + 1) + ' / ' + alive.length +
-      ' 位 · 每個人看自己手機上的詞，一句話描述，不能說出詞本身</div>' +
-      '<div class="pSub" id="ucTimer"></div>' +
-      '<div class="aliveChips">' + alive.map(function (id, idx) {
-        return '<span class="aliveChip' + (idx === ucState.turn % alive.length ? ' holding' : '') +
-          '" style="border-color:' + playerColor(id) + '">' +
-          (idx < ucState.turn ? '✅ ' : (idx === ucState.turn % alive.length ? '🎤 ' : '')) +
-          esc(playerLabel(id)) + '</span>';
-      }).join('') + '</div>' + ucEliminatedText() +
+    showPanel('<div class="pTitle">🕵️ 誰是臥底 · 發言階段</div>' + ucSetupText() +
+      '<div class="pBody">🎤 現場輪流發言</div>' +
+      '<div class="pSub">照下面順序，每人一句話描述自己的詞，不能說出詞本身；' +
+      '發言完畢由任一玩家在手機按「發言完畢，開始投票」</div>' +
+      '<div class="pSub">不淘汰比積分：平民投中臥底 +2 分，臥底沒被抓到最高票 +3 分</div>' +
+      ucOrderChipsHtml(alive) +
+      '<div class="pSub" id="ucTimer"></div>' + ucScoreLineHtml() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中（看不到任何人的詞），這局結束回大廳自動一起玩</div>' : ''));
     ucScheduleDescribe();
     return;
   }
-  var eliminatedMe = alive.indexOf(myId) < 0;
-  var ucChips = '<div class="aliveChips">' + alive.map(function (id, idx) {
-      return '<span class="aliveChip' + (idx === ucState.turn % alive.length ? ' holding' : '') +
-        '" style="border-color:' + playerColor(id) + '">' +
-        (idx < ucState.turn ? '✅ ' : (idx === ucState.turn % alive.length ? '🎤 ' : '')) +
-        esc(playerLabel(id)) + '</span>';
-    }).join('') + '</div>';
-  var html = '<div class="pTitle">🕵️ 誰是臥底 · 描述階段</div>' + ucSetupText() +
-    '<div class="pSub">你的詞是（不要唸出來！）</div>' +
-    '<div class="bigWord">' + esc(myUcWord()) + '</div>' +
-    (eliminatedMe
-      ? '<div class="pSub">你已被淘汰，旁觀大家抓臥底 👀</div>'
-      : '<div class="pSub">輪到 ' + dotHtml(turnId) + '<b>' + esc(playerLabel(turnId)) + '</b> 描述自己的詞（一句話，不能說出詞本身）</div>');
-  html += ucChips;
-  if (turnId === myId && !eliminatedMe) {
-    html += '<div class="pRow"><button class="pBtn primary" id="ucDone" type="button">✅ 我描述完了</button></div>';
+  var html = '<div class="pTitle">🕵️ 誰是臥底 · 發言階段</div>' + ucSetupText() +
+    ucWordCardHtml() +
+    '<div class="pSub">🎤 現場照順序發言：一句話描述你的詞，不能說出詞本身</div>' +
+    '<div class="pSub">不淘汰比積分：平民投中臥底 +2 分，臥底沒被抓到最高票 +3 分</div>';
+  html += ucOrderChipsHtml(alive);
+  if (alive.indexOf(myId) >= 0) {
+    html += '<div class="pRow"><button class="pBtn primary" id="ucToVote" type="button">' +
+      '🗳️ 發言完畢，開始投票</button></div>' +
+      '<div class="pSub">大家都發言完再按，任一玩家按都可以</div>';
   }
   html += '<div class="pSub" id="ucTimer"></div>';
-  if (game.hostId === myId) {
-    html += '<div><button class="pClose" id="ucSkip" type="button">⏭️ 跳過這位（主持人）</button>' +
-      '<button class="pClose" id="ucToVote" type="button">🗳️ 直接進入投票（主持人）</button></div>';
-  }
-  html += ucEliminatedText() + lobbyBtnHtml();
+  html += ucScoreLineHtml() + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
-  panelBtn('ucDone', function () {
+  bindUcWordCard();
+  panelBtn('ucToVote', function () {
+    if (paused || !ucState || ucState.phase !== 'describe') return;
     sfx('click');
-    if (paused) return;
-    if (game.hostId === myId) ucAdvance();
-    else broadcast({ type: 'uc-describe-done' });
+    if (game.hostId === myId) { ucStartVote(); return; }
+    broadcast({ type: 'uc-to-vote' });
+    var b = $('ucToVote');
+    if (b) { b.disabled = true; b.textContent = '⏳ 已送出，等主持人開始投票…'; }
   });
-  panelBtn('ucSkip', function () { if (!paused && game.hostId === myId) { sfx('click'); ucAdvance(); } });
-  panelBtn('ucToVote', function () { if (!paused && game.hostId === myId) ucStartVote(); });
   ucScheduleDescribe();
 }
 function ucScheduleDescribe() {
   if (!ucState || ucState.phase !== 'describe') return;
   var alive = ucAlive();
   if (!alive.length) return;
-  var turnId = alive[ucState.turn % alive.length];
-  var secs = ucDescribeSecs(game.players.length);
-  ucStartCountdown(secs, '⏱️ 描述倒數');
+  var secs = ucDescribeSecs(alive.length);
+  ucStartCountdown(secs, '⏱️ 發言時間（不催促，發言完按開始投票）剩');
   if (game.hostId !== myId) return;
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
-  var roundAt = ucState.round, turnAt = ucState.turn;
-  if (!ucPresent(turnId)) {
-    /* current describer is offline (start / next round / takeover):
-       move on shortly instead of stalling the whole phase */
-    ucState.describeTimer = after(700, function () {
-      if (!game || game.kind !== 'undercover' || game.hostId !== myId || !ucState ||
-          ucState.phase !== 'describe' || ucState.round !== roundAt || ucState.turn !== turnAt) return;
-      ucAdvance();
-    });
-    return;
-  }
+  var roundAt = ucState.round;
   ucState.describeTimer = after(secs * 1000, function () {
     if (!game || game.kind !== 'undercover' || game.hostId !== myId || !ucState ||
-        ucState.phase !== 'describe' || ucState.round !== roundAt || ucState.turn !== turnAt) return;
-    showToast('⏰ 描述時間到<span class="sub">換下一位</span>', 1800);
-    ucAdvance();
+        ucState.phase !== 'describe' || ucState.round !== roundAt) return;
+    showToast('⏰ 發言時間到<span class="sub">開始投票</span>', 1800);
+    ucStartVote();
   });
 }
 function ucAdvance() {
+  /* v79 legacy shim: describe no longer advances turn by turn */
   if (!ucState || ucState.phase !== 'describe' || paused) return;
-  if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
-  var alive = ucAlive();
-  ucState.turn++;
-  while (ucState.turn < alive.length && !ucPresent(alive[ucState.turn])) ucState.turn++;
-  if (ucState.turn >= alive.length) { ucStartVote(); return; }
-  broadcast({ type: 'uc-turn', turn: ucState.turn });
-  showUndercover();
+  if (game.hostId === myId) ucStartVote();
 }
 function ucStartVote() {
   if (!ucState || paused) return;
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
   ucState.phase = 'vote';
-  ucState.votes = {}; ucState.voted = false;
+  ucState.votes = {}; ucState.voted = false; ucState.pick = null;
   broadcast({ type: 'uc-phase', phase: 'vote' });
   showUcVote();
 }
@@ -6538,51 +6762,94 @@ function showUcVote() {
   if (!ucState) return;
   ucState.phase = 'vote';
   var alive = ucAlive();
+  if (ucState.votes[myId]) { ucState.voted = true; ucState.pick = ucState.votes[myId]; }
   if (amSpectator() || isDisplay) {
     showPanel('<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' + ucSetupText() +
       '<div class="pBody">誰的詞跟大家不一樣？</div>' +
-      '<div class="pSub">📱 用手機點你懷疑的人，票最高的人淘汰</div>' +
+      '<div class="pSub">📱 手機選好懷疑的人，按「確定投票」才送出；不淘汰，比積分</div>' +
       '<div class="pOpts ucOpts">' + alive.map(function (id) {
         return '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
-      }).join('') + '</div>' + ucEliminatedText() +
+      }).join('') + '</div>' +
       '<div class="pSub" id="ucTimer"></div><div class="pSub" id="ucVoteStatus"></div>' +
+      ucScoreLineHtml() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : ''));
     updateUcVoteStatus();
     ucScheduleVoteTimeout();
     return;
   }
-  var eliminatedMe = alive.indexOf(myId) < 0;
+  var inGame = alive.indexOf(myId) >= 0;
   var html = '<div class="pTitle">🕵️ 誰是臥底 · 投票階段</div>' + ucSetupText() +
-    '<div class="pBody">誰的詞跟大家不一樣？</div>' +
-    '<div class="pSub">你的詞：<b style="color:#ffe9a3">' + esc(myUcWord()) + '</b>' +
-    (eliminatedMe ? ' · 你已被淘汰，旁觀投票' : ' · 點你懷疑的人，票最高淘汰') + '</div>';
-  if (!eliminatedMe) {
+    '<div class="pBody">誰的詞跟大家不一樣？</div>' + ucWordCardHtml() +
+    '<div class="pSub">' +
+    (inGame ? '點你懷疑的人（可改選），選好按確定才送出' : '旁觀投票') + '</div>';
+  if (inGame) {
     html += '<div class="pOpts ucOpts">' +
       alive.map(function (id) {
-        return id === myId
-          ? '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>'
-          : '<button class="pBtn" type="button" data-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
-      }).join('') + '</div>';
+        if (id === myId) {
+          return '<button class="pBtn" type="button" disabled>' + dotHtml(id) +
+            esc(playerLabel(id)) + '</button>';
+        }
+        var sel = ucState.pick === id;
+        return '<button class="pBtn' + (sel ? ' ucPickSel' : '') + '" type="button" ' +
+          'aria-pressed="' + (sel ? 'true' : 'false') + '"' +
+          (ucState.voted ? ' disabled' : '') +
+          ' data-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) +
+          (sel ? ' ✓' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pSub" id="ucPickHint"></div>' +
+      '<div class="pRow"><button class="pBtn primary" id="ucConfirmVote" type="button">' +
+      (ucState.voted ? '✅ 已投票' : '🗳️ 確定投票') + '</button></div>';
   }
-  html += ucEliminatedText() + '<div class="pSub" id="ucTimer"></div><div class="pSub" id="ucVoteStatus"></div>';
+  html += '<div class="pSub" id="ucTimer"></div><div class="pSub" id="ucVoteStatus"></div>' +
+    ucScoreLineHtml();
   if (game.hostId === myId) html += '<div><button class="pClose" id="ucReveal" type="button">📢 公布結果（主持人）</button></div>';
   html += lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
+  bindUcWordCard();
+  function paintPick() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-suspect]'), function (x) {
+      var on = x.getAttribute('data-suspect') === ucState.pick;
+      x.classList.toggle('ucPickSel', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var id = x.getAttribute('data-suspect');
+      x.innerHTML = dotHtml(id) + esc(playerLabel(id)) + (on ? ' ✓' : '');
+      x.disabled = !!ucState.voted;
+    });
+    var hint = $('ucPickHint'), btn = $('ucConfirmVote');
+    if (hint) {
+      hint.innerHTML = ucState.voted
+        ? '✅ 已送出，不能改票，等其他人投票…'
+        : (ucState.pick
+          ? '已選 <b>' + esc(playerLabel(ucState.pick)) + '</b>，按「確定投票」才送出（還可以改選）'
+          : '還沒選，先點一個你懷疑的人');
+    }
+    if (btn) {
+      btn.disabled = !!ucState.voted || !ucState.pick;
+      btn.textContent = ucState.voted ? '✅ 已投票' : '🗳️ 確定投票';
+    }
+  }
   Array.prototype.forEach.call(document.querySelectorAll('[data-suspect]'), function (b) {
     b.addEventListener('click', function () {
       if (amSpectator() || isDisplay || ucState.voted || paused) return;
-      ucState.voted = true;
-      var target = b.getAttribute('data-suspect');
-      ucState.votes[myId] = target;
-      b.classList.add('wrong');
-      Array.prototype.forEach.call(document.querySelectorAll('[data-suspect]'), function (x) { x.disabled = x !== b; });
+      ucState.pick = b.getAttribute('data-suspect');
       sfx('click');
-      broadcast({ type: 'uc-vote', target: target });
-      updateUcVoteStatus();
-      if (game.hostId === myId) ucMaybeReveal();
+      paintPick();
     });
   });
+  panelBtn('ucConfirmVote', function () {
+    if (amSpectator() || isDisplay || ucState.voted || paused) return;
+    var target = ucState.pick;
+    if (!target || target === myId || ucAlive().indexOf(target) < 0) return;
+    ucState.voted = true;
+    ucState.votes[myId] = target;
+    sfx('click');
+    paintPick();
+    broadcast({ type: 'uc-vote', target: target });
+    updateUcVoteStatus();
+    if (game.hostId === myId) ucMaybeReveal();
+  });
+  paintPick();
   panelBtn('ucReveal', function () { if (!paused && game.hostId === myId) ucReveal(); });
   updateUcVoteStatus();
   ucScheduleVoteTimeout();
@@ -6613,109 +6880,118 @@ function ucMaybeReveal() {
 function ucReveal() {
   if (!ucState || ucState.phase === 'result' || ucState.phase === 'done') return;
   ucClearPhaseTimers();
-  var alive = ucAlive();
-  var tally = {};
-  Object.keys(ucState.votes).forEach(function (voter) {
-    if (alive.indexOf(voter) >= 0 && alive.indexOf(ucState.votes[voter]) >= 0) {
-      tally[ucState.votes[voter]] = (tally[ucState.votes[voter]] || 0) + 1;
-    }
+  var scored = ucPointsFor(game.players, ucState.undercovers, ucState.votes);
+  var scoresAfter = {};
+  game.players.forEach(function (id) {
+    scoresAfter[id] = (ucState.scores[id] || 0) + (scored.points[id] || 0);
   });
-  var max = Math.max.apply(null, [0].concat(Object.keys(tally).map(function (k) { return tally[k]; })));
-  var top = Object.keys(tally).filter(function (k) { return tally[k] === max && max > 0; });
-  var elim = top.length === 1 ? top[0] : null;
-  var aliveAfter = elim ? alive.filter(function (id) { return id !== elim; }) : alive.slice();
-  var result = { votes: ucState.votes, elim: elim, tie: !elim, noVotes: max === 0, alive: aliveAfter,
-    winner: elim ? ucWinnerFor(aliveAfter) : null, round: ucState.round };
+  var result = { votes: Object.assign({}, ucState.votes), tally: scored.tally,
+    max: scored.max, points: scored.points, scores: scoresAfter,
+    undercovers: ucState.undercovers.slice(), pairIdx: ucState.pairIdx,
+    round: ucState.round, totalRounds: ucState.totalRounds,
+    final: ucState.round >= ucState.totalRounds };
   broadcast({ type: 'uc-result', result: result });
   showUcResult(result);
 }
-function ucNextRound(round, alive, eliminated) {
+function ucNextRound(round, scores) {
   if (!ucState) return;
   ucClearPhaseTimers();
+  if (scores && typeof scores === 'object') ucState.scores = Object.assign({}, scores);
   ucState.round = round;
-  ucState.alive = alive.slice();
-  ucState.eliminated = eliminated.slice();
+  var setup = ucSetup(game.players, game.seed, round);
+  ucState.undercovers = setup.undercovers;
+  ucState.pairIdx = setup.pairIdx;
+  ucState.alive = game.players.slice();
+  ucState.eliminated = [];
   ucState.turn = 0;
-  ucState.votes = {}; ucState.voted = false;
+  ucState.votes = {}; ucState.voted = false; ucState.pick = null;
   ucState.lastResult = null;
   showUndercover();
 }
 function showUcResult(result) {
   if (!ucState || !result) return;
   ucClearPhaseTimers();
-  var votes = result.votes || {};
+  var already = ucState.lastResult && ucState.lastResult.round === result.round &&
+    (ucState.phase === 'result' || ucState.phase === 'done');
   ucState.lastResult = result;
-  ucState.alive = (result.alive || ucAlive()).slice();
-  if (result.elim && ucState.eliminated.indexOf(result.elim) < 0) ucState.eliminated.push(result.elim);
-  ucState.phase = result.winner ? 'done' : 'result';
-  var tally = {};
-  Object.keys(votes).forEach(function (voter) { tally[votes[voter]] = (tally[votes[voter]] || 0) + 1; });
+  ucState.round = result.round || ucState.round;
+  if (result.totalRounds) ucState.totalRounds = result.totalRounds;
+  if (result.undercovers) ucState.undercovers = result.undercovers.slice();
+  if (result.pairIdx != null) ucState.pairIdx = result.pairIdx;
+  if (result.scores) ucState.scores = Object.assign({}, result.scores);
+  ucState.alive = game.players.slice();
+  ucState.phase = result.final ? 'done' : 'result';
   var pair = UC_PAIRS[ucState.pairIdx] || ['臥底詞', '平民詞'];
-  var rows = game.players.map(function (id) {
-    var gone = ucState.eliminated.indexOf(id) >= 0;
-    var flipRow = id === result.elim || (result.winner && ucIsUnder(id));
-    return '<div' + (flipRow ? ' class="ucElimRow"' : '') + '>' + dotHtml(id) + esc(playerLabel(id)) +
-      (result.winner && ucIsUnder(id) ? ' 🕵️ <b style="color:#ff8fa3">臥底</b>' : '') +
-      (gone ? '（已淘汰）' : '') + ' — ' + (tally[id] || 0) + ' 票</div>';
+  var tally = result.tally || {};
+  var points = result.points || {};
+  var ranked = game.players.slice().sort(function (a, b) {
+    return ((ucState.scores[b] || 0) - (ucState.scores[a] || 0)) ||
+      ((tally[b] || 0) - (tally[a] || 0));
+  });
+  var rows = ranked.map(function (id, idx) {
+    var under = ucState.undercovers.indexOf(id) >= 0;
+    return '<div' + (under ? ' class="ucElimRow"' : '') + '>' +
+      (idx + 1) + '. ' + dotHtml(id) + esc(playerLabel(id)) +
+      (under ? ' 🕵️ <b style="color:#ff8fa3">臥底</b>' : '') +
+      ' — ' + (tally[id] || 0) + ' 票 · 本輪 +' + (points[id] || 0) +
+      ' 分 · 累計 <b>' + (ucState.scores[id] || 0) + '</b> 分</div>';
   }).join('');
-  var head, sub;
-  if (result.winner === 'civ') {
-    head = '🎉 平民獲勝！臥底全部出局';
-    sub = '平民詞「' + pair[1] + '」· 臥底詞「' + pair[0] + '」';
-  } else if (result.winner === 'under') {
-    head = '😈 臥底獲勝！臥底人數已不少於平民';
-    sub = '平民詞「' + pair[1] + '」· 臥底詞「' + pair[0] + '」';
-  } else if (result.tie && (result.noVotes || !Object.keys(votes).length)) {
-    head = '🤝 沒人投票，沒有人淘汰';
-    sub = '再描述一輪，重新投票';
-  } else if (result.tie) {
-    head = '🤝 平票，沒有人淘汰';
-    sub = '再描述一輪，重新投票';
+  var underNames = ucState.undercovers.map(function (id) {
+    return playerLabel(id);
+  }).join('、');
+  var head, sub = '平民詞「' + pair[1] + '」· 臥底詞「' + pair[0] + '」';
+  if (result.final) {
+    var topScore = ucState.scores[ranked[0]] || 0;
+    var champs = ranked.filter(function (id) {
+      return (ucState.scores[id] || 0) === topScore;
+    }).map(function (id) { return playerLabel(id); }).join('、');
+    head = '🏆 最終排名，冠軍：' + champs + '（' + topScore + ' 分）';
+    sub += ' · 本輪臥底：' + underNames;
   } else {
-    head = '🚪 ' + playerLabel(result.elim) + ' 被淘汰，是' + (ucIsUnder(result.elim) ? '🕵️ 臥底！' : '平民…');
-    var underLeft = ucAlive().filter(function (id) { return ucIsUnder(id); }).length;
-    sub = '還剩 ' + ucAlive().length + ' 人，臥底還有 ' + underLeft + ' 人，繼續抓！';
+    head = '🕵️ 本輪臥底是：' + underNames;
+    sub += ' · 不淘汰，下一輪換新詞、重新分配臥底';
   }
   var action = '';
   if (amSpectator()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  else if (result.winner && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
-  else if (result.winner) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
-  else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪描述</button></div>';
+  else if (result.final && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
+  else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪（換新詞）</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
-  if (!result.winner && game.hostId === myId &&
+  if (!result.final && game.hostId === myId &&
       (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
        (typeof demoMode !== 'undefined' && demoMode))) {
     var ucRoundAt = ucState.round;
     after(3500, function () {
       if (!game || game.kind !== 'undercover' || !ucState || ucState.phase !== 'result' ||
           ucState.round !== ucRoundAt || game.hostId !== myId) return;
-      var nxt = { round: ucState.round + 1, alive: ucAlive(), eliminated: ucState.eliminated.slice() };
-      broadcast({ type: 'uc-next', round: nxt.round, alive: nxt.alive, eliminated: nxt.eliminated });
-      ucNextRound(nxt.round, nxt.alive, nxt.eliminated);
+      broadcast({ type: 'uc-next', round: ucRoundAt + 1, scores: ucState.scores });
+      ucNextRound(ucRoundAt + 1, ucState.scores);
     });
   }
-  showPanel('<div class="pTitle">🕵️ 誰是臥底 · 第 ' + ucState.round + ' 輪結果</div>' + ucSetupText() +
+  showPanel('<div class="pTitle">🕵️ 誰是臥底 · 第 ' + ucState.round + ' / ' +
+    ucState.totalRounds + ' 輪結果</div>' + ucSetupText() +
     '<div class="pBody ucHeadPop">' + esc(head) + '</div>' +
     '<div class="pSub">' + esc(sub) + '</div>' +
+    '<div class="pSub">平民投中臥底 +2 分 · 臥底沒被抓到最高票 +3 分，被抓到 0 分</div>' +
     '<div class="revealList">' + rows + '</div>' + action + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('ucAgain', function () { startGameBroadcast('undercover'); });
   panelBtn('ucContinue', function () {
-    var next = { round: ucState.round + 1, alive: ucAlive(), eliminated: ucState.eliminated.slice() };
-    broadcast({ type: 'uc-next', round: next.round, alive: next.alive, eliminated: next.eliminated });
-    ucNextRound(next.round, next.alive, next.eliminated);
+    broadcast({ type: 'uc-next', round: ucState.round + 1, scores: ucState.scores });
+    ucNextRound(ucState.round + 1, ucState.scores);
   });
-  if (result.winner && !amSpectator() && !isDisplay && !ucState.scored &&
-      !hasScored(scoredKeyFor('undercover'), myId)) {
-    ucState.scored = true;
-    if (result.winner === 'civ' && !ucIsUnder(myId)) { addScore(2, scoredKeyFor('undercover')); sfx('win'); confetti(); }
-    else if (result.winner === 'under' && ucIsUnder(myId)) { addScore(4, scoredKeyFor('undercover')); sfx('win'); confetti(); }
-    else { markScored(scoredKeyFor('undercover'), myId); broadcastScore(scoredKeyFor('undercover')); sfx('reveal'); }
-  } else {
-    sfx(result.elim && ucIsUnder(result.elim) ? 'win' : 'reveal');
+  if (!already && !amSpectator() && !isDisplay &&
+      game.players.indexOf(myId) >= 0) {
+    var myPts = points[myId] || 0;
+    var key = scoredKeyFor('undercover', 'r' + result.round);
+    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
+    else if (!hasScored(key, myId)) {
+      markScored(key, myId); broadcastScore(key); sfx('reveal');
+    }
+  } else if (!already) {
+    sfx('reveal');
   }
 }
-
 /* ================= 🎨 你畫我猜 ================= */
 var DRAW_WORDS = [
   '大象', '飛機', '雨傘', '香蕉', '眼鏡', '吉他', '城堡', '機器人', '冰淇淋', '火山',
@@ -9266,6 +9542,13 @@ function applyMemState(msg) {
   memState.tick = setInterval(memTick, 250);
   memTick();
 }
+function memSparkHtml() {
+  var pts = [[-24,-18],[0,-30],[24,-18],[-30,8],[30,8],[-14,24],[14,24]];
+  return pts.map(function (pt, i) {
+    return '<span class="memSpark" style="--si:' + i + ';--sx:' + pt[0] +
+      ';--sy:' + pt[1] + '"></span>';
+  }).join('');
+}
 function showMemPanel() {
   if (!memState) return;
   var turnId = memTurnId();
@@ -9287,7 +9570,8 @@ function showMemPanel() {
     var justMatched = isMatched && prevMatched && !prevMatched[idx];
     var renderOpen = flipping ? !face : face;
     return '<button class="memCard' + (isMatched ? ' matched' : '') +
-      (renderOpen ? ' is-open' : '') + (flipping ? ' flipping' : '') +
+      (renderOpen ? ' is-open' : '') +
+      (flipping ? ' flipping ' + (face ? 'flipping-open' : 'flipping-closed') : '') +
       (justMatched ? ' justMatched' : '') +
       (memState.sel === idx ? ' sel' : '') +
       '" type="button" data-card="' + idx + '"' +
@@ -9295,9 +9579,10 @@ function showMemPanel() {
       ((myTurn && !face && memState.open.length < 2) ? '' : ' disabled') +
       ' aria-label="' + (face ? '已翻開' : '蓋著的牌') + '">' +
       '<span class="memInner">' +
-      '<span class="memFace memFront">✦</span>' +
-      '<span class="memFace memBack">' + MEM_SYMBOLS[sym] + '</span>' +
-      '</span></button>';
+      '<span class="memFace memFront"><span class="memCoverArt">🎄</span></span>' +
+      '<span class="memFace memBack"><span class="memSymbol">' +
+      MEM_SYMBOLS[sym] + '</span>' + (justMatched ? memSparkHtml() : '') +
+      '</span></span></button>';
   }).join('');
   memState.renderedFace = memState.deck.map(function (_, idx) {
     return !!(memState.matched[idx] || memState.open.indexOf(idx) >= 0);
@@ -9312,7 +9597,67 @@ function showMemPanel() {
     : '👉 輪到你！點兩張牌翻開湊對';
   else status = '👀 現在輪到 <b>' + esc(playerLabel(turnId)) + '</b>' +
     (amSpectator() ? '（你本局觀戰，結束回大廳自動一起玩）' : '，看他翻牌');
-  var html = '<div class="pTitle">🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
+  /* v78: update the existing board in place — only the cards whose
+     face changed get the flip transition, the other 70-118 cards are
+     not rebuilt, so the board never flickers on phone or projector. */
+  var existBoard = document.querySelector('.memBoard');
+  var existCards = existBoard ? existBoard.querySelectorAll('[data-card]') : [];
+  if (existBoard && existCards.length === memState.deck.length &&
+      $('memTitle') && $('memStatus') && $('memList') &&
+      $('panelWrap').classList.contains('show')) {
+    $('memTitle').textContent = '🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
+      memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' +
+      memState.pairs + ' 對';
+    $('memStatus').innerHTML = status;
+    memState.lastRemainSec = null;
+    var toFlip = [];
+    Array.prototype.forEach.call(existCards, function (b) {
+      var idx = Number(b.getAttribute('data-card'));
+      var isMatched = !!memState.matched[idx];
+      var isOpen = memState.open.indexOf(idx) >= 0;
+      var face = isMatched || isOpen;
+      var flipping = prevFace && prevFace[idx] !== face;
+      var justMatched = isMatched && prevMatched && !prevMatched[idx];
+      b.classList.toggle('matched', isMatched);
+      b.classList.toggle('sel', memState.sel === idx);
+      b.classList.remove('justMatched', 'flipping', 'flipping-open', 'flipping-closed');
+      var back = b.querySelector('.memBack');
+      if (back) {
+        Array.prototype.forEach.call(back.querySelectorAll('.memSpark'),
+          function (sp) { sp.remove(); });
+        if (justMatched) {
+          b.classList.add('justMatched');
+          back.insertAdjacentHTML('beforeend', memSparkHtml());
+          setTimeout(function () { b.classList.remove('justMatched'); }, 920);
+        }
+      }
+      if (flipping) {
+        b.classList.add('flipping', face ? 'flipping-open' : 'flipping-closed');
+        toFlip.push({ b: b, face: face });
+      } else {
+        b.classList.toggle('is-open', face);
+      }
+      b.disabled = !(myTurn && !face && memState.open.length < 2);
+      b.setAttribute('aria-label', face ? '已翻開' : '蓋著的牌');
+    });
+    if (toFlip.length) {
+      void existBoard.offsetHeight; /* commit starting transforms */
+      requestAnimationFrame(function () {
+        toFlip.forEach(function (f) {
+          if (!f.b.isConnected) return;
+          f.b.classList.toggle('is-open', f.face);
+          setTimeout(function () {
+            f.b.classList.remove('flipping', 'flipping-open', 'flipping-closed');
+          }, 580);
+        });
+      });
+    }
+    document.body.classList.add('memOpen');
+    memState.listSig = '';
+    updateMemList();
+    return;
+  }
+  var html = '<div class="pTitle" id="memTitle">🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
     memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' + memState.pairs + ' 對</div>' +
     '<div class="pSub" id="memStatus">' + status + '</div>' +
     '<div class="memBoard' + (memState.pairs >= 60 ? ' denser' : (memState.pairs >= 50 ? ' dense' : '')) +
@@ -11039,6 +11384,11 @@ function botAward(botId, pts, key) {
     if (game && (key.indexOf(':end:') >= 0 || /:(ww|uc):/.test(key))) {
       if (hasScored(scoredKeyFor(game.kind), botId)) return;
       markScored(scoredKeyFor(game.kind), botId);
+    } else if (game && game.kind === 'undercover' && key.indexOf(':ucr') >= 0) {
+      var um = key.match(/:ucr(\d+):/);
+      var uKey = scoredKeyFor('undercover', 'r' + (um ? um[1] : 0));
+      if (hasScored(uKey, botId)) return;
+      markScored(uKey, botId);
     } else if (game && game.kind === 'draw' && key.indexOf(':draw') >= 0) {
       var dm = key.match(/:drawD?(\d+):/);
       var dKey = scoredKeyFor('draw', 'draw' + (dm ? dm[1] : 0));
@@ -11092,10 +11442,10 @@ function botScoreTick() {
         ? { id: reactState.winnerId }
         : (reactState.claims || []).slice().sort(function (x, y) { return x.elapsed - y.elapsed; })[0];
       if (winner && winner.id === id) botAward(id, 2, seedKey + 'react' + reactState.round + ':' + id);
-    } else if (game.kind === 'undercover' && ucState && ucState.lastResult && ucState.lastResult.winner) {
-      var under = ucIsUnder(id);
-      botAward(id, ucState.lastResult.winner === 'under' ? (under ? 4 : 0) : (under ? 0 : 2),
-        seedKey + 'uc:' + id);
+    } else if (game.kind === 'undercover' && ucState && ucState.lastResult &&
+        ucState.lastResult.points) {
+      botAward(id, ucState.lastResult.points[id] || 0,
+        seedKey + 'ucr' + ucState.lastResult.round + ':' + id);
     } else if (game.kind === 'draw' && drawState && drawState.resolved && drawState.claims.length) {
       var win = drawState.claims.slice().sort(function (x, y) { return x.elapsed - y.elapsed; })[0];
       if (win && win.id === id) botAward(id,
@@ -11260,10 +11610,11 @@ function botActTick() {
       botLiarAct(b, keyBase);
     } else if (kind === 'undercover' && ucState) {
       if (ucState.phase === 'describe') {
-        var aliveUc = ucAlive();
-        if (aliveUc[ucState.turn % aliveUc.length] === id &&
-            botDue(keyBase + 'ucd' + ucState.round + ':' + ucState.turn, 1600)) {
-          botEmit(id, { type: 'uc-describe-done' });
+        /* live speaking: bots only move the game on in demo/check,
+           where there is nobody speaking in the room */
+        if ((demoMode || checkMode) && ucAlive()[0] === id &&
+            botDue(keyBase + 'uctovote' + ucState.round, 1600)) {
+          botEmit(id, { type: 'uc-to-vote' });
         }
       } else if (ucState.phase === 'vote' && ucAlive().indexOf(id) >= 0 &&
           !ucState.votes[id]) {
@@ -11722,7 +12073,7 @@ function checkGameDone() {
   if (game.finished) return true;
   if (game.kind === 'password' && pwState && pwState.over) return true;
   if (game.kind === 'undercover' && ucState && ucState.lastResult &&
-      ucState.lastResult.winner) return true;
+      ucState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [raceState, trafficState, moleState, bombState,
     arrowState, memState, diceState];
@@ -13221,7 +13572,8 @@ function gameSnapshot() {
     delete snap.ww.type;
   } else if (game.kind === 'undercover' && ucState) {
     snap.phase = ucState.phase; snap.turn = ucState.turn; snap.votes = ucState.votes || {};
-    snap.ucRound = ucState.round; snap.alive = ucState.alive; snap.eliminated = ucState.eliminated;
+    snap.ucRound = ucState.round; snap.ucTotalRounds = ucState.totalRounds;
+    snap.ucScores = ucState.scores || {};
     snap.ucResult = ucState.lastResult;
   }
   return snap;
@@ -13534,12 +13886,16 @@ function initLateJoin(msg) {
     else showWerewolf();
     if (spectating) wwState.scored = true;
   } else if (game.kind === 'undercover') {
-    var ucSetupLate = ucSetup(game.players, game.seed);
+    var ucRoundLate = snap.ucRound || 1;
+    var ucSetupLate = ucSetup(game.players, game.seed, ucRoundLate);
     ucState = { undercovers: ucSetupLate.undercovers, pairIdx: ucSetupLate.pairIdx,
-      phase: snap.phase || 'describe', round: snap.ucRound || 1, turn: snap.turn || 0,
-      alive: (snap.alive || game.players).slice(), eliminated: (snap.eliminated || []).slice(),
+      phase: snap.phase || 'describe', round: ucRoundLate,
+      totalRounds: snap.ucTotalRounds || ucRoundsFor(game.players.length),
+      scores: snap.ucScores || {}, turn: snap.turn || 0,
+      alive: game.players.slice(), eliminated: [],
       votes: snap.votes || {}, voted: !!(snap.votes && snap.votes[myId]),
-      lastResult: snap.ucResult || null, scored: spectating || hasScored(scoredKeyFor('undercover'), myId),
+      pick: (snap.votes && snap.votes[myId]) || null,
+      lastResult: snap.ucResult || null, scored: spectating,
       tick: null, describeTimer: null, voteTimer: null, countRemainMs: 0 };
     if (ucState.phase === 'vote') showUcVote();
     else if ((ucState.phase === 'done' || ucState.phase === 'result') && snap.ucResult) showUcResult(snap.ucResult);
@@ -13836,21 +14192,16 @@ function handleMessage(msg) {
         showPasswordEnd(msg.loser, msg.secret, !!msg.alone);
       }
       break;
-    case 'uc-describe-done':
+    case 'uc-to-vote':
+      /* any alive player may end live speaking; host is authoritative */
       if (game && game.kind === 'undercover' && game.hostId === myId && ucState &&
-          ucAlive()[ucState.turn % ucAlive().length] === msg.id) ucAdvance();
-      break;
-    case 'uc-turn':
-      if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
-          ucState.phase === 'describe' && Number.isInteger(msg.turn) &&
-          msg.turn >= 0 && msg.turn < ucAlive().length) {
-        ucState.turn = msg.turn; showUndercover();
-      }
+          ucState.phase === 'describe' && !paused &&
+          ucAlive().indexOf(msg.id) >= 0) ucStartVote();
       break;
     case 'uc-phase':
       if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
           msg.phase === 'vote' && ucState.phase !== 'vote') {
-        ucState.votes = {}; ucState.voted = false;
+        ucState.votes = {}; ucState.voted = false; ucState.pick = null;
         showUcVote();
       }
       break;
@@ -13868,16 +14219,14 @@ function handleMessage(msg) {
       break;
     case 'uc-next':
       if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
-          Number.isInteger(msg.round) && msg.round > ucState.round &&
-          Array.isArray(msg.alive) && msg.alive.length &&
-          msg.alive.every(function (id, idx) {
-            return game.players.indexOf(id) >= 0 && msg.alive.indexOf(id) === idx;
-          }) &&
-          Array.isArray(msg.eliminated) &&
-          msg.eliminated.every(function (id) {
-            return game.players.indexOf(id) >= 0 && msg.alive.indexOf(id) < 0;
-          })) {
-        ucNextRound(msg.round, msg.alive, msg.eliminated);
+          Number.isInteger(msg.round) && msg.round === ucState.round + 1 &&
+          msg.round <= ucState.totalRounds &&
+          (msg.scores == null || (typeof msg.scores === 'object' &&
+            Object.keys(msg.scores).every(function (id) {
+              return game.players.indexOf(id) >= 0 &&
+                Number.isFinite(msg.scores[id]);
+            })))) {
+        ucNextRound(msg.round, msg.scores);
       }
       break;
     case 'draw-start':
@@ -14072,7 +14421,7 @@ function handleMessage(msg) {
       if (msg.msg && isBot(msg.msg.id) &&
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
-           'uc-describe-done', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
+           'uc-to-vote', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
            'ww-act'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
@@ -14215,11 +14564,7 @@ function electNewHost() {
     } else if (kind === 'undercover' && ucState) {
       if (ucState.phase === 'vote') { showUcVote(); ucMaybeReveal(); }
       else if ((ucState.phase === 'result' || ucState.phase === 'done') && ucState.lastResult) showUcResult(ucState.lastResult);
-      else {
-        var ucAliveT = ucAlive();
-        if (ucAliveT.length && !paused && !ucPresent(ucAliveT[ucState.turn % ucAliveT.length])) ucAdvance();
-        else showUndercover();
-      }
+      else showUndercover();
     } else if (kind === 'traffic' && trafficState && !trafficState.ended) {
       if (trafficState.phase === 'wait') {
         var trAt = Date.now() + 3200;
@@ -14329,11 +14674,8 @@ function removePeer(id) {
       }
       if (game.kind === 'rps') rpsMaybeReveal();
       if (game.kind === 'reaction') reactMaybeAllOut();
-      if (game.kind === 'undercover' && ucState) {
-        if (ucState.phase === 'vote') ucMaybeReveal();
-        var ucAliveNow = ucAlive();
-        if (ucState.phase === 'describe' && ucAliveNow.length &&
-            ucAliveNow[ucState.turn % ucAliveNow.length] === id) ucAdvance();
+      if (game.kind === 'undercover' && ucState && ucState.phase === 'vote') {
+        ucMaybeReveal();
       }
       if (game.kind === 'draw' && drawState && !drawState.resolved && drawState.round > 0) {
         if (drawState.drawer === id) {
