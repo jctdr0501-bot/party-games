@@ -259,9 +259,17 @@
     background: rgba(120,80,10,.55); }
 
   /* v26 werewolf + bots */
-  .botTools { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 18px; align-items: center; }
-  body.display .botTools { display: none !important; }
+  .botTools { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; align-items: center; }
+  body.display .botTools, body.display #settingsPanel { display: none !important; }
   .botTools .toolPill { font-size: 14px; padding: 8px 13px; }
+  /* v47: bot tools live inside the settings panel, not loose in the lobby */
+  #settingsPanel { display: none; margin: -8px 0 18px; padding: 14px 16px; border-radius: 18px;
+    background: rgba(16,12,44,.72); border: 1px solid rgba(0,209,255,.35); }
+  #settingsPanel.show { display: block; }
+  #settingsPanel .settingsHead { display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px; font-weight: 900; font-size: 16px; }
+  #settingsPanel .settingsSub { font-size: 13px; opacity: .8; font-weight: 700; margin-top: 10px; }
+  #panel .pBtn.wwNoTarget { opacity: .38; filter: grayscale(.9); cursor: not-allowed; }
   .wwScene { position: relative; height: 92px; border-radius: 20px; overflow: hidden;
     margin: 4px auto 12px; max-width: 640px; }
   .wwScene.wwNight { background: linear-gradient(180deg, #050816, #141b45 70%, #1d2a5e); }
@@ -1654,15 +1662,21 @@
     <button class="toolPill" id="ytRemoteBtn" type="button">🎵 投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
+    <button class="toolPill" id="settingsBtn" type="button" aria-expanded="false">⚙️ 設定</button>
   </div>
-  <div class="botTools">
+  <div id="settingsPanel" aria-label="設定">
+    <div class="settingsHead"><span>⚙️ 設定</span>
+      <button class="toolPill" id="settingsClose" type="button">✕ 關閉</button></div>
+    <div class="botTools">
     <button class="toolPill" id="botFill6" type="button">🤖 補到 6 人</button>
     <button class="toolPill" id="botFill12" type="button">🤖 補到 12 人</button>
     <button class="toolPill" id="botFill25" type="button">🤖 補到 25 人</button>
     <button class="toolPill" id="botRemove" type="button">移除機器人</button>
     <button class="toolPill" id="botDemo" type="button">🤖 機器人示範</button>
     <button class="toolPill" id="botCheck" type="button">🔍 自動檢查</button>
-    <span id="botCount" style="font-size:14px;font-weight:800;opacity:.9"></span>
+      <span id="botCount" style="font-size:14px;font-weight:800;opacity:.9"></span>
+    </div>
+    <div class="settingsSub">🤖 機器人測試工具：補人、示範與自動檢查都在這裡，正式玩不用打開。</div>
   </div>
   <div id="voteCountdown" aria-live="polite"></div>
   <div id="grid"></div>
@@ -1723,7 +1737,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v46 · 2026-12-16</div>
+<div id="version">v47 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -7641,7 +7655,9 @@ function wwWolfTarget(actions, alive, roles) {
   Object.keys(actions || {}).forEach(function (id) {
     if (roles[id] !== 'wolf' || alive.indexOf(id) < 0) return;
     var t = actions[id] && actions[id].target;
-    if (t && alive.indexOf(t) >= 0) tally[t] = (tally[t] || 0) + 1;
+    /* v47: a wolf can never kill a wolf teammate, even from a stale or
+       modified client that still sends one */
+    if (t && alive.indexOf(t) >= 0 && roles[t] !== 'wolf') tally[t] = (tally[t] || 0) + 1;
   });
   var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
   return top.length ? top[0] : null;
@@ -7796,6 +7812,10 @@ function wwProcessAct(by, msg) {
   if (!hunterPhase && !wwIsAlive(by)) return;
   if (hunterPhase && wwState.roles[by] !== 'hunter' && !wwIsAlive(by)) return;
   var target = msg.target && wwIsAlive(msg.target) ? msg.target : null;
+  /* v47: host rejects wolf-on-wolf; recorded as no target so the acted
+     count (public, anti-peek) still matches everyone else */
+  if (wwState.phase === 'wolf' && wwState.roles[by] === 'wolf' &&
+      target && wwState.roles[target] === 'wolf') target = null;
   if (wwState.phase === 'vote') {
     if (wwState.votes[by] !== undefined) return;
     wwState.votes[by] = target;
@@ -7955,8 +7975,12 @@ function showWerewolf() {
     if (!meAlive && phase === 'hunter') {
       html += '<div class="pSub">你已出局，但可以決定要不要開槍（全員介面相同）</div>';
     }
+    var iAmWolf = phase === 'wolf' && wwRoleOf(myId) === 'wolf';
     html += '<div class="pOpts wwOpts">' + wwState.alive.map(function (id) {
-      return '<button class="pBtn" type="button" data-ww-target="' + id + '">' +
+      var noTarget = iAmWolf && wwState.roles[id] === 'wolf';
+      return '<button class="pBtn' + (noTarget ? ' wwNoTarget' : '') +
+        '" type="button" data-ww-target="' + id + '"' +
+        (noTarget ? ' disabled aria-disabled="true"' : '') + '>' +
         dotHtml(id) + esc(playerLabel(id)) + '</button>';
     }).join('') + '</div>';
     if (phase === 'witch') {
@@ -8043,6 +8067,8 @@ function showWerewolf() {
     b.addEventListener('click', function () {
       if (wwState.myActed || paused) return;
       var t = b.getAttribute('data-ww-target') || null;
+      if (phase === 'wolf' && wwRoleOf(myId) === 'wolf' && t &&
+          wwState.roles[t] === 'wolf') return; /* v47: no wolf-on-wolf */
       if (phase === 'witch') {
         selTarget = t;
         Array.prototype.forEach.call(document.querySelectorAll('[data-ww-target]'), function (x) {
@@ -9625,6 +9651,16 @@ $('projBtn').addEventListener('click', function () {
 updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
 $('ytRemoteNextBtn').addEventListener('click', function () { sendYtRemote('next'); });
+function setSettingsOpen(open) {
+  var panel = $('settingsPanel');
+  if (panel) panel.classList.toggle('show', !!open);
+  var btn = $('settingsBtn');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+$('settingsBtn').addEventListener('click', function () {
+  setSettingsOpen(!$('settingsPanel').classList.contains('show'));
+});
+$('settingsClose').addEventListener('click', function () { setSettingsOpen(false); });
 $('botFill6').addEventListener('click', function () { addBotsTo(6); });
 $('botFill12').addEventListener('click', function () { addBotsTo(12); });
 $('botFill25').addEventListener('click', function () { addBotsTo(25); });
@@ -10799,7 +10835,7 @@ if (needsRoom) {
     $('grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800;line-height:1.7;padding:28px 12px">📱 掃大螢幕 QR code 加入<br><span style="font-size:15px;opacity:.85">或請朋友傳這次的邀請連結給你</span></div>';
   }
   $('voteBar').style.display = 'none';
-  document.querySelectorAll('.lobbyTools, .botTools').forEach(function (el) {
+  document.querySelectorAll('.lobbyTools, .botTools, #settingsPanel').forEach(function (el) {
     el.style.display = 'none';
   });
   $('reactions').style.display = 'none';
