@@ -1213,7 +1213,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v39 · 2026-12-16</div>
+<div id="version">v40 · 2026-12-16</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2024,14 +2024,16 @@ function startGameBroadcast(kind, opts) {
   var seed = (Math.random() * 1e9) | 0;
   var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
   var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
-    demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId };
+    demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
+    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual };
   broadcast(startMsg);
   /* retry once: a projector that missed the first copy (broker hiccup)
      still joins the same game; receivers dedupe by kind+seed */
   setTimeout(function () {
     if (game && game.kind === kind && game.seed === seed) {
       broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
-        demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId });
+        demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
+        wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual });
     }
   }, 900);
   initGame(kind, myId, seed, players, opts);
@@ -2076,6 +2078,14 @@ function initGame(kind, hostId, seed, players, opts) {
   resetScores();
   updateScoreboard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
+  /* v40: werewolf pauses projector music + speaks from projector;
+     any other game (incl. direct transition) restores music first.
+     Host's manual voice choice rides game-start so the projector does
+     not speak the first prompt before presence sync catches up. */
+  if (kind === 'werewolf' && opts.wwVoiceManual && opts.wwVoice) {
+    wwSetVoiceMode(opts.wwVoice, true, { manual: true });
+  }
+  if (kind === 'werewolf') wwEnterGameAudio(); else wwExitGameAudio();
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
@@ -2104,6 +2114,7 @@ function toLobby(remote) {
   trafficState = moleState = bombState = arrowState = memState = null;
   wwState = null;
   demoMode = false;
+  wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
   hidePanel();
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
     showCheckReport(remoteReportRun, true);
@@ -6267,14 +6278,17 @@ var WW_PROMPTS = {
   end: '遊戲結束'
 };
 /* v27 voice: public prompts only, identical content for every role.
-   Default output is the HOST phone (projector already plays YouTube
-   music); other phones stay silent so there is no chorus. Host is a
-   public role, so which device speaks leaks nothing about identities.
-   Modes: 'phone' (host phone, default) / 'display' / 'off'. */
-var wwVoiceMode = 'phone';
+   v40: entering werewolf auto-pauses projector YouTube music and the
+   voice comes from the PROJECTOR; returning to the lobby resumes the
+   music. A manual switch (phone / off / display) is never overridden
+   by that automation in this or later werewolf games.
+   Modes: 'display' (projector, werewolf default) / 'phone' / 'off'. */
+var wwVoiceMode = 'display';
+var wwVoiceManual = false; /* user explicitly chose a mode; auto must not fight it */
 try {
   var savedVoice = localStorage.getItem('partyWwVoice');
   if (['phone', 'display', 'off'].indexOf(savedVoice) >= 0) wwVoiceMode = savedVoice;
+  wwVoiceManual = localStorage.getItem('partyWwVoiceManual') === '1';
 } catch (e) {}
 var wwVoiceUnlocked = false;
 function wwVoiceModeLabel() {
@@ -6295,8 +6309,15 @@ function updateWwVoiceButtons() {
   var st = $('wwVoiceStatus');
   if (st) {
     if (wwVoiceMode === 'off') st.textContent = '🔇 狼人殺語音已關閉（看投影文字）';
-    else if (wwVoiceMode === 'display') st.textContent = '🔊 狼人殺語音由投影播放' +
-      (isDisplay && !wwVoiceUnlocked ? '（尚未開啟，請點投影畫面）' : '');
+    else if (wwVoiceMode === 'display') {
+      var dispPeer = null;
+      peers.forEach(function (peer) { if (peer.display) dispPeer = peer; });
+      var dispUnlocked = isDisplay ? wwVoiceUnlocked : !!(dispPeer && dispPeer.wwUnlocked);
+      st.textContent = '🔊 狼人殺語音由投影播放' +
+        (!isDisplay && !dispPeer ? ' · ⚠️ 還沒開投影模式（或手機切回主持手機播）'
+          : dispUnlocked ? ' · 已開啟'
+          : ' · ⚠️ 尚未開啟，請點投影畫面授權');
+    }
     else {
       var hostId = game ? game.hostId : null;
       var hostUnlocked = hostId === myId ? wwVoiceUnlocked
@@ -6399,20 +6420,47 @@ function wwUnlockVoice(test) {
     showToast('⚠️ 這台裝置沒有中文語音<span class="sub">投影文字提示照常顯示</span>', 3600);
   }
 }
-function wwSetVoiceMode(mode, remote) {
+function wwSetVoiceMode(mode, remote, opts) {
   if (['phone', 'display', 'off'].indexOf(mode) < 0) return;
+  opts = opts || {};
+  /* Legacy remote ww-voice messages only ever came from a manual tap. */
+  if (opts.manual || (remote && !opts.auto)) wwVoiceManual = true;
   wwVoiceMode = mode;
-  try { localStorage.setItem('partyWwVoice', mode); } catch (e) {}
+  try {
+    localStorage.setItem('partyWwVoice', mode);
+    localStorage.setItem('partyWwVoiceManual', wwVoiceManual ? '1' : '0');
+  } catch (e) {}
   if (mode === 'off') wwCancelVoice();
   updateWwVoiceButtons();
-  if (!remote) broadcast({ type: 'ww-voice', mode: mode });
-  /* Became the speaker via a remote switch: read the current phase if
-     this device has not announced it yet. */
+  if (!remote && !opts.localOnly) {
+    broadcast({ type: 'ww-voice', mode: mode, manual: wwVoiceManual });
+  }
+  /* Became the speaker via a remote/auto switch: read the current phase
+     if this device has not announced it yet. */
   else if (mode !== 'off') wwAnnouncePhase(false);
+}
+/* v40 audio choreography. Every device applies the auto switch locally
+   on game entry (no broadcast, so one phone's automation can never
+   override another phone's manual choice); manual choices broadcast
+   with manual:true and win everywhere until the lobby. */
+function wwEnterGameAudio() {
+  if (!wwVoiceManual && wwVoiceMode !== 'display') {
+    wwSetVoiceMode('display', false, { auto: true, localOnly: true });
+  }
+  updateWwVoiceButtons();
+  if (isDisplay) ytSuspendForWerewolf();
+}
+function wwExitGameAudio() {
+  wwCancelVoice();
+  if (isDisplay) ytResumeAfterWerewolf();
+  /* Manual voice choice deliberately persists across games/lobby:
+     automation only supplies the projection default when the user
+     has never explicitly chosen phone/off/display. */
+  updateWwVoiceButtons();
 }
 function wwCycleVoiceMode() {
   var next = wwVoiceMode === 'phone' ? 'display' : (wwVoiceMode === 'display' ? 'off' : 'phone');
-  wwSetVoiceMode(next, false);
+  wwSetVoiceMode(next, false, { manual: true });
   if (next === 'phone') wwUnlockVoice(true);
   else showToast('🐺 狼人殺語音：' + wwVoiceModeLabel() +
     '<span class="sub">語音只播公開流程，全員一致，不播角色內容</span>', 3200);
@@ -6420,10 +6468,13 @@ function wwCycleVoiceMode() {
 function wwSpeak(text, warnKey) {
   if (!text || !wwVoiceThisDevice() || paused) return false;
   if (!wwVoiceUnlocked) {
-    if (!isDisplay && wwVoiceWarnedKey !== warnKey) {
+    if (wwVoiceWarnedKey !== warnKey) {
       wwVoiceWarnedKey = warnKey || '';
-      showToast('🔊 主持人請點「開啟語音」<span class="sub">瀏覽器需要點一下才准手機發聲；投影文字照常</span>', 4200);
+      showToast(isDisplay
+        ? '🔊 請點投影畫面開啟狼人殺語音<span class="sub">瀏覽器需要點一下才准投影發聲；音樂已自動暫停，投影文字照常</span>'
+        : '🔊 主持人請點「開啟語音」<span class="sub">瀏覽器需要點一下才准手機發聲；投影文字照常</span>', 4200);
     }
+    updateWwVoiceButtons();
     return false;
   }
   return wwSpeakRaw(text);
@@ -6899,13 +6950,13 @@ function showWerewolf() {
   wwBindIdentity();
   updateWwVoiceButtons();
   panelBtn('wwVoiceUnlock', function () {
-    if (wwVoiceMode !== 'phone') wwSetVoiceMode('phone', false);
+    if (wwVoiceMode !== 'phone') wwSetVoiceMode('phone', false, { manual: true });
     wwUnlockVoice(true);
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-ww-voice-mode]'), function (b) {
     b.addEventListener('click', function () {
       var m = b.getAttribute('data-ww-voice-mode');
-      wwSetVoiceMode(m, false);
+      wwSetVoiceMode(m, false, { manual: true });
       if (m === 'phone') wwUnlockVoice(true);
       showWerewolf();
     });
@@ -7954,6 +8005,60 @@ function ytSrc(mix) {
 }
 var ytPaused = false;
 var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
+/* v40: werewolf suspends projector music so the projector voice is
+   clear. ytResumeAfterWw remembers whether music was actually playing
+   (or loading toward play) before the game; music that was manually
+   paused / never started stays off in the lobby. */
+var ytWwAutoPaused = false;
+var ytResumeAfterWw = false;
+function ytPostCommand(func) {
+  try {
+    $('ytFrame').contentWindow.postMessage(
+      JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+    return true;
+  } catch (e) { return false; }
+}
+function ytWwHint() {
+  if (wwVoiceMode === 'display' && !wwVoiceUnlocked) {
+    ytHintShow('🔊 請點投影畫面開啟狼人殺語音 · 音樂已自動暫停，回大廳自動繼續');
+  } else {
+    $('musicHint').classList.add('done');
+  }
+}
+function ytSuspendForWerewolf() {
+  if (!isDisplay || ytWwAutoPaused) return; /* re-entry keeps original state */
+  ytWwAutoPaused = true;
+  ytResumeAfterWw = !!(ytOn && ytState !== 2 && !ytPaused);
+  if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
+  if (ytOn) ytPostCommand('pauseVideo');
+  setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
+  ytWwHint();
+}
+function ytResumeAfterWerewolf() {
+  if (!isDisplay || !ytWwAutoPaused) return;
+  var shouldResume = ytResumeAfterWw;
+  ytWwAutoPaused = false;
+  ytResumeAfterWw = false;
+  if (shouldResume && ytOn) {
+    ytPaused = false;
+    if (ytPostCommand('playVideo')) {
+      setYtStatus('▶ 音樂自動繼續中…沒聲音點左下 ▶', false);
+      ytHintShow('🔊 回大廳，音樂自動繼續…沒聲音請點左下角 YouTube ▶');
+      if (ytLoadTimer) clearTimeout(ytLoadTimer);
+      ytLoadTimer = setTimeout(ytFallback, 6000);
+    } else {
+      setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
+      ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
+    }
+  } else if (ytOn) {
+    /* was manually paused before werewolf: stay paused */
+    setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
+    ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
+  } else {
+    setYtStatus('⏸ 音樂未播放 · 點左下 ▶', false);
+    ytHintShow('🔊 開啟音效與投影音樂（點左下播放鍵播放，遙控器 OK 全螢幕）');
+  }
+}
 function setYtStatus(text, playing) {
   var el = $('ytStatus'); if (!el) return;
   el.textContent = text;
@@ -7987,8 +8092,10 @@ function requestDisplayFullscreen() {
 function firstInteractionFullscreen() {
   wwVoiceUnlocked = true; /* any tap on projector authorizes its TTS too */
   try { sendPresence(); } catch (e) {}
+  updateWwVoiceButtons();
   if (wwVoiceMode === 'display') wwAnnouncePhase(false);
-  if (isDisplay && !ytOn) { initAudio(); startYtMusic(); }
+  if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
+  else if (isDisplay && !ytOn) { initAudio(); startYtMusic(); }
   if (fsLocalTried) return;
   fsLocalTried = true;
   requestDisplayFullscreen();
@@ -8005,6 +8112,13 @@ function toggleDisplayFullscreen() {
 }
 function ytCommand(cmd) {
   if (!isDisplay) return;
+  if (ytWwAutoPaused) {
+    /* Music stays off for the whole werewolf game (voice clarity);
+       OK/tap during the game only authorizes the projector voice. */
+    setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
+    ytWwHint();
+    return;
+  }
   if (cmd === 'next') {
     if (!ytOn) { initAudio(); startYtMusic(); return; }
     ytIdx = (ytIdx + 1) % YT_MIXES.length;
@@ -8018,12 +8132,10 @@ function ytCommand(cmd) {
   /* Toggle from the player's REAL state: before anything has played
      ytState is not 1, so the first OK press plays instead of pausing. */
   var func = (cmd === 'pause' || (cmd === 'toggle' && ytState === 1)) ? 'pauseVideo' : 'playVideo';
-  try {
-    $('ytFrame').contentWindow.postMessage(
-      JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+  if (ytPostCommand(func)) {
     if (func === 'pauseVideo') { setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false); }
     else setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
-  } catch (e) {
+  } else {
     setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
     ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
   }
@@ -8038,7 +8150,7 @@ function sendYtRemote(cmd) {
   showToast(cmd === 'next' ? '⏭ 已送出換歌' : '🎵 已送出投影音樂播放/暫停', 1800);
 }
 function ytFallback() {
-  if (!ytOn || ytState === 1) return;
+  if (!ytOn || ytState === 1 || ytWwAutoPaused) return;
   if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
   setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
   ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
@@ -8081,6 +8193,12 @@ if (isDisplay) {
     if (st === null) return;
     ytState = st;
     ytPaused = (st === 2);
+    if (ytWwAutoPaused) {
+      if (st === 1 || st === 3) ytPostCommand('pauseVideo');
+      setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
+      ytWwHint();
+      return;
+    }
     if (st === 1) {
       if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
       setYtStatus('🎧 音樂播放中', true);
@@ -8148,9 +8266,12 @@ if (isDisplay) {
   });
   $('musicHint').addEventListener('click', function () {
     wwVoiceUnlocked = true;
+    try { sendPresence(); } catch (e) {}
+    updateWwVoiceButtons();
     if (wwVoiceMode === 'display') wwAnnouncePhase(false);
     initAudio();
     sfx('click');
+    if (ytWwAutoPaused) { ytWwHint(); return; }
     if (!ytOn) startYtMusic();
     else ytCommand('toggle');
   });
@@ -8479,7 +8600,7 @@ function sendPresence() {
       bots.forEach(function (b) { if (votes.has(b.id)) m[b.id] = votes.get(b.id); });
       return m;
     })() : undefined,
-    wwVoice: wwVoiceMode, wwUnlocked: wwVoiceUnlocked });
+    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked });
 }
 function updateRoomPill() {
   var n = playerCount();
@@ -8540,6 +8661,8 @@ function gameSnapshot() {
   var now = Date.now();
   snap.bots = bots;
   snap.botOwner = botOwnerId;
+  snap.wwVoice = wwVoiceMode;
+  snap.wwVoiceManual = wwVoiceManual;
   if (isQuizKind(game.kind) && quizState) {
     snap.round = quizState.round || 0;
     snap.total = quizState.total;
@@ -8831,6 +8954,13 @@ function initLateJoin(msg) {
   } else if (game.kind === 'werewolf') {
     wwState = newWwState();
     wwState.scored = true;
+    if (snap.finished) wwExitGameAudio();
+    else {
+      if (snap.wwVoiceManual && snap.wwVoice) {
+        wwSetVoiceMode(snap.wwVoice, true, { manual: true });
+      }
+      wwEnterGameAudio();
+    }
     if (snap.ww) applyWwState(snap.ww);
     else showWerewolf();
     wwState.scored = true;
@@ -8919,9 +9049,14 @@ function handleMessage(msg) {
         });
         if (Object.keys(msg.botVotes).length) ensureVoteClock(msg.voteDeadline || null);
       }
-      if (msg.wwVoice && msg.wwVoice !== wwVoiceMode &&
-          game && game.kind === 'werewolf' && msg.id === game.hostId) {
-        wwSetVoiceMode(msg.wwVoice, true);
+      if (msg.wwVoice && game && game.kind === 'werewolf' && msg.id === game.hostId) {
+        if (msg.wwVoiceManual) {
+          if (msg.wwVoice !== wwVoiceMode || !wwVoiceManual) {
+            wwSetVoiceMode(msg.wwVoice, true, { manual: true });
+          }
+        } else if (!wwVoiceManual && msg.wwVoice !== wwVoiceMode) {
+          wwSetVoiceMode(msg.wwVoice, true, { auto: true });
+        }
       }
       if (typeof msg.score === 'number' && isFinite(msg.score)) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
@@ -8996,7 +9131,9 @@ function handleMessage(msg) {
       if (!game && !settling && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
       break;
     case 'ww-voice':
-      if (['phone', 'display', 'off'].indexOf(msg.mode) >= 0) wwSetVoiceMode(msg.mode, true);
+      if (['phone', 'display', 'off'].indexOf(msg.mode) >= 0) {
+        wwSetVoiceMode(msg.mode, true, { manual: msg.manual !== false });
+      }
       break;
     case 'game-start':
       if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
@@ -9008,7 +9145,8 @@ function handleMessage(msg) {
         paused = false; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
           Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 40) : allPlayerIds(),
-          { demo: !!msg.demo, check: !!msg.check });
+          { demo: !!msg.demo, check: !!msg.check,
+            wwVoice: msg.wwVoice, wwVoiceManual: !!msg.wwVoiceManual });
       }
       break;
     case 'game-end':
