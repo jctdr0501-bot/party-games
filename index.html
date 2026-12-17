@@ -2678,6 +2678,26 @@
       transform: translate(calc(var(--sx, 0) * 1px), calc(var(--sy, 0) * 1px)) scale(1.15); } }
   .memBoard.denser .memFace::before { inset: 2px; }
   .memBoard.denser .memCoverArt { font-size: .82em; }
+
+  /* v82: arrow reveal list — 6 players on a phone must all show.
+     compactList's 13dvh cap clipped rows 4-6 (screenshot); arrow list
+     gets two columns, tighter rows and no height cap. manyPlayers
+     rules later in cascade still shrink further for 25. */
+  #panel #arrowList { display: grid; grid-template-columns: 1fr 1fr;
+    column-gap: 18px; max-width: 520px; max-height: none; overflow: visible;
+    font-size: 15px; line-height: 1.75; }
+  #panel #arrowList > div { min-width: 0; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 640px) {
+    #panel #arrowList { font-size: 14px; line-height: 1.65; column-gap: 12px; }
+    body:not(.manyPlayers):not(.display) .arrowBig.revealPop { font-size: 54px; }
+  }
+  body.manyPlayers #panel #arrowList { grid-template-columns: repeat(5, 1fr);
+    font-size: 12.5px; line-height: 1.5; max-width: none; }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) #panel #arrowList {
+      grid-template-columns: 1fr 1fr; font-size: 11.5px; line-height: 1.55; }
+  }
 </style>
 </head>
 <body>
@@ -2788,7 +2808,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v81 · 2026-12-17</div>
+<div id="version">v82 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -9201,38 +9221,109 @@ function arrowPoints(elapsedMs, windowMs) {
 function startArrow() {
   arrowState = { phase: 'wait', round: 0, total: arrowTotalFor(game.players.length),
     dir: null, windowMs: 3000, shownAt: 0, deadlineAt: 0, answers: {}, hearts: {}, points: {},
-    answered: false, scored: false, ended: false };
+    answered: false, scored: false, ended: false, seq: 0, phaseAt: Date.now(),
+    lastNudgeAt: 0, tick: null };
   game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
   showPanel('<div class="pTitle">⬅️ 方向反應</div><div class="pBody">準備看箭頭！</div>' +
     setupLine(arrowState.total + ' 題 · 每人 3 顆心') +
     '<div class="pSub">👀 只看箭頭指哪邊就點哪邊！⚠️ 按鈕位置每題打亂，箭頭會歪、顏色亂跳、上面的字全是騙人的，別被字帶走！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
   bindLobbyBtn();
+  startArrowWatchdog();
   if (game.hostId === myId) after(2000, arrowNextRound);
+}
+function arrowRevealMs() { return (typeof checkMode !== 'undefined' && checkMode) ? 900 : 2400; }
+/* v82 watchdog: reveal->next used to depend on ONE after() timer on the
+   host. If that timer was lost (pause freeze/resume race, clearTimers
+   from a duplicate game-start/snapshot, background throttling) the
+   reveal stuck forever (user screenshot: round 1 reveal, host phone).
+   An independent interval now force-advances every phase; non-hosts
+   nudge a stale host, and a missing host is re-elected. Pause shifts
+   phaseAt (see setPaused) so paused time never counts as stale. */
+function startArrowWatchdog() {
+  if (!arrowState) return;
+  if (arrowState.tick) clearInterval(arrowState.tick);
+  var st = arrowState;
+  st.tick = setInterval(function () {
+    if (!game || game.kind !== 'arrow' || arrowState !== st || st.ended) {
+      clearInterval(st.tick); if (arrowState === st) st.tick = null; return;
+    }
+    if (paused) return;
+    if (st.phase === 'q') updateArrowList();
+    var age = Date.now() - (st.phaseAt || 0);
+    if (game.hostId === myId) {
+      if (st.phase === 'wait' && age > 2800) arrowNextRound();
+      else if (st.phase === 'q' && st.deadlineAt &&
+          performance.now() > st.deadlineAt + 700) hostRevealArrow(st.round);
+      else if (st.phase === 'reveal' && age > arrowRevealMs() + 250) arrowNextRound();
+      return;
+    }
+    var staleMs = st.phase === 'reveal' ? arrowRevealMs() + 3500
+      : st.phase === 'q' ? (st.windowMs || 3000) + 4500 : 7000;
+    if (age <= staleMs) return;
+    if (!peers.has(game.hostId)) { electNewHost(); return; }
+    if (Date.now() - (st.lastNudgeAt || 0) > 3000) {
+      st.lastNudgeAt = Date.now();
+      broadcast({ type: 'arrow-nudge', round: st.round, phase: st.phase, seq: st.seq | 0 });
+    }
+  }, 200);
+}
+function processArrowNudge(msg) {
+  if (!game || game.kind !== 'arrow' || game.hostId !== myId || !arrowState ||
+      arrowState.ended || paused) return;
+  var nudgePeer = peers.get(msg.id);
+  if (!isGamePlayer(msg.id) && !amSpectator() && !(nudgePeer && nudgePeer.display)) return;
+  var age = Date.now() - (arrowState.phaseAt || 0);
+  if (arrowState.phase === 'reveal' && age > arrowRevealMs()) { arrowNextRound(); return; }
+  if (arrowState.phase === 'q' && arrowState.deadlineAt &&
+      performance.now() > arrowState.deadlineAt + 300) { hostRevealArrow(arrowState.round); return; }
+  if (arrowState.phase === 'wait' && age > 2000) { arrowNextRound(); return; }
+  /* not stale here: the nudger missed a phase message — rebroadcast
+     the current phase so it can resync (seq dedupes on receivers) */
+  if (arrowState.phase === 'reveal' && arrowState.results) {
+    broadcast({ type: 'arrow-reveal', round: arrowState.round, total: arrowState.total,
+      dir: arrowState.dir, results: arrowState.results, seq: arrowState.seq | 0 });
+  } else if (arrowState.phase === 'q') {
+    broadcast({ type: 'arrow-q', round: arrowState.round, total: arrowState.total,
+      dir: arrowState.dir, windowMs: arrowState.windowMs, seq: arrowState.seq | 0 });
+  }
 }
 function arrowAlivePresent() {
   return presentPlayers().filter(function (id) { return (arrowState.hearts[id] || 0) > 0; });
 }
 function arrowNextRound() {
   if (!game || game.kind !== 'arrow' || game.hostId !== myId || !arrowState || arrowState.ended) return;
+  if (arrowState.phase === 'q') return; /* duplicate timers/watchdog: never skip a question */
   if (arrowState.round >= arrowState.total || !arrowAlivePresent().length) { hostEndArrow(); return; }
   arrowState.round++;
+  /* v82 ROOT CAUSE: host pre-increments round, then showArrowQuestion's
+     stale guard saw round===arrowState.round && phase==='reveal' and
+     refused to open the question — host panel stuck on round 1 reveal
+     forever while q broadcasts kept going out. Leave reveal first. */
+  arrowState.phase = 'wait';
+  arrowState.seq = (arrowState.seq | 0) + 1;
   var dir = arrowDirFor(game.seed, arrowState.round);
   var windowMs = arrowWindowFor(arrowState.round);
-  broadcast({ type: 'arrow-q', round: arrowState.round, total: arrowState.total, dir: dir, windowMs: windowMs });
+  broadcast({ type: 'arrow-q', round: arrowState.round, total: arrowState.total, dir: dir,
+    windowMs: windowMs, seq: arrowState.seq });
   showArrowQuestion(arrowState.round, dir, windowMs, arrowState.total);
   var roundAt = arrowState.round;
   after(windowMs + 600, function () { hostRevealArrow(roundAt); });
 }
-function showArrowQuestion(round, dir, windowMs, total, remainMs) {
+function showArrowQuestion(round, dir, windowMs, total, remainMs, seq) {
   /* round is monotonic: a stale/reordered question never reopens */
   if (arrowState && round < (arrowState.round | 0)) return;
   if (arrowState && round === (arrowState.round | 0) &&
-      (arrowState.phase === 'reveal' || arrowState.phase === 'done')) return;
+      (arrowState.phase === 'reveal' || arrowState.phase === 'done') &&
+      !(typeof seq === 'number' && (seq | 0) > (arrowState.seq | 0))) return;
   if (!arrowState) {
-    arrowState = { hearts: {}, points: {}, answers: {}, scored: false, ended: false };
+    arrowState = { hearts: {}, points: {}, answers: {}, scored: false, ended: false,
+      seq: 0, phaseAt: Date.now(), lastNudgeAt: 0, tick: null };
     game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
   }
+  if (typeof seq === 'number') arrowState.seq = Math.max(arrowState.seq | 0, seq | 0);
   arrowState.phase = 'q';
+  arrowState.phaseAt = Date.now() - Math.max(0, (windowMs || arrowWindowFor(round)) -
+    (remainMs == null ? (windowMs || arrowWindowFor(round)) : remainMs));
   arrowState.round = round;
   arrowState.total = total || arrowState.total || arrowTotalFor(game.players.length);
   arrowState.dir = dir;
@@ -9278,15 +9369,7 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs) {
   bindLobbyBtn();
   sfx('count');
   updateArrowList();
-  if (arrowState.tick) clearInterval(arrowState.tick);
-  var arrowSt = arrowState;
-  arrowState.tick = setInterval(function () {
-    if (!game || game.kind !== 'arrow' || arrowState !== arrowSt || arrowState.phase !== 'q' || arrowState.round !== round) {
-      if (arrowState && arrowState.tick) { clearInterval(arrowState.tick); arrowState.tick = null; }
-      return;
-    }
-    if (!paused) updateArrowList();
-  }, 100);
+  startArrowWatchdog();
   Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) {
     b.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
@@ -9356,6 +9439,8 @@ function hostRevealArrow(round) {
   if (!game || game.kind !== 'arrow' || game.hostId !== myId || !arrowState || arrowState.ended) return;
   if (arrowState.phase !== 'q' || arrowState.round !== round) return;
   arrowState.phase = 'reveal';
+  arrowState.phaseAt = Date.now();
+  arrowState.seq = (arrowState.seq | 0) + 1;
   var present = presentPlayers();
   var results = game.players.map(function (id) {
     var a = arrowState.answers[id];
@@ -9369,17 +9454,23 @@ function hostRevealArrow(round) {
     return { id: id, correct: correct, answered: !!a, elapsed: a ? a.elapsed : null,
       gained: gained, hearts: arrowState.hearts[id], points: arrowState.points[id] };
   });
-  var msg = { type: 'arrow-reveal', round: round, total: arrowState.total, dir: arrowState.dir, results: results };
+  var msg = { type: 'arrow-reveal', round: round, total: arrowState.total, dir: arrowState.dir, results: results, seq: arrowState.seq };
   arrowState.results = results;
   broadcast(msg);
   showArrowReveal(msg);
-  after(2400, arrowNextRound);
+  after(arrowRevealMs(), arrowNextRound); /* watchdog backs this up */
 }
 function showArrowReveal(msg) {
   if (!arrowState) return;
   if ((msg.round | 0) < (arrowState.round | 0)) return;
+  if ((arrowState.revealShownRound | 0) === (msg.round | 0) &&
+      arrowState.phase === 'reveal') return; /* duplicate rebroadcast;
+      host sets phase/seq before local render, so seq alone must not dedupe */
   arrowState.results = msg.results || arrowState.results;
-  if (arrowState.tick) { clearInterval(arrowState.tick); arrowState.tick = null; }
+  if (typeof msg.seq === 'number') arrowState.seq = Math.max(arrowState.seq | 0, msg.seq | 0);
+  if (arrowState.phase !== 'reveal' || (msg.round | 0) !== (arrowState.round | 0)) {
+    arrowState.phaseAt = Date.now();
+  }
   arrowState.phase = 'reveal';
   arrowState.round = msg.round;
   var byId = {};
@@ -9399,12 +9490,15 @@ function showArrowReveal(msg) {
     '<div class="revealList compactList" id="arrowList"></div>' + spectatorNote() + lobbyBtnHtml());
   bindLobbyBtn();
   updateArrowList();
+  arrowState.revealShownRound = msg.round | 0;
+  startArrowWatchdog();
   sfx(mine && mine.correct ? 'right' : 'reveal');
 }
 function hostEndArrow() {
   if (!arrowState || arrowState.ended || game.hostId !== myId) return;
   arrowState.ended = true;
-  var msg = { type: 'arrow-end', hearts: arrowState.hearts, points: arrowState.points };
+  arrowState.seq = (arrowState.seq | 0) + 1;
+  var msg = { type: 'arrow-end', hearts: arrowState.hearts, points: arrowState.points, seq: arrowState.seq };
   broadcast(msg);
   showArrowEnd(msg);
 }
@@ -13161,6 +13255,9 @@ function setPaused(on, byId, ts) {
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
       arrowState.deadlineAt += duration; arrowState.shownAt += duration;
     }
+    if (arrowState && !arrowState.ended && arrowState.phaseAt) {
+      arrowState.phaseAt += duration; /* watchdog stale clock excludes pause */
+    }
     if (wwState && !wwState.winner && wwState.deadlineAt > 0) wwState.deadlineAt += duration;
     if (memState && !memState.ended && memState.turnDeadlineAt) {
       memState.turnDeadlineAt += duration;
@@ -13777,6 +13874,8 @@ function gameSnapshot() {
     snap.hearts = arrowState.hearts; snap.points = arrowState.points;
     snap.answeredIds = Object.keys(arrowState.answers || {});
     snap.results = arrowState.results || null;
+    snap.seq = arrowState.seq | 0;
+    snap.phaseAgeMs = Math.max(0, Date.now() - (arrowState.phaseAt || Date.now()));
     snap.ended = !!arrowState.ended;
     snap.remainMs = arrowState.phase === 'q' && arrowState.deadlineAt
       ? Math.max(0, arrowState.deadlineAt - performance.now()) : 0;
@@ -14060,7 +14159,9 @@ function initLateJoin(msg) {
       windowMs: snap.windowMs || 3000, shownAt: 0, deadlineAt: 0, answers: {},
       hearts: snap.hearts || {}, points: snap.points || {},
       answered: spectating || (snap.answeredIds || []).indexOf(myId) >= 0,
-      results: snap.results || null,
+      results: snap.results || null, seq: snap.seq | 0,
+      phaseAt: Date.now() - clamp(snap.phaseAgeMs || 0, 0, 60000),
+      lastNudgeAt: 0, tick: null,
       scored: spectating || hasScored(scoredKeyFor('arrow'), myId),
       ended: !!snap.ended };
     (snap.answeredIds || []).forEach(function (id) { arrowState.answers[id] = { dir: snap.dir, elapsed: 0 }; });
@@ -14076,8 +14177,10 @@ function initLateJoin(msg) {
       }
       updateArrowList();
     } else if (snap.phase === 'reveal' && snap.results) {
+      var snapPhaseAt = arrowState.phaseAt;
       showArrowReveal({ round: snap.round, total: snap.total, dir: snap.dir,
-        results: snap.results });
+        results: snap.results, seq: snap.seq });
+      arrowState.phaseAt = snapPhaseAt; /* keep true reveal age for watchdog/nudge */
     } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
   } else if (game.kind === 'memory') {
     memSeenCards = {};
@@ -14569,15 +14672,20 @@ function handleMessage(msg) {
     case 'arrow-q':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId &&
           !(arrowState.phase === 'q' && arrowState.round === msg.round)) {
-        showArrowQuestion(msg.round | 0, msg.dir, msg.windowMs | 0, msg.total | 0);
+        showArrowQuestion(msg.round | 0, msg.dir, msg.windowMs | 0, msg.total | 0, null, msg.seq);
       }
+      break;
+    case 'arrow-nudge':
+      if (game && game.kind === 'arrow') processArrowNudge(msg);
       break;
     case 'arrow-answer':
       if (game && game.kind === 'arrow') registerArrowAnswer(msg.round | 0, msg.id, msg.dir, msg.elapsed | 0);
       break;
     case 'arrow-reveal':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId &&
-          arrowState.round === msg.round && arrowState.phase === 'q') showArrowReveal(msg);
+          arrowState.round === msg.round &&
+          (arrowState.phase === 'q' || arrowState.phase === 'wait' ||
+           arrowState.phase === 'reveal')) showArrowReveal(msg);
       break;
     case 'arrow-end':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
