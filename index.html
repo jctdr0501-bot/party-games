@@ -3682,6 +3682,14 @@
     body.manyPlayers:not(.display) .rhythmStage {
       width: min(62vw, 250px, 34dvh); }
   }
+  /* v129 TV snow perf: snow canvas is composited under every panel;
+     backdrop blur over a moving canvas forces the TV GPU to re-blur
+     large areas every frame (visible snow judder on TV Bro). Projector
+     panels are already ~80% opaque dark, so dropping the blur there
+     is barely visible but removes the per-frame re-blur. */
+  body.display *, body.display *::before, body.display *::after {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  #snow { width: 100%; height: 100%; transform: translateZ(0); }
 </style>
 </head>
 <body>
@@ -3789,7 +3797,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v128 · 2026-12-18</div>
+<div id="version">v129 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4632,7 +4640,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v128'];
+    'v129'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -18947,50 +18955,94 @@ window.addEventListener('beforeunload', function () {
   broadcast({ type: 'bye' });
 });
 
-/* ================= ❄️ display snow ================= */
+/* ================= ❄️ display snow =================
+   v129 perf for TV Bro / projector: the old version painted 90 arcs
+   on a full-resolution (up to 4K) canvas every rAF, under backdrop-
+   blurred panels -- the TV GPU could not keep 60fps and the snow
+   juddered. Now: backing store capped at ~0.52M pixels (CSS upscales,
+   snow is soft anyway), 56 flakes drawn from one pre-rendered sprite
+   (no arc/path per flake), and an adaptive degrade: if frames keep
+   missing, first fewer flakes, then a steady 30fps -- a consistent
+   30 looks smoother than a jittery 40-60. */
 (function initSnow() {
   if (!isDisplay) return; // phones: no snow, save battery / keep answering smooth
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  } catch (e) {}
   var c = $('snow');
   if (!c || !c.getContext) return;
   var ctx = c.getContext('2d');
-  var flakes = [];
-  var MAX_FLAKES = 90;
-  function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+  if (!ctx) return;
+  /* pre-rendered soft flake sprite, drawn scaled per flake */
+  var sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 24;
+  var sctx = sprite.getContext('2d');
+  var grad = sctx.createRadialGradient(12, 12, 0, 12, 12, 12);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,.85)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 24, 24);
+  var scale = 1, W = 0, H = 0;
+  function resize() {
+    var iw = window.innerWidth || 1280, ih = window.innerHeight || 720;
+    scale = Math.min(0.66, Math.sqrt(520000 / Math.max(1, iw * ih)));
+    var w = Math.max(2, Math.round(iw * scale));
+    var h = Math.max(2, Math.round(ih * scale));
+    if (w !== c.width || h !== c.height) { c.width = w; c.height = h; }
+    W = c.width; H = c.height;
+  }
   resize();
-  window.addEventListener('resize', resize);
-  for (var i = 0; i < MAX_FLAKES; i++) {
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 200); // TV fullscreen fires bursts
+  });
+  var flakes = [];
+  for (var i = 0; i < 56; i++) {
     flakes.push({
       x: Math.random(), y: Math.random(),
-      r: 1 + Math.random() * 2.6,
+      r: 1 + Math.random() * 2.6, // CSS px radius
       speed: 0.00035 + Math.random() * 0.0009,
       sway: Math.random() * 6.28,
       swaySpeed: 0.4 + Math.random() * 0.9,
       alpha: 0.25 + Math.random() * 0.55
     });
   }
+  var level = 0;          // 0 full, 1 fewer flakes, 2 steady 30fps
+  var slowFrames = 0;
+  var skipNext = false;
   var last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) { last = now; return; } // paused while hidden
-    var dt = Math.min(50, now - last); last = now;
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = '#ffffff';
-    for (var j = 0; j < flakes.length; j++) {
+    var rawDt = now - last;
+    if (level === 2 && !skipNext) { skipNext = true; return; } // hold ~30fps
+    skipNext = false;
+    last = now;
+    var dt = Math.min(66, rawDt);
+    /* adaptive degrade: sustained missed frames -> step down once,
+       never step back up (avoids oscillation judder) */
+    if (level < 2) {
+      if (rawDt > 26) { if (++slowFrames > 75) { level++; slowFrames = 0; } }
+      else if (slowFrames > 0) slowFrames--;
+    }
+    var active = level === 0 ? flakes.length : 36;
+    ctx.clearRect(0, 0, W, H);
+    for (var j = 0; j < active; j++) {
       var f = flakes[j];
       f.y += f.speed * dt;
       f.sway += f.swaySpeed * dt / 1000;
       if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
-      var x = (f.x + Math.sin(f.sway) * 0.012) * c.width;
+      var d = Math.max(2, f.r * 2 * scale * 1.6); // sprite has soft edge
+      var x = (f.x + Math.sin(f.sway) * 0.012) * W - d / 2;
       ctx.globalAlpha = f.alpha;
-      ctx.beginPath();
-      ctx.arc(x, f.y * c.height, f.r, 0, 6.2832);
-      ctx.fill();
+      ctx.drawImage(sprite, x, f.y * H - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
   }
   requestAnimationFrame(frame);
 })();
-
 if (needsRoom) {
   if (staleRoomLink) {
     $('lede').textContent = '📱 舊連結已失效，請掃投影大螢幕 QR 加入新房間。';
