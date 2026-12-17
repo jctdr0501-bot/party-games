@@ -3796,6 +3796,25 @@
     body.display.wwGame #panel .pClose,
     body.display.wwGame #wwVoiceStatus { display:none; }
   }
+  /* v131 werewolf layout (user screenshots 2026-12-18): the top
+     scoreboard strip is gone in werewolf (everyone sits at 0, it
+     only ate panel height), and the live vote tally is projector
+     only. Reclaim the phone panel reserve the v48 tiers kept for
+     the scoreboard rows (150/178/206px) back to the plain
+     room-pill reserve, whatever the player count. Projector
+     reserves already key off :has(#scoreboard.show), so they
+     release on their own. */
+  @media (max-width: 640px) {
+    body.wwGame:not(.display) #panelWrap,
+    body.wwGame.wwMid:not(.display) #panelWrap,
+    body.wwGame.wwBig:not(.display) #panelWrap {
+      padding-top: calc(116px + env(safe-area-inset-top, 0px)); }
+    body.wwGame:not(.display) #panel,
+    body.wwGame.wwMid:not(.display) #panel,
+    body.wwGame.wwBig:not(.display) #panel {
+      max-height: calc(100dvh - 180px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+  }
 </style>
 </head>
 <body>
@@ -3903,7 +3922,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v130 · 2026-12-18</div>
+<div id="version">v131 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4598,7 +4617,12 @@ function scoreEntries() {
 var scoreboardHtml = '';
 function updateScoreboard() {
   var sb = $('scoreboard');
-  if (!game) {
+  /* v131: no scoreboard strip in werewolf -- it is all zeroes
+     until the end and just covers panel height on phone and TV.
+     Scores still accumulate (addScore/broadcastScore unchanged)
+     and the strip returns in the lobby/next game. Removing
+     .show also releases every :has(#scoreboard.show) reserve. */
+  if (!game || game.kind === 'werewolf') {
     sb.classList.remove('show');
     document.documentElement.style.removeProperty('--sbH');
     return;
@@ -4746,7 +4770,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v130'];
+    'v131'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -13572,6 +13596,7 @@ function wwTallyInnerHtml(tally, abstain) {
       : '<div class="pSub">還沒有人投票</div>');
 }
 function wwUpdateVoteTally(tally, abstain) {
+  if (!isDisplay) return; /* v131: live tally is projector-only */
   var el = $('wwVoteTally');
   if (!el || !wwState || wwState.phase !== 'vote') return;
   if (!tally) { var live = wwLiveTally(); tally = live.tally; abstain = live.abstain; }
@@ -13754,7 +13779,7 @@ function showWerewolf() {
         Object.keys(phase === 'vote' ? wwState.votes : wwState.actions).length +
         '</b> 人' : '') + '</div>' +
     wwIdentityHtml() +
-    (phase === 'vote'
+    (phase === 'vote' && isDisplay
       ? '<div class="wwTally" id="wwVoteTally">' +
         wwTallyInnerHtml(wwLiveTally().tally, wwLiveTally().abstain) + '</div>'
       : '');
