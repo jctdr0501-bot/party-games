@@ -3174,6 +3174,8 @@
   body.display #ytBar.show { pointer-events: auto; cursor: pointer; z-index: 58; }
   body.display #ytBar.show #ytMeta { pointer-events: none; }
   body.display #ytBar.show #ytNext { pointer-events: auto; }
+  /* v128: centre music button must receive the tap on TV Bro */
+  body.display #musicHint { pointer-events: auto; z-index: 68; }
 
   /* v103 priority layout fixes: projector arrow/werewolf fit, quiz
      25-player lists capped, rps picks keep a real tap size even when
@@ -3787,7 +3789,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v127 · 2026-12-17</div>
+<div id="version">v128 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4630,7 +4632,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v127'];
+    'v128'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -16089,7 +16091,8 @@ function ytAutoPauseShort() {
 }
 var remoteYt = null, pendingYtRemote = null;
 var musicAudio = null;
-var musicGen = 0, musicRetryTimer = null, musicErrorStreak = 0, musicErrorAt = 0, musicCircuitOpen = false; /* v100: stale play()/pause from a previous src must not pause the new track */
+var musicGen = 0, musicRetryTimer = null, musicErrorStreak = 0, musicErrorAt = 0, musicCircuitOpen = false;
+var musicBlocked = false; /* v128: play() refused/not-ready on TV Bro; keep intent + retry on canplay */ /* v100: stale play()/pause from a previous src must not pause the new track */
 function ytLabel() {
   var t = MUSIC_TRACKS[ytIdx];
   return t ? t.label + '（' + (ytIdx + 1) + '/' + MUSIC_TRACKS.length + '）' : '';
@@ -16181,8 +16184,13 @@ function musicEnsureAudio() {
   musicAudio = new Audio();
   musicAudio.preload = 'auto';
   musicAudio.volume = 0.9;
+  /* v128 TV Bro / Android TV WebView: a detached Audio() may never
+     become audible there. Keep the element in the DOM (hidden). */
+  musicAudio.setAttribute('playsinline', '');
+  musicAudio.style.display = 'none';
+  if (document.body) document.body.appendChild(musicAudio);
   musicAudio.addEventListener('playing', function () {
-    musicErrorStreak = 0; musicCircuitOpen = false;
+    musicErrorStreak = 0; musicCircuitOpen = false; musicBlocked = false;
     ytState = 1; ytSyncStatusUI(); broadcastYtState();
   });
   musicAudio.addEventListener('waiting', function () {
@@ -16246,10 +16254,15 @@ function musicPlay() {
       if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) musicArmRetry();
       return;
     }
-    /* autoplay refused: intent is NOT playing, so the next bar tap plays */
-    ytWantPlay = false; ytManualPause = false;
-    ytState = 2; ytSyncStatusUI();
+    /* v128: on TV Bro play() can reject before the file is ready
+       (NotAllowed/NotSupported) even inside the tap. Killing intent
+       here meant the later canplay never started it -- the bar just
+       sat dead. Keep intent, retry on canplay/watchdog; the toggle
+       keys off actually-playing, so the next tap still means play. */
+    musicBlocked = true;
+    ytState = 3; ytSyncStatusUI();
     ytHintShow('🔊 點我播放投影音樂');
+    if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) musicArmRetry();
     broadcastYtState();
   });
 }
@@ -16257,8 +16270,9 @@ function musicLoadTrack(autoplay) {
   var a = musicEnsureAudio();
   musicGen++;
   ytState = 3;
+  /* v128: no a.load() -- setting src already loads, and an explicit
+     load() right before play() aborts playback on some TV WebViews */
   a.src = MUSIC_TRACKS[ytIdx].src;
-  a.load();
   ytSyncStatusUI(); broadcastYtState();
   if (autoplay) { musicPlay(); musicArmRetry(); }
 }
@@ -16337,9 +16351,13 @@ function firstInteractionFullscreen(ev) {
     t.closest('#roomPill, #rosterPanel, #ytNext, #ytBar, #fsBtn, #musicHint'));
   var hintTap = !!(t && t.closest && t.closest('#musicHint'));
   var fsTap = !!(t && t.closest && t.closest('#fsBtn'));
+  var musicTap = !!(t && t.closest && t.closest('#musicHint, #ytBar, #ytNext'));
   if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
     wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
-  } else {
+  } else if (!musicTap) {
+    /* v128: TV Bro may grant only the first play() in a gesture.
+       On a music tap, music must be that first/only play; voice and
+       hearts priming wait for any other tap. */
     wwSilentUnlock(); /* v63: one tap in the lobby authorizes voice */
     heartsPrimeSpeech(); /* v107: same tap authorizes hearts numbers */
   }
@@ -16399,7 +16417,9 @@ function ytToggleAction() {
      is loading/buffering (wantPlay, not manually paused) a tap pauses;
      while paused/refused a tap plays. */
   if (!ytOn) return 'play';
-  return (ytWantPlay && !ytManualPause) ? 'pause' : 'play';
+  /* v128: if it is not audibly playing (blocked/loading on TV Bro),
+     a tap means play/retry, never pause */
+  return ytIsActuallyPlaying() ? 'pause' : 'play';
 }
 function ytCommand(cmd, ack) {
   if (!isDisplay) return;
@@ -16566,20 +16586,39 @@ if (isDisplay) {
     var btn = e.target && e.target.closest ? e.target.closest('button') : null;
     if (!btn && (e.key === ' ' || e.key === 'Spacebar')) e.preventDefault();
   });
-  $('musicHint').addEventListener('click', function () {
+  /* v128: TV Bro centre button -- the bottom-left bar works because it
+     acts on pointerdown; this button only listened for click, which
+     TV Bro's air-mouse/remote does not reliably deliver here. Act on
+     pointerdown like the bar; click/keyboard are deduped fallbacks. */
+  var musicHintTapAt = 0;
+  function musicHintTap(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    musicHintTapAt = Date.now();
     if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
       wwUnlockVoice(true);
     }
     initAudio();
-    sfx('click');
-    if (!fsLocalTried) { fsLocalTried = true; requestDisplayFullscreen(false); }
     if (ytWwAutoPaused) { ytWwHint(); return; }
+    /* v128: start music BEFORE requesting fullscreen -- on TV Bro the
+       fullscreen transition first could swallow/refuse the play. */
     /* v81: the hint is a PLAY button, never a toggle. First click
        starts/plays; if autoplay already reached playing between
        pointerdown and click, this confirms playing instead of
        pausing it. Pausing is via OK/space or the phone remote. */
     if (!ytOn) startYtMusic();
     else ytCommand('play');
+    sfx('click');
+    if (!fsLocalTried) { fsLocalTried = true; requestDisplayFullscreen(false); }
+  }
+  $('musicHint').addEventListener('pointerdown', musicHintTap);
+  $('musicHint').addEventListener('click', function (ev) {
+    if (Date.now() - musicHintTapAt < 800) return;
+    musicHintTap(ev);
+  });
+  $('musicHint').addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+    if (ev.repeat) return;
+    musicHintTap(ev);
   });
 }
 
