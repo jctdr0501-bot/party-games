@@ -3815,6 +3815,163 @@
       max-height: calc(100dvh - 180px - env(safe-area-inset-top, 0px)
         - env(safe-area-inset-bottom, 0px)); }
   }
+  /* v133 projector lobby fit (user TV screenshot 2026-12-18): 18 games
+     in 4 columns made 5 rows; title + lede + grid ended ~678ds, so the
+     live feed / vote bar / music band covered rows 4-5, and the netDiag
+     strip (top scales with --ds) slid under the room pill (fixed 44px
+     min-height) at small --ds. Fix: diag clears the pill at every
+     scale, lobby title starts right below pill+diag, and the grid goes
+     6 columns x 3 rows so all 18 cards end ~474ds, clear of the bottom
+     band. Lobby feed shows only the latest line, compact. */
+  @media (orientation: landscape) {
+    body.display #netDiag {
+      top: calc(max(62px * var(--ds, 1), 58px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display #lobby {
+      padding-top: calc(max(100px * var(--ds, 1), 88px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display #lobby h1 { font-size: calc(38px * var(--ds, 1));
+      margin-bottom: calc(2px * var(--ds, 1)); }
+    body.display #lobby .lede { font-size: calc(14.5px * var(--ds, 1));
+      margin-bottom: calc(8px * var(--ds, 1)); }
+    body.display #grid { grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: calc(10px * var(--ds, 1)); }
+    body.display .card { min-height: calc(92px * var(--ds, 1));
+      padding: calc(8px * var(--ds, 1)) calc(10px * var(--ds, 1))
+        calc(6px * var(--ds, 1)); }
+    body.display .card .emoji { font-size: calc(22px * var(--ds, 1));
+      margin-bottom: calc(2px * var(--ds, 1)); }
+    body.display .card .name { font-size: calc(16.5px * var(--ds, 1));
+      line-height: 1.25; margin-bottom: calc(2px * var(--ds, 1)); }
+    body.display .card .voteRow { margin-top: calc(4px * var(--ds, 1));
+      min-height: calc(18px * var(--ds, 1)); }
+    body.display .card .voteCount { font-size: calc(14px * var(--ds, 1)); }
+    body.display .card .minTag { top: calc(8px * var(--ds, 1));
+      right: calc(8px * var(--ds, 1));
+      font-size: calc(11px * var(--ds, 1));
+      padding: calc(3px * var(--ds, 1)) calc(8px * var(--ds, 1)); }
+    body.display .card .myTag { top: calc(34px * var(--ds, 1));
+      right: calc(8px * var(--ds, 1));
+      font-size: calc(11px * var(--ds, 1)); }
+    body.display:has(#scoreboard.show) #lobby,
+    body.display:has(#scoreboard.show) #lobby:has(#grid.votedOnly) {
+      padding-top: calc(max(88px * var(--ds, 1), 76px)
+        + var(--sbH, 40px) + env(safe-area-inset-top, 0px)); }
+    /* scoreboard up (back in lobby after a game): lede is redundant,
+       drop it and shrink the title so cards stay clear of the feed
+       even on small TV-Bro viewports with a 25-player scoreboard */
+    body.display:has(#scoreboard.show) #lobby h1 {
+      font-size: calc(32px * var(--ds, 1)); }
+    body.display:has(#scoreboard.show) #lobby .lede { display: none; }
+    /* voting: voted-only cards stay big while few games have votes;
+       more than 8 voted games switch to the compact 6-column grid so
+       no row slides under the feed / vote bar */
+    body.display #lobby:has(#grid.votedOnly) {
+      padding-top: calc(max(100px * var(--ds, 1), 88px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display #lobby:has(#grid.votedOnly) h1 {
+      font-size: calc(32px * var(--ds, 1)); }
+    body.display #voteCountdown.show {
+      font-size: calc(28px * var(--ds, 1));
+      padding: calc(5px * var(--ds, 1)) calc(12px * var(--ds, 1));
+      margin-bottom: calc(6px * var(--ds, 1)); }
+    body.display #grid.votedOnly {
+      grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body.display #grid.votedOnly .card {
+      min-height: calc(108px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .emoji {
+      font-size: calc(28px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .name {
+      font-size: calc(21px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .voteCount {
+      font-size: calc(17px * var(--ds, 1)); }
+    body.display #grid.votedOnly .card .voterName {
+      font-size: calc(13px * var(--ds, 1));
+      padding: calc(3px * var(--ds, 1)) calc(9px * var(--ds, 1)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) {
+      grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card {
+      min-height: calc(92px * var(--ds, 1)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card .emoji {
+      font-size: calc(22px * var(--ds, 1)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card .name {
+      font-size: calc(17px * var(--ds, 1)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card .voteCount {
+      font-size: calc(15px * var(--ds, 1)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card .voterName {
+      font-size: calc(12px * var(--ds, 1)); }
+    /* lobby feed: latest line only, compact, in the bottom band */
+    body.display #liveFeed.feedLobby {
+      bottom: calc(76px * var(--ds, 1));
+      padding: calc(7px * var(--ds, 1)) calc(14px * var(--ds, 1)); }
+    body.display #liveFeed.feedLobby .feedTitle {
+      font-size: calc(12px * var(--ds, 1)); }
+    body.display #liveFeed.feedLobby .feedItem {
+      font-size: calc(16px * var(--ds, 1)); }
+    body.display #liveFeed.feedLobby .feedItem:nth-last-child(n+2) {
+      display: none; }
+  }
+  @media (max-width: 900px) and (orientation: portrait) {
+    body.display #lobby {
+      padding-top: calc(96px + env(safe-area-inset-top, 0px)); }
+    body.display #lobby h1 { font-size: 30px; }
+    body.display #qrCard { top: calc(148px + env(safe-area-inset-top, 0px));
+      width: min(84vw, 300px); padding: 14px 14px 10px; }
+    body.display #qrBox { width: min(58vw, 208px); height: min(58vw, 208px); }
+    body.display #grid { grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px; margin-top: 352px; }
+    body.display .card { min-height: 88px; padding: 7px 8px 5px; }
+    body.display .card .emoji { font-size: 20px; margin-bottom: 2px; }
+    body.display .card .name { font-size: 15px; line-height: 1.25;
+      margin-bottom: 2px; }
+    body.display .card .desc { display: none; }
+    body.display .card .voteRow { margin-top: 3px; min-height: 16px; }
+    body.display .card .voteCount { font-size: 13px; }
+    body.display .card .minTag { top: 7px; right: 7px; font-size: 10.5px;
+      padding: 2px 7px; }
+    body.display .card .myTag { top: 30px; right: 7px; font-size: 10.5px; }
+    body.display:has(#scoreboard.show) #lobby {
+      padding-top: calc(100px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display:has(#scoreboard.show) #qrCard {
+      top: calc(148px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display:has(#scoreboard.show) #grid { margin-top: 352px; }
+    body.display #lobby:has(#grid.votedOnly) #voteCountdown.show {
+      margin-top: 352px; font-size: 28px; padding: 6px 12px;
+      margin-bottom: 6px; }
+    body.display #lobby:has(#grid.votedOnly) #grid { margin-top: 8px;
+      grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body.display #grid.votedOnly .card { min-height: 100px; }
+    body.display #grid.votedOnly .card .emoji { font-size: 24px; }
+    body.display #grid.votedOnly .card .name { font-size: 18px; }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) {
+      grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card {
+      min-height: 88px; }
+    body.display #grid.votedOnly:has(> .card:nth-child(9)) .card .name {
+      font-size: 15px; }
+    body.display #liveFeed.feedLobby { left: 12px; right: 12px; width: auto;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      padding: 7px 14px; }
+    body.display #liveFeed.feedLobby .feedItem:nth-last-child(n+2) {
+      display: none; }
+  }
+
+  /* v134 audit layout: projector 25p panel budget + phone sticky actions */
+  body.display .voterNames { max-height: calc(54px * var(--ds,1)); overflow: hidden; }
+  body.display #lobby .lede { white-space: normal; }
+  @media (orientation: landscape) {
+    body.display #liveFeed:not(.feedLobby) .feedItem:nth-last-child(n+3) { display: none; }
+    body.display .relayRevealGrid, body.display .drawRevealGrid { grid-template-columns: repeat(7, minmax(0,1fr)) !important; }
+    body.display .heartsRules, body.display .pSub.heartsRules { display: none; }
+  }
+  @media (max-width: 640px) {
+    #ucConfirmVote, #svConfirmVote, #liarBidBtn, #relaySubmit {
+      position: sticky; bottom: 6px; z-index: 5; }
+    .relayChain { display: none; }
+    #quizWho { max-height: 3.4em; overflow: hidden; }
+  }
 </style>
 </head>
 <body>
@@ -3922,7 +4079,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v132 · 2026-12-18</div>
+<div id="version">v134 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4268,6 +4425,7 @@ function updateFeedVisibility() {
 function renderFeed() {
   var el = $('liveFeed');
   if (!el) return;
+  if (!feedVisible()) { el.innerHTML = ''; updateFeedVisibility(); return; } /* v134 */
   el.innerHTML = '<div class="feedTitle">👀 即時動態</div>' +
     feedItems.slice(-3).map(function (it) {
       return '<div class="feedItem">' +
@@ -4444,7 +4602,7 @@ function feedFromMessage(msg) {
       if (pr && pr.seq) {
         var prText = pr.kind === 'target' ? '🎯 ' + feedName(pr.from) + ' 指定丟給 ' + feedName(pr.to) + '！'
           : pr.kind === 'reverse' ? '🔀 ' + feedName(pr.from) + ' 反轉傳遞方向！'
-          : '🤡 ' + feedName(pr.from) + ' 假傳嚇 ' + feedName(pr.to) + '，假炸彈飛回來了！';
+          : '💣 ' + feedName(pr.from) + ' 把炸彈丟向 ' + feedName(pr.to) + '！';
         feedStateOnce('bombprank', String(pr.seq), prText, pr.from);
       }
       break;
@@ -4482,7 +4640,7 @@ function feedFromMessage(msg) {
         if (hev.kind === 'flip') hText = '♥️ ' + feedName(hev.by) + ' 翻出 ' +
           heartsCardLabel(hev.card) + '（本張唸 ' + hev.say + '）' +
           (hev.match ? '，相同！全員搶拍' : '');
-        else if (hev.kind === 'feint') hText = '😱 ' + feedName(hev.by) + ' 假動作嚇人';
+        else if (hev.kind === 'feint') hText = '🂠 ' + feedName(hev.by) + ' 要翻牌了';
         else if (hev.kind === 'slap') hText = '✋ ' + feedName(hev.by) + ' 拍了（第 ' + hev.order + ' 個）';
         else if (hev.kind === 'collect') hText = '🫳 ' + feedName(hev.by) +
           (hev.reason === 'wrong' ? ' 拍錯' : hev.reason === 'timeout' ? ' 沒拍到' : ' 拍最慢') +
@@ -4770,7 +4928,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v132'];
+    'v134'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -4793,9 +4951,9 @@ function renderLobby() {
       return '<span class="voterDot" title="' + esc(playerLabel(pid)) + '" style="background:' + playerColor(pid) + '"></span>';
     }).join('');
     var names = isDisplay && voters.length
-      ? '<div class="voterNames">' + voters.map(function (pid) {
+      ? '<div class="voterNames">' + voters.slice(0, 6).map(function (pid) {
           return '<span class="voterName" style="border-color:' + playerColor(pid) + '">' + esc(playerLabel(pid)) + '</span>';
-        }).join('') + '</div>'
+        }).join('') + (voters.length > 6 ? '<span class="voterName">＋' + (voters.length - 6) + ' 人</span>' : '') + '</div>'
       : '';
     var locked = gameLocked(g.id, here);
     return '<button class="card' + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
@@ -7770,7 +7928,7 @@ function ucPointsFor(players, undercovers, votes) {
   return { tally: tally, max: max, points: points };
 }
 function ucIsUnder(id) { return !!(ucState && ucState.undercovers.indexOf(id) >= 0); }
-function ucPresent(id) { return id === myId || peers.has(id) || (typeof isBot === 'function' && isBot(id)); }
+function ucPresent(id) { return !(typeof gameLeft === 'function' && gameLeft(id)) && (id === myId || peers.has(id) || (typeof isBot === 'function' && isBot(id))); } /* v134: left players out of vote denominator */
 function ucClearPhaseTimers() {
   if (!ucState) return;
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
@@ -8065,7 +8223,7 @@ function showUcVote() {
       hint.innerHTML = ucState.voted
         ? '✅ 已送出，不能改票，等其他人投票…'
         : (ucState.pick
-          ? '已選 <b>' + esc(playerLabel(ucState.pick)) + '</b>，按「確定投票」才送出（還可以改選）'
+          ? '已選好，按「確定投票」才送出（還可以改選）'
           : '還沒選，先點一個你懷疑的人');
     }
     if (btn) {
@@ -8125,7 +8283,8 @@ function ucMaybeReveal() {
   if (!ucState || ucState.phase !== 'vote' || paused) return;
   var alive = ucAlive();
   var n = Object.keys(ucState.votes).filter(function (id) {
-    return alive.indexOf(id) >= 0 && ucPresent(id);
+    return alive.indexOf(id) >= 0 && ucPresent(id) &&
+      (game.hostId !== myId || ucState.votes[id] !== '?');
   }).length;
   var presentAlive = alive.filter(ucPresent).length;
   if (presentAlive && n >= presentAlive) ucReveal();
@@ -8515,9 +8674,9 @@ function bindSvCard() {
     if (svState.kind === 'spy') {
       secret.innerHTML = '<span class="ucWordText">' +
         (svIsOdd(myId) ? '❓❓❓' : esc(SPY_WORDS[svState.wordIdx] || '神秘詞')) + '</span>' +
-        (svIsOdd(myId) ? '<br><small>你是間諜！提示：跟「' +
+        '<br><small>' + (svIsOdd(myId) ? '你是間諜！提示：跟「' +
           esc(SPY_CATS[svState.wordIdx] || '某個類別') +
-          '」有關，聽大家描述混進去！</small>' : '');
+          '」有關，聽大家描述混進去！' : '聽大家描述，找出沒有詞的人！') + '</small>';
     } else {
       secret.innerHTML = svSceneHtml(svMyScene(), -1);
     }
@@ -8707,7 +8866,7 @@ function showSvVote() {
       hint.innerHTML = svState.voted
         ? '✅ 已送出，不能改票，等其他人投票…'
         : (svState.pick
-          ? '已選 <b>' + esc(playerLabel(svState.pick)) + '</b>，按「確定投票」才送出（還可以改選）'
+          ? '已選好，按「確定投票」才送出（還可以改選）'
           : '還沒選，先點一個你懷疑的人');
     }
     if (btn) {
@@ -8757,7 +8916,8 @@ function updateSvVoteStatus() {
 function svMaybeReveal() {
   if (!svState || svState.phase !== 'vote' || paused) return;
   var n = Object.keys(svState.votes).filter(function (id) {
-    return game.players.indexOf(id) >= 0 && ucPresent(id);
+    return game.players.indexOf(id) >= 0 && ucPresent(id) &&
+      (game.hostId !== myId || svState.votes[id] !== '?');
   }).length;
   var presentN = game.players.filter(ucPresent).length;
   if (presentN && n >= presentN) svReveal();
@@ -10272,7 +10432,7 @@ function bombPrankText(pr) {
   if (!pr) return '';
   if (pr.kind === 'target') return '🎯 ' + esc(playerLabel(pr.from)) + ' 指定丟給 ' + esc(playerLabel(pr.to)) + '！';
   if (pr.kind === 'reverse') return '🔀 ' + esc(playerLabel(pr.from)) + ' 反轉傳遞方向！';
-  return '🤡 ' + esc(playerLabel(pr.from)) + ' 假傳嚇 ' + esc(playerLabel(pr.to)) + '，假炸彈飛回來了！';
+  return '💣 ' + esc(playerLabel(pr.from)) + ' 把炸彈丟向 ' + esc(playerLabel(pr.to)) + '！'; /* v134 neutral */
 }
 function startBomb() {
   bombState = { phase: 'wait', round: 0, totalRounds: bombRoundsFor(game.players.length),
@@ -10504,6 +10664,7 @@ function bombUseItem(kind, target) {
   else broadcast(msg);
 }
 function processBombItem(by, msg) {
+  if (paused) return; /* v134 */
   if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
   if (bombState.phase !== 'pass' || by !== bombState.holder) return;
   if ((msg.itemSeq | 0) !== (bombState.itemSeq | 0) + 1) return;
@@ -10562,6 +10723,7 @@ function processBombItem(by, msg) {
   sfx('reveal');
 }
 function processBombPass(by, seq) {
+  if (paused) return; /* v134 */
   if (!game || game.kind !== 'bomb' || game.hostId !== myId || !bombState || bombState.ended) return;
   if (bombState.phase !== 'pass' || by !== bombState.holder || seq !== bombState.passes + 1) return;
   var now = Date.now();
@@ -10984,9 +11146,9 @@ function arrowTap(dir, btn) {
   if (performance.now() > arrowState.deadlineAt) return;
   arrowState.answered = true;
   var elapsed = clamp(Math.round(performance.now() - arrowState.shownAt), 0, arrowState.windowMs);
-  if (btn) btn.classList.add(dir === arrowState.dir ? 'right' : 'wrong');
+  if (btn) btn.classList.add('sel'); /* v134: neutral until reveal */
   Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (x) { x.disabled = true; });
-  sfx(dir === arrowState.dir ? 'click' : 'wrong');
+  sfx('click'); /* v134: same sound right or wrong */
   broadcast({ type: 'arrow-answer', round: arrowState.round, dir: dir, elapsed: elapsed });
   registerArrowAnswer(arrowState.round, myId, dir, elapsed);
 }
@@ -11253,7 +11415,7 @@ function showMemPanel() {
       '<span class="memInner">' +
       '<span class="memFace memFront"><span class="memCoverArt">🎄</span></span>' +
       '<span class="memFace memBack"><span class="memSymbol">' +
-      MEM_SYMBOLS[sym] + '</span>' + (justMatched ? memSparkHtml() : '') +
+      (renderOpen ? MEM_SYMBOLS[sym] : '') + '</span>' + (justMatched ? memSparkHtml() : '') +
       '</span></span></button>';
   }).join('');
   memState.renderedFace = memState.deck.map(function (_, idx) {
@@ -12263,7 +12425,7 @@ function heartsBannerText() {
     return '💥 相同！' + heartsCardLabel(st.topCard) + ' ＝ 本張唸 ' + st.lastSay +
       '，全員搶拍！剩 <span id="heartsSlapCount">3.0</span> 秒，沒拍收牌';
   }
-  if (st.phase === 'feint' && ev) return '😱 ' + esc(playerLabel(ev.by)) + ' 假動作嚇人…';
+  if (st.phase === 'feint' && ev) return '🂠 ' + esc(playerLabel(ev.by)) + ' 要翻牌了…';
   if (st.phase === 'collect' && ev && ev.kind === 'collect') {
     var why = ev.reason === 'wrong' ? '拍錯了' : ev.reason === 'timeout' ? '沒拍到' : '拍最慢';
     return '🫳 ' + esc(playerLabel(ev.by)) + ' ' + why + '，收走中央 ' + ev.n +
@@ -12303,7 +12465,7 @@ function showHeartsPanel() {
       : '💥 全員搶拍中：沒拍的人收牌，全拍了拍最慢收牌');
   else if (st.phase === 'collect') status = '🫳 收牌後唸數從 1 開始，下一張由 <b>' +
     esc(playerLabel(turnId)) + '</b> 翻，唸 1';
-  else if (st.phase === 'feint') status = '😱 假動作！這張唸 <b>' + st.sayNext + '</b>，別被騙到拍錯';
+  else if (st.phase === 'feint') status = '🂠 要翻了，這張唸 <b>' + st.sayNext + '</b>，看清楚再拍';
   else if (st.phase === 'done') status = '🏁 結算中…翻牌上限 ' + st.cap + ' 張，剩牌最少贏';
   else if (myTurn) status = '👉 輪到你翻下一張，唸 <b>' + st.sayNext + '</b>，按翻牌';
   else status = '👀 下一張由 <b>' + esc(playerLabel(turnId)) + '</b> 翻，唸 ' + st.sayNext +
@@ -12347,7 +12509,7 @@ function showHeartsPanel() {
   else if (myTurn) { turnBig = '👉 輪到你翻牌！'; turnBigCls += ' mine'; }
   else {
     turnBig = '👉 ' + (st.phase === 'collect' ? '下一張輪到 ' : '輪到 ') +
-      esc(playerLabel(turnId)) + ' 翻牌' + (st.phase === 'feint' ? '（假動作中…）' : '');
+      esc(playerLabel(turnId)) + ' 翻牌' + '';
     if (turnId === myId && iAmPlayer) turnBigCls += ' mine';
   }
   var html = '<div class="pTitle">♥️ 紙牌心臟病 · ' + game.players.length + ' 人</div>' +
@@ -17392,7 +17554,7 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1 };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'rhythm-start': 1, 'score': 1, };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
   'uc-result': 1, 'sv-result': 1, 'pw-end': 1,
@@ -17400,7 +17562,7 @@ var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1 };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'rhythm-start': 1, 'score': 1, };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
@@ -18651,7 +18813,7 @@ function handleMessage(msg) {
       if (game && game.kind === 'undercover' && ucState && ucState.phase === 'vote' &&
           (msg.round == null || msg.round === ucState.round) &&
           ucAlive().indexOf(msg.id) >= 0 && ucAlive().indexOf(msg.target) >= 0 && msg.target !== msg.id &&
-          ucState.votes[msg.id] == null) {
+          (ucState.votes[msg.id] == null || ucState.votes[msg.id] === '?')) {
         ucState.votes[msg.id] = msg.target;
         updateUcVoteStatus();
         if (game.hostId === myId) { sendPresence(); ucMaybeReveal(); }
@@ -18694,7 +18856,7 @@ function handleMessage(msg) {
           msg.round === svState.round &&
           game.players.indexOf(msg.id) >= 0 &&
           game.players.indexOf(msg.target) >= 0 && msg.target !== msg.id &&
-          svState.votes[msg.id] == null) {
+          (svState.votes[msg.id] == null || svState.votes[msg.id] === '?')) {
         svState.votes[msg.id] = msg.target;
         updateSvVoteStatus();
         if (game.hostId === myId) { sendPresence(); svMaybeReveal(); }
@@ -19176,9 +19338,8 @@ function removePeer(id) {
     setPaused(false, id, Date.now());
   }
   if (!game) { renderLobby(); checkAllVoted(); }
-  if (game && !game.finished) {
-    if (game.hostId === id) electNewHost();
-    else if (game.hostId === myId) {
+  if (game && game.hostId === id) electNewHost(); /* v134: finished games too, else nobody can 再來一局/回大廳 */
+  if (game && !game.finished && game.hostId === myId) {
       /* a player left: re-check denominators so the round cannot stall */
       if (isQuizKind(game.kind) && quizState && !quizState.resolved &&
           Object.keys(Object.assign({}, quizState.answers || {},
@@ -19229,7 +19390,6 @@ function removePeer(id) {
           liarTick();
         }
       }
-    }
   }
   updateScoreboard();
 }
