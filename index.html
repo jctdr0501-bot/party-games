@@ -2988,15 +2988,12 @@
 
 <button id="fsBtn" type="button" aria-label="切換全螢幕">⛶ 全螢幕</button>
 
-<button id="musicHint" type="button">🔊 開啟音效與投影音樂（點左下播放鍵播放，遙控器 OK 全螢幕）</button>
+<button id="musicHint" type="button">🔊 開啟音效與投影音樂（遙控器 OK 全螢幕）</button>
 
-<div id="ytBar" aria-label="YouTube 派對音樂">
-  <div id="ytClip">
-    <iframe id="ytFrame" title="YouTube 派對音樂" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-  </div>
+<div id="ytBar" aria-label="派對音樂">
   <div id="ytMeta">
     <span id="ytLabel">🎧 Club EDM</span>
-    <span id="ytStatus">⏸ 音樂未播放 · 點左下 ▶</span>
+    <span id="ytStatus">⏸ 音樂未播放 · 點畫面播放</span>
     <button id="ytNext" type="button">⏭ 換一首</button>
   </div>
 </div>
@@ -3031,7 +3028,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v98 · 2026-12-17</div>
+<div id="version">v99 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12948,231 +12945,54 @@ function sfx(name) {
     window.removeEventListener(ev, unlock);
   });
 });
-/* ---- YouTube party music (display mode only) ----
-   This is the only background music. If the iframe never loads (blocked /
-   offline), keep the strip visible and prompt for the play button / next
-   mix instead of switching to any built-in music. Autoplay may
-   still be refused by YouTube — the strip stays visible so the host can tap
-   YouTube's own play button. Volume is YouTube's default (not controllable). */
-/* v98: restore the exact v79 music setup that ran ad-free dozens
-   of times — 4-item list with the Top 50 as a videoseries playlist
-   embed, loop=1&playlist=<same>&origin in ytSrc. Later fixes
-   (status sync, buffering/autoplay watchdogs, werewolf suspend,
-   phone remote) are kept. */
-var YT_MIXES = [
-  { id: 'S3wH92v3A3k', label: '🌌 Nostalgia', dur: 177 },
-  { id: '3nQNiWdeH2Q', label: '🦸 Heroes Tonight', dur: 209 },
-  { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10 合輯（約39分）', dur: 2340 },
-  { id: 'PLRBp0Fe2Gpgn8Y9qI-p0aTxVtw8onBSFj', label: '📈 NCS Top 50 播放清單', playlist: true, dur: 0 }
+/* ---- party music: local mp3 files (display mode only) ----
+   v99: YouTube embeds kept serving ads even after restoring the
+   v79 embed form, and NCS free-use terms cover videos/streams
+   with credit -- games need a licence and files may not be
+   redistributed, so the four NCS tracks cannot be hosted here.
+   Music is now four original synthesized EDM tracks in audio/
+   (music-1..4.mp3), played with an <audio> element: no ads,
+   ended -> next track, manual next autoplays, phone remote and
+   werewolf auto-pause/resume kept. Swap the mp3 files (same
+   names) to change songs. */
+var MUSIC_TRACKS = [
+  { src: 'audio/music-1.mp3', label: '🌌 Nostalgia' },
+  { src: 'audio/music-2.mp3', label: '🦸 Heroes Tonight' },
+  { src: 'audio/music-3.mp3', label: '🏆 NCS Top 10 Part 1' },
+  { src: 'audio/music-4.mp3', label: '📈 NCS Top 10 Part 2' }
 ];
+var ytState = -1; /* 1 playing, 2 paused, 3 loading, 0 ended */
+var ytWantPlay = false, ytManualPause = false;
+var ytWwAutoPaused = false, ytResumeAfterWw = false, ytPendingAdvance = false;
+var remoteYt = null, pendingYtRemote = null;
+var musicAudio = null;
 function ytLabel() {
-  var mix = YT_MIXES[ytIdx];
-  return mix ? mix.label + '（' + (ytIdx + 1) + '/' + YT_MIXES.length + '）' : '';
-}
-function ytSrc(mix) {
-  /* v98 = v79 embed form: loop=1&playlist=<same id>&origin, exactly
-     as it was when no ads appeared. Playlist item uses videoseries. */
-  var origin = '';
-  try { origin = '&origin=' + encodeURIComponent(location.origin); } catch (e) {}
-  if (mix.playlist) {
-    return 'https://www.youtube.com/embed/videoseries?list=' + mix.id +
-      '&autoplay=1&playsinline=1&rel=0&enablejsapi=1&loop=1' + origin;
-  }
-  return 'https://www.youtube.com/embed/' + mix.id +
-    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&loop=1&playlist=' + mix.id + origin;
-}
-var ytPaused = false;
-var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
-/* v40: werewolf suspends projector music so the projector voice is
-   clear. ytResumeAfterWw remembers whether music was actually playing
-   (or loading toward play) before the game; music that was manually
-   paused / never started stays off in the lobby. */
-var ytWwAutoPaused = false;
-var ytResumeAfterWw = false;
-/* v65 phone remote: explicit play/pause (idempotent), same-uid retries
-   until the projector acks, and projector state synced back to phones.
-   Root causes fixed: yt-remote was a single QoS0-delivered shot (the
-   subscription was QoS0), the phone hard-blocked sending when display
-   presence looked stale (>15s / peer pruned at 11s) even though the
-   projector was still in the room, toggle depended on possibly stale
-   local state, and there was no ack so a dropped/blocked command
-   looked identical to success. */
-var ytWantPlay = false;      /* display: last desired state */
-var ytPlayRetryTimer = null; /* display: re-issue playVideo after load */
-var remoteYt = null;         /* phone: last projector state {on,state,idx,label,wwPaused,wantPlay,at} */
-var pendingYtRemote = null;  /* phone: {cmd, uid, timers:[], expiresAt} awaiting ack */
-/* v80 auto-advance state: track identity/time from infoDelivery so an
-   ENDED (or a near-end watchdog, if ENDED is lost) advances exactly
-   once per track, and a track that ends during werewolf/manual
-   pause advances on resume instead of replaying. */
-var ytGen = 0;               /* increments per loadYtMix */
-var ytVideoId = '', ytCur = 0, ytDur = 0, ytInfoAt = 0;
-var ytEndedKey = '', ytAdvanceTimer = null, ytEndWatchTimer = null;
-var ytPendingAdvance = false, ytHasPlayed = false, ytErrStreak = 0;
-var ytApiReady = false, ytListenTimer = null, ytWatchdog = null;
-var ytStateBroadcastAt = 0;
-var ytLastToggleAt = 0; /* v81: dedupe one tap hitting two handlers */
-/* v85: v84 still stopped after track 1 on a real projector. Likely
-   chain: the listening handshake only retried ~5s after iframe load
-   (slow TV/projector player script misses it -> no infoDelivery, no
-   ENDED, watchdog has no duration), the ENDED guard then dropped a
-   legit ENDED because ytHasPlayed/ytCur never updated, and a
-   playerState=2 arriving just before/at the end flipped ytWantPlay
-   off so even a received ENDED was parked as pending. Fixes below:
-   official IFrame API + 1s polling of getPlayerState/Time/Duration,
-   handshake retries for the whole track, pause-at-end treated as
-   ended, explicit manual-pause flag, elapsed-time last resort. */
-var ytManualPause = false;   /* only OUR pause controls set this */
-var ytLoadedAt = 0, ytPauseConfirmTimer = null;
-var ytPlayer = null, ytApiScriptLoading = false, ytPlayerReady = false;
-var ytMutedRecoveryGen = -1, ytPlayRetryTimers = [];
-/* v86: user pressed YouTube's own play button, music was playing,
-   but the "音樂還沒播" hint stayed: the state event never arrived
-   (or the API object was stale after an iframe src swap) and the
-   1s poll only refreshed the UI when the state CHANGED. Status is
-   now derived every poll tick from getPlayerState AND from whether
-   currentTime is actually advancing, which is ground truth even
-   when playerState is stale/missing. */
-var ytLastCur = -1, ytLastCurAt = 0, ytLastAdvanceAt = 0;
-var ytPlayingInferred = false, ytAdPlaying = false;
-/* v94: user stuck on "音樂緩衝中" — state 3 was excluded from every
-   play retry and from the muted-autoplay recovery, so a player that
-   entered buffering and never left it had nothing to rescue it.
-   Buffering watchdog stages: playVideo -> reload SAME track (seek
-   preserved) -> muted reload -> honest failure hint. Never skips. */
-var ytBufferSince = 0, ytBufferStage = 0, ytBufferGen = -1;
-/* v95: next-track was inconsistent on the real projector — sometimes
-   buffering settled into PAUSED and needed a hand tap, sometimes the
-   pill said 播放中 (new label) while the player title was still the
-   PREVIOUS track. Root causes: (1) after loadVideoById the player
-   keeps reporting the old video id and its advancing currentTime for
-   a while, and the v86 time-advance inference happily called that
-   "the new track is playing"; (2) play retries stopped at 4s and the
-   muted recovery was skipped while buffering, so a 3->2 transition
-   after ~5s had nothing left to kick it. Fixes: a track only counts
-   as playing once the reported videoId MATCHES the expected mix (or,
-   if ids never arrive, duration matches and time starts fresh) and
-   time advances on THAT id; the old id during a switch is neither
-   playing nor an ad. Plus an autoplay watchdog (below) that keeps
-   kicking playVideo / muted-reloads while a wanted track has not
-   confirmed playing, including buffering->paused. */
-var ytPrevVideoId = '', ytPrevDur = 0, ytTrackConfirmed = false;
-var ytCandDur = 0, ytLastPlayKickAt = 0;
-function ytExpectedId() { var m = YT_MIXES[ytIdx]; return m ? m.id : ''; }
-function ytConfirmedPlaying() {
-  return ytTrackConfirmed && (ytState === 1 || ytPlayingInferred);
+  var t = MUSIC_TRACKS[ytIdx];
+  return t ? t.label + '（' + (ytIdx + 1) + '/' + MUSIC_TRACKS.length + '）' : '';
 }
 function ytIsActuallyPlaying() {
-  return ytConfirmedPlaying() ||
-    (ytAdPlaying && (ytState === 1 || ytPlayingInferred));
+  return !!(musicAudio && !musicAudio.paused && !musicAudio.ended && musicAudio.currentTime > 0);
 }
-function ytNoteVideoId(id) {
-  if (!id) return;
-  id = String(id);
-  if (id !== ytVideoId) { /* id changed: old time baseline is void */
-    ytLastCur = -1; ytPlayingInferred = false;
-  }
-  ytVideoId = id;
-  var mix = YT_MIXES[ytIdx];
-  if (mix && (id === mix.id || mix.playlist)) {
-    if (!ytTrackConfirmed) { ytTrackConfirmed = true; ytLastCur = -1; }
-    ytAdPlaying = false;
-  } else if (id === ytPrevVideoId && ytPrevVideoId && !ytTrackConfirmed) {
-    ytAdPlaying = false; /* still switching away from previous track */
-  } else {
-    ytAdPlaying = !!mix; /* neither expected nor previous: an ad */
-  }
+function setYtStatus(text, playing) {
+  var el = $('ytStatus'); if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('playing', !!playing);
 }
-function ytNoteTime(cur) {
-  if (typeof cur !== 'number' || !(cur >= 0)) return;
-  var now = Date.now();
-  /* v95 fallback confirmation if video ids never arrive: reported
-     duration matches the expected mix (and differs from the previous
-     track's) and playback time started fresh after our load. The old
-     track still playing cannot satisfy this. */
-  if (!ytTrackConfirmed && !ytAdPlaying && (!ytVideoId || ytVideoId !== ytPrevVideoId)) {
-    var mix0 = YT_MIXES[ytIdx];
-    if (mix0 && mix0.dur && ytCandDur > 0 &&
-        Math.abs(ytCandDur - mix0.dur) <= 3 &&
-        Math.abs(ytCandDur - ytPrevDur) > 3 && ytLoadedAt &&
-        cur <= (now - ytLoadedAt) / 1000 + 2) {
-      ytTrackConfirmed = true; ytDur = ytCandDur; ytLastCur = -1;
-    }
-  }
-  if (!ytTrackConfirmed && !ytAdPlaying) {
-    /* switching: old track time advancing proves nothing about the
-       new track. Keep baseline fresh so confirmation starts clean. */
-    ytLastCur = cur; ytLastCurAt = now;
-    if (ytVideoId === ytExpectedId()) ytCur = cur;
-    return;
-  }
-  if (ytLastCur >= 0 && cur > ytLastCur + 0.25 &&
-      now - ytLastCurAt < 4000 &&
-      cur - ytLastCur < (now - ytLastCurAt) / 1000 + 2.5) {
-    ytPlayingInferred = true; ytLastAdvanceAt = now; ytInfoAt = now;
-    if (cur > 5 && ytTrackConfirmed && !ytAdPlaying) ytHasPlayed = true;
-    if (ytState !== 1) ytApplyState(1, 'time');
-  } else if (ytPlayingInferred && now - ytLastAdvanceAt > 3000) {
-    ytPlayingInferred = false; /* time stopped: no longer playing */
-  }
-  ytLastCur = cur; ytLastCurAt = now; ytCur = cur;
-}
-/* Single place that paints status pill + hint from REAL state.
-   Called on every state event AND every 1s poll tick, so a missed
-   event can never leave a stale "還沒播" hint over playing music. */
 function ytSyncStatusUI() {
-  if (!isDisplay) return;
-  var label = ytLabel();
-  var hint = $('musicHint');
-  if (ytWwAutoPaused) {
-    setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
-    ytWwHint(); return;
-  }
-  if (!ytOn) return;
-  if (ytAdPlaying && ytIsActuallyPlaying()) {
-    setYtStatus('📺 廣告播放中…播完自動放音樂', true);
-    if (hint) hint.classList.add('done');
-  } else if (ytIsActuallyPlaying()) {
-    setYtStatus('🎧 音樂播放中' + (label ? ' · ' + label : ''), true);
-    if (hint) hint.classList.add('done');
-    if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
-  } else if (!ytTrackConfirmed && ytWantPlay && !ytManualPause) {
-    /* v95: expected id not seen yet — loading/switching, whatever
-       stale state the old track left behind. Honest hint if long. */
-    if (ytLoadedAt && Date.now() - ytLoadedAt > 15000) {
-      setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
-      ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
-    } else {
-      setYtStatus('⏳ 音樂載入中…' + (label ? ' · ' + label : ''), false);
-      if (hint) hint.classList.add('done');
-    }
-  } else if (ytState === 3) {
-    setYtStatus('⏳ 音樂緩衝中…' + (label ? ' · ' + label : ''), false);
-    if (hint) hint.classList.add('done'); /* buffering is not "未播" */
-  } else if (ytState === 0) {
-    setYtStatus('⏭ 播完，自動下一首…', false);
-    if (hint) hint.classList.add('done');
-  } else if (ytState === 2) {
-    var nearEnd = ytDur > 20 && ytCur >= ytDur - 3 && ytHasPlayed && !ytManualPause;
-    if (nearEnd) {
-      setYtStatus('⏭ 播完，自動下一首…', false);
-      if (hint) hint.classList.add('done');
-    } else {
-      setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
-      ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
-    }
-  } else if (ytWantPlay && !ytManualPause && ytLoadedAt &&
-      Date.now() - ytLoadedAt > 6000) {
-    setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
-    ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
-  } else {
-    setYtStatus('⏳ 音樂載入中…' + (label ? ' · ' + label : ''), false);
-  }
+  var lbl = $('ytLabel'); if (lbl) lbl.textContent = ytLabel();
+  if (!ytOn) { setYtStatus('⏸ 音樂未播放 · 點畫面播放', false); return; }
+  if (ytWwAutoPaused) { setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false); return; }
+  if (ytIsActuallyPlaying()) {
+    setYtStatus('🎧 音樂播放中 · ' + ytLabel(), true);
+    var h = $('musicHint'); if (h) h.classList.add('done');
+  } else if (ytState === 3) setYtStatus('⏳ 音樂載入中… · ' + ytLabel(), false);
+  else setYtStatus('⏸ 音樂已暫停 · ' + ytLabel(), false);
 }
 function ytStatePayload() {
-  return { on: !!ytOn, state: ytIsActuallyPlaying() ? 1 : (!ytTrackConfirmed && ytWantPlay && !ytAdPlaying ? 3 : ytState), idx: ytIdx,
-    label: ytLabel(), total: YT_MIXES.length,
-    ad: !!ytAdPlaying, cur: Math.round(ytCur), dur: Math.round(ytDur),
+  return { on: !!ytOn, state: ytIsActuallyPlaying() ? 1 : ytState, idx: ytIdx,
+    label: ytLabel(), total: MUSIC_TRACKS.length, ad: false,
+    cur: musicAudio ? Math.round(musicAudio.currentTime || 0) : 0,
+    dur: musicAudio && isFinite(musicAudio.duration) ? Math.round(musicAudio.duration) : 0,
     wwPaused: !!ytWwAutoPaused, wantPlay: !!ytWantPlay, at: Date.now() };
 }
 function broadcastYtState(extra) {
@@ -13184,14 +13004,9 @@ function broadcastYtState(extra) {
 function ytRemoteLabel() {
   if (!remoteYt) return displayOnline() ? '🎵 投影音樂（狀態同步中…）' : '▶ 播放投影音樂（等投影連線）';
   if (remoteYt.wwPaused) return '🐺 狼人殺中 · 音樂自動暫停';
-  if (remoteYt.ad && (remoteYt.state === 1 || remoteYt.state === 3))
-    return '📺 投影廣告播放中…';
   if (remoteYt.state === 1) return '⏸ 暫停投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
-  if (remoteYt.state === 3 || remoteYt.state === -1 || remoteYt.state === 5)
-    return '⏳ 投影音樂載入中…';
+  if (remoteYt.state === 3) return '⏳ 投影音樂載入中…';
   if (remoteYt.state === 0) return '⏭ 投影播完，自動下一首…';
-  if (remoteYt.on && remoteYt.wantPlay)
-    return '⚠️ 投影音樂未播 · 點投影左下 ▶ 一次';
   return '▶ 播放投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
 }
 function updateYtRemoteButtons() {
@@ -13206,151 +13021,96 @@ function applyRemoteYtState(yt, msg) {
   if (!yt || typeof yt !== 'object') return;
   remoteYt = { on: !!yt.on, state: (typeof yt.state === 'number' ? yt.state : -1),
     idx: yt.idx | 0, label: String(yt.label || ''), wwPaused: !!yt.wwPaused,
-    wantPlay: !!yt.wantPlay, ad: !!yt.ad, at: Date.now() };
+    wantPlay: !!yt.wantPlay, ad: false, at: Date.now() };
   updateYtRemoteButtons();
   if (msg && msg.ackUid && pendingYtRemote && msg.ackUid === pendingYtRemote.uid) {
     var cmd = pendingYtRemote.cmd;
     pendingYtRemote.timers.forEach(clearTimeout);
     pendingYtRemote = null;
-    if (remoteYt.wwPaused) {
-      showToast('🐺 狼人殺中<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
-    } else if (cmd === 'next') {
-      showToast('⏭ 投影已換歌：' + esc(remoteYt.label) +
-        (remoteYt.state === 1 ? '' : '<span class="sub">載入中，沒聲音請點投影左下 ▶ 一次</span>'), 3000);
-    } else if (cmd === 'pause') {
-      showToast('⏸ 投影音樂已暫停', 2200);
-    } else if (remoteYt.state === 1) {
-      showToast('🎧 投影音樂播放中 · ' + esc(remoteYt.label), 2600);
-    } else {
-      showToast('▶ 已送到投影，音樂載入中<span class="sub">若一直沒聲音，瀏覽器擋自動播放：點投影左下 ▶ 一次，之後手機遙控即時生效</span>', 4200);
-    }
+    if (remoteYt.wwPaused) showToast('🐺 狼人殺中<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
+    else if (cmd === 'next') showToast('⏭ 投影已換歌：' + esc(remoteYt.label), 3000);
+    else if (cmd === 'pause') showToast('⏸ 投影音樂已暫停', 2200);
+    else if (remoteYt.state === 1) showToast('🎧 投影音樂播放中 · ' + esc(remoteYt.label), 2600);
+    else showToast('▶ 已送到投影，音樂載入中', 3000);
   }
-}
-function ytPostCommand(func, args) {
-  if (ytPlayer && typeof ytPlayer[func] === 'function') {
-    try { ytPlayer[func].apply(ytPlayer, args || []); return true; }
-    catch (e) { /* fall through to postMessage */ }
-  }
-  try {
-    $('ytFrame').contentWindow.postMessage(
-      JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
-    return true;
-  } catch (e) { return false; }
-}
-function ytClearAdvanceTimers() {
-  if (ytAdvanceTimer) { clearTimeout(ytAdvanceTimer); ytAdvanceTimer = null; }
-  if (ytEndWatchTimer) { clearTimeout(ytEndWatchTimer); ytEndWatchTimer = null; }
-}
-function ytAdvanceToNextMix() {
-  if (!isDisplay || !ytOn || ytWwAutoPaused) return false;
-  ytClearAdvanceTimers();
-  ytPendingAdvance = false;
-  ytIdx = (ytIdx + 1) % YT_MIXES.length;
-  ytPaused = false; ytWantPlay = true; ytManualPause = false;
-  loadYtMix(); /* broadcasts new idx/label to phones */
-  showToast('⏭ 播完自動下一首：' + ytLabel() +
-    '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2600);
-  return true;
-}
-/* One track/compilation ended: advance to the next item, wrapping
-   from the last compilation back to Nostalgia. */
-function ytHandleEnded(force) {
-  if (!isDisplay || !ytOn) return;
-  /* a stale ENDED from the previous iframe arriving just after we
-     loaded the next item must not skip it: nothing can end before
-     it has played (onError passes force to skip a broken track) */
-  if (!force && !ytTrackConfirmed) return; /* v95: stale ENDED from previous track */
-  if (!force && !ytHasPlayed && ytCur < 5 &&
-      Date.now() - ytLoadedAt < 15000) return;
-  if (ytWwAutoPaused || ytManualPause || !ytWantPlay) {
-    ytPendingAdvance = true; return;
-  }
-  var mix = YT_MIXES[ytIdx];
-  var key = ytGen + ':' + (ytVideoId || mix.id);
-  if (key === ytEndedKey) return; /* duplicate ENDED / watchdog */
-  ytEndedKey = key;
-  setYtStatus('⏭ 播完，自動下一首…', false);
-  ytAdvanceToNextMix();
-}
-/* Backup if ENDED is lost: when infoDelivery says we are within the
-   last seconds, arm a timer for just past the end and re-check. */
-function ytArmEndWatch() {
-  if (!ytOn || ytWwAutoPaused || ytManualPause || !ytWantPlay || ytAdPlaying) return;
-  if (!(ytDur > 20) || (ytState !== 1 && ytState !== 2)) return;
-  var remain = ytDur - ytCur;
-  if (remain > 6 || remain < -2) return;
-  if (ytEndWatchTimer) return;
-  var gen = ytGen, vid = ytVideoId;
-  ytEndWatchTimer = setTimeout(function () {
-    ytEndWatchTimer = null;
-    if (gen !== ytGen || (vid && ytVideoId && ytVideoId !== vid)) return;
-    if (ytState === 0) { ytHandleEnded(); return; }
-    /* still claiming to play but past the reported end, or paused
-       exactly at the end: treat as ended (deduped by ytEndedKey) */
-    if (ytDur > 20 && ytCur >= ytDur - 1.5) ytHandleEnded();
-  }, Math.max(400, (remain + 1.2) * 1000));
-}
-function ytWwHint() {
-  if (wwVoiceMode === 'display' && !wwVoiceUnlocked) {
-    ytHintShow('🔊 請點投影畫面開啟狼人殺語音 · 音樂已自動暫停，回大廳自動繼續');
-  } else {
-    $('musicHint').classList.add('done');
-  }
-}
-function ytSuspendForWerewolf() {
-  if (!isDisplay || ytWwAutoPaused) return; /* re-entry keeps original state */
-  ytWwAutoPaused = true;
-  ytResumeAfterWw = !!(ytOn && ytState !== 2 && !ytPaused);
-  if (ytState === 0) ytPendingAdvance = true; /* ended: advance on resume */
-  ytClearAdvanceTimers(); /* never skip tracks during werewolf */
-  ytWantPlay = false;
-  if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
-  if (ytOn) ytPostCommand('pauseVideo');
-  setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
-  ytWwHint();
-  broadcastYtState();
-}
-function ytResumeAfterWerewolf() {
-  if (!isDisplay || !ytWwAutoPaused) return;
-  var shouldResume = ytResumeAfterWw;
-  ytWwAutoPaused = false;
-  ytResumeAfterWw = false;
-  if (shouldResume && ytOn && ytPendingAdvance) {
-    ytPendingAdvance = false; ytWantPlay = true;
-    ytAdvanceToNextMix(); /* track had ended: next, not a replay */
-  } else if (shouldResume && ytOn) {
-    ytPaused = false; ytWantPlay = true;
-    if (ytPostCommand('playVideo')) {
-      setYtStatus('▶ 音樂自動繼續中…沒聲音點左下 ▶', false);
-      ytHintShow('🔊 回大廳，音樂自動繼續…沒聲音請點左下角 YouTube ▶');
-      if (ytLoadTimer) clearTimeout(ytLoadTimer);
-      ytLoadTimer = setTimeout(ytFallback, 6000);
-    } else {
-      setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
-      ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
-    }
-  } else if (ytOn) {
-    /* was manually paused before werewolf: stay paused */
-    setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
-    ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
-  } else {
-    setYtStatus('⏸ 音樂未播放 · 點左下 ▶', false);
-    ytHintShow('🔊 開啟音效與投影音樂（點左下播放鍵播放，遙控器 OK 全螢幕）');
-  }
-  broadcastYtState();
-}
-function setYtStatus(text, playing) {
-  var el = $('ytStatus'); if (!el) return;
-  el.textContent = text;
-  el.classList.toggle('playing', !!playing);
 }
 function ytHintShow(text) {
   var h = $('musicHint'); if (!h) return;
-  /* v86: a stale timer/event must not resurrect the "還沒播" hint
-     over music that is audibly playing (werewolf voice hint exempt) */
   if (!ytWwAutoPaused && ytIsActuallyPlaying()) { h.classList.add('done'); return; }
   if (text) h.textContent = text;
   h.classList.remove('done');
+}
+function ytWwHint() {
+  ytHintShow('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續');
+}
+function musicEnsureAudio() {
+  if (musicAudio) return musicAudio;
+  musicAudio = new Audio();
+  musicAudio.preload = 'auto';
+  musicAudio.volume = 0.9;
+  musicAudio.addEventListener('playing', function () {
+    ytState = 1; ytSyncStatusUI(); broadcastYtState();
+  });
+  musicAudio.addEventListener('waiting', function () {
+    if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) { ytState = 3; ytSyncStatusUI(); }
+  });
+  musicAudio.addEventListener('pause', function () {
+    if (!musicAudio.ended) { ytState = 2; ytSyncStatusUI(); broadcastYtState(); }
+  });
+  musicAudio.addEventListener('ended', function () {
+    ytState = 0;
+    if (ytWwAutoPaused || ytManualPause || !ytWantPlay) { ytPendingAdvance = true; ytSyncStatusUI(); broadcastYtState(); return; }
+    ytAdvanceTrack(true);
+  });
+  musicAudio.addEventListener('error', function () {
+    /* missing/corrupt file: skip to next instead of stalling */
+    if (ytOn && ytWantPlay && !ytWwAutoPaused && !ytManualPause) ytAdvanceTrack(true);
+  });
+  return musicAudio;
+}
+function musicPlay() {
+  var a = musicEnsureAudio();
+  var p = a.play();
+  if (p && p.catch) p.catch(function () {
+    ytState = 2; ytSyncStatusUI();
+    ytHintShow('🔊 點我播放投影音樂');
+    broadcastYtState();
+  });
+}
+function musicLoadTrack(autoplay) {
+  var a = musicEnsureAudio();
+  ytState = 3;
+  a.src = MUSIC_TRACKS[ytIdx].src;
+  a.load();
+  ytSyncStatusUI(); broadcastYtState();
+  if (autoplay) musicPlay();
+}
+function ytAdvanceTrack(auto) {
+  ytIdx = (ytIdx + 1) % MUSIC_TRACKS.length;
+  ytWantPlay = true; ytManualPause = false; ytPendingAdvance = false;
+  showToast((auto ? '⏭ 播完自動下一首：' : '⏭ 換下一首：') + ytLabel(), 3000);
+  musicLoadTrack(true);
+}
+function ytSuspendForWerewolf() {
+  if (!isDisplay || ytWwAutoPaused) return;
+  ytWwAutoPaused = true;
+  ytResumeAfterWw = !!(ytOn && ytWantPlay && !ytManualPause);
+  if (musicAudio && musicAudio.ended) ytPendingAdvance = true;
+  ytWantPlay = false;
+  if (musicAudio) musicAudio.pause();
+  ytSyncStatusUI(); ytWwHint(); broadcastYtState();
+}
+function ytResumeAfterWerewolf() {
+  if (!isDisplay || !ytWwAutoPaused) return;
+  ytWwAutoPaused = false;
+  var shouldResume = ytResumeAfterWw;
+  ytResumeAfterWw = false;
+  if (shouldResume && ytOn && ytPendingAdvance) {
+    ytPendingAdvance = false; ytAdvanceTrack(true);
+  } else if (shouldResume && ytOn) {
+    ytWantPlay = true; ytManualPause = false; musicPlay();
+  }
+  ytSyncStatusUI(); broadcastYtState();
 }
 /* ---- projector fullscreen (display mode only) ----
    Browsers only allow fullscreen from a user gesture, so the first local
@@ -13442,10 +13202,6 @@ function syncFsBtn() {
   document.body.classList.toggle('isFs', displayIsFullscreen());
   pokeFsBtn();
 }
-/* v81: toggle pauses ONLY on a real playing state. Unknown (-1),
-   unstarted (5), paused (2), buffering (3) and ended (0) all mean
-   play — the first click must never pause a track that has not
-   audibly started yet. */
 function ytToggleAction() {
   return (ytOn && ytIsActuallyPlaying()) ? 'pause' : 'play';
 }
@@ -13453,78 +13209,26 @@ function ytCommand(cmd, ack) {
   if (!isDisplay) return;
   function done() { broadcastYtState(ack || null); }
   if (ytWwAutoPaused) {
-    /* Music stays off for the whole werewolf game (voice clarity);
-       OK/tap during the game only authorizes the projector voice. */
     setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
-    ytWwHint();
-    done();
-    return;
+    ytWwHint(); done(); return;
   }
+  if (cmd === 'toggle') cmd = ytToggleAction();
   if (cmd === 'next') {
-    ytWantPlay = true; ytManualPause = false;
     if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
-    ytIdx = (ytIdx + 1) % YT_MIXES.length;
-    ytPaused = false; ytState = -1;
-    loadYtMix();
-    showToast('⏭ 換下一首：' + ytLabel() +
-      '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2200);
-    done();
-    return;
+    ytAdvanceTrack(false); done(); return;
   }
   if (cmd === 'pause') {
     ytWantPlay = false; ytManualPause = true;
-    ytClearAdvanceTimers();
-    if (ytState === 0) ytPendingAdvance = true;
-    if (ytPlayRetryTimer) { clearTimeout(ytPlayRetryTimer); ytPlayRetryTimer = null; }
-    if (ytOn) ytPostCommand('pauseVideo');
-    ytPaused = true; if (ytOn) ytState = 2;
-    if (ytOn) {
-      setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
-      ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
-    }
-    done();
-    return;
+    if (musicAudio) musicAudio.pause();
+    ytState = 2; ytSyncStatusUI(); done(); return;
   }
-  /* play / toggle: toggle resolves against the player's REAL state;
-     only a genuinely playing track pauses (see ytToggleAction) */
-  if (cmd === 'toggle') {
-    var nowMs = Date.now();
-    if (nowMs - ytLastToggleAt < 400) { done(); return; } /* same tap, two handlers */
-    ytLastToggleAt = nowMs;
-    if (ytToggleAction() === 'pause') { ytCommand('pause', ack); return; }
-    cmd = 'play';
-  }
-  if (ytOn && ytIsActuallyPlaying()) {
-    /* explicit play while already playing: confirm status, never pause */
-    ytWantPlay = true; ytManualPause = false;
-    ytSyncStatusUI();
-    done(); return;
-  }
+  /* play */
   ytWantPlay = true; ytManualPause = false;
-  if (ytOn && ytPendingAdvance) {
-    ytPendingAdvance = false;
-    ytAdvanceToNextMix(); /* was ended: play means next track */
-    done(); return;
-  }
   if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
-  if (ytPostCommand('playVideo')) {
-    setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
-    /* iframe may still be loading / autoplay-blocked: retry a few
-       times; if it stays paused the phone label says to tap ▶ once */
-    if (ytPlayRetryTimer) clearTimeout(ytPlayRetryTimer);
-    var tries = 0;
-    (function retryPlay() {
-      ytPlayRetryTimer = setTimeout(function () {
-        if (!ytWantPlay || ytWwAutoPaused || ytState === 1) { broadcastYtState(); return; }
-        ytPostCommand('playVideo');
-        if (++tries < 3) retryPlay(); else broadcastYtState();
-      }, 900);
-    })();
-  } else {
-    setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
-    ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
+  if (ytPendingAdvance || (musicAudio && musicAudio.ended)) {
+    ytPendingAdvance = false; ytAdvanceTrack(true); done(); return;
   }
-  done();
+  musicPlay(); ytSyncStatusUI(); done();
 }
 function sendYtRemote(cmd) {
   if (isDisplay) { ytCommand(cmd); return; }
@@ -13555,494 +13259,14 @@ function sendYtRemote(cmd) {
     ? (cmd === 'next' ? '⏭ 換歌送到投影…' : cmd === 'pause' ? '⏸ 暫停送到投影…' : '▶ 播放送到投影…')
     : '📽️ 還沒偵測到投影<span class="sub">指令已送出，投影進同房間後會收到；先開投影連結/掃 QR</span>', 2600);
 }
-/* v94 buffering watchdog, called from the 1s poll. Reloads the SAME
-   track (never advances ytIdx), preserving position when the track
-   had already played. Manual pause / werewolf / ad playback are
-   left alone; a genuinely dead player ends at an honest hint
-   instead of reloading forever. */
-function ytBufferWatchdog() {
-  if (!isDisplay || !ytOn || ytWwAutoPaused || ytManualPause || !ytWantPlay ||
-      ytIsActuallyPlaying()) {
-    ytBufferSince = 0; ytBufferStage = 0; return;
-  }
-  if (ytBufferGen !== ytGen) {
-    ytBufferGen = ytGen; ytBufferSince = 0; ytBufferStage = 0;
-  }
-  /* stuck = buffering (3); after our own reload the state goes
-     unknown/unstarted (-1/5) while it re-buffers, keep watching */
-  var stuck = ytState === 3 ||
-    (ytBufferStage >= 2 && (ytState === -1 || ytState === 5));
-  if (!stuck) { ytBufferSince = 0; return; }
-  var now = Date.now();
-  if (!ytBufferSince) { ytBufferSince = now; return; }
-  var waited = now - ytBufferSince;
-  var mix = YT_MIXES[ytIdx];
-  if (ytBufferStage === 0 && waited >= 5000) {
-    ytBufferStage = 1; ytBufferSince = now;
-    setYtStatus('⏳ 音樂緩衝中…自動重試播放', false);
-    ytPostCommand('playVideo');
-    broadcastYtState();
-  } else if (ytBufferStage === 1 && waited >= 6000) {
-    ytBufferStage = 2; ytBufferSince = now;
-    var seek = (ytHasPlayed && !ytAdPlaying && ytCur > 3) ? Math.floor(ytCur) : 0;
-    setYtStatus('⏳ 緩衝卡住，重新載入同一首…', false);
-    ytLoadedAt = now; ytState = -1; ytAdPlaying = false;
-    ytTrackConfirmed = false; ytPrevVideoId = ''; ytVideoId = '';
-    ytLastCur = -1; ytPlayingInferred = false;
-    var reloaded = false;
-    if (ytPlayer && ytPlayerReady &&
-        typeof ytPlayer.loadVideoById === 'function') {
-      try {
-        ytPlayer.loadVideoById({ videoId: mix.id, startSeconds: seek });
-        ytPlayer.playVideo();
-        reloaded = true;
-      } catch (e) { reloaded = false; }
-    }
-    if (!reloaded) {
-      ytSetFrameSrc(ytSrc(mix) + (seek ? '&start=' + seek : ''));
-      ytStartHandshake();
-    }
-    broadcastYtState();
-  } else if (ytBufferStage === 2 && waited >= 8000) {
-    ytBufferStage = 3; ytBufferSince = now;
-    setYtStatus('⏳ 緩衝卡住，靜音重新載入…', false);
-    ytMutedRecoveryGen = ytGen; /* unMute fires when state=1 */
-    ytLoadedAt = now; ytState = -1; ytAdPlaying = false;
-    ytTrackConfirmed = false; ytPrevVideoId = ''; ytVideoId = '';
-    var muted = false;
-    if (ytPlayer && ytPlayerReady &&
-        typeof ytPlayer.loadVideoById === 'function') {
-      try {
-        ytPlayer.mute();
-        ytPlayer.loadVideoById(mix.id);
-        ytPlayer.playVideo();
-        muted = true;
-      } catch (e) { muted = false; }
-    }
-    if (!muted) {
-      ytSetFrameSrc(ytSrc(mix) + '&mute=1');
-      ytStartHandshake();
-    }
-    broadcastYtState();
-  } else if (ytBufferStage === 3 && waited >= 10000) {
-    ytBufferStage = 4; ytBufferSince = 0;
-    setYtStatus('⚠️ 音樂緩衝失敗 · 點左下 ▶ 或按 ⏭', false);
-    ytHintShow('🔊 音樂緩衝失敗：點左下角 YouTube ▶，或按 ⏭ 換一首');
-    broadcastYtState();
-  }
-}
-/* v95 autoplay watchdog, called from the 1s poll: while a wanted
-   track has not CONFIRMED playing (expected id + advancing time),
-   keep kicking playVideo every 2s — this covers buffering->paused
-   after the scheduled retries ran out — and muted-reload once at
-   9s (muted autoplay is allowed; unMute fires on confirmed play).
-   Manual pause / werewolf / ad playback are left alone. */
-function ytAutoplayWatchdog() {
-  if (!isDisplay || !ytOn || ytWwAutoPaused || ytManualPause ||
-      !ytWantPlay || ytConfirmedPlaying() || ytAdPlaying) return;
-  var now = Date.now();
-  if (!ytLoadedAt || now - ytLoadedAt < 1000) return;
-  if (ytState === 3 && ytBufferStage > 0) return; /* buffer watchdog owns it */
-  if (now - ytLoadedAt >= 9000 && ytMutedRecoveryGen !== ytGen &&
-      ytState !== 3) {
-    ytMutedRecoveryGen = ytGen;
-    var mix = YT_MIXES[ytIdx];
-    ytTrackConfirmed = false; ytLoadedAt = now; ytState = -1;
-    if (ytVideoId && ytVideoId !== mix.id) ytPrevVideoId = ytVideoId;
-    ytVideoId = ''; ytLastPlayKickAt = now;
-    setYtStatus('⏳ 音樂載入中…自動重試播放', false);
-    var done = false;
-    if (ytPlayer && ytPlayerReady &&
-        typeof ytPlayer.loadVideoById === 'function') {
-      try {
-        ytPlayer.mute();
-        ytPlayer.loadVideoById({ videoId: mix.id, startSeconds: 0 });
-        ytPlayer.playVideo();
-        done = true;
-      } catch (e) { done = false; }
-    }
-    if (!done) { ytSetFrameSrc(ytSrc(mix) + '&mute=1'); ytStartHandshake(); }
-    broadcastYtState();
-    return;
-  }
-  if (now - ytLastPlayKickAt >= 2000) {
-    ytLastPlayKickAt = now;
-    ytPostCommand('playVideo');
-    if (ytMutedRecoveryGen === ytGen && ytState === 2) {
-      /* muted reload landed paused too: try restoring sound+play */
-      ytPostCommand('unMute'); ytPostCommand('setVolume', [100]);
-      ytPostCommand('playVideo');
-    }
-  }
-}
-function ytFallback() {
-  if (!ytOn || ytIsActuallyPlaying() || ytWwAutoPaused) { ytSyncStatusUI(); return; }
-  /* v94: still buffering is not "未播放" — the buffering watchdog
-     owns recovery and the status pill; don't contradict it */
-  if (ytState === 3 && ytWantPlay && !ytManualPause) { ytSyncStatusUI(); return; }
-  /* v95: unconfirmed switch still being kicked by autoplay watchdog */
-  if (!ytTrackConfirmed && ytWantPlay && !ytManualPause && ytLoadedAt &&
-      Date.now() - ytLoadedAt < 15000) { ytSyncStatusUI(); return; }
-  if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
-  setYtStatus('⚠️ 音樂未播放 · 點左下 ▶', false);
-  ytHintShow('🔊 音樂還沒播：請點左下角 YouTube ▶ 播放鍵');
-  broadcastYtState();
-  showToast('⚠️ YouTube 音樂還沒播出來<span class="sub">點左下角播放鍵，或按 ⏭ 換一首；音效照常</span>', 5200);
-}
-/* Swapping iframe src orphans the YT.Player object (its events and
-   getPlayerState go stale forever — a root cause of the stuck
-   "還沒播" hint). Drop it so the API re-adopts the new document. */
-function ytSetFrameSrc(src) {
-  $('ytFrame').src = src;
-  if (ytPlayer) { ytPlayer = null; ytPlayerReady = false; ytApiReady = false; }
-  ytLoadApiScript();
-}
-function loadYtMix() {
-  var mix = YT_MIXES[ytIdx];
-  $('ytLabel').textContent = ytLabel();
-  ytGen++;
-  ytPrevVideoId = (ytVideoId && ytVideoId !== mix.id) ? ytVideoId : '';
-  ytPrevDur = ytDur || 0;
-  ytTrackConfirmed = false; ytCandDur = 0; ytLastPlayKickAt = 0;
-  ytVideoId = ''; ytCur = 0; ytDur = 0; ytInfoAt = 0;
-  ytEndedKey = '';
-  ytPendingAdvance = false; ytHasPlayed = false; ytApiReady = false;
-  ytManualPause = false; ytLoadedAt = Date.now();
-  ytLastCur = -1; ytLastCurAt = 0; ytLastAdvanceAt = 0;
-  ytPlayingInferred = false; ytAdPlaying = false;
-  ytBufferSince = 0; ytBufferStage = 0; ytBufferGen = ytGen;
-  if (ytPauseConfirmTimer) { clearTimeout(ytPauseConfirmTimer); ytPauseConfirmTimer = null; }
-  ytClearAdvanceTimers();
-  if (ytListenTimer) { clearInterval(ytListenTimer); ytListenTimer = null; }
-  ytState = -1;
-  setYtStatus('⏳ 音樂載入中…沒聲音點左下 ▶', false);
-  if (ytLoadTimer) clearTimeout(ytLoadTimer);
-  ytLoadTimer = setTimeout(ytFallback, 6000);
-  ytPlayRetryTimers.forEach(clearTimeout); ytPlayRetryTimers = [];
-  if (ytPlayer && ytPlayerReady && typeof ytPlayer.loadVideoById === 'function') {
-    try {
-      ytPlayer.loadVideoById({ videoId: mix.id, startSeconds: 0 });
-      /* loadVideoById should autoplay, but on the projector it
-         sometimes lands paused after buffering: kick explicitly and
-         make sure a leftover mute from recovery cannot silence it */
-      try { ytPlayer.unMute(); ytPlayer.setVolume(100); } catch (e2) {}
-      try { ytPlayer.playVideo(); } catch (e3) {}
-      ytApiReady = true;
-    } catch (e) { ytSetFrameSrc(ytSrc(mix)); }
-  } else {
-    ytSetFrameSrc(ytSrc(mix)); /* official API takes over when it arrives */
-  }
-  ytStartHandshake();
-  ytSchedulePlayRetries(ytGen);
-  broadcastYtState();
-}
-/* v85 next-track autoplay: swapping iframe src creates a NEW document
-   with no user activation, so autoplay-with-sound is refused and the
-   new track sits paused (user: 按下一首也沒辦法播放). Same-player
-   loadVideoById (above) keeps the authorization; when only the raw
-   iframe is available, retry playVideo as it loads, and as a last
-   resort reload muted (muted autoplay is allowed) then unMute once
-   state=1 arrives. Never runs after a manual pause / werewolf. */
-function ytSchedulePlayRetries(gen) {
-  [400, 1200, 2500, 4000, 6500, 9000].forEach(function (ms) {
-    ytPlayRetryTimers.push(setTimeout(function () {
-      /* v94: playVideo during buffering is harmless and sometimes
-         the kick it needs; only the muted reload below still waits */
-      if (gen !== ytGen || !ytOn || ytConfirmedPlaying() || ytAdPlaying ||
-          ytWwAutoPaused || ytManualPause || !ytWantPlay) return;
-      ytPostCommand('playVideo');
-    }, ms));
-  });
-  ytPlayRetryTimers.push(setTimeout(function () {
-    if (gen !== ytGen || !ytOn || ytConfirmedPlaying() || ytState === 3 ||
-        ytAdPlaying || ytWwAutoPaused || ytManualPause || !ytWantPlay) return;
-    if (ytMutedRecoveryGen === gen) return;
-    ytMutedRecoveryGen = gen;
-    ytTrackConfirmed = false; ytLoadedAt = Date.now();
-    if (ytVideoId && ytVideoId !== YT_MIXES[ytIdx].id) ytPrevVideoId = ytVideoId;
-    ytVideoId = '';
-    var mix = YT_MIXES[ytIdx];
-    if (ytPlayer && ytPlayerReady) {
-      try {
-        ytPlayer.mute();
-        ytPlayer.loadVideoById(mix.id);
-        ytPlayer.playVideo();
-        return;
-      } catch (e) { /* fall through to iframe reload */ }
-    }
-    ytSetFrameSrc(ytSrc(mix) + '&mute=1');
-    ytStartHandshake();
-    [600, 1800].forEach(function (ms) {
-      ytPlayRetryTimers.push(setTimeout(function () {
-        if (gen === ytGen && ytState !== 1 && ytWantPlay && !ytManualPause)
-          ytPostCommand('playVideo');
-      }, ms));
-    });
-  }, 7000));
-}
-/* v85 official IFrame API: direct getPlayerState/getCurrentTime
-   polling does not depend on the fragile listening/infoDelivery
-   handshake that lost ENDED on the projector. Raw postMessage stays
-   as backup if the API script is blocked. */
-function ytLoadApiScript() {
-  /* v97: official IFrame API disabled — see ytSrc. All control goes
-     through raw postMessage commands + infoDelivery, and track
-     changes swap the iframe src (one load per track). ytPlayer
-     stays null so every loadVideoById branch falls back to the
-     iframe path, which keeps the play-retry / muted-recovery /
-     buffering watchdogs working for next-track autoplay. */
-  return;
-  if (!isDisplay || ytPlayer || ytApiScriptLoading ||
-      (window.YT && window.YT.Player)) { ytInitApiPlayer(); return; }
-  ytApiScriptLoading = true;
-  var prev = window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady = function () {
-    if (prev) try { prev(); } catch (e) {}
-    ytInitApiPlayer();
-  };
-  var sc = document.createElement('script');
-  sc.src = 'https://www.youtube.com/iframe_api';
-  sc.onerror = function () { ytApiScriptLoading = false; };
-  document.head.appendChild(sc);
-}
-function ytInitApiPlayer() {
-  if (!isDisplay || ytPlayer || !(window.YT && window.YT.Player)) return;
-  try {
-    ytPlayer = new window.YT.Player('ytFrame', {
-      host: 'https://www.youtube.com',
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0,
-        origin: window.location.origin },
-      events: {
-        onReady: function () {
-          ytApiReady = true; ytPlayerReady = true;
-          if (ytOn && ytWantPlay && !ytWwAutoPaused && !ytManualPause &&
-              !ytIsActuallyPlaying() && ytCur < 2) {
-            var mix = YT_MIXES[ytIdx];
-            try {
-              ytPlayer.loadVideoById({ videoId: mix.id, startSeconds: 0 });
-              ytPlayer.playVideo();
-            } catch (e) {}
-          }
-        },
-        onStateChange: function (ev) { ytApplyState(ev.data); },
-        onError: function () { ytApplyError(); }
-      }
-    });
-  } catch (e) { ytPlayer = null; ytPlayerReady = false; }
-}
-function ytApplyError() {
-  if (!ytOn) return;
-  if (ytWwAutoPaused || ytManualPause || !ytWantPlay) { ytPendingAdvance = true; return; }
-  if (++ytErrStreak <= YT_MIXES.length) ytHandleEnded(true);
-  else {
-    ytWantPlay = false;
-    setYtStatus('⚠️ 音樂載入失敗 · 點左下 ▶ 或按 ⏭', false);
-    broadcastYtState();
-  }
-}
-/* Single state entry point for API events, API polling and raw
-   postMessage, so every path gets the same ended/pause handling. */
-function ytApplyState(st, src) {
-  if (!ytOn || typeof st !== 'number') return;
-  /* v86: a polled stale state must not override time-advance proof
-     of playing (native play tap, API object stale). Real pause
-     EVENTS are trusted; inference expires 3s after time stops. */
-  if (src === 'poll' && st !== 1 && ytPlayingInferred &&
-      Date.now() - ytLastAdvanceAt < 3000) { ytSyncStatusUI(); return; }
-  if (st === 1) ytPlayingInferred = true;
-  else if (src !== 'time') ytPlayingInferred = false;
-  var stateChanged = (st !== ytState);
-  ytState = st;
-  ytPaused = (st === 2);
-  if (ytWwAutoPaused) {
-    if (st === 0) ytPendingAdvance = true;
-    if (st === 1 || st === 3) ytPostCommand('pauseVideo');
-    setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
-    ytWwHint();
-    if (stateChanged) broadcastYtState();
-    return;
-  }
-  if (st === 0) {
-    if (!ytTrackConfirmed) { ytSyncStatusUI(); return; } /* stale ENDED */
-    broadcastYtState(); ytHandleEnded(); return;
-  }
-  if (st === 1 && !ytTrackConfirmed && !ytAdPlaying) {
-    /* v95: old track still playing while switching — not the new
-       track. Show loading; autoplay watchdog keeps kicking. */
-    ytState = 3; ytPaused = false; ytPlayingInferred = false;
-    ytSyncStatusUI();
-    if (Date.now() - ytStateBroadcastAt > 5000) {
-      ytStateBroadcastAt = Date.now(); broadcastYtState();
-    }
-    return;
-  }
-  if (st === 1 && ytAdPlaying) {
-    ytPlayingInferred = true; ytSyncStatusUI();
-    if (stateChanged) broadcastYtState();
-    return;
-  }
-  if (st === 1) {
-    ytHasPlayed = true; ytErrStreak = 0; ytWantPlay = true; ytManualPause = false;
-    ytBufferSince = 0; ytBufferStage = 0;
-    if (ytPauseConfirmTimer) { clearTimeout(ytPauseConfirmTimer); ytPauseConfirmTimer = null; }
-    if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
-    ytSyncStatusUI();
-    if (ytMutedRecoveryGen === ytGen) {
-      /* muted-autoplay recovery worked: restore sound now that the
-         player is actually playing (page already had a user tap) */
-      ytPostCommand('unMute'); ytPostCommand('setVolume', [100]);
-      ytMutedRecoveryGen = -1;
-    }
-    ytArmEndWatch();
-  } else if (st === 2 && !ytTrackConfirmed && !ytAdPlaying) {
-    /* v95: buffering settled into paused before the new track ever
-       confirmed — autoplay watchdog kicks playVideo/muted reload;
-       never confirm this as a manual pause. */
-    ytSyncStatusUI();
-  } else if (st === 2) {
-    /* v85: players often report PAUSED at the final frame before (or
-       instead of) ENDED. Paused within the last seconds = ended.
-       A mid-track native pause is only confirmed after 2.5s, so the
-       end sequence cannot flip ytWantPlay off and park the advance. */
-    var nearEnd = ytDur > 20 && ytCur >= ytDur - 3;
-    if (nearEnd && ytHasPlayed && !ytManualPause) {
-      setYtStatus('⏭ 播完，自動下一首…', false);
-      if (!ytPauseConfirmTimer) {
-        ytPauseConfirmTimer = setTimeout(function () {
-          ytPauseConfirmTimer = null;
-          if (ytState === 2 && !ytManualPause) ytHandleEnded();
-        }, 1200);
-      }
-    } else {
-      if (ytHasPlayed && !ytManualPause && !ytPauseConfirmTimer) {
-        ytPauseConfirmTimer = setTimeout(function () {
-          ytPauseConfirmTimer = null;
-          if (ytState === 2 && ytHasPlayed) { ytWantPlay = false; ytManualPause = true; broadcastYtState(); }
-        }, 2500);
-      }
-      setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
-      ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
-    }
-  } else if (st === 3) {
-    ytSyncStatusUI();
-  }
-  ytSyncStatusUI(); /* every event repaints, not only on change */
-  if (stateChanged || Date.now() - ytStateBroadcastAt > 5000) {
-    ytStateBroadcastAt = Date.now();
-    broadcastYtState();
-  }
-}
-/* Persistent handshake: retry for the whole track (slow projector
-   players missed the old ~5s window), then keep re-listening slowly
-   so a dropped infoDelivery stream re-establishes. */
-function ytStartHandshake() {
-  if (!isDisplay) return;
-  if (ytListenTimer) { clearInterval(ytListenTimer); ytListenTimer = null; }
-  var gen = ytGen;
-  function handshake() {
-    if (gen !== ytGen || !ytOn) return;
-    try {
-      $('ytFrame').contentWindow.postMessage(
-        JSON.stringify({ event: 'listening', id: 'ytFrame' }), '*');
-    } catch (e) {}
-    ytPostCommand('addEventListener', ['onStateChange']);
-    ytPostCommand('addEventListener', ['onError']);
-  }
-  handshake();
-  ytListenTimer = setInterval(handshake, ytApiReady ? 8000 : 600);
-}
 function startYtMusic() {
   if (!isDisplay || ytOn) return;
   ytOn = true; ytWantPlay = true; ytManualPause = false;
-  ytLoadApiScript();
-  if (!ytWatchdog) {
-    /* last-resort ENDED recovery if the event itself is dropped */
-    ytWatchdog = setInterval(function () {
-      if (!ytOn) return;
-      /* official API polling: state/time/duration straight from the
-         player every second, independent of postMessage delivery */
-      if (ytPlayer && typeof ytPlayer.getPlayerState === 'function') {
-        try {
-          var pst = ytPlayer.getPlayerState();
-          var pcur = ytPlayer.getCurrentTime();
-          var pdur = ytPlayer.getDuration();
-          var vd = ytPlayer.getVideoData && ytPlayer.getVideoData();
-          if (vd && vd.video_id) ytNoteVideoId(vd.video_id);
-          if (typeof pdur === 'number' && pdur > 0) { ytCandDur = pdur; if (ytTrackConfirmed && !ytAdPlaying) ytDur = pdur; }
-          ytInfoAt = Date.now(); ytApiReady = true;
-          /* time-advance is ground truth: check it before trusting
-             a possibly stale polled playerState */
-          if (typeof pcur === 'number') ytNoteTime(pcur);
-          if (typeof pst === 'number' && pst !== ytState) ytApplyState(pst, 'poll');
-          else if (pst === 1 || ytPlayingInferred) ytArmEndWatch();
-          ytSyncStatusUI(); /* repaint every tick, changed or not */
-          if (Date.now() - ytStateBroadcastAt > 5000) {
-            ytStateBroadcastAt = Date.now(); broadcastYtState();
-          }
-        } catch (e) { /* player mid-swap; next tick retries */ }
-      } else {
-        ytLoadApiScript(); /* keep trying / rebind after src swap */
-        ytSyncStatusUI();
-      }
-      ytBufferWatchdog(); /* v94: rescue a stuck buffering state */
-      ytAutoplayWatchdog(); /* v95: buffering->paused / unconfirmed kick */
-      if (ytWwAutoPaused || ytManualPause || !ytWantPlay) return;
-      if (ytState === 0) { ytHandleEnded(); return; }
-      if (ytState === 1 && ytDur > 20 && ytInfoAt &&
-          ytCur + (Date.now() - ytInfoAt) / 1000 >= ytDur + 1.5) {
-        ytHandleEnded(); return;
-      }
-      if (ytState === 2 && ytHasPlayed && ytDur > 20 &&
-          ytCur >= ytDur - 1.5) { ytHandleEnded(); return; }
-      /* last resort: no API/info at all for a known-length short
-         track, well past its end, and nobody paused via our controls */
-      var mix = YT_MIXES[ytIdx];
-      if (!ytInfoAt && mix && mix.dur && ytLoadedAt &&
-          Date.now() - ytLoadedAt > (mix.dur + 20) * 1000) ytHandleEnded();
-    }, 1000);
-  }
   $('ytBar').classList.add('show');
-  loadYtMix();
-  ytHintShow('🔊 音樂載入中…沒聲音請點左下角 YouTube ▶ 播放鍵');
-  showToast('🎧 YouTube 派對音樂載入中<span class="sub">狀態看左下角；沒聲音就點 YouTube ▶ 播放鍵</span>', 4200);
+  musicLoadTrack(true);
+  showToast('🎧 派對音樂播放中<span class="sub">無廣告音樂檔，播完自動下一首</span>', 3200);
 }
 if (isDisplay) {
-  $('ytFrame').addEventListener('load', function () {
-    if (!ytOn) return;
-    ytStartHandshake();
-    if (ytWantPlay && !ytWwAutoPaused && !ytManualPause) {
-      setTimeout(function () { if (ytWantPlay && ytState !== 1) ytPostCommand('playVideo'); }, 400);
-    }
-    broadcastYtState();
-  });
-  window.addEventListener('message', function (ev) {
-    if (!ytOn || !/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\//, ''))) return;
-    var data = ev.data;
-    try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return; }
-    if (!data || typeof data !== 'object') return;
-    if (data.event === 'onReady' || data.event === 'initialDelivery' ||
-        data.event === 'infoDelivery') {
-      ytApiReady = true; /* handshake timer keeps slow re-listening */
-    }
-    if (data.event === 'onError') { ytApplyError(); return; }
-    var info = (data.info && typeof data.info === 'object') ? data.info : null;
-    if (info) {
-      if (info.videoData && info.videoData.video_id)
-        ytNoteVideoId(info.videoData.video_id);
-      if (typeof info.duration === 'number' && info.duration > 0) {
-        ytCandDur = info.duration;
-        if (ytTrackConfirmed && !ytAdPlaying) ytDur = info.duration;
-      }
-      if (typeof info.currentTime === 'number') ytNoteTime(info.currentTime);
-      ytInfoAt = Date.now();
-    }
-    var st = null;
-    if (data.event === 'onStateChange' && typeof data.info === 'number') st = data.info;
-    else if (info && typeof info.playerState === 'number') st = info.playerState;
-    if (st === null) { ytArmEndWatch(); ytSyncStatusUI(); return; }
-    ytApplyState(st, data.event === 'onStateChange' ? 'event' : 'poll');
-  });
-  $('ytFrame').addEventListener('error', ytFallback);
   $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
   $('fsBtn').addEventListener('click', function () {
     toggleDisplayFullscreen();
@@ -14164,7 +13388,7 @@ pauseWrap.innerHTML =
   '<button class="pBtn" id="pauseYtToggle" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">▶ 播放投影音樂</button>' +
   '<button class="pBtn" id="pauseYtNext" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">⏭ 投影換歌</button>' +
   '</div></div>' +
-  '<div style="margin-top:14px;font-size:12.5px;color:rgba(190,206,240,.75)">音效只影響自己的裝置；背景音樂由投影 YouTube 播放</div></div>';
+  '<div style="margin-top:14px;font-size:12.5px;color:rgba(190,206,240,.75)">音效只影響自己的裝置；背景音樂由投影播放（無廣告音樂檔）</div></div>';
 document.body.appendChild(pauseWrap);
 
 function updatePauseBtn() {
