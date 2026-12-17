@@ -3355,7 +3355,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v117 · 2026-12-17</div>
+<div id="version">v119 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3428,7 +3428,7 @@ var GAMES = [
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
   { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '自己點按骰骰子；4 人以上自動 2–3 人一組，隊友看得到彼此骰子，輪到你們組誰都可以喊；贏組 +3 分、輸組 −3 分' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '不淘汰比積分：現場發言投票，投中臥底 +2、臥底騙成功 +3（至少 4 人）' },
-  { id: 'spy', min: 4,    emoji: '🎭', name: '誰是間諜',     desc: '大家同一個詞，間諜什麼都沒有，靠聽描述混進去；不淘汰比積分，抓到間諜 +2、間諜騙成功 +3（至少 4 人）' },
+  { id: 'spy', min: 4,    emoji: '🎭', name: '誰是間諜',     desc: '大家同一個詞，間諜只有類別提示，靠聽描述混進去；不淘汰比積分，抓到間諜 +2、間諜騙成功 +3（至少 4 人）' },
   { id: 'spotdiff', min: 4, emoji: '🔍', name: '找不同',     desc: '大家手機看同一張圖，只有一個人有一格不一樣；描述投票找他，不淘汰比積分（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫（筆粗/橡皮擦/填色/復原），其他人四選一，第一人猜對立即結束' },
@@ -4209,7 +4209,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v117'];
+    'v119'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -7673,6 +7673,20 @@ var SPY_WORDS = [
   '潛水艇', '熱氣球', '直升機', '消防車', '救護車', '垃圾車', '校車', '郵輪',
   '廚房', '浴室', '陽台', '車庫', '辦公室', '教室', '操場', '電梯'
 ];
+/* v119: category hint per word (same index as SPY_WORDS). Only the
+   spy sees it on their hold-to-peek card — enough to bluff a first
+   description ("跟地點有關") without revealing the word itself. */
+var SPY_CATS = [
+  '地點', '活動', '地點', '地點', '地點', '地點', '地點', '地點',
+  '地點', '地點', '食物', '食物', '地點', '地點', '地點', '地點',
+  '地點', '地點', '地點', '地點', '地點', '地點', '地點', '地點',
+  '食物', '食物', '地點', '活動', '活動', '活動', '活動', '活動',
+  '地點', '地點', '地點', '活動', '活動', '活動', '食物', '活動',
+  '活動', '活動', '活動', '活動', '活動', '活動', '食物', '活動',
+  '地點', '交通工具', '地點', '地點', '地點', '地點', '地點', '地點',
+  '交通工具', '交通工具', '交通工具', '交通工具', '交通工具', '交通工具', '交通工具', '交通工具',
+  '空間', '空間', '空間', '空間', '空間', '空間', '空間', '空間'
+];
 var SD_THEMES = [
   ['露營', '⛺','🔥','🌲','🏕️','🔦','🎒','🍳','🪵','🌙','⭐','🦉','🍄','🛶','🎣','🧭','🪓'],
   ['海邊', '🏖️','🌊','🐚','🦀','⛱️','🍦','🐠','🚤','⚓','🩴','🦩','🌴','🐙','🪸','🏄','🧴'],
@@ -7687,7 +7701,7 @@ var svState = null;
 function svMeta(kind) {
   return kind === 'spy'
     ? { emoji: '🎭', name: '誰是間諜', oddLabel: '間諜', coverArt: '🎭🕵️✦',
-        describeHint: '一句話描述你的詞，不能說出詞本身；間諜沒有詞，會靠聽大家的話混進去',
+        describeHint: '一句話描述你的詞，不能說出詞本身；間諜只有類別提示，會靠聽大家的話混進去',
         voteHint: '誰好像根本不知道大家在講什麼？',
         scoreHint: '抓到間諜 +2 分 · 間諜沒被抓到最高票 +3 分，被抓到 0 分' }
     : { emoji: '🔍', name: '找不同', oddLabel: '不同的人', coverArt: '🔍🎨✦',
@@ -7699,11 +7713,36 @@ function svOddCountFor(kind, n) {
   if (kind === 'spotdiff') return 1;
   return n <= 7 ? 1 : (n <= 14 ? 2 : 3);
 }
+/* v118: speaking order is shuffled per round (same on every device,
+   derived from seed+round), but the spy / the different player never
+   speaks first — with no word / a different picture, going first is
+   too hard. Rejection-sample whole shuffles until the first speaker
+   is not odd, so the remaining positions stay uniformly random
+   (a swap would make the swapped-to slot suspiciously likely odd). */
+function svSpeakOrderFor(players, seed, round, kind, odds) {
+  var rnd = mulberry32((seed ^ (kind === 'spy' ? 0x59ea11 : 0x59ea22)) +
+    round * 7919);
+  var order = players.slice();
+  for (var attempt = 0; attempt < 100; attempt++) {
+    order = shuffled(players, rnd);
+    if (!order.length || odds.indexOf(order[0]) < 0) return order;
+  }
+  /* unreachable in practice (odds are always a minority); guarantee
+     the invariant anyway instead of ever leading with an odd player */
+  for (var i = 1; i < order.length; i++) {
+    if (odds.indexOf(order[i]) < 0) {
+      var t = order[0]; order[0] = order[i]; order[i] = t;
+      break;
+    }
+  }
+  return order;
+}
 function svSetup(players, seed, round, kind) {
   round = round || 1;
   var rnd = mulberry32((seed ^ (kind === 'spy' ? 0x51f15e : 0x5d1ff3)) + round * 104729);
   var order = shuffled(players, rnd);
   var setup = { odds: order.slice(0, svOddCountFor(kind, players.length)) };
+  setup.speakOrder = svSpeakOrderFor(players, seed, round, kind, setup.odds);
   if (kind === 'spy') {
     var idx = (rnd() * SPY_WORDS.length) | 0;
     if (round > 1 && idx === svSetup(players, seed, round - 1, kind).wordIdx) {
@@ -7722,7 +7761,8 @@ function svSetup(players, seed, round, kind) {
 }
 function newSvState(kind, round) {
   var setup = svSetup(game.players, game.seed, round || 1, kind);
-  return { kind: kind, odds: setup.odds, wordIdx: setup.wordIdx,
+  return { kind: kind, odds: setup.odds, speakOrder: setup.speakOrder,
+    wordIdx: setup.wordIdx,
     themeIdx: setup.themeIdx, scene: setup.scene, diffPos: setup.diffPos,
     diffItem: setup.diffItem, phase: 'describe', round: round || 1,
     totalRounds: ucRoundsFor(game.players.length), scores: {},
@@ -7832,7 +7872,9 @@ function bindSvCard() {
     if (svState.kind === 'spy') {
       secret.innerHTML = '<span class="ucWordText">' +
         (svIsOdd(myId) ? '❓❓❓' : esc(SPY_WORDS[svState.wordIdx] || '神秘詞')) + '</span>' +
-        (svIsOdd(myId) ? '<br><small>你沒有詞，聽大家描述混進去！</small>' : '');
+        (svIsOdd(myId) ? '<br><small>你是間諜！提示：跟「' +
+          esc(SPY_CATS[svState.wordIdx] || '某個類別') +
+          '」有關，聽大家描述混進去！</small>' : '');
     } else {
       secret.innerHTML = svSceneHtml(svMyScene(), -1);
     }
@@ -7888,7 +7930,7 @@ function showSvDescribe() {
       '<div class="pBody">🗣️ 現場輪流發言</div>' +
       '<div class="pSub">照下面順序，' + meta.describeHint + '</div>' +
       '<div class="pSub">' + meta.scoreHint + '</div>' +
-      ucOrderChipsHtml(game.players) +
+      ucOrderChipsHtml(svState.speakOrder || game.players) +
       '<div class="pSub" id="svTimer"></div>' + svScoreLineHtml() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中（看不到秘密），這局結束回大廳自動一起玩</div>' : ''));
     svScheduleDescribe();
@@ -7898,7 +7940,7 @@ function showSvDescribe() {
     svSetupText() + svCardHtml() +
     '<div class="pSub">🗣️ 現場照順序發言：' + meta.describeHint + '</div>' +
     '<div class="pSub">' + meta.scoreHint + '</div>' +
-    ucOrderChipsHtml(game.players);
+    ucOrderChipsHtml(svState.speakOrder || game.players);
   if (game.players.indexOf(myId) >= 0) {
     html += '<div class="pRow"><button class="pBtn primary" id="svToVote" type="button">' +
       '🗳️ 發言完畢，開始投票</button></div>' +
@@ -8144,7 +8186,8 @@ function showSvResult(result) {
   var oddNames = svState.odds.map(function (id) { return playerLabel(id); }).join('、');
   var head, sub = '', extra = '';
   if (svState.kind === 'spy') {
-    sub = '大家的詞是「' + (SPY_WORDS[svState.wordIdx] || '神秘詞') + '」，間諜什麼都沒有';
+    sub = '大家的詞是「' + (SPY_WORDS[svState.wordIdx] || '神秘詞') +
+      '」，間諜只有類別提示「' + (SPY_CATS[svState.wordIdx] || '某個類別') + '」';
   } else {
     var theme = SD_THEMES[svState.themeIdx] || ['主題'];
     sub = '主題「' + theme[0] + '」，紅框那格不一樣';
