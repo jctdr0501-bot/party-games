@@ -3031,7 +3031,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v92 · 2026-12-17</div>
+<div id="version">v93 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12975,7 +12975,7 @@ function ytSrc(mix) {
     ? '&origin=' + encodeURIComponent(window.location.origin) : '';
   /* v80: NO loop=1 here — that made YouTube repeat the same track
      forever and never fire ENDED. Ended advances in YT_MIXES order. */
-  return 'https://www.youtube-nocookie.com/embed/' + mix.id +
+  return 'https://www.youtube.com/embed/' + mix.id +
     '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
 }
 var ytPaused = false;
@@ -13588,7 +13588,7 @@ function ytInitApiPlayer() {
   if (!isDisplay || ytPlayer || !(window.YT && window.YT.Player)) return;
   try {
     ytPlayer = new window.YT.Player('ytFrame', {
-      host: 'https://www.youtube-nocookie.com',
+      host: 'https://www.youtube.com',
       playerVars: { autoplay: 1, playsinline: 1, rel: 0,
         origin: window.location.origin },
       events: {
