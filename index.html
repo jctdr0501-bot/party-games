@@ -3557,6 +3557,129 @@
     .rhythmJudge.show, .rhythmCombo.hot, .rhythmStage.pulsePerfect,
     .rhythmStage.pulseGood, .rhythmStage.shake { animation: none; }
     .rhythmJudge.show { opacity: 1; } }
+
+  /* v127: rhythm projector fit + phone scoreboard grid (no overlap).
+     Projector cannot scroll: rhythm panels hide the setup line and the
+     (pointer-events:none) lobby button, shrink the stage, and put the
+     live list in 5 columns so title/status/chain/dots/stage/list all
+     fit inside the panel max-height at 25 players. */
+  body.display #panel:has(#rhythmStage), body.display #panel:has(#rrStage) {
+    padding: calc(12px * var(--ds, 1)) calc(24px * var(--ds, 1)) calc(8px * var(--ds, 1)); }
+  body.display #panel:has(#rhythmStage) .setupLine,
+  body.display #panel:has(#rrStage) .setupLine,
+  body.display #panel:has(#rhythmStage) .pClose,
+  body.display #panel:has(#rrStage) .pClose { display: none; }
+  body.display #panel:has(#rhythmStage) .pTitle,
+  body.display #panel:has(#rrStage) .pTitle {
+    font-size: calc(18px * var(--ds, 1)); margin-bottom: calc(3px * var(--ds, 1)); }
+  body.display #panel:has(#rhythmStage) .pSub,
+  body.display #panel:has(#rrStage) .pSub {
+    font-size: calc(16.5px * var(--ds, 1)); line-height: 1.35;
+    margin-bottom: calc(5px * var(--ds, 1)); }
+  body.display #rhythmStage { width: min(calc(290px * var(--ds, 1)), 36vh);
+    margin: 2px auto 6px; }
+  body.display #rrStage { width: min(calc(260px * var(--ds, 1)), 32vh);
+    margin: 2px auto 6px; }
+  body.display.manyPlayers #rhythmStage {
+    width: min(calc(220px * var(--ds, 1)), 28vh); }
+  body.display.manyPlayers #rrStage {
+    width: min(calc(190px * var(--ds, 1)), 22vh); }
+  body.display #panel:has(#rhythmStage) .rhythmPadEmoji,
+  body.display #panel:has(#rrStage) .rhythmPadEmoji {
+    font-size: calc(50px * var(--ds, 1)); }
+  body.display #panel:has(#rhythmStage) .rhythmPadText,
+  body.display #panel:has(#rrStage) .rhythmPadText {
+    font-size: calc(20px * var(--ds, 1)); }
+  body.display #panel:has(#rhythmStage) .rhythmJudge,
+  body.display #panel:has(#rrStage) .rhythmJudge {
+    font-size: calc(28px * var(--ds, 1)); }
+  body.display #panel:has(#rhythmStage) .rhythmCombo {
+    font-size: calc(20px * var(--ds, 1)); }
+  body.display .rhythmDots, body.display .rrDots {
+    gap: 4px; margin: 0 auto 5px; }
+  body.display .rhythmDot { width: 10px; height: 10px; }
+  body.display .rrDot { width: 13px; height: 13px; }
+  body.display #panel #rhythmList, body.display #panel #rrList,
+  body.display.manyPlayers #panel #rhythmList,
+  body.display.manyPlayers #panel #rrList {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: calc(16px * var(--ds, 1)); columns: auto;
+    max-width: none; margin-bottom: 2px;
+    font-size: calc(13.5px * var(--ds, 1)); line-height: 1.45; }
+  body.display #panel #rhythmList > div, body.display #panel #rrList > div {
+    min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  body.display #panel #rhythmList .rhythmComboTag { display: none; }
+  #rhythmList .rScore, #rrList .rScore { float: right; margin-left: 6px;
+    font-weight: 900; color: #ffd76a; }
+  body.display #panel:has(#rrStage) .relayChain {
+    gap: 4px; margin: 2px 0 6px; }
+  body.display #panel:has(#rrStage) .relayChip,
+  body.display.manyPlayers #panel:has(#rrStage) .relayChip {
+    font-size: calc(12.5px * var(--ds, 1));
+    padding: calc(3px * var(--ds, 1)) calc(7px * var(--ds, 1)); }
+  body.display #panel:has(#rrStage) .relayArrow {
+    font-size: calc(12px * var(--ds, 1)); }
+  body.display #panel:has(#rrStage) .rrResult {
+    font-size: calc(15px * var(--ds, 1));
+    padding: calc(5px * var(--ds, 1)) calc(10px * var(--ds, 1));
+    margin: 0 auto 5px; }
+  @media (orientation: portrait) {
+    body.display #panel:has(#rhythmStage), body.display #panel:has(#rrStage) {
+      padding: 14px 18px 10px; }
+    body.display #panel:has(#rhythmStage) .pTitle,
+    body.display #panel:has(#rrStage) .pTitle { font-size: 18px; }
+    body.display #panel:has(#rhythmStage) .pSub,
+    body.display #panel:has(#rrStage) .pSub { font-size: 16px; }
+    body.display #rhythmStage { width: min(300px, 30vh, 62vw); }
+    body.display #rrStage { width: min(270px, 27vh, 62vw); }
+    body.display.manyPlayers #rhythmStage { width: min(230px, 23vh, 62vw); }
+    body.display.manyPlayers #rrStage { width: min(190px, 20vh, 62vw); }
+    body.display #panel #rhythmList, body.display #panel #rrList {
+      font-size: 12px; line-height: 1.4; }
+    body.display #panel:has(#rrStage) .relayChip { font-size: 11.5px;
+      padding: 2px 6px; }
+    body.display #panel:has(#rrStage) .rrResult { font-size: 15px;
+      padding: 5px 10px; }
+  }
+  /* phone scoreboard: deterministic grid (same --sbCols as projector)
+     instead of flex-wrap rows whose height depended on name length;
+     each cell is name+score over its bar, names ellipsis inside the
+     cell, so cells can never overlap or spill off-screen. --sbH is
+     still measured from the real height for the panel reserve. */
+  @media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+    body:not(.display) #scoreboard { left: 10px; right: 10px; max-width: none; }
+    body:not(.display):has(#scoreboard.show) #panelWrap {
+      padding-top: calc(70px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body:not(.display):has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 134px - var(--sbH, 44px)
+        - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body:not(.display).feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 222px - var(--sbH, 44px)
+        - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body:not(.display) #scoreboard.show { display: grid;
+      grid-template-columns: repeat(var(--sbCols, 5), minmax(0, 1fr));
+      align-items: center; justify-items: center;
+      white-space: normal; overflow: visible; }
+    body:not(.display) #scoreboard .sbTitle,
+    body:not(.display) #scoreboard .sbItem {
+      min-width: 0; max-width: 100%; }
+    body:not(.display) #scoreboard .sbItem {
+      display: flex; flex-direction: column; align-items: stretch;
+      gap: 2px; width: 100%; }
+    body:not(.display) #scoreboard .sbTop { display: flex;
+      align-items: center; justify-content: center; gap: 4px;
+      min-width: 0; }
+    body:not(.display) #scoreboard .sbBar { width: auto; }
+    body.manyPlayers:not(.display) #scoreboard .sbBar { width: auto; }
+    #panel #rhythmList .rhythmComboTag { display: none; }
+    .rhythmStage { width: min(78vw, 330px, 40dvh); }
+    body.manyPlayers:not(.display) .rhythmStage {
+      width: min(62vw, 250px, 34dvh); }
+  }
 </style>
 </head>
 <body>
@@ -3664,7 +3787,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v126 · 2026-12-17</div>
+<div id="version">v127 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4507,7 +4630,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v126'];
+    'v127'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -13843,7 +13966,7 @@ function newRhythmState() {
     times: rhythmBeatTimes(cfg.beats), durationMs: 0,
     progress: {}, combos: {}, hits: {}, seqs: {},
     myPoints: 0, myCombo: 0, myBestCombo: 0, myHits: 0, myPerfect: 0,
-    judged: {}, nextMiss: 0, seq: 0, lastSent: 0, finalSent: false,
+    judged: {}, nextMiss: 0, seq: 0, lastSent: 0, progressTimer: null, finalSent: false,
     endGraceAt: 0, scored: false, ended: false, tick: null, raf: null,
     audioNext: 0, lastJudge: '', listSig: '' };
   st.durationMs = st.times[st.times.length - 1] + 600;
@@ -14064,7 +14187,7 @@ var rhythmCountInDone = {};
 function rhythmScheduleCountIn(el) {
   /* soft clicks at -4,-3,-2,-1 beats (652ms apart, first tempo) */
   [-2608, -1956, -1304, -652].forEach(function (at, idx) {
-    var key = (rhythmState.startAt | 0) + ':' + idx;
+    var key = ((game && game.seed) | 0) + ':' + idx;
     if (el >= at - 220 && el < at + 100 && !rhythmCountInDone[key]) {
       rhythmCountInDone[key] = 1;
       if (audioCtx) {
@@ -14075,11 +14198,35 @@ function rhythmScheduleCountIn(el) {
   });
   if (Object.keys(rhythmCountInDone).length > 24) rhythmCountInDone = {};
 }
+function rhythmCountInResume() {
+  if (!rhythmState || !rhythmState.startAt) return;
+  var el = rhythmElapsed();
+  [-2608, -1956, -1304, -652].forEach(function (at, idx) {
+    if (at > el) delete rhythmCountInDone[((game && game.seed) | 0) + ':' + idx];
+  });
+}
 function markRhythmDot(idx, cls) {
   var dot = document.querySelector('[data-rdot="' + idx + '"]');
   if (dot) dot.classList.add(cls);
 }
 function sendRhythmProgress(final) {
+  if (!final) {
+    var nowMs = Date.now();
+    var waitMs = 400 - (nowMs - (rhythmState.lastSent || 0));
+    if (waitMs > 0) {
+      if (!rhythmState.progressTimer) {
+        rhythmState.progressTimer = setTimeout(function () {
+          rhythmState.progressTimer = null;
+          if (rhythmState && !rhythmState.ended) sendRhythmProgress(false);
+        }, waitMs);
+      }
+      return;
+    }
+  } else if (rhythmState.progressTimer) {
+    clearTimeout(rhythmState.progressTimer);
+    rhythmState.progressTimer = null;
+  }
+  rhythmState.lastSent = Date.now();
   rhythmState.seq++;
   rhythmState.seqs[myId] = rhythmState.seq;
   var msg = { type: 'rhythm-progress', points: rhythmState.myPoints,
@@ -14090,7 +14237,8 @@ function sendRhythmProgress(final) {
   broadcast(msg);
 }
 function rhythmTap(eventTimeStamp) {
-  if (!rhythmState || rhythmState.phase !== 'go' || rhythmState.ended ||
+  if (!rhythmState || (rhythmState.phase !== 'go' &&
+      rhythmState.phase !== 'count') || rhythmState.ended ||
       paused || isDisplay || amSpectator()) return;
   /* local judgement: pointerdown time vs this device's beat clock.
      event.timeStamp and performance.now() share a clock; convert the
@@ -14161,6 +14309,9 @@ function applyRhythmProgress(id, msg) {
 function hostEndRhythm() {
   if (!rhythmState || rhythmState.ended || game.hostId !== myId) return;
   rhythmState.ended = true;
+  if (rhythmState.progressTimer) {
+    clearTimeout(rhythmState.progressTimer); rhythmState.progressTimer = null;
+  }
   if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
   broadcast({ type: 'rhythm-end', progress: rhythmState.progress,
     hits: rhythmState.hits, perfects: rhythmState.perfects || {},
@@ -14173,6 +14324,9 @@ function showRhythmEnd(progress, hits, perfects, bests) {
   if (!rhythmState) rhythmState = newRhythmState();
   rhythmState.ended = true;
   rhythmState.phase = 'done';
+  if (rhythmState.progressTimer) {
+    clearTimeout(rhythmState.progressTimer); rhythmState.progressTimer = null;
+  }
   if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
   if (rhythmState.raf) { cancelAnimationFrame(rhythmState.raf); rhythmState.raf = null; }
   rhythmStopScheduled();
@@ -14222,7 +14376,7 @@ function newRhythmRelayState() {
     order: shuffled(game.players, rnd), pattern: [], chain: 0,
     points: {}, seq: 0, phaseEndsAt: 0, tapTimes: [], tapCount: 0,
     lastResult: null, scored: false, ended: false, tick: null,
-    playNext: 0, playStartAt: 0, listSig: '' };
+    playNext: 0, playStartAt: 0, playToken: 0, listSig: '' };
   game.players.forEach(function (id) { st.points[id] = 0; });
   return st;
 }
@@ -14320,6 +14474,7 @@ function applyRhythmRelayState(msg, local) {
   st.phaseEndsAt = Date.now() + clamp(msg.phaseRemainMs || 0, 0, 60000);
   st.tapTimes = []; st.tapCount = 0;
   st.playNext = 0;
+  st.playToken = (st.playToken || 0) + 1;
   /* playback starts 500ms in so every screen flashes together */
   st.playStartAt = Date.now() + 500;
   showRhythmRelayPanel();
@@ -14452,11 +14607,12 @@ function rhythmRelayTick() {
         rhythmDrum(st.playNext === 0 ? 'accent' : 'normal',
           audioCtx.currentTime + Math.max(0, at - Date.now()) / 1000);
       }
-      (function (idx, delay) {
+      (function (idx, delay, token) {
         setTimeout(function () {
-          if (rhythmRelayState && rhythmRelayState.phase === 'listen') rrFlashDot(idx);
+          if (rhythmRelayState && rhythmRelayState.phase === 'listen' &&
+              rhythmRelayState.playToken === token && !paused) rrFlashDot(idx);
         }, Math.max(0, delay));
-      })(st.playNext, at - Date.now());
+      })(st.playNext, at - Date.now(), st.playToken);
       st.playNext++;
     }
   }
@@ -15138,8 +15294,11 @@ function botActTick() {
       }
       botMem[keyBase + 'rbeat'] = rBeat;
       var rFinal = rEl >= rhythmState.durationMs;
-      if (rChanged || (rFinal && !botMem[keyBase + 'rfinal'])) {
+      if ((rChanged && (rFinal ||
+            Date.now() - (botMem[keyBase + 'rsentAt'] || 0) >= 700)) ||
+          (rFinal && !botMem[keyBase + 'rfinal'])) {
         if (rFinal) botMem[keyBase + 'rfinal'] = 1;
+        botMem[keyBase + 'rsentAt'] = Date.now();
         botMem[keyBase + 'rseq'] = Math.max(botMem[keyBase + 'rseq'] || 0,
           rhythmState.seqs[id] || 0) + 1;
         botEmit(id, { type: 'rhythm-progress',
@@ -16538,10 +16697,34 @@ function setPaused(on, byId, ts) {
       var rEl = rhythmElapsed();
       rhythmState.audioNext = rhythmState.times.findIndex(function (t) { return t > rEl; });
       if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.times.length;
+      if (typeof rhythmCountInResume === 'function') rhythmCountInResume();
     }
     if (typeof rhythmRelayState !== 'undefined' && rhythmRelayState && !rhythmRelayState.ended) {
       if (rhythmRelayState.phaseEndsAt) rhythmRelayState.phaseEndsAt += duration;
       if (rhythmRelayState.playStartAt) rhythmRelayState.playStartAt += duration;
+      /* taps already made must not absorb the pause into their
+         interval (that alone would break the pattern match) */
+      if (rhythmRelayState.tapTimes) {
+        rhythmRelayState.tapTimes = rhythmRelayState.tapTimes.map(function (t) {
+          return t + duration;
+        });
+      }
+      /* listen playback: drums scheduled ahead were stopped at pause
+         and their flash timeouts invalidated; rewind to the first
+         tap that had not sounded yet so it replays, not drops */
+      rhythmRelayState.playToken = (rhythmRelayState.playToken || 0) + 1;
+      if (rhythmRelayState.phase === 'listen' && rhythmRelayState.pattern) {
+        var rrOffsets = [0];
+        rhythmRelayState.pattern.forEach(function (iv) {
+          rrOffsets.push(rrOffsets[rrOffsets.length - 1] + iv);
+        });
+        var rrScale = (typeof checkMode !== 'undefined' && checkMode) ? 0.4 : 1;
+        var rrPlayedMs = Date.now() - rhythmRelayState.playStartAt;
+        var rrNext = rrOffsets.findIndex(function (o) {
+          return o * rrScale > rrPlayedMs;
+        });
+        rhythmRelayState.playNext = rrNext < 0 ? rrOffsets.length : rrNext;
+      }
       /* host deadline timer was frozen by freezeTimers and resumes
          with its remaining time, matching the shifted phaseEndsAt */
     }
