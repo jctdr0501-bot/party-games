@@ -2808,7 +2808,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v86 · 2026-12-17</div>
+<div id="version">v87 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12618,20 +12618,27 @@ function sfx(name) {
    mix instead of switching to any built-in music. Autoplay may
    still be refused by YouTube — the strip stays visible so the host can tap
    YouTube's own play button. Volume is YouTube's default (not controllable). */
+/* v87: NO playlist embeds (videoseries looked like a single song on
+   the projector and next-track skipped the whole list). Long
+   compilation VIDEOS instead: one video, many songs inside, ended
+   advances to the next item and wraps to Nostalgia. */
 var YT_MIXES = [
   { id: 'S3wH92v3A3k', label: '🌌 Nostalgia', dur: 177 },
   { id: '3nQNiWdeH2Q', label: '🦸 Heroes Tonight', dur: 209 },
-  { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10' },
-  { id: 'PLRBp0Fe2Gpgn8Y9qI-p0aTxVtw8onBSFj', label: '📈 NCS Top 50', playlist: true }
+  { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10 合輯（約39分）', dur: 2340 },
+  { id: 'B4EkwueekvI', label: '📈 NCS Top 50 合輯（約3小時）', dur: 11097 },
+  { id: '96hyQ6bt-b8', label: '🔥 NCS 1小時熱門合輯', dur: 3720 },
+  { id: 'BN3w6vqmVU8', label: '🎵 Best of NCS 合輯（約51分）', dur: 3060 }
 ];
+function ytLabel() {
+  var mix = YT_MIXES[ytIdx];
+  return mix ? mix.label + '（' + (ytIdx + 1) + '/' + YT_MIXES.length + '）' : '';
+}
 function ytSrc(mix) {
   var origin = (window.location.origin && window.location.origin !== 'null')
     ? '&origin=' + encodeURIComponent(window.location.origin) : '';
-  if (mix.playlist) return 'https://www.youtube-nocookie.com/embed/videoseries?list=' + mix.id +
-    '&autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
-  /* v80: NO loop=1/playlist=<same id> here — that made YouTube repeat
-     the same single track forever and never fire ENDED. Ended now
-     advances to the next mix in YT_MIXES order. */
+  /* v80: NO loop=1 here — that made YouTube repeat the same track
+     forever and never fire ENDED. Ended advances in YT_MIXES order. */
   return 'https://www.youtube-nocookie.com/embed/' + mix.id +
     '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
 }
@@ -12657,12 +12664,10 @@ var remoteYt = null;         /* phone: last projector state {on,state,idx,label,
 var pendingYtRemote = null;  /* phone: {cmd, uid, timers:[], expiresAt} awaiting ack */
 /* v80 auto-advance state: track identity/time from infoDelivery so an
    ENDED (or a near-end watchdog, if ENDED is lost) advances exactly
-   once per track, playlist tracks advance inside the playlist, and a
-   track that ends during werewolf/manual pause advances on resume
-   instead of replaying. */
+   once per track, and a track that ends during werewolf/manual
+   pause advances on resume instead of replaying. */
 var ytGen = 0;               /* increments per loadYtMix */
 var ytVideoId = '', ytCur = 0, ytDur = 0, ytInfoAt = 0;
-var ytPlaylistLen = 0, ytPlaylistIndex = -1;
 var ytEndedKey = '', ytAdvanceTimer = null, ytEndWatchTimer = null;
 var ytPendingAdvance = false, ytHasPlayed = false, ytErrStreak = 0;
 var ytApiReady = false, ytListenTimer = null, ytWatchdog = null;
@@ -12696,9 +12701,9 @@ function ytNoteVideoId(id) {
   if (!id) return;
   ytVideoId = String(id);
   var mix = YT_MIXES[ytIdx];
-  /* single mixes have a known id: a different id while playing is
-     an ad (playlist tracks cannot be told apart this way) */
-  ytAdPlaying = !!(mix && !mix.playlist && ytVideoId !== mix.id);
+  /* every item is a single video with a known id: a different id
+     while playing is an ad */
+  ytAdPlaying = !!(mix && ytVideoId !== mix.id);
 }
 function ytNoteTime(cur) {
   if (typeof cur !== 'number' || !(cur >= 0)) return;
@@ -12719,7 +12724,7 @@ function ytNoteTime(cur) {
    event can never leave a stale "還沒播" hint over playing music. */
 function ytSyncStatusUI() {
   if (!isDisplay) return;
-  var mix = YT_MIXES[ytIdx], label = mix ? mix.label : '';
+  var label = ytLabel();
   var hint = $('musicHint');
   if (ytWwAutoPaused) {
     setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
@@ -12758,7 +12763,7 @@ function ytSyncStatusUI() {
 }
 function ytStatePayload() {
   return { on: !!ytOn, state: ytIsActuallyPlaying() ? 1 : ytState, idx: ytIdx,
-    label: YT_MIXES[ytIdx] ? YT_MIXES[ytIdx].label : '',
+    label: ytLabel(), total: YT_MIXES.length,
     ad: !!ytAdPlaying, cur: Math.round(ytCur), dur: Math.round(ytDur),
     wwPaused: !!ytWwAutoPaused, wantPlay: !!ytWantPlay, at: Date.now() };
 }
@@ -12835,18 +12840,16 @@ function ytAdvanceToNextMix() {
   ytIdx = (ytIdx + 1) % YT_MIXES.length;
   ytPaused = false; ytWantPlay = true; ytManualPause = false;
   loadYtMix(); /* broadcasts new idx/label to phones */
-  showToast('⏭ 播完自動下一首：' + YT_MIXES[ytIdx].label +
+  showToast('⏭ 播完自動下一首：' + ytLabel() +
     '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2600);
   return true;
 }
-/* One track ended. Single mixes go to the next mix; inside the Top 50
-   playlist the player normally auto-advances itself, so give it a
-   grace period, then nudge nextVideo, and only leave the playlist
-   when it is really stuck / on its last track. */
+/* One track/compilation ended: advance to the next item, wrapping
+   from the last compilation back to Nostalgia. */
 function ytHandleEnded(force) {
   if (!isDisplay || !ytOn) return;
   /* a stale ENDED from the previous iframe arriving just after we
-     loaded the next mix must not skip it: nothing can end before
+     loaded the next item must not skip it: nothing can end before
      it has played (onError passes force to skip a broken track) */
   if (!force && !ytHasPlayed && ytCur < 5 &&
       Date.now() - ytLoadedAt < 15000) return;
@@ -12854,35 +12857,11 @@ function ytHandleEnded(force) {
     ytPendingAdvance = true; return;
   }
   var mix = YT_MIXES[ytIdx];
-  var key = ytGen + ':' + (ytVideoId || mix.id) + ':' + ytPlaylistIndex;
+  var key = ytGen + ':' + (ytVideoId || mix.id);
   if (key === ytEndedKey) return; /* duplicate ENDED / watchdog */
   ytEndedKey = key;
   setYtStatus('⏭ 播完，自動下一首…', false);
-  if (!mix.playlist) { ytAdvanceToNextMix(); return; }
-  var gen = ytGen, vid = ytVideoId;
-  var knownLast = ytPlaylistLen > 0 && ytPlaylistIndex >= ytPlaylistLen - 1;
-  if (knownLast) { ytAdvanceToNextMix(); return; }
-  ytClearAdvanceTimers();
-  ytAdvanceTimer = setTimeout(function () {
-    ytAdvanceTimer = null;
-    if (gen !== ytGen) return;
-    if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
-    if (ytVideoId && vid && ytVideoId !== vid) return; /* auto-advanced */
-    if (ytState === 1 && ytCur < Math.max(0, ytDur - 2)) return; /* playing again */
-    ytPostCommand('nextVideo');
-    ytAdvanceTimer = setTimeout(function () {
-      ytAdvanceTimer = null;
-      if (gen !== ytGen) return;
-      if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
-      if (ytVideoId && vid && ytVideoId !== vid) return; /* nextVideo worked */
-      if (ytState === 1 || ytState === 3) {
-        /* buffering/playing the same id could be a slow start; only
-           bail out of the playlist if it is still ended/paused */
-        if (ytState === 1 && ytCur < Math.max(0, ytDur - 2)) return;
-      }
-      ytAdvanceToNextMix();
-    }, 3000);
-  }, 1800);
+  ytAdvanceToNextMix();
 }
 /* Backup if ENDED is lost: when infoDelivery says we are within the
    last seconds, arm a timer for just past the end and re-check. */
@@ -13078,7 +13057,7 @@ function ytCommand(cmd, ack) {
     ytIdx = (ytIdx + 1) % YT_MIXES.length;
     ytPaused = false; ytState = -1;
     loadYtMix();
-    showToast('⏭ 換 mix：' + YT_MIXES[ytIdx].label +
+    showToast('⏭ 換下一首：' + ytLabel() +
       '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2200);
     done();
     return;
@@ -13185,9 +13164,9 @@ function ytSetFrameSrc(src) {
 }
 function loadYtMix() {
   var mix = YT_MIXES[ytIdx];
-  $('ytLabel').textContent = mix.label;
+  $('ytLabel').textContent = ytLabel();
   ytGen++; ytVideoId = ''; ytCur = 0; ytDur = 0; ytInfoAt = 0;
-  ytPlaylistLen = 0; ytPlaylistIndex = -1; ytEndedKey = '';
+  ytEndedKey = '';
   ytPendingAdvance = false; ytHasPlayed = false; ytApiReady = false;
   ytManualPause = false; ytLoadedAt = Date.now();
   ytLastCur = -1; ytLastCurAt = 0; ytLastAdvanceAt = 0;
@@ -13202,8 +13181,7 @@ function loadYtMix() {
   ytPlayRetryTimers.forEach(clearTimeout); ytPlayRetryTimers = [];
   if (ytPlayer && ytPlayerReady && typeof ytPlayer.loadVideoById === 'function') {
     try {
-      if (mix.playlist) ytPlayer.loadPlaylist({ list: mix.id, listType: 'playlist' });
-      else ytPlayer.loadVideoById(mix.id);
+      ytPlayer.loadVideoById(mix.id);
       ytApiReady = true;
     } catch (e) { ytSetFrameSrc(ytSrc(mix)); }
   } else {
@@ -13237,8 +13215,7 @@ function ytSchedulePlayRetries(gen) {
     if (ytPlayer && ytPlayerReady) {
       try {
         ytPlayer.mute();
-        if (mix.playlist) ytPlayer.loadPlaylist({ list: mix.id, listType: 'playlist' });
-        else ytPlayer.loadVideoById(mix.id);
+        ytPlayer.loadVideoById(mix.id);
         ytPlayer.playVideo();
         return;
       } catch (e) { /* fall through to iframe reload */ }
@@ -13285,8 +13262,7 @@ function ytInitApiPlayer() {
               !ytIsActuallyPlaying() && ytCur < 2) {
             var mix = YT_MIXES[ytIdx];
             try {
-              if (mix.playlist) ytPlayer.loadPlaylist({ list: mix.id, listType: 'playlist' });
-              else ytPlayer.loadVideoById(mix.id);
+              ytPlayer.loadVideoById(mix.id);
             } catch (e) {}
           }
         },
@@ -13467,18 +13443,11 @@ if (isDisplay) {
     if (data.event === 'onError') { ytApplyError(); return; }
     var info = (data.info && typeof data.info === 'object') ? data.info : null;
     if (info) {
-      if (info.videoData && info.videoData.video_id) {
-        if (ytVideoId && ytVideoId !== info.videoData.video_id &&
-            !(YT_MIXES[ytIdx] && !YT_MIXES[ytIdx].playlist)) {
-          ytHasPlayed = false; /* new track inside the playlist */
-        }
+      if (info.videoData && info.videoData.video_id)
         ytNoteVideoId(info.videoData.video_id);
-      }
       if (typeof info.duration === 'number' && info.duration > 0 && !ytAdPlaying)
         ytDur = info.duration;
       if (typeof info.currentTime === 'number') ytNoteTime(info.currentTime);
-      if (Array.isArray(info.playlist)) ytPlaylistLen = info.playlist.length;
-      if (typeof info.playlistIndex === 'number') ytPlaylistIndex = info.playlistIndex;
       ytInfoAt = Date.now();
     }
     var st = null;
