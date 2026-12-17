@@ -3922,7 +3922,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v131 · 2026-12-18</div>
+<div id="version">v132 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4770,7 +4770,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v131'];
+    'v132'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -12727,6 +12727,10 @@ function wwVolumeFor(file) {
 function wwPlayAudioSeq(files, fallbackText, afterText) {
   var token = ++wwSpeakToken;
   wwStopAudio();
+  /* v132: a prerecorded phase line must not fight leftover TTS from
+     the previous phase (vote-result names ran into night 2 and could
+     mask the wolf howl). afterText TTS starts only after the files. */
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   var idx = 0;
   function next() {
     if (token !== wwSpeakToken) return;
@@ -12739,6 +12743,11 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
     var file = files[idx++];
     a.muted = false; a.volume = wwVolumeFor(file);
     a.src = file;
+    /* v132: same file again on a later night (wolf howl night 2+):
+       some TV WebViews keep the shared element parked at the end of
+       the identical src and play() ends instantly/silently. Rewind
+       explicitly so every night's howl actually sounds. */
+    try { a.currentTime = 0; } catch (e) {}
     a.onended = next;
     a.onerror = function () {
       if (token !== wwSpeakToken) return;
@@ -13972,7 +13981,15 @@ function showWerewolf() {
         sfx('wrong');
         return;
       }
-      wwConfirm(act === 'save' ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles) : selTarget, act);
+      /* v132: only the real witch may auto-target tonight's victim.
+         For everyone else the save button must keep their own manual
+         selection (or none): jumping the highlight to the victim
+         told villagers exactly who the wolves killed. The broadcast
+         target follows the same rule, so it cannot leak either. */
+      var saveTarget = wwRoleOf(myId) === 'witch'
+        ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles)
+        : selTarget;
+      wwConfirm(act === 'save' ? saveTarget : selTarget, act);
     });
   });
   if (wwState.tick) clearInterval(wwState.tick);
