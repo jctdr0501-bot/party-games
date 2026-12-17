@@ -2992,7 +2992,7 @@
 
 <div id="ytBar" aria-label="YouTube 派對音樂">
   <div id="ytClip">
-    <iframe id="ytFrame" title="YouTube 派對音樂" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="ytFrame" title="YouTube 派對音樂" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   </div>
   <div id="ytMeta">
     <span id="ytLabel">🎧 Club EDM</span>
@@ -3031,7 +3031,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v95 · 2026-12-17</div>
+<div id="version">v97 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12954,29 +12954,33 @@ function sfx(name) {
    mix instead of switching to any built-in music. Autoplay may
    still be refused by YouTube — the strip stays visible so the host can tap
    YouTube's own play button. Volume is YouTube's default (not controllable). */
-/* v87: NO playlist embeds (videoseries looked like a single song on
-   the projector and next-track skipped the whole list). Long
-   compilation VIDEOS instead: one video, many songs inside, ended
-   advances to the next item and wraps to Nostalgia. */
+/* v97: ads appeared even on track 1 (Nostalgia), so the track list
+   was never the cause — all 6 tracks stay. The embed itself is
+   reverted to the pre-ads form (see ytSrc / ytLoadApiScript). */
 var YT_MIXES = [
   { id: 'S3wH92v3A3k', label: '🌌 Nostalgia', dur: 177 },
   { id: '3nQNiWdeH2Q', label: '🦸 Heroes Tonight', dur: 209 },
   { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10 合輯（約39分）', dur: 2340 },
   { id: 'B4EkwueekvI', label: '📈 NCS Top 50 合輯（約3小時）', dur: 11097 },
   { id: '96hyQ6bt-b8', label: '🔥 NCS 1小時熱門合輯', dur: 3720 },
-  { id: 'BN3w6vqmVU8', label: '🎵 Best of NCS 合輯（約51分）', dur: 3060 }
+  { id: 'BN3w6vqmVU8', label: '🎵 Best of NCS 合輯', dur: 3120 }
 ];
 function ytLabel() {
   var mix = YT_MIXES[ytIdx];
   return mix ? mix.label + '（' + (ytIdx + 1) + '/' + YT_MIXES.length + '）' : '';
 }
 function ytSrc(mix) {
-  var origin = (window.location.origin && window.location.origin !== 'null')
-    ? '&origin=' + encodeURIComponent(window.location.origin) : '';
-  /* v80: NO loop=1 here — that made YouTube repeat the same track
-     forever and never fire ENDED. Ended advances in YT_MIXES order. */
+  /* v97 pre-ads embed form: plain youtube.com iframe, autoplay +
+     playsinline + rel only, plus enablejsapi so the raw postMessage
+     listening/infoDelivery channel can report ENDED for
+     auto-advance. NO origin param and NO official IFrame API
+     takeover (v85): the API object re-loaded the same video via
+     loadVideoById on ready — a second programmatic playback
+     session on top of the iframe's own load, which is when ads
+     started appearing despite Premium. One load per track, exactly
+     like the version that ran ad-free dozens of times. */
   return 'https://www.youtube.com/embed/' + mix.id +
-    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
+    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
 }
 var ytPaused = false;
 var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
@@ -13782,6 +13786,13 @@ function ytSchedulePlayRetries(gen) {
    handshake that lost ENDED on the projector. Raw postMessage stays
    as backup if the API script is blocked. */
 function ytLoadApiScript() {
+  /* v97: official IFrame API disabled — see ytSrc. All control goes
+     through raw postMessage commands + infoDelivery, and track
+     changes swap the iframe src (one load per track). ytPlayer
+     stays null so every loadVideoById branch falls back to the
+     iframe path, which keeps the play-retry / muted-recovery /
+     buffering watchdogs working for next-track autoplay. */
+  return;
   if (!isDisplay || ytPlayer || ytApiScriptLoading ||
       (window.YT && window.YT.Player)) { ytInitApiPlayer(); return; }
   ytApiScriptLoading = true;
