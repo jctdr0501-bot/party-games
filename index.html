@@ -2921,6 +2921,14 @@
       padding: 5px 10px; border-radius: 14px; text-align: center;
       white-space: normal; }
   }
+
+  /* v100: phone lobby top blank removed (184px -> just below room pill);
+     scoreboard row still reserved when visible. Display untouched. */
+  @media (max-width: 640px) {
+    body:not(.display) #lobby { padding-top: calc(72px + env(safe-area-inset-top, 0px)); }
+    body:not(.display):has(#scoreboard.show) #lobby { padding-top: calc(150px + env(safe-area-inset-top, 0px)); }
+    body.manyPlayers:not(.display):has(#scoreboard.show) #lobby { padding-top: calc(210px + env(safe-area-inset-top, 0px)); }
+  }
 </style>
 </head>
 <body>
@@ -3028,7 +3036,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v99 · 2026-12-17</div>
+<div id="version">v100 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12966,6 +12974,7 @@ var ytWantPlay = false, ytManualPause = false;
 var ytWwAutoPaused = false, ytResumeAfterWw = false, ytPendingAdvance = false;
 var remoteYt = null, pendingYtRemote = null;
 var musicAudio = null;
+var musicGen = 0, musicRetryTimer = null; /* v100: stale play()/pause from a previous src must not pause the new track */
 function ytLabel() {
   var t = MUSIC_TRACKS[ytIdx];
   return t ? t.label + '（' + (ytIdx + 1) + '/' + MUSIC_TRACKS.length + '）' : '';
@@ -13055,7 +13064,15 @@ function musicEnsureAudio() {
     if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) { ytState = 3; ytSyncStatusUI(); }
   });
   musicAudio.addEventListener('pause', function () {
-    if (!musicAudio.ended) { ytState = 2; ytSyncStatusUI(); broadcastYtState(); }
+    /* v100: changing src fires pause on the old track; while we want
+       playback that is loading, not a user pause -- keep state 3 and
+       let canplay/watchdog start the new track. */
+    if (musicAudio.ended) return;
+    if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) { ytState = 3; ytSyncStatusUI(); musicArmRetry(); return; }
+    ytState = 2; ytSyncStatusUI(); broadcastYtState();
+  });
+  musicAudio.addEventListener('canplay', function () {
+    if (ytWantPlay && !ytManualPause && !ytWwAutoPaused && musicAudio.paused) musicPlay();
   });
   musicAudio.addEventListener('ended', function () {
     ytState = 0;
@@ -13068,10 +13085,26 @@ function musicEnsureAudio() {
   });
   return musicAudio;
 }
+function musicArmRetry() {
+  if (musicRetryTimer) return;
+  var tries = 0;
+  musicRetryTimer = setInterval(function () {
+    tries++;
+    var a = musicAudio;
+    if (!a || !ytWantPlay || ytManualPause || ytWwAutoPaused || !a.paused || tries > 15) {
+      clearInterval(musicRetryTimer); musicRetryTimer = null; return;
+    }
+    musicPlay();
+  }, 2000);
+}
 function musicPlay() {
   var a = musicEnsureAudio();
-  var p = a.play();
-  if (p && p.catch) p.catch(function () {
+  var gen = musicGen;
+  var p;
+  try { p = a.play(); } catch (e) { p = null; }
+  if (p && p.catch) p.catch(function (err) {
+    if (gen !== musicGen) return; /* superseded by a newer track */
+    if (err && err.name === 'AbortError') { musicArmRetry(); return; }
     ytState = 2; ytSyncStatusUI();
     ytHintShow('🔊 點我播放投影音樂');
     broadcastYtState();
@@ -13079,11 +13112,12 @@ function musicPlay() {
 }
 function musicLoadTrack(autoplay) {
   var a = musicEnsureAudio();
+  musicGen++;
   ytState = 3;
   a.src = MUSIC_TRACKS[ytIdx].src;
   a.load();
   ytSyncStatusUI(); broadcastYtState();
-  if (autoplay) musicPlay();
+  if (autoplay) { musicPlay(); musicArmRetry(); }
 }
 function ytAdvanceTrack(auto) {
   ytIdx = (ytIdx + 1) % MUSIC_TRACKS.length;
@@ -13147,7 +13181,7 @@ function firstInteractionFullscreen(ev) {
      fight the fullscreen toggle. */
   var t = ev && ev.target;
   var controlTap = !!(t && t.closest &&
-    t.closest('#roomPill, #rosterPanel, #ytNext, #fsBtn, #musicHint'));
+    t.closest('#roomPill, #rosterPanel, #ytNext, #ytBar, #fsBtn, #musicHint'));
   var hintTap = !!(t && t.closest && t.closest('#musicHint'));
   var fsTap = !!(t && t.closest && t.closest('#fsBtn'));
   if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
@@ -13267,7 +13301,11 @@ function startYtMusic() {
   showToast('🎧 派對音樂播放中<span class="sub">無廣告音樂檔，播完自動下一首</span>', 3200);
 }
 if (isDisplay) {
-  $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
+  $('ytNext').addEventListener('click', function (ev) { ev.stopPropagation(); sfx('click'); ytCommand('next'); });
+  /* v100: tapping the music bar itself resumes/toggles -- previously
+     only the first tap (ytOn false) did anything, so a paused track
+     could not be restarted from the bar. */
+  $('ytBar').addEventListener('click', function () { sfx('click'); ytCommand('toggle'); });
   $('fsBtn').addEventListener('click', function () {
     toggleDisplayFullscreen();
     pokeFsBtn();
