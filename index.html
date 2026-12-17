@@ -554,19 +554,19 @@
     filter: drop-shadow(0 10px 28px rgba(0,209,255,.45)); }
   body.display .arrowBig { font-size: clamp(150px, 18vw, 230px); }
   .arrowPad { display: grid; grid-template-columns: repeat(3, 82px); gap: 10px; justify-content: center; margin: 6px auto 12px; }
-  /* v72 chaos: seeded tilt / colour / decoy word per button (CSS vars),
-     identical on every phone and the projector */
-  .arrowBigGlyph { display: inline-block; transform: rotate(var(--tilt, 0deg)); }
+  /* v84: arrows stay upright (user: tilted was too hard) — only the
+     shuffled slots, Stroop words and colours distract, identical on
+     every phone and the projector */
+  .arrowBigGlyph { display: inline-block; }
   .arrowDecoyWord { display: inline-block; font-size: .52em; font-weight: 900; line-height: 1;
-    margin-left: .18em; vertical-align: .32em; transform: rotate(var(--wtilt, 0deg));
+    margin-left: .18em; vertical-align: .32em;
     text-shadow: 0 4px 18px rgba(0,0,0,.55); }
   .arrowBtn { width: 82px; height: 82px; border-radius: 20px; cursor: pointer; font-size: 48px; line-height: 1;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     background: var(--abg, rgba(38,52,118,.85)); border: 2px solid var(--abd, rgba(120,180,255,.5));
-    transform: rotate(var(--tile, 0deg));
     touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   .arrowBtn .arrowGlyph { display: block; font-size: .78em; line-height: 1.05;
-    transform: rotate(var(--tilt, 0deg)); pointer-events: none; }
+    pointer-events: none; }
   .arrowBtn .arrowWord { display: block; font-size: .36em; font-weight: 900; line-height: 1.1;
     color: var(--aword, #fff); text-shadow: 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }
   .arrowBtn:active { transform: scale(.93); }
@@ -2808,7 +2808,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v82 · 2026-12-17</div>
+<div id="version">v84 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -2877,7 +2877,7 @@ var GAMES = [
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
-  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，位置/角度/顏色/文字全是干擾，越後面越快，點錯或太慢扣 1 顆心' },
+  { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
@@ -2953,6 +2953,91 @@ function resumeTimers() {
 function clearTimers() {
   timers.forEach(function (t) { if (t.id !== null) clearTimeout(t.id); });
   timers = [];
+}
+/* v83 reveal watchdog (same class as v82 arrow): quiz/rps/reaction/draw
+   reveal->next, memory resolving, bomb fuse/boom and liar reveal-judge
+   each depended on ONE host after() timer; if it was lost the phase
+   stuck forever with no user action able to advance it. One independent
+   interval re-checks host phase deadlines and force-advances only when
+   clearly stale (normal timer always wins the race). Pause shifts the
+   clocks in setPaused, so paused time never counts as stale. Werewolf
+   (tick), race/traffic/mole (tick), arrow (v82) already self-watch. */
+var phaseWatchdogTick = null;
+function startPhaseWatchdog() {
+  if (phaseWatchdogTick) clearInterval(phaseWatchdogTick);
+  phaseWatchdogTick = setInterval(function () {
+    if (!game || game.finished || game.hostId !== myId) return;
+    if (typeof paused !== 'undefined' && paused) return;
+    var now = Date.now();
+    if (isQuizKind(game.kind) && quizState) {
+      if (!quizState.resolved && quizState.round > 0 && quizState.deadlineAt &&
+          performance.now() > quizState.deadlineAt + 800) hostRevealQuiz(quizState.round);
+      else if (quizState.resolved && quizState.revealAt && now - quizState.revealAt > 4200) {
+        quizState.revealAt = 0; quizNextRound();
+      }
+    } else if (game.kind === 'rps' && rpsState) {
+      if (!rpsState.revealed && rpsState.round > 0 && rpsState.deadlineAt &&
+          performance.now() > rpsState.deadlineAt + 800) rpsReveal();
+      else if (rpsState.revealed && !rpsState.readyPhase && rpsState.revealedAt &&
+          now - rpsState.revealedAt > 7600) {
+        rpsState.revealedAt = 0;
+        if (rpsState.round >= (rpsState.total || 3)) rpsNextRound();
+        else {
+          broadcast({ type: 'rps-ready-wait', round: rpsState.round, ready: rpsState.ready || {} });
+          showRpsReady(rpsState.round, rpsState.ready || {});
+        }
+      }
+    } else if (game.kind === 'reaction' && reactState) {
+      if (!reactState.resolved && reactState.round > 0 && reactState.greenLocal &&
+          now > reactState.greenLocal + 4800) {
+        if ((reactState.claims || []).length) hostResolveReact(reactState.round);
+        else {
+          reactState.resolved = true; reactState.resultAt = now;
+          showToast('這回合沒人得分', 1800);
+        }
+      } else if (reactState.resolved && reactState.resultAt && now - reactState.resultAt > 3200) {
+        reactState.resultAt = 0; reactNextRound();
+      }
+    } else if (game.kind === 'draw' && drawState) {
+      if (!drawState.resolved && drawState.round > 0 && drawState.shownAt &&
+          performance.now() - drawState.shownAt > (drawState.timeMs || 60000) + 800) {
+        hostDrawReveal(drawState.round, null, 0,
+          '時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>');
+      } else if (drawState.resolved && drawState.revealAt && now - drawState.revealAt > 3600) {
+        drawState.revealAt = 0; drawNextRound();
+      }
+    } else if (game.kind === 'memory' && memState && !memState.ended) {
+      if (memState.phase === 'resolving' && memState.resolvingAt &&
+          now - memState.resolvingAt > 2100) {
+        memState.resolvingAt = 0;
+        memState.open = [];
+        memState.phase = 'play';
+        advanceMemTurn();
+        broadcastMemState();
+        applyMemState(memStateMsg());
+        scheduleMemTurnTimeout();
+      }
+    } else if (game.kind === 'bomb' && bombState && !bombState.ended) {
+      if (bombState.phase === 'pass' && bombState.fuseAt && now > bombState.fuseAt + 800) {
+        bombState.fuseAt = 0; hostExplodeBomb();
+      } else if (bombState.phase === 'boom' && bombState.boomAt &&
+          now - bombState.boomAt > 4200) {
+        bombState.boomAt = 0;
+        var presentAlive = bombState.alive.filter(function (id) {
+          return bombPresentPlayers().indexOf(id) >= 0;
+        });
+        var loserId = bombState.eliminated.length
+          ? bombState.eliminated[bombState.eliminated.length - 1].id : null;
+        if (bombState.round >= bombState.totalRounds || presentAlive.length < 2) hostEndBomb();
+        else hostStartBombRound(bombState.round + 1, loserId);
+      }
+    } else if (game.kind === 'dice' && diceState && !diceState.ended) {
+      if (diceState.phase === 'reveal' && diceState.revealAt &&
+          now - diceState.revealAt > 9300) {
+        diceState.revealAt = 0; hostJudgeLiar();
+      }
+    }
+  }, 250);
 }
 function mulberry32(a) {
   return function () {
@@ -3836,6 +3921,7 @@ function initGame(kind, hostId, seed, players, opts) {
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory 
   };
   requestClockSync(hostId);
+  startPhaseWatchdog(); /* v83 */
   if (starters[kind]) starters[kind]();
 }
 function toLobby(remote, selfOnly) {
@@ -4160,6 +4246,8 @@ function startQuiz(kind) {
 }
 function quizNextRound() {
   if (!game || !isQuizKind(game.kind) || game.hostId !== myId || !quizState) return;
+  /* v83: duplicate timers/calls during an open question must not skip it */
+  if (quizState.round > 0 && !quizState.resolved) return;
   if (quizState.round >= (quizState.total || 8)) { hidePanel(); finishGame(); return; }
   var cfg = quizCfg();
   var rnd = mulberry32(game.seed + quizState.round * 131);
@@ -4171,6 +4259,7 @@ function quizNextRound() {
   var qi = quizPickIndex(cfg, seen, quizState.used, rnd());
   quizState.used[qi] = true;
   quizState.round++;
+  quizState.resolved = false; /* v83: leave reveal first (cf. v82 arrow) */
   broadcast({ type: 'quiz-q', round: quizState.round, qi: qi, total: quizState.total });
   showQuizQuestion(quizState.round, qi);
   var round = quizState.round;
@@ -4179,6 +4268,12 @@ function quizNextRound() {
 function showQuizQuestion(round, qi, remainMs, total, answeredIds) {
   if (!game || !isQuizKind(game.kind)) return;
   if (!(qi >= 0 && qi < quizCfg().bank.length)) return;
+  /* v83: round is monotonic — a stale/reordered quiz-q (dual broker)
+     never reopens an old question or the revealed current one.
+     Snapshot restore passes remainMs with qi=-1 placeholder, exempt. */
+  if (quizState && round < (quizState.round | 0)) return;
+  if (quizState && round === (quizState.round | 0) && quizState.resolved &&
+      quizState.qi >= 0 && remainMs == null) return;
   if (quizState && quizState.round === round && !quizState.resolved && quizState.qi === qi) return;
   if (!quizState) quizState = { used: {} };
   if (total) quizState.total = total;
@@ -4285,6 +4380,7 @@ function hostRevealQuiz(round) {
   if (!game || !isQuizKind(game.kind) || game.hostId !== myId || !quizState) return;
   if (quizState.round !== round || quizState.resolved) return;
   quizState.resolved = true;
+  quizState.revealAt = Date.now(); /* v83 watchdog clock */
   var results = game.players.map(function (id) {
     var a = quizState.answers[id];
     return { id: id, correct: !!(a && a.correct), choice: a ? a.choice : null, elapsed: a ? a.elapsed : null, points: a ? a.points : 0 };
@@ -4382,6 +4478,8 @@ function startRps() {
 }
 function rpsNextRound() {
   if (!game || game.kind !== 'rps' || game.hostId !== myId || !rpsState) return;
+  /* v83: duplicate force/timer during picking must not skip the round */
+  if (rpsState.round > 0 && !rpsState.revealed) return;
   rpsState.readyPhase = false; rpsState.ready = {}; rpsState.myReady = false;
   if (rpsState.readyTick) { clearInterval(rpsState.readyTick); rpsState.readyTick = null; }
   if (rpsState.round >= (rpsState.total || 3)) { broadcast({ type: 'game-end', kind: 'rps' }); hidePanel(); finishGame(); return; }
@@ -4394,6 +4492,8 @@ function rpsNextRound() {
   });
 }
 function showRpsRound(round, total, keepPickedIds) {
+  /* v83: round is monotonic — stale rps-round never reopens an old round */
+  if (rpsState && round < (rpsState.round | 0)) return;
   if (!rpsState) rpsState = { picks: {} };
   if (total) rpsState.total = total;
   if (!rpsState.total) rpsState.total = tierRounds(game.players.length);
@@ -4771,8 +4871,11 @@ function startReaction() {
 }
 function reactNextRound() {
   if (!game || game.kind !== 'reaction' || game.hostId !== myId || !reactState) return;
+  /* v83: duplicate timers during an open round must not skip it */
+  if (reactState.round > 0 && !reactState.resolved) return;
   if (reactState.round >= (reactState.total || 3)) { broadcast({ type: 'game-end', kind: 'reaction' }); hidePanel(); finishGame(); return; }
   reactState.round++;
+  reactState.resolved = false; /* v83: leave result first (cf. v82 arrow) */
   /* scheduled on the HOST clock with enough lead time for the message
      to arrive everywhere before green; receivers convert to local */
   var greenAt = Date.now() + 2600 + Math.round(Math.random() * 3200);
@@ -4782,6 +4885,7 @@ function reactNextRound() {
   after(greenAt - Date.now() + 4000, function () {
     if (game && game.kind === 'reaction' && reactState && reactState.round === reactRoundAt && !reactState.resolved) {
       reactState.resolved = true;
+      reactState.resultAt = Date.now();
       showToast('這回合沒人得分', 1800);
       after(2200, reactNextRound);
     }
@@ -4790,6 +4894,11 @@ function reactNextRound() {
 /* greenAt is a HOST-clock timestamp; greenLocal is the same instant on
    this device's clock. greenInMs (snapshot) is already relative. */
 function showReactRound(round, greenAt, total, keepOut, greenInMs) {
+  /* v83: round is monotonic — stale react-arm never reopens an old or
+     already-resolved round (snapshot passes greenInMs, exempt) */
+  if (reactState && round < (reactState.round | 0)) return;
+  if (reactState && round === (reactState.round | 0) && reactState.resolved &&
+      greenInMs == null) return;
   var keepTotal = total || (reactState && reactState.total) || tierRounds(game.players.length);
   requestClockSync(game.hostId);
   var greenLocal = greenInMs != null ? Date.now() + greenInMs : hostToLocal(greenAt, game.hostId);
@@ -4899,6 +5008,7 @@ function registerReactClaim(round, claimantId, elapsed) {
 function showReactResult(round, winnerId, elapsed) {
     if (!reactState || reactState.round !== round || reactState.resolved) return;
     reactState.resolved = true;
+    reactState.resultAt = Date.now(); /* v83 watchdog clock */
     reactState.winnerId = winnerId || null;
     reactState.winnerElapsed = elapsed;
     var winner = winnerId ? { id: winnerId, elapsed: elapsed } : null;
@@ -5016,7 +5126,7 @@ function pwScheduleTurnTimeout() {
 }
 function startPassword() {
   var max = pwRangeMax(game.players.length);
-  pwState = { secret: pwSecretFor(game.seed, max), lo: 1, hi: max, max: max, turn: 0, over: false, history: [], deadlineAt: 0, turnKey: '', tick: null, submittedKey: '' };
+  pwState = { secret: pwSecretFor(game.seed, max), lo: 1, hi: max, max: max, turn: 0, over: false, history: [], deadlineAt: 0, turnKey: '', tick: null, submittedKey: '', seq: 0 };
   showPassword();
 }
 function showPassword() {
@@ -5066,6 +5176,13 @@ function showPassword() {
   if (!pwState.over) {
     var pwTickFn = function () {
       if (!pwState || pwState.over || paused) return;
+      /* v83 watchdog: turn timeout after() lost -> tick skips the turn */
+      if (game && game.kind === 'password' && game.hostId === myId &&
+          pwState.deadlineAt && performance.now() > pwState.deadlineAt + 800) {
+        showToast('⏰ 45 秒到了，自動跳過這位', 2200);
+        if (pwAdvanceTurn()) { showPassword(); broadcastPwState(); }
+        return;
+      }
       var el = $('pwCount');
       if (el && pwState.deadlineAt) {
         el.textContent = Math.max(0, Math.ceil((pwState.deadlineAt - performance.now()) / 1000));
@@ -5103,7 +5220,8 @@ function showPassword() {
   });
 }
 function broadcastPwState() {
-  broadcast({ type: 'pw-state', lo: pwState.lo, hi: pwState.hi, max: pwState.max,
+  pwState.seq = (pwState.seq | 0) + 1; /* v83 monotonic vs stale reorder */
+  broadcast({ type: 'pw-state', seq: pwState.seq, lo: pwState.lo, hi: pwState.hi, max: pwState.max,
     turn: pwState.turn, history: pwState.history.slice(-8),
     turnRemainMs: pwState.deadlineAt
       ? Math.max(0, Math.round(pwState.deadlineAt - performance.now())) : PW_TURN_MS });
@@ -5355,7 +5473,7 @@ function newLiarState() {
     selQty: 1, selFace: 2, selKey: '', tick: null, scored: false, ended: false,
     lastResult: null, endMsg: null, listSig: '', ready: {}, myReady: false,
     rolling: {}, myRollTaps: 0, myRollTimer: null, myRollSeed: null, myRollPreview: null,
-    noBidSkips: 0, pendingChallenge: null, judgePending: false, teamDiceReqAt: {} };
+    noBidSkips: 0, pendingChallenge: null, judgePending: false, teamDiceReqAt: {}, seq: 0 };
   game.players.forEach(function (id) {
     st.counts[id] = per; st.points[id] = 0; st.wins[id] = 0; st.losses[id] = 0;
   });
@@ -5442,7 +5560,7 @@ function hostStartLiarRound(round, starterId) {
   scheduleLiarRollTimeout(round);
 }
 function liarStateMsg() {
-  return { type: 'liar-state', phase: diceState.phase, round: diceState.round,
+  return { type: 'liar-state', seq: diceState.seq | 0, phase: diceState.phase, round: diceState.round,
     perPlayer: diceState.perPlayer, totalRounds: diceState.totalRounds,
     counts: diceState.counts, points: diceState.points,
     wins: diceState.wins, losses: diceState.losses,
@@ -5455,10 +5573,17 @@ function liarStateMsg() {
     turnRemainMs: (diceState.phase === 'bid' || diceState.phase === 'roll')
       ? Math.max(0, Math.round(diceState.turnDeadlineAt - performance.now())) : 0 };
 }
-function broadcastLiarState() { broadcast(liarStateMsg()); }
+function broadcastLiarState() {
+  diceState.seq = (diceState.seq | 0) + 1; /* v83 monotonic vs stale reorder */
+  broadcast(liarStateMsg());
+}
 function applyLiarState(msg) {
   if (!diceState) diceState = newLiarState();
   if (diceState.ended && msg.phase !== 'done') return;
+  /* v83: seq/round monotonic — stale liar-state never rolls phase back */
+  if (typeof msg.seq === 'number' && msg.seq < (diceState.seq | 0)) return;
+  if ((msg.round | 0) < (diceState.round | 0)) return;
+  if (typeof msg.seq === 'number') diceState.seq = Math.max(diceState.seq | 0, msg.seq | 0);
   var roundChanged = (msg.round | 0) !== diceState.round;
   diceState.phase = msg.phase || diceState.phase;
   diceState.round = msg.round | 0;
@@ -5858,6 +5983,7 @@ function processLiarChallenge(by, auto) {
   if (paused) return; /* auto timers are frozen by after()/liarTick */
   diceState.pendingChallenge = null;
   diceState.phase = 'reveal';
+  diceState.revealAt = Date.now(); /* v83 watchdog clock */
   diceState.challenger = by;
   diceState.challengerTeam = diceState.turnTeam;
   diceState.history.push({ by: by, open: true, auto: !!auto });
@@ -5935,6 +6061,7 @@ function hostJudgeLiar() {
 function applyLiarResult(msg) {
   if (!diceState) diceState = newLiarState();
   if (diceState.ended) return;
+  if ((msg.round | 0) < (diceState.round | 0)) return; /* v83 stale result */
   if (diceState.phase === 'result' && diceState.round === (msg.round | 0) && diceState.lastResult) return;
   diceState.phase = 'result';
   diceState.round = msg.round | 0;
@@ -6579,7 +6706,15 @@ function ucStartCountdown(secs, label) {
     if (!paused) st.countRemainMs = Math.max(0, st.countRemainMs - (now - last));
     last = now;
     paint();
-    if (st.countRemainMs <= 0 && !paused) { clearInterval(myTick); if (st.tick === myTick) st.tick = null; }
+    if (st.countRemainMs <= 0 && !paused) {
+      clearInterval(myTick); if (st.tick === myTick) st.tick = null;
+      /* v83 watchdog: if the host's after() phase timer was lost, the
+         countdown tick itself advances describe->vote / vote->result */
+      if (game && game.kind === 'undercover' && game.hostId === myId && ucState === st) {
+        if (st.phase === 'describe') ucStartVote();
+        else if (st.phase === 'vote') ucReveal();
+      }
+    }
   }, 250);
   ucState.tick = myTick;
 }
@@ -6762,7 +6897,7 @@ function ucStartVote() {
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
   ucState.phase = 'vote';
   ucState.votes = {}; ucState.voted = false; ucState.pick = null;
-  broadcast({ type: 'uc-phase', phase: 'vote' });
+  broadcast({ type: 'uc-phase', phase: 'vote', round: ucState.round }); /* v83: round stamp vs stale reorder */
   showUcVote();
 }
 function ucScheduleVoteTimeout() {
@@ -6915,6 +7050,9 @@ function ucReveal() {
 }
 function ucNextRound(round, scores) {
   if (!ucState) return;
+  /* v83: only from the result gate — a double-clicked continue (which
+     re-reads ucState.round+1) must not skip a whole round */
+  if (ucState.phase !== 'result' || round !== ucState.round + 1) return;
   ucClearPhaseTimers();
   if (scores && typeof scores === 'object') ucState.scores = Object.assign({}, scores);
   ucState.round = round;
@@ -6930,6 +7068,8 @@ function ucNextRound(round, scores) {
 }
 function showUcResult(result) {
   if (!ucState || !result) return;
+  /* v83: stale uc-result from an earlier round never rolls back */
+  if (result.round != null && result.round < (ucState.round | 0)) return;
   ucClearPhaseTimers();
   var already = ucState.lastResult && ucState.lastResult.round === result.round &&
     (ucState.phase === 'result' || ucState.phase === 'done');
@@ -7058,6 +7198,8 @@ function startDraw() {
 }
 function drawNextRound() {
   if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+  /* v83: duplicate reveal timers during an open round must not skip it */
+  if (drawState.round > 0 && !drawState.resolved) return;
   if (drawState.round >= drawState.total) { broadcast({ type: 'game-end', kind: 'draw' }); hidePanel(); finishGame(); return; }
   drawState.round++;
   var order = (drawState.order && drawState.order.length) ? drawState.order : drawOrderFor();
@@ -7248,6 +7390,7 @@ function showDrawReveal(round, winnerId, pts) {
     if (winnerId === myId) addScore(pts, scoredKeyFor('draw', 'draw' + round));
     else if (drawState.drawer === myId) addScore(300, scoredKeyFor('draw', 'draw' + round));
   }
+  if (!drawState.resolved) drawState.revealAt = Date.now(); /* v83 watchdog clock */
   drawState.resolved = true;
   drawState.resolving = false;
   if (drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
@@ -8738,7 +8881,9 @@ function hostStartBombRound(round, afterId) {
     : ring[(Math.random() * ring.length) | 0];
   bombState.lastPassAt = Date.now();
   cancelAfter(bombState.fuseT);
-  bombState.fuseT = after(bombFuseMs(game.players.length), function () { hostExplodeBomb(); });
+  var fuseMs = bombFuseMs(game.players.length);
+  bombState.fuseAt = Date.now() + fuseMs; /* v83 watchdog clock */
+  bombState.fuseT = after(fuseMs, function () { hostExplodeBomb(); });
   bumpBombSeq();
   broadcast(bombStateMsg());
   applyBombState(bombStateMsg(), true);
@@ -9026,6 +9171,7 @@ function hostExplodeBomb() {
   if (bombState.phase !== 'pass') return;
   var loser = bombState.holder;
   bombState.phase = 'boom';
+  bombState.boomAt = Date.now(); /* v83 watchdog clock */
   bombState.alive = bombState.alive.filter(function (id) { return id !== loser; });
   bombState.eliminated.push({ id: loser, round: bombState.round });
   var msg = { type: 'bomb-boom', round: bombState.round, totalRounds: bombState.totalRounds,
@@ -9165,10 +9311,10 @@ function arrowLayoutFor(seed, round) {
   }
   return layout; /* [top, left, right, bottom] slot -> direction id */
 }
-/* v72: full chaos every question — shuffled slots (above) PLUS a tilted
-   question arrow with a decoy word in a clashing colour, and buttons
-   whose glyph is tilted, tile is rotated, colour is random and printed
-   word NEVER matches its own arrow (Stroop-style). Rule stays simple:
+/* v84 (was v72 full chaos; user said tilted arrows were too hard):
+   shuffled slots (above) PLUS a decoy word in a clashing colour, and
+   buttons whose colour is random and printed word NEVER matches its
+   own arrow (Stroop-style). Arrows and tiles stay upright. Rule:
    tap the direction the ARROW points; ignore words and colours.
    Everything derives from seed+round+dir, so every phone, spectator
    and the projector render the identical scramble — fair, and late
@@ -9197,22 +9343,18 @@ function arrowChaosFor(seed, round, dir) {
     if (layout.every(function (id, i) { return cand[i] !== id; })) words = cand;
   }
   if (!words) words = layout.map(function (id) { return ids[(ids.indexOf(id) + 1) % 4]; });
-  var tilts = shuffled([-34, -26, -18, 18, 26, 34], rnd);
-  var tiles = shuffled([-8, -5, 5, 8], rnd);
   var colors = shuffled(ARROW_CHAOS_COLORS, rnd);
   var buttons = {};
   layout.forEach(function (id, i) {
-    buttons[id] = { wordDir: words[i], tilt: tilts[i], tile: tiles[i], color: colors[i] };
+    buttons[id] = { wordDir: words[i], color: colors[i] };
   });
   return {
     layout: layout, decoyDir: decoyDir, buttons: buttons,
-    bigTilt: [-20, -13, 13, 20][(rnd() * 4) | 0],
-    wordTilt: [-14, -8, 8, 14][(rnd() * 4) | 0],
     wordColor: colors[4 + ((rnd() * 4) | 0)].word
   };
 }
-/* Stroop chaos needs a beat more thinking time than plain arrows */
-function arrowWindowFor(round) { return Math.max(1900, 3500 - (round - 1) * 140); }
+/* v84: roomier window (was 3500->1900, too hard with the scramble) */
+function arrowWindowFor(round) { return Math.max(3000, 4600 - (round - 1) * 120); }
 function arrowTotalFor(n) { return n <= 6 ? 10 : (n <= 15 ? 12 : 15); }
 function arrowPoints(elapsedMs, windowMs) {
   var e = clamp(elapsedMs || 0, 0, windowMs);
@@ -9226,7 +9368,7 @@ function startArrow() {
   game.players.forEach(function (id) { arrowState.hearts[id] = 3; arrowState.points[id] = 0; });
   showPanel('<div class="pTitle">⬅️ 方向反應</div><div class="pBody">準備看箭頭！</div>' +
     setupLine(arrowState.total + ' 題 · 每人 3 顆心') +
-    '<div class="pSub">👀 只看箭頭指哪邊就點哪邊！⚠️ 按鈕位置每題打亂，箭頭會歪、顏色亂跳、上面的字全是騙人的，別被字帶走！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
+    '<div class="pSub">👀 只看箭頭指哪邊就點哪邊！⚠️ 按鈕位置每題打亂，顏色亂跳、上面的字全是騙人的，別被字帶走！越快分越高；點錯或太慢扣 1 顆心，心沒了就出局</div>' + lobbyBtnHtml());
   bindLobbyBtn();
   startArrowWatchdog();
   if (game.hostId === myId) after(2000, arrowNextRound);
@@ -9338,8 +9480,8 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs, seq) {
   var chaos = arrowChaosFor(game.seed, round, dir);
   var html = '<div class="pTitle">⬅️ 方向反應 · 第 ' + round + ' / ' + arrowState.total + ' 題</div>' +
     '<div class="arrowBig slide-' + dir + '">' +
-    '<span class="arrowBigGlyph" style="--tilt:' + chaos.bigTilt + 'deg">' + meta.emoji + '</span>' +
-    '<span class="arrowDecoyWord" style="color:' + chaos.wordColor + ';--wtilt:' + chaos.wordTilt + 'deg">' +
+    '<span class="arrowBigGlyph">' + meta.emoji + '</span>' +
+    '<span class="arrowDecoyWord" style="color:' + chaos.wordColor + '">' +
     arrowDirMeta(chaos.decoyDir).label + '</span></div>' +
     '<div class="pSub" id="arrowStatus">👀 看箭頭方向點，字和顏色都是騙人的！剩 ' +
     (arrowState.windowMs / 1000).toFixed(1) + ' 秒</div>';
@@ -9350,8 +9492,7 @@ function showArrowQuestion(round, dir, windowMs, total, remainMs, seq) {
         var b = chaos.buttons[id];
         return '<button class="arrowBtn" type="button" data-dir="' + id + '"' +
           ((isDisplay || amSpectator()) ? ' disabled' : '') +
-          ' style="--abg:' + b.color.bg + ';--abd:' + b.color.bd + ';--aword:' + b.color.word +
-          ';--tilt:' + b.tilt + 'deg;--tile:' + b.tile + 'deg"' +
+          ' style="--abg:' + b.color.bg + ';--abd:' + b.color.bd + ';--aword:' + b.color.word + '"' +
           ' aria-label="' + arrowDirMeta(id).label + '">' +
           '<span class="arrowGlyph">' + arrowDirMeta(id).emoji + '</span>' +
           '<span class="arrowWord">' + arrowDirMeta(b.wordDir).label + '</span></button>';
@@ -9880,6 +10021,7 @@ function processMemFlip(by, idx) {
       return;
     }
     memState.phase = 'resolving';
+    memState.resolvingAt = Date.now(); /* v83 watchdog clock */
     broadcastMemState();
     applyMemState(memStateMsg());
     sfx('wrong');
@@ -11859,9 +12001,9 @@ function botActTick() {
       }
       if (botDue(aKey, botMem[aKey + 'Delay'])) {
         var dirs = ARROW_DIRS.map(function (d) { return d.id; });
-        /* v72 Stroop chaos fools bots too: lower accuracy, slower */
+        /* Stroop words fool bots too, but upright arrows (v84) help */
         botEmit(id, { type: 'arrow-answer', round: arrowState.round,
-          dir: Math.random() < 0.45 + botTrait(id, 'arrowSkill') * 0.35 ? arrowState.dir : botPick(dirs),
+          dir: Math.random() < 0.55 + botTrait(id, 'arrowSkill') * 0.35 ? arrowState.dir : botPick(dirs),
           elapsed: Math.round(botMem[aKey + 'Delay']) });
       }
     } else if (kind === 'memory' && memState && memState.phase === 'play' &&
@@ -13262,6 +13404,15 @@ function setPaused(on, byId, ts) {
     if (memState && !memState.ended && memState.turnDeadlineAt) {
       memState.turnDeadlineAt += duration;
     }
+    /* v83 watchdog clocks exclude paused time */
+    if (quizState && quizState.revealAt) quizState.revealAt += duration;
+    if (rpsState && rpsState.revealedAt) rpsState.revealedAt += duration;
+    if (reactState && reactState.resultAt) reactState.resultAt += duration;
+    if (drawState && drawState.revealAt) drawState.revealAt += duration;
+    if (memState && memState.resolvingAt) memState.resolvingAt += duration;
+    if (bombState && bombState.fuseAt) bombState.fuseAt += duration;
+    if (bombState && bombState.boomAt) bombState.boomAt += duration;
+    if (diceState && diceState.revealAt) diceState.revealAt += duration;
     resumeTimers();
     /* liar: a challenge/judge that arrived while paused was parked,
        not dropped; process it now that the room is unfrozen */
@@ -13837,6 +13988,7 @@ function gameSnapshot() {
   } else if (game.kind === 'password' && pwState) {
     snap.lo = pwState.lo; snap.hi = pwState.hi; snap.max = pwState.max; snap.turn = pwState.turn;
     snap.history = pwState.history.slice(-8); snap.over = !!pwState.over;
+    snap.pwSeq = pwState.seq | 0;
     snap.turnRemainMs = pwState.deadlineAt
       ? Math.max(0, Math.round(pwState.deadlineAt - performance.now())) : PW_TURN_MS;
   } else if (game.kind === 'race' && raceState) {
@@ -14075,7 +14227,7 @@ function initLateJoin(msg) {
       lo: snap.lo || 1, hi: snap.hi || pwMax, max: pwMax, turn: snap.turn || 0,
       over: !!snap.over, history: snap.history || [],
       deadlineAt: performance.now() + clamp(snap.turnRemainMs == null ? PW_TURN_MS : snap.turnRemainMs, 0, PW_TURN_MS),
-      turnKey: '', tick: null, submittedKey: '' };
+      turnKey: '', tick: null, submittedKey: '', seq: snap.pwSeq | 0 };
     pwState.deadlineFromKey = pwTurnKey();
     if (pwState.over) showPasswordEnd(null, pwState.secret, true);
     else showPassword();
@@ -14501,7 +14653,9 @@ function handleMessage(msg) {
     case 'pw-guess': processGuess(msg.id, msg.n | 0); break;
     case 'pw-state':
       if (game && game.kind === 'password' && pwState && !pwState.over && msg.id === game.hostId &&
-          Number.isInteger(msg.lo) && Number.isInteger(msg.hi) && msg.hi - msg.lo >= 2) {
+          Number.isInteger(msg.lo) && Number.isInteger(msg.hi) && msg.hi - msg.lo >= 2 &&
+          !(typeof msg.seq === 'number' && msg.seq < (pwState.seq | 0))) {
+        if (typeof msg.seq === 'number') pwState.seq = Math.max(pwState.seq | 0, msg.seq | 0);
         pwState.lo = msg.lo; pwState.hi = msg.hi; if (msg.max) pwState.max = msg.max;
         pwState.turn = msg.turn | 0; pwState.history = Array.isArray(msg.history) ? msg.history : [];
         if (msg.turnRemainMs != null) {
@@ -14525,7 +14679,8 @@ function handleMessage(msg) {
       break;
     case 'uc-phase':
       if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
-          msg.phase === 'vote' && ucState.phase !== 'vote') {
+          msg.phase === 'vote' && ucState.phase === 'describe' &&
+          (msg.round == null || msg.round === ucState.round)) {
         ucState.votes = {}; ucState.voted = false; ucState.pick = null;
         showUcVote();
       }
@@ -14934,7 +15089,9 @@ function electNewHost() {
         /* old fuse length is unknown: light a fresh one and say so */
         cancelAfter(bombState.fuseT);
         bombState.lastPassAt = Date.now();
-        bombState.fuseT = after(7000 + Math.round(Math.random() * 6000), function () { hostExplodeBomb(); });
+        var takeoverFuseMs = 7000 + Math.round(Math.random() * 6000);
+        bombState.fuseAt = Date.now() + takeoverFuseMs;
+        bombState.fuseT = after(takeoverFuseMs, function () { hostExplodeBomb(); });
         bumpBombSeq();
         broadcast(bombStateMsg());
         applyBombState(bombStateMsg(), true);
