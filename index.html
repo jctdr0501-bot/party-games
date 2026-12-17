@@ -2788,7 +2788,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v80 · 2026-12-17</div>
+<div id="version">v81 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12431,6 +12431,7 @@ var ytEndedKey = '', ytAdvanceTimer = null, ytEndWatchTimer = null;
 var ytPendingAdvance = false, ytHasPlayed = false, ytErrStreak = 0;
 var ytApiReady = false, ytListenTimer = null, ytWatchdog = null;
 var ytStateBroadcastAt = 0;
+var ytLastToggleAt = 0; /* v81: dedupe one tap hitting two handlers */
 function ytStatePayload() {
   return { on: !!ytOn, state: ytState, idx: ytIdx,
     label: YT_MIXES[ytIdx] ? YT_MIXES[ytIdx].label : '',
@@ -12659,7 +12660,8 @@ function firstInteractionFullscreen(ev) {
      fight the fullscreen toggle. */
   var t = ev && ev.target;
   var controlTap = !!(t && t.closest &&
-    t.closest('#roomPill, #rosterPanel, #ytNext, #fsBtn'));
+    t.closest('#roomPill, #rosterPanel, #ytNext, #fsBtn, #musicHint'));
+  var hintTap = !!(t && t.closest && t.closest('#musicHint'));
   var fsTap = !!(t && t.closest && t.closest('#fsBtn'));
   if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
     wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
@@ -12667,11 +12669,21 @@ function firstInteractionFullscreen(ev) {
     wwSilentUnlock(); /* v63: one tap in the lobby authorizes voice */
   }
   if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
-  else if (isDisplay && !ytOn && !controlTap) { initAudio(); startYtMusic(); }
-  if (fsTap) return; /* the button's click handler toggles */
-  if (fsLocalTried) return;
+  /* v81: a tap on the music hint is ONE action handled by its click
+     handler (start/play + fullscreen inside the click activation).
+     Starting here on pointerdown and then toggling on click was the
+     bug: autoplay could reach state 1 before click fired, so the
+     same first tap paused the music and a second tap was needed. */
+  if (hintTap) return false;
+  var started = false;
+  if (!ytWwAutoPaused && isDisplay && !ytOn && !controlTap) {
+    initAudio(); startYtMusic(); started = true;
+  }
+  if (fsTap) return started; /* the button's click handler toggles */
+  if (fsLocalTried) return started;
   fsLocalTried = true;
   requestDisplayFullscreen(false);
+  return started;
 }
 function toggleDisplayFullscreen() {
   fsLocalTried = true;
@@ -12702,6 +12714,13 @@ function syncFsBtn() {
   if (b) b.textContent = displayIsFullscreen() ? '⛶ 退出全螢幕' : '⛶ 全螢幕';
   document.body.classList.toggle('isFs', displayIsFullscreen());
   pokeFsBtn();
+}
+/* v81: toggle pauses ONLY on a real playing state. Unknown (-1),
+   unstarted (5), paused (2), buffering (3) and ended (0) all mean
+   play — the first click must never pause a track that has not
+   audibly started yet. */
+function ytToggleAction() {
+  return (ytOn && ytState === 1) ? 'pause' : 'play';
 }
 function ytCommand(cmd, ack) {
   if (!isDisplay) return;
@@ -12739,8 +12758,22 @@ function ytCommand(cmd, ack) {
     done();
     return;
   }
-  /* play / toggle: toggle resolves against the player's REAL state */
-  if (cmd === 'toggle' && ytOn && ytState === 1) { ytCommand('pause', ack); return; }
+  /* play / toggle: toggle resolves against the player's REAL state;
+     only a genuinely playing track pauses (see ytToggleAction) */
+  if (cmd === 'toggle') {
+    var nowMs = Date.now();
+    if (nowMs - ytLastToggleAt < 400) { done(); return; } /* same tap, two handlers */
+    ytLastToggleAt = nowMs;
+    if (ytToggleAction() === 'pause') { ytCommand('pause', ack); return; }
+    cmd = 'play';
+  }
+  if (ytOn && ytState === 1) {
+    /* explicit play while already playing: confirm status, never pause */
+    ytWantPlay = true;
+    setYtStatus('🎧 音樂播放中', true);
+    $('musicHint').classList.add('done');
+    done(); return;
+  }
   ytWantPlay = true;
   if (ytOn && ytPendingAdvance) {
     ytPendingAdvance = false;
@@ -13000,8 +13033,10 @@ if (isDisplay) {
       var btn = e.target && e.target.closest ? e.target.closest('button') : null;
       if (btn) return;
       e.preventDefault();
-      firstInteractionFullscreen(e);
-      ytCommand('toggle');
+      if (e.repeat) return; /* held OK must not flip play/pause */
+      /* if this very keypress started the music, that IS the play
+         action — toggling again here could pause it (v81) */
+      if (!firstInteractionFullscreen(e)) ytCommand('toggle');
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       if (ytOn) firstInteractionFullscreen(e);
@@ -13023,9 +13058,14 @@ if (isDisplay) {
     }
     initAudio();
     sfx('click');
+    if (!fsLocalTried) { fsLocalTried = true; requestDisplayFullscreen(false); }
     if (ytWwAutoPaused) { ytWwHint(); return; }
+    /* v81: the hint is a PLAY button, never a toggle. First click
+       starts/plays; if autoplay already reached playing between
+       pointerdown and click, this confirms playing instead of
+       pausing it. Pausing is via OK/space or the phone remote. */
     if (!ytOn) startYtMusic();
-    else ytCommand('toggle');
+    else ytCommand('play');
   });
 }
 
