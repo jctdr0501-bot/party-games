@@ -3391,7 +3391,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v111 · 2026-12-17</div>
+<div id="version">v112 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3411,7 +3411,18 @@ var myId = (function () {
   } catch (e) { return Math.random().toString(36).slice(2, 10); }
 })();
 var myColor = PLAYER_COLORS[(Math.random() * PLAYER_COLORS.length) | 0];
-var joinedAt = Date.now();
+var joinedAt = (function () {
+  var now = Date.now();
+  try {
+    var rp = new URLSearchParams(window.location.search);
+    var key = 'partyJoinedAt:' + (rp.get('room') || sessionStorage.getItem('partyDisplayRoom') || 'lobby');
+    var saved = Number(sessionStorage.getItem(key));
+    if (saved > 0 && saved <= now + 300000) return saved;
+    sessionStorage.setItem(key, String(now));
+  } catch (e) {}
+  return now;
+})();
+var organizerSeenJoined = {}; /* first observed joined wins; later presence cannot rewrite it */
 var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
 var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
@@ -3479,6 +3490,10 @@ function setXmUnlocked(on, remote) {
   on = !!on;
   if (xmUnlocked === on) { updateXmUnlockBtn(); return; }
   xmUnlocked = on;
+  if (!on) {
+    votes.forEach(function (gid, pid) { if (isHiddenGame(gid)) votes.delete(pid); });
+    if (isHiddenGame(myVote)) myVote = null;
+  }
   lobbySig = '';
   updateXmUnlockBtn();
   if (!game) renderLobby();
@@ -3706,9 +3721,12 @@ function updateOrganizerControls() {
   if (pt) pt.style.display = show ? '' : 'none';
   if (pn) pn.style.display = show ? '' : 'none';
 }
+function gameLeft(id) { return !!(game && game.leftIds && game.leftIds[id]); }
 function presentPlayers() {
   if (!game) return allPlayerIds();
-  return game.players.filter(function (id) { return id === myId || peers.has(id); });
+  return game.players.filter(function (id) {
+    return !gameLeft(id) && (id === myId || peers.has(id));
+  });
 }
 function displayOnline() {
   var found = false;
@@ -4460,14 +4478,19 @@ function settleVote(reason) {
   clearInterval(voteTick); voteTick = null;
   var counts = {};
   votes.forEach(function (gameId) {
-    if (!gameLocked(gameId)) counts[gameId] = (counts[gameId] || 0) + 1;
+    if (gameVisible(gameId) && !gameLocked(gameId)) counts[gameId] = (counts[gameId] || 0) + 1;
   });
+  if (!Object.keys(counts).length) {
+    settling = false;
+    showToast('🀄 隱藏遊戲未開啟<span class="sub">主辦人在設定開啟後才能投票</span>', 2800);
+    renderLobby(); return;
+  }
   var winner, tie = false;
   var max = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }));
   var top = Object.keys(counts).filter(function (k) { return counts[k] === max; });
   tie = top.length > 1;
   winner = top[(Math.random() * top.length) | 0];
-  broadcast({ type: 'settle', winner: winner, counts: counts, tie: tie, noVotes: false, lockedOnly: false });
+  broadcast({ type: 'settle', winner: winner, counts: counts, tie: tie, noVotes: false, lockedOnly: false, xmUnlocked: xmUnlocked });
   showSettleReveal(winner, counts, tie, false, false);
   after(2500, function () { startGameBroadcast(winner); });
 }
@@ -4506,6 +4529,11 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
 function startGameBroadcast(kind, opts) {
   opts = opts || {};
   if (isDisplay) return;
+  if (!gameVisible(kind)) {
+    showToast('🀄 隱藏遊戲<span class="sub">主辦人在設定開啟象棋麻將後才能開始</span>', 2800);
+    if (settling) { settling = false; hidePanel(); renderLobby(); }
+    return;
+  }
   if (!game && someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票</span>', 2600);
     if (settling) { settling = false; hidePanel(); renderLobby(); }
@@ -4523,7 +4551,7 @@ function startGameBroadcast(kind, opts) {
   var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
   var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
     demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
-    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual };
+    wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, xmUnlocked: xmUnlocked };
   broadcast(startMsg);
   /* retry once: a projector that missed the first copy (broker hiccup)
      still joins the same game; receivers dedupe by kind+seed */
@@ -4531,13 +4559,14 @@ function startGameBroadcast(kind, opts) {
     if (game && game.kind === kind && game.seed === seed) {
       broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
         demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
-        wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual });
+        wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, xmUnlocked: xmUnlocked });
     }
   }, 900);
   initGame(kind, myId, seed, players, opts);
 }
 function initGame(kind, hostId, seed, players, opts) {
   opts = opts || {};
+  if (!gameVisible(kind)) return;
   if (typeof rosterOpen !== 'undefined' && rosterOpen) setRosterOpen(false);
   demoMode = !!opts.demo;
   checkMode = !!opts.check;
@@ -4574,7 +4603,7 @@ function initGame(kind, hostId, seed, players, opts) {
   }
   game = { kind: kind, hostId: hostId, players: players.slice(),
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
-    seed: seed, finished: false, startedAt: Date.now() };
+    seed: seed, finished: false, startedAt: Date.now(), leftIds: {} };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
   document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
   document.body.classList.toggle('wwMid', kind === 'werewolf' &&
@@ -5783,6 +5812,17 @@ function pwAdvanceTurn() {
   pwEndAlone();
   return false;
 }
+function broadcastPwEnd(msg) {
+  broadcast(msg);
+  var seedAt = game && game.seed;
+  [700, 1800].forEach(function (ms) {
+    setTimeout(function () {
+      if (game && game.kind === 'password' && game.seed === seedAt && game.hostId === myId && pwState && pwState.over) {
+        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+      }
+    }, ms);
+  });
+}
 function pwEndAlone() {
   if (!pwState || pwState.over) return;
   pwState.over = true;
@@ -5790,7 +5830,7 @@ function pwEndAlone() {
   if (game) game.finished = true;
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   if (game && game.hostId === myId) {
-    broadcast({ type: 'pw-end', loser: null, secret: pwState.secret,
+    broadcastPwEnd({ type: 'pw-end', loser: null, secret: pwState.secret,
       alone: true, history: pwState.history.slice(-8) });
   }
   showPasswordEnd(null, pwState.secret, true);
@@ -5917,7 +5957,7 @@ function processGuess(by, n) {
   if (n === pwState.secret) {
     pwState.over = true;
     if (game) game.finished = true;
-    broadcast({ type: 'pw-end', loser: by, secret: pwState.secret, history: pwState.history.slice(-8) });
+    broadcastPwEnd({ type: 'pw-end', loser: by, secret: pwState.secret, history: pwState.history.slice(-8) });
     showPasswordEnd(by, pwState.secret);
     return;
   }
@@ -5925,7 +5965,8 @@ function processGuess(by, n) {
   if (pwAdvanceTurn()) { showPassword(); broadcastPwState(); }
 }
 function showPasswordEnd(loser, secret, alone) {
-  if (pwState) {
+  if (pwState && pwState.over && pwState.endLoser === (loser || null) && pwState.endSecret === secret) return;
+  if (pwState) { pwState.endLoser = loser || null; pwState.endSecret = secret;
     pwState.over = true;
     if (pwState.tick) { clearInterval(pwState.tick); pwState.tick = null; }
   }
@@ -7731,7 +7772,18 @@ function ucReveal() {
     undercovers: ucState.undercovers.slice(), pairIdx: ucState.pairIdx,
     round: ucState.round, totalRounds: ucState.totalRounds,
     final: ucState.round >= ucState.totalRounds };
-  broadcast({ type: 'uc-result', result: result });
+  var ucMsg = { type: 'uc-result', result: result };
+  broadcast(ucMsg);
+  var ucSeedAt = game.seed, ucRoundAt = result.round;
+  [700, 1800].forEach(function (ms) {
+    setTimeout(function () {
+      if (game && game.kind === 'undercover' && game.seed === ucSeedAt &&
+          game.hostId === myId && ucState && ucState.round === ucRoundAt &&
+          (ucState.phase === 'result' || ucState.phase === 'done')) {
+        broadcast(Object.assign({}, ucMsg, { uid: undefined, sentAt: undefined }));
+      }
+    }, ms);
+  });
   showUcResult(result);
 }
 function ucNextRound(round, scores) {
@@ -8447,7 +8499,7 @@ function raceItemFor(id, zone) {
 }
 function raceNewState(cfg) {
   var st = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, distance: cfg.distance,
-    progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false,
+    progress: {}, order: [], myTaps: 0, tapTimes: [], lastSent: 0, scored: false, mySeq: 0, seqById: {},
     tick: null, ended: false, itemsUsed: {}, prevRanks: {}, leaderId: null, finishElapsed: {} };
   game.players.forEach(function (id) { st.progress[id] = 0; });
   return st;
@@ -8684,7 +8736,7 @@ function markRaceItems(id, prev, next, item) {
 }
 function sendRaceProgress(final, item) {
   if (!raceState) return;
-  var msg = { type: 'race-progress', taps: raceState.myTaps,
+  var msg = { type: 'race-progress', seq: ++raceState.mySeq, taps: raceState.myTaps,
     elapsed: clamp(Math.round(raceElapsed()), 0, (raceState.durationMs || 16000) + 1000),
     item: item || undefined };
   if (final) { msg.final = true; msg.qos = 1; }
@@ -8693,7 +8745,7 @@ function sendRaceProgress(final, item) {
     var st = raceState;
     setTimeout(function () {
       if (game && game.kind === 'race' && raceState === st && !st.ended) {
-        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined, seq: ++st.mySeq }));
       }
     }, 600);
   }
@@ -8734,9 +8786,14 @@ function raceTap() {
     if (game.hostId === myId) raceTick();
   }
 }
-function applyRaceProgress(id, taps, item, elapsed) {
+function applyRaceProgress(id, taps, item, elapsed, seq) {
   if (!raceState || raceState.ended || !game || game.players.indexOf(id) < 0) return;
   if (raceState.phase !== 'go') return;
+  raceState.seqById = raceState.seqById || {};
+  if (typeof seq === 'number' && isFinite(seq)) {
+    if (seq <= (raceState.seqById[id] || 0)) return; /* stale dual-broker copy */
+    raceState.seqById[id] = seq;
+  }
   var el = Math.max(0, raceElapsed());
   var v = clamp(Math.round(taps || 0), 0, raceMaxLegal(el));
   var prev = raceState.progress[id] || 0;
@@ -9915,6 +9972,7 @@ function hostEndBomb() {
   bombState.ended = true;
   cancelAfter(bombState.fuseT);
   var msg = { type: 'bomb-end', alive: bombState.alive, eliminated: bombState.eliminated,
+    leftIds: Object.keys(bombState.left || {}),
     passMap: bombState.passMap, round: bombState.round, totalRounds: bombState.totalRounds,
     stateSeq: bumpBombSeq() };
   broadcast(msg);
@@ -9939,17 +9997,24 @@ function showBombEnd(msg) {
       if (isGamePlayer(id)) bombState.passMap[id] = clamp(Math.round(msg.passMap[id] || 0), 0, 999);
     });
   }
+  bombState.left = bombState.left || {};
+  (Array.isArray(msg.leftIds) ? msg.leftIds : []).forEach(function (id) {
+    if (isGamePlayer(id)) bombState.left[id] = 1;
+  });
+  game.players.forEach(function (id) { if (gameLeft(id)) bombState.left[id] = 1; });
   var elimRound = {};
   bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
   /* tuple ranking: alive > elimination round > passes made */
   var value = function (id) {
+    if (bombState.left[id]) return 1;
     var passes = bombState.passMap[id] || 0;
     return (bombState.alive.indexOf(id) >= 0 ? 100 : (elimRound[id] || 0)) * 100000 + passes;
   };
   var ranked = game.players.slice().sort(function (a, b) {
+    var la = bombState.left[a] ? 1 : 0, lb = bombState.left[b] ? 1 : 0;
     var aa = bombState.alive.indexOf(a) >= 0 ? 1 : 0;
     var ab = bombState.alive.indexOf(b) >= 0 ? 1 : 0;
-    return ab - aa || (elimRound[b] || 0) - (elimRound[a] || 0) ||
+    return la - lb || ab - aa || (elimRound[b] || 0) - (elimRound[a] || 0) ||
       (bombState.passMap[b] || 0) - (bombState.passMap[a] || 0);
   });
   var pts = tiePointsMap(ranked, function (id) { return Math.max(1, value(id)); });
@@ -9957,7 +10022,7 @@ function showBombEnd(msg) {
   var rows = ranked.map(function (id, idx) {
     var alive = bombState.alive.indexOf(id) >= 0;
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
-      ' — ' + (alive ? '存活到最後' : '第 ' + (elimRound[id] || '?') + ' 輪爆炸') +
+      ' — ' + (bombState.left[id] ? '已離場' : alive ? '存活到最後' : '第 ' + (elimRound[id] || '?') + ' 輪爆炸') +
       ' · 傳出 ' + (bombState.passMap[id] || 0) + ' 次' +
       ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
   }).join('');
@@ -11246,11 +11311,16 @@ function hostAdvanceAfterCollect() {
 }
 function heartsRanked() {
   return game.players.slice().sort(function (a, b) {
-    return ((heartsState.counts[a] || 0) - (heartsState.counts[b] || 0)) ||
+    var la = (heartsState.left && heartsState.left[a]) || gameLeft(a) ? 1 : 0;
+    var lb = (heartsState.left && heartsState.left[b]) || gameLeft(b) ? 1 : 0;
+    return la - lb || ((heartsState.counts[a] || 0) - (heartsState.counts[b] || 0)) ||
       (game.players.indexOf(a) - game.players.indexOf(b));
   });
 }
-function heartsValue(id) { return 10000 - (heartsState.counts[id] || 0) * 100; }
+function heartsValue(id) {
+  return ((heartsState.left && heartsState.left[id]) || gameLeft(id))
+    ? 1 : 10000 - (heartsState.counts[id] || 0) * 100;
+}
 function hostEndHearts() {
   var st = heartsState;
   if (!st || st.ended || !game || game.hostId !== myId) return;
@@ -11261,7 +11331,9 @@ function hostEndHearts() {
   st.winner = (st.pendingEnd && st.pendingEnd.winner) || ranked[0];
   st.endReason = (st.pendingEnd && st.pendingEnd.reason) || 'cap';
   st.seq = (st.seq | 0) + 1;
+  if (st.winner && ((st.left && st.left[st.winner]) || gameLeft(st.winner))) st.winner = ranked[0];
   var msg = { type: 'hearts-end', seq: st.seq, counts: Object.assign({}, st.counts),
+    leftIds: Object.keys(st.left || {}),
     centerCount: st.centerCount, flips: st.flips, cap: st.cap,
     winner: st.winner, reason: st.endReason, topCard: st.topCard, lastSay: st.lastSay };
   broadcast(msg);
@@ -11281,7 +11353,12 @@ function showHeartsEnd(msg) {
   st.centerCount = clamp(msg.centerCount | 0, 0, 52);
   st.flips = clamp(msg.flips | 0, 0, 999);
   st.cap = clamp(msg.cap | 0, 1, 999) || st.cap;
-  st.winner = isGamePlayer(msg.winner) ? msg.winner : heartsRanked()[0];
+  st.left = st.left || {};
+  (Array.isArray(msg.leftIds) ? msg.leftIds : []).forEach(function (id) {
+    if (isGamePlayer(id)) st.left[id] = 1;
+  });
+  game.players.forEach(function (id) { if (gameLeft(id)) st.left[id] = 1; });
+  st.winner = isGamePlayer(msg.winner) && !st.left[msg.winner] ? msg.winner : heartsRanked()[0];
   st.endReason = msg.reason || 'cap';
   var ranked = heartsRanked();
   if (ranked[0] !== st.winner) {
@@ -11291,7 +11368,7 @@ function showHeartsEnd(msg) {
   var medals = ['🥇', '🥈', '🥉'];
   var rows = ranked.map(function (id, idx) {
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
-      esc(playerLabel(id)) + ' — 剩 ' + (st.counts[id] || 0) + ' 張' +
+      esc(playerLabel(id)) + ' — ' + (st.left[id] ? '已離場 · ' : '') + '剩 ' + (st.counts[id] || 0) + ' 張' +
       ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
   }).join('');
   if (!st.scored && !isDisplay && !amSpectator() && pts[myId] &&
@@ -14931,7 +15008,7 @@ function botActTick() {
         if (cur < raceState.distance) {
           var burst = Math.random() < 0.18 + botTrait(id, 'raceBurst') * 0.3 ? 2 : 1;
           var resB = raceApplyItems(id, cur, Math.min(raceState.distance, cur + burst));
-          botEmit(id, { type: 'race-progress', taps: resB.taps,
+          botEmit(id, { type: 'race-progress', seq: (raceState.botSeq = raceState.botSeq || {}, raceState.botSeq[id] = (raceState.botSeq[id] || 0) + 1), taps: resB.taps,
             elapsed: clamp(Math.round(raceElapsed()), 0, raceState.durationMs + 1000),
             final: resB.taps >= raceState.distance || undefined,
             item: resB.item || undefined });
@@ -15360,7 +15437,7 @@ function showDemoPicker() {
   }
   var html = '<div class="pTitle">🤖 機器人示範</div>' +
     '<div class="pSub">選一個遊戲，機器人自己投票開局玩完整局，你觀戰看流程，投影同步顯示。</div>' +
-    '<div class="pOpts">' + GAMES.map(function (g) {
+    '<div class="pOpts">' + GAMES.filter(function (g) { return gameVisible(g.id); }).map(function (g) {
       return '<button class="pBtn" type="button" data-demo="' + g.id + '">' +
         g.emoji + ' ' + g.name + '</button>';
     }).join('') + '</div>' +
@@ -15527,7 +15604,7 @@ function checkStart(allowNoDisplay) {
   if (bots.length < 8) addBotsTo(playerCount() - bots.length + 8);
   sendPresence(); /* cleared vote must not ride presence into the check */
   /* v31: random order every run */
-  var queue = GAMES.map(function (g) { return g.id; });
+  var queue = GAMES.filter(function (g) { return gameVisible(g.id); }).map(function (g) { return g.id; });
   for (var qi = queue.length - 1; qi > 0; qi--) {
     var qj = (Math.random() * (qi + 1)) | 0;
     var qt = queue[qi]; queue[qi] = queue[qj]; queue[qj] = qt;
@@ -15791,7 +15868,7 @@ function ytAutoPauseShort() {
 }
 var remoteYt = null, pendingYtRemote = null;
 var musicAudio = null;
-var musicGen = 0, musicRetryTimer = null; /* v100: stale play()/pause from a previous src must not pause the new track */
+var musicGen = 0, musicRetryTimer = null, musicErrorStreak = 0, musicErrorAt = 0, musicCircuitOpen = false; /* v100: stale play()/pause from a previous src must not pause the new track */
 function ytLabel() {
   var t = MUSIC_TRACKS[ytIdx];
   return t ? t.label + '（' + (ytIdx + 1) + '/' + MUSIC_TRACKS.length + '）' : '';
@@ -15883,6 +15960,7 @@ function musicEnsureAudio() {
   musicAudio.preload = 'auto';
   musicAudio.volume = 0.9;
   musicAudio.addEventListener('playing', function () {
+    musicErrorStreak = 0; musicCircuitOpen = false;
     ytState = 1; ytSyncStatusUI(); broadcastYtState();
   });
   musicAudio.addEventListener('waiting', function () {
@@ -15905,8 +15983,19 @@ function musicEnsureAudio() {
     ytAdvanceTrack(true);
   });
   musicAudio.addEventListener('error', function () {
-    /* missing/corrupt file: skip to next instead of stalling */
-    if (ytOn && ytWantPlay && !ytWwAutoPaused && !ytManualPause) ytAdvanceTrack(true);
+    if (!ytOn || !ytWantPlay || ytWwAutoPaused || ytManualPause) return;
+    var now = Date.now();
+    if (now - musicErrorAt > 30000) musicErrorStreak = 0;
+    musicErrorAt = now; musicErrorStreak++;
+    if (musicErrorStreak >= MUSIC_TRACKS.length) {
+      /* every track failed: stop instead of error-looping forever */
+      musicCircuitOpen = true; ytWantPlay = false; ytManualPause = true; ytState = 2;
+      if (musicRetryTimer) { clearInterval(musicRetryTimer); musicRetryTimer = null; }
+      setYtStatus('⚠️ 音樂檔載入失敗 · 點音樂列重試', false);
+      ytHintShow('⚠️ 音樂檔載入失敗 · 點我重試');
+      broadcastYtState(); return;
+    }
+    ytAdvanceTrack(true);
   });
   return musicAudio;
 }
@@ -16099,6 +16188,7 @@ function ytCommand(cmd, ack) {
   }
   if (cmd === 'toggle') cmd = ytToggleAction();
   if (cmd === 'next') {
+    musicErrorStreak = 0; musicCircuitOpen = false;
     if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
     ytAdvanceTrack(false); done(); return;
   }
@@ -16109,6 +16199,7 @@ function ytCommand(cmd, ack) {
     ytState = 2; ytSyncStatusUI(); done(); return;
   }
   /* play */
+  musicErrorStreak = 0; musicCircuitOpen = false;
   ytWantPlay = true; ytManualPause = false;
   if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
   if (ytPendingAdvance || (musicAudio && musicAudio.ended)) {
@@ -16691,12 +16782,21 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
      not silently eat an answer/pick/ready or a reveal; stale copies
      are filtered by seed/round on flush (queuedMsgStale) */
   'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1, 'quiz-q': 1,
-  'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1 };
+  'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
+  'uc-result': 1, 'pw-end': 1, 'xm-unlock': 1, 'leave-game': 1 };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
-  'race-progress': 1 };
+  'race-progress': 1, 'uc-result': 1, 'pw-end': 1 };
+var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
+  pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
+  'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
+  'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'pw-end': 30000,
+  'draw-stroke': 30000, 'draw-op': 30000, 'draw-clear': 30000 };
 function queuedMsgStale(obj) {
-  if (!obj || obj.gameSeed == null) return false;
+  if (!obj) return true;
+  var ttl = QUEUE_TTL_MS[obj.type] || 60000;
+  if (obj.sentAt && Date.now() - obj.sentAt > ttl) return true;
+  if (obj.gameSeed == null) return false;
   if (!game || game.seed !== obj.gameSeed || game.kind !== obj.gameKind) return true;
   var round = obj.round | 0;
   var effType = obj.type === 'bot-msg' && obj.msg ? obj.msg.type : obj.type;
@@ -17090,6 +17190,7 @@ function gameSnapshot() {
     snap.ucScores = ucState.scores || {};
     snap.ucResult = ucState.lastResult;
   }
+  snap.leftGameIds = Object.keys(game.leftIds || {});
   return snap;
 }
 function joinResponderId() {
@@ -17141,7 +17242,8 @@ function initLateJoin(msg) {
   game = { kind: snap.kind, hostId: snap.host,
     players: (msg.players || []).slice(0, 40),
     spectators: (msg.spectators || []).slice(),
-    seed: snap.seed | 0, finished: !!snap.finished };
+    seed: snap.seed | 0, finished: !!snap.finished, leftIds: {} };
+  (snap.leftGameIds || []).forEach(function (id) { game.leftIds[id] = 1; });
   /* an original player reconnecting gets their score back from the
      snapshot (scoreEntries includes every roster player); a true
      spectator starts at 0 */
@@ -17512,12 +17614,19 @@ function handleMessage(msg) {
     case 'presence': {
       var isNew = !peers.has(msg.id);
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
+      var joinedSeen = organizerSeenJoined[msg.id];
+      if (!joinedSeen) {
+        joinedSeen = (typeof msg.joined === 'number' && msg.joined > 0)
+          ? Math.min(msg.joined, Date.now()) : Date.now();
+        organizerSeenJoined[msg.id] = joinedSeen;
+      }
       peers.set(msg.id, { color: safeColor(msg.color),
-        joined: msg.joined || Date.now(), lastSeen: Date.now(), inGame: !!msg.inGame,
+        joined: joinedSeen, lastSeen: Date.now(), inGame: !!msg.inGame,
         display: !!msg.display, name: sanitizeName(msg.name || ''),
         gameSeed: msg.gameSeed, gameKind: msg.gameKind, lobbyAt: msg.lobbyAt || 0,
         wwUnlocked: !!msg.wwUnlocked });
       mergeScoredMarks(msg.scoredMarks);
+      if (game && msg.inGame && msg.gameSeed === game.seed && game.leftIds) delete game.leftIds[msg.id];
       if (game && game.kind === 'bomb' && bombState && msg.inGame &&
           msg.gameSeed === game.seed && bombState.left) delete bombState.left[msg.id];
       if (msg.display) votes.delete(msg.id);
@@ -17527,7 +17636,7 @@ function handleMessage(msg) {
       }
       if (msg.botVotes && !game && !settling) {
         Object.keys(msg.botVotes).forEach(function (bid) {
-          if (isBot(bid) && gameMeta(msg.botVotes[bid])) votes.set(bid, msg.botVotes[bid]);
+          if (isBot(bid) && gameMeta(msg.botVotes[bid]) && gameVisible(msg.botVotes[bid])) votes.set(bid, msg.botVotes[bid]);
         });
         if (Object.keys(msg.botVotes).length) ensureVoteClock(msg.voteDeadline || null);
       }
@@ -17544,7 +17653,7 @@ function handleMessage(msg) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
       if (!game && !settling) {
-        if (!msg.display && !msg.inGame && msg.vote && gameMeta(msg.vote)) {
+        if (!msg.display && !msg.inGame && msg.vote && gameMeta(msg.vote) && gameVisible(msg.vote)) {
           votes.set(msg.id, msg.vote);
           ensureVoteClock(msg.voteDeadline || null);
         } else {
@@ -17634,7 +17743,7 @@ function handleMessage(msg) {
       if (['❤️', '👏', '😂', '🍺', '🔥'].indexOf(msg.emoji) >= 0) sendReaction(msg.emoji, true);
       break;
     case 'vote':
-      if (!game && !settling && gameMeta(msg.game) && peers.has(msg.id) && !peers.get(msg.id).display) {
+      if (!game && !settling && gameMeta(msg.game) && gameVisible(msg.game) && peers.has(msg.id) && !peers.get(msg.id).display) {
         votes.set(msg.id, msg.game);
         ensureVoteClock(msg.deadline || null);
         renderLobby();
@@ -17642,7 +17751,11 @@ function handleMessage(msg) {
       }
       break;
     case 'settle':
-      if (!game && !settling && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
+      if (!game && !settling && gameMeta(msg.winner) &&
+          (gameVisible(msg.winner) || (msg.xmUnlocked && isOrganizerId(msg.id)))) {
+        if (msg.xmUnlocked && isOrganizerId(msg.id)) setXmUnlocked(true, true);
+        showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard();
+      }
       break;
     case 'ww-voice':
       if (isOrganizerId(msg.id) && ['phone', 'display', 'off'].indexOf(msg.mode) >= 0) {
@@ -17650,6 +17763,9 @@ function handleMessage(msg) {
       }
       break;
     case 'game-start':
+      if (!gameMeta(msg.kind)) break;
+      if (!gameVisible(msg.kind) && !(msg.xmUnlocked && isOrganizerId(msg.id))) break;
+      if (msg.xmUnlocked && isOrganizerId(msg.id)) setXmUnlocked(true, true);
       if (Array.isArray(msg.bots) && (isOrganizerId(msg.id) || msg.host === msg.id)) applyBots(msg.bots, msg.botOwner || msg.id);
       /* demo/check and bot games must override a stale local game on the
          projector, otherwise it stays on the old screen forever */
@@ -17821,7 +17937,7 @@ function handleMessage(msg) {
       }
       break;
     case 'race-progress':
-      if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps, msg.item, msg.elapsed);
+      if (game && game.kind === 'race') applyRaceProgress(msg.id, msg.taps, msg.item, msg.elapsed, msg.seq);
       break;
     case 'race-end':
       if (game && game.kind === 'race' && raceState && !raceState.ended && msg.id === game.hostId) {
@@ -17861,6 +17977,8 @@ function handleMessage(msg) {
     case 'leave-game': {
       if (game && msg.kind === game.kind && (msg.seed | 0) === game.seed &&
           game.players.indexOf(msg.id) >= 0) {
+        game.leftIds = game.leftIds || {};
+        game.leftIds[msg.id] = 1;
         if (game.kind === 'bomb' && bombState) {
           bombState.left = bombState.left || {};
           bombState.left[msg.id] = 1;
