@@ -2788,7 +2788,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v79 · 2026-12-17</div>
+<div id="version">v80 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12393,8 +12393,11 @@ function ytSrc(mix) {
     ? '&origin=' + encodeURIComponent(window.location.origin) : '';
   if (mix.playlist) return 'https://www.youtube-nocookie.com/embed/videoseries?list=' + mix.id +
     '&autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
+  /* v80: NO loop=1/playlist=<same id> here — that made YouTube repeat
+     the same single track forever and never fire ENDED. Ended now
+     advances to the next mix in YT_MIXES order. */
   return 'https://www.youtube-nocookie.com/embed/' + mix.id +
-    '?autoplay=1&loop=1&playlist=' + mix.id + '&playsinline=1&rel=0&enablejsapi=1' + origin;
+    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
 }
 var ytPaused = false;
 var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
@@ -12416,6 +12419,18 @@ var ytWantPlay = false;      /* display: last desired state */
 var ytPlayRetryTimer = null; /* display: re-issue playVideo after load */
 var remoteYt = null;         /* phone: last projector state {on,state,idx,label,wwPaused,wantPlay,at} */
 var pendingYtRemote = null;  /* phone: {cmd, uid, timers:[], expiresAt} awaiting ack */
+/* v80 auto-advance state: track identity/time from infoDelivery so an
+   ENDED (or a near-end watchdog, if ENDED is lost) advances exactly
+   once per track, playlist tracks advance inside the playlist, and a
+   track that ends during werewolf/manual pause advances on resume
+   instead of replaying. */
+var ytGen = 0;               /* increments per loadYtMix */
+var ytVideoId = '', ytCur = 0, ytDur = 0, ytInfoAt = 0;
+var ytPlaylistLen = 0, ytPlaylistIndex = -1;
+var ytEndedKey = '', ytAdvanceTimer = null, ytEndWatchTimer = null;
+var ytPendingAdvance = false, ytHasPlayed = false, ytErrStreak = 0;
+var ytApiReady = false, ytListenTimer = null, ytWatchdog = null;
+var ytStateBroadcastAt = 0;
 function ytStatePayload() {
   return { on: !!ytOn, state: ytState, idx: ytIdx,
     label: YT_MIXES[ytIdx] ? YT_MIXES[ytIdx].label : '',
@@ -12468,12 +12483,87 @@ function applyRemoteYtState(yt, msg) {
     }
   }
 }
-function ytPostCommand(func) {
+function ytPostCommand(func, args) {
   try {
     $('ytFrame').contentWindow.postMessage(
-      JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+      JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
     return true;
   } catch (e) { return false; }
+}
+function ytClearAdvanceTimers() {
+  if (ytAdvanceTimer) { clearTimeout(ytAdvanceTimer); ytAdvanceTimer = null; }
+  if (ytEndWatchTimer) { clearTimeout(ytEndWatchTimer); ytEndWatchTimer = null; }
+}
+function ytAdvanceToNextMix() {
+  if (!isDisplay || !ytOn || ytWwAutoPaused) return false;
+  ytClearAdvanceTimers();
+  ytPendingAdvance = false;
+  ytIdx = (ytIdx + 1) % YT_MIXES.length;
+  ytPaused = false; ytWantPlay = true;
+  loadYtMix(); /* broadcasts new idx/label to phones */
+  showToast('⏭ 播完自動下一首：' + YT_MIXES[ytIdx].label +
+    '<span class="sub">載入中，沒聲音請點左下角 YouTube ▶</span>', 2600);
+  return true;
+}
+/* One track ended. Single mixes go to the next mix; inside the Top 50
+   playlist the player normally auto-advances itself, so give it a
+   grace period, then nudge nextVideo, and only leave the playlist
+   when it is really stuck / on its last track. */
+function ytHandleEnded(force) {
+  if (!isDisplay || !ytOn) return;
+  /* a stale ENDED from the previous iframe arriving just after we
+     loaded the next mix must not skip it: nothing can end before
+     it has played (onError passes force to skip a broken track) */
+  if (!force && !ytHasPlayed && ytCur < 5) return;
+  if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
+  var mix = YT_MIXES[ytIdx];
+  var key = ytGen + ':' + (ytVideoId || mix.id) + ':' + ytPlaylistIndex;
+  if (key === ytEndedKey) return; /* duplicate ENDED / watchdog */
+  ytEndedKey = key;
+  setYtStatus('⏭ 播完，自動下一首…', false);
+  if (!mix.playlist) { ytAdvanceToNextMix(); return; }
+  var gen = ytGen, vid = ytVideoId;
+  var knownLast = ytPlaylistLen > 0 && ytPlaylistIndex >= ytPlaylistLen - 1;
+  if (knownLast) { ytAdvanceToNextMix(); return; }
+  ytClearAdvanceTimers();
+  ytAdvanceTimer = setTimeout(function () {
+    ytAdvanceTimer = null;
+    if (gen !== ytGen) return;
+    if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
+    if (ytVideoId && vid && ytVideoId !== vid) return; /* auto-advanced */
+    if (ytState === 1 && ytCur < Math.max(0, ytDur - 2)) return; /* playing again */
+    ytPostCommand('nextVideo');
+    ytAdvanceTimer = setTimeout(function () {
+      ytAdvanceTimer = null;
+      if (gen !== ytGen) return;
+      if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
+      if (ytVideoId && vid && ytVideoId !== vid) return; /* nextVideo worked */
+      if (ytState === 1 || ytState === 3) {
+        /* buffering/playing the same id could be a slow start; only
+           bail out of the playlist if it is still ended/paused */
+        if (ytState === 1 && ytCur < Math.max(0, ytDur - 2)) return;
+      }
+      ytAdvanceToNextMix();
+    }, 3000);
+  }, 1800);
+}
+/* Backup if ENDED is lost: when infoDelivery says we are within the
+   last seconds, arm a timer for just past the end and re-check. */
+function ytArmEndWatch() {
+  if (!ytOn || ytWwAutoPaused || !ytWantPlay) return;
+  if (!(ytDur > 20) || ytState !== 1) return;
+  var remain = ytDur - ytCur;
+  if (remain > 6 || remain < -2) return;
+  if (ytEndWatchTimer) return;
+  var gen = ytGen, vid = ytVideoId;
+  ytEndWatchTimer = setTimeout(function () {
+    ytEndWatchTimer = null;
+    if (gen !== ytGen || (vid && ytVideoId && ytVideoId !== vid)) return;
+    if (ytState === 0) { ytHandleEnded(); return; }
+    /* still claiming to play but past the reported end, or paused
+       exactly at the end: treat as ended (deduped by ytEndedKey) */
+    if (ytDur > 20 && ytCur >= ytDur - 0.6) ytHandleEnded();
+  }, Math.max(400, (remain + 1.2) * 1000));
 }
 function ytWwHint() {
   if (wwVoiceMode === 'display' && !wwVoiceUnlocked) {
@@ -12486,6 +12576,8 @@ function ytSuspendForWerewolf() {
   if (!isDisplay || ytWwAutoPaused) return; /* re-entry keeps original state */
   ytWwAutoPaused = true;
   ytResumeAfterWw = !!(ytOn && ytState !== 2 && !ytPaused);
+  if (ytState === 0) ytPendingAdvance = true; /* ended: advance on resume */
+  ytClearAdvanceTimers(); /* never skip tracks during werewolf */
   ytWantPlay = false;
   if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
   if (ytOn) ytPostCommand('pauseVideo');
@@ -12498,7 +12590,10 @@ function ytResumeAfterWerewolf() {
   var shouldResume = ytResumeAfterWw;
   ytWwAutoPaused = false;
   ytResumeAfterWw = false;
-  if (shouldResume && ytOn) {
+  if (shouldResume && ytOn && ytPendingAdvance) {
+    ytPendingAdvance = false; ytWantPlay = true;
+    ytAdvanceToNextMix(); /* track had ended: next, not a replay */
+  } else if (shouldResume && ytOn) {
     ytPaused = false; ytWantPlay = true;
     if (ytPostCommand('playVideo')) {
       setYtStatus('▶ 音樂自動繼續中…沒聲音點左下 ▶', false);
@@ -12632,6 +12727,8 @@ function ytCommand(cmd, ack) {
   }
   if (cmd === 'pause') {
     ytWantPlay = false;
+    ytClearAdvanceTimers();
+    if (ytState === 0) ytPendingAdvance = true;
     if (ytPlayRetryTimer) { clearTimeout(ytPlayRetryTimer); ytPlayRetryTimer = null; }
     if (ytOn) ytPostCommand('pauseVideo');
     ytPaused = true; if (ytOn) ytState = 2;
@@ -12645,6 +12742,11 @@ function ytCommand(cmd, ack) {
   /* play / toggle: toggle resolves against the player's REAL state */
   if (cmd === 'toggle' && ytOn && ytState === 1) { ytCommand('pause', ack); return; }
   ytWantPlay = true;
+  if (ytOn && ytPendingAdvance) {
+    ytPendingAdvance = false;
+    ytAdvanceToNextMix(); /* was ended: play means next track */
+    done(); return;
+  }
   if (!ytOn) { initAudio(); startYtMusic(); done(); return; }
   if (ytPostCommand('playVideo')) {
     setYtStatus('▶ 嘗試播放中…沒聲音點左下 ▶', false);
@@ -12705,6 +12807,11 @@ function ytFallback() {
 function loadYtMix() {
   var mix = YT_MIXES[ytIdx];
   $('ytLabel').textContent = mix.label;
+  ytGen++; ytVideoId = ''; ytCur = 0; ytDur = 0; ytInfoAt = 0;
+  ytPlaylistLen = 0; ytPlaylistIndex = -1; ytEndedKey = '';
+  ytPendingAdvance = false; ytHasPlayed = false; ytApiReady = false;
+  ytClearAdvanceTimers();
+  if (ytListenTimer) { clearInterval(ytListenTimer); ytListenTimer = null; }
   ytState = -1;
   setYtStatus('⏳ 音樂載入中…沒聲音點左下 ▶', false);
   if (ytLoadTimer) clearTimeout(ytLoadTimer);
@@ -12715,6 +12822,15 @@ function loadYtMix() {
 function startYtMusic() {
   if (!isDisplay || ytOn) return;
   ytOn = true; ytWantPlay = true;
+  if (!ytWatchdog) {
+    /* last-resort ENDED recovery if the event itself is dropped */
+    ytWatchdog = setInterval(function () {
+      if (!ytOn || ytWwAutoPaused || !ytWantPlay) return;
+      if (ytState === 0) { ytHandleEnded(); return; }
+      if (ytState === 1 && ytDur > 20 && ytInfoAt &&
+          ytCur + (Date.now() - ytInfoAt) / 1000 >= ytDur + 1.5) ytHandleEnded();
+    }, 2000);
+  }
   $('ytBar').classList.add('show');
   loadYtMix();
   ytHintShow('🔊 音樂載入中…沒聲音請點左下角 YouTube ▶ 播放鍵');
@@ -12723,12 +12839,25 @@ function startYtMusic() {
 if (isDisplay) {
   $('ytFrame').addEventListener('load', function () {
     if (!ytOn) return;
-    /* Ask YouTube to report playerState; iframe load alone does NOT
-       mean music is playing (autoplay is often blocked/paused). */
-    try {
-      $('ytFrame').contentWindow.postMessage(
-        JSON.stringify({ event: 'listening', id: 'ytFrame' }), '*');
-    } catch (e) {}
+    /* v80: repeat the listening handshake until the player answers
+       (a single shot sent before its script runs is ignored, which
+       also lost ENDED), and explicitly subscribe to state/error. */
+    var gen = ytGen, tries = 0;
+    function handshake() {
+      if (gen !== ytGen || ytApiReady || tries++ > 20) {
+        if (ytListenTimer) { clearInterval(ytListenTimer); ytListenTimer = null; }
+        return;
+      }
+      try {
+        $('ytFrame').contentWindow.postMessage(
+          JSON.stringify({ event: 'listening', id: 'ytFrame' }), '*');
+      } catch (e) {}
+      ytPostCommand('addEventListener', ['onStateChange']);
+      ytPostCommand('addEventListener', ['onError']);
+    }
+    handshake();
+    if (ytListenTimer) clearInterval(ytListenTimer);
+    ytListenTimer = setInterval(handshake, 250);
     if (ytWantPlay && !ytWwAutoPaused) {
       setTimeout(function () { if (ytWantPlay && ytState !== 1) ytPostCommand('playVideo'); }, 400);
     }
@@ -12738,31 +12867,84 @@ if (isDisplay) {
     if (!ytOn || !/youtube(-nocookie)?\.com$/.test(String(ev.origin || '').replace(/^https?:\/\//, ''))) return;
     var data = ev.data;
     try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return; }
+    if (!data || typeof data !== 'object') return;
+    if (data.event === 'onReady' || data.event === 'initialDelivery' ||
+        data.event === 'infoDelivery') {
+      ytApiReady = true;
+      if (ytListenTimer) { clearInterval(ytListenTimer); ytListenTimer = null; }
+    }
+    if (data.event === 'onError') {
+      /* unavailable/embedding-blocked track: skip it, but never loop
+         through every mix forever */
+      if (ytWwAutoPaused || !ytWantPlay) { ytPendingAdvance = true; return; }
+      if (++ytErrStreak <= YT_MIXES.length) ytHandleEnded(true);
+      else {
+        ytWantPlay = false;
+        setYtStatus('⚠️ 音樂載入失敗 · 點左下 ▶ 或按 ⏭', false);
+        broadcastYtState();
+      }
+      return;
+    }
+    var info = (data.info && typeof data.info === 'object') ? data.info : null;
+    if (info) {
+      if (typeof info.currentTime === 'number') {
+        ytCur = info.currentTime;
+        if (ytCur > 5) ytHasPlayed = true;
+      }
+      if (typeof info.duration === 'number' && info.duration > 0) ytDur = info.duration;
+      if (info.videoData && info.videoData.video_id) {
+        if (ytVideoId && ytVideoId !== info.videoData.video_id) {
+          ytHasPlayed = false; /* new track inside the playlist */
+        }
+        ytVideoId = String(info.videoData.video_id);
+      }
+      if (Array.isArray(info.playlist)) ytPlaylistLen = info.playlist.length;
+      if (typeof info.playlistIndex === 'number') ytPlaylistIndex = info.playlistIndex;
+      ytInfoAt = Date.now();
+    }
     var st = null;
-    if (data && data.event === 'onStateChange' && typeof data.info === 'number') st = data.info;
-    else if (data && data.info && typeof data.info.playerState === 'number') st = data.info.playerState;
-    if (st === null) return;
+    if (data.event === 'onStateChange' && typeof data.info === 'number') st = data.info;
+    else if (info && typeof info.playerState === 'number') st = info.playerState;
+    if (st === null) { ytArmEndWatch(); return; }
+    var stateChanged = (st !== ytState);
     ytState = st;
     ytPaused = (st === 2);
     if (ytWwAutoPaused) {
+      if (st === 0) ytPendingAdvance = true;
       if (st === 1 || st === 3) ytPostCommand('pauseVideo');
       setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
       ytWwHint();
+      if (stateChanged) broadcastYtState();
+      return;
+    }
+    if (st === 0) {
+      /* v80: the missing piece — advance instead of repeating */
       broadcastYtState();
+      ytHandleEnded();
       return;
     }
     if (st === 1) {
+      ytHasPlayed = true; ytErrStreak = 0; ytWantPlay = true;
       if (ytLoadTimer) { clearTimeout(ytLoadTimer); ytLoadTimer = null; }
       setYtStatus('🎧 音樂播放中', true);
       $('musicHint').classList.add('done');
+      ytArmEndWatch();
     } else if (st === 2) {
+      /* a pause after real playback is the user pausing in the
+         strip; a pause before ever playing is autoplay-blocked and
+         must keep wantPlay so phones show the tap-▶ warning */
+      if (ytHasPlayed) ytWantPlay = false;
       setYtStatus('⏸ 音樂已暫停 · 點左下 ▶ 繼續', false);
       ytHintShow('🔊 音樂已暫停：點左下角 YouTube ▶ 繼續播放');
     } else if (st === 3) {
       setYtStatus('⏳ 音樂緩衝中…', false);
     }
-    if (st === 1) ytWantPlay = true;
-    broadcastYtState();
+    /* infoDelivery ticks several times a second: only sync phones on
+       a real state change (or a slow heartbeat), never per tick */
+    if (stateChanged || Date.now() - ytStateBroadcastAt > 5000) {
+      ytStateBroadcastAt = Date.now();
+      broadcastYtState();
+    }
   });
   $('ytFrame').addEventListener('error', ytFallback);
   $('ytNext').addEventListener('click', function () { sfx('click'); ytCommand('next'); });
