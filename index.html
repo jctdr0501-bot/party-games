@@ -2698,6 +2698,193 @@
     body.manyPlayers:not(.display) #panel #arrowList {
       grid-template-columns: 1fr 1fr; font-size: 11.5px; line-height: 1.55; }
   }
+
+  /* ===== v88: projector overlap fix (user screenshots 2026-12-17) =====
+     Root causes: lobby title started at 76ds under the room pill +
+     netDiag strip (diag ended ~78ds, title text overlapped it);
+     scoreboard was a single nowrap scroll row capped at 46vw, so the
+     6th player was clipped ("米…"); the settle/game panel sat over
+     the lobby, leaving title/cards peeking out clipped at the edges;
+     live-feed column started at 104ds over the diag strip; music
+     name showed twice (ytLabel + ytStatus) wasting the bottom band.
+     Fixes: lobby content moves down below pill+diag, scoreboard gets
+     its own full panel-width row under the top bar and wraps (every
+     player visible, no scroll), lobby hides while a panel is open,
+     feed column starts below diag, duplicate music label hidden. */
+  body.display #ytLabel { display: none; }
+  body.display:has(#panelWrap.show) #lobby { visibility: hidden; }
+  @media (orientation: landscape) {
+    /* top bar: room pill (left) + fullscreen (right); diag under pill */
+    body.display #netDiag {
+      top: calc(58px * var(--ds, 1) + env(safe-area-inset-top, 0px)); }
+    /* lobby title/cards below pill+diag (diag ends ~78ds) */
+    body.display #lobby {
+      padding-top: calc(104px * var(--ds, 1)); }
+    body.display .card { min-height: calc(80px * var(--ds, 1)); }
+    body.display #lobby:has(#grid.votedOnly) {
+      padding-top: calc(92px * var(--ds, 1)); }
+    /* scoreboard: own row spanning the panel column, wraps, all shown */
+    body.display #scoreboard {
+      top: calc(62px * var(--ds, 1) + env(safe-area-inset-top, 0px));
+      left: calc(238px * var(--ds, 1) + env(safe-area-inset-left, 0px));
+      right: calc(196px * var(--ds, 1) + env(safe-area-inset-right, 0px));
+      transform: none; max-width: none; width: auto;
+      flex-wrap: wrap; white-space: normal; overflow: visible;
+      justify-content: center; align-content: flex-start;
+      border-radius: calc(20px * var(--ds, 1));
+      font-size: calc(16px * var(--ds, 1));
+      padding: calc(7px * var(--ds, 1)) calc(14px * var(--ds, 1));
+      gap: calc(4px * var(--ds, 1)) calc(12px * var(--ds, 1)); }
+    body.display #scoreboard .sbItem { flex: none; }
+    body.display #scoreboard .sbScore { font-size: calc(18px * var(--ds, 1)); }
+    body.display.manyPlayers #scoreboard {
+      max-width: none; max-height: none; overflow: visible;
+      font-size: calc(13.5px * var(--ds, 1)); }
+    body.display.manyPlayers #scoreboard .sbScore {
+      font-size: calc(15px * var(--ds, 1)); }
+    /* panel centered in its column, below the scoreboard row */
+    body.display #panelWrap {
+      align-items: center; justify-content: center;
+      padding-top: calc(92px * var(--ds, 1)); }
+    body.display:has(#scoreboard.show) #panelWrap {
+      padding-top: calc(140px * var(--ds, 1)); }
+    body.display:has(#scoreboard.show) #panel,
+    body.display.feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100vh - 168px * var(--ds, 1));
+      max-height: calc(100dvh - 168px * var(--ds, 1)); }
+    body.display.manyPlayers:has(#scoreboard.show) #panelWrap {
+      padding-top: calc(170px * var(--ds, 1)); }
+    body.display.manyPlayers:has(#scoreboard.show) #panel,
+    body.display.manyPlayers.feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100vh - 198px * var(--ds, 1));
+      max-height: calc(100dvh - 198px * var(--ds, 1)); }
+    /* feed column below diag, clear of panel column and music band */
+    body.display #liveFeed:not(.feedLobby) {
+      top: calc(92px * var(--ds, 1));
+      max-height: calc(100vh - 492px * var(--ds, 1));
+      max-height: calc(100dvh - 492px * var(--ds, 1)); }
+  }
+  @media (orientation: portrait) {
+    body.display #scoreboard {
+      flex-wrap: wrap; white-space: normal; overflow: visible;
+      justify-content: center; border-radius: 20px; }
+    body.display #panelWrap { align-items: center; justify-content: center; }
+  }
+  /* phone: scoreboard wraps (6th player was clipped in a scroll row),
+     panel reserves the wrapped scoreboard height */
+  @media (max-width: 640px) {
+    body:not(.display) #scoreboard {
+      flex-wrap: wrap; white-space: normal; overflow: visible;
+      justify-content: center; border-radius: 18px;
+      font-size: 12.5px; gap: 3px 9px; padding: 7px 10px; }
+    body:not(.display) #scoreboard .sbItem { flex: none; }
+    body:not(.display) #scoreboard .sbScore { font-size: 14px; }
+    body:not(.display):has(#scoreboard.show) #panelWrap {
+      padding-top: calc(148px + env(safe-area-inset-top, 0px)); }
+    body:not(.display):has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 212px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body:not(.display).feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 300px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.manyPlayers:not(.display):has(#scoreboard.show) #panelWrap {
+      padding-top: calc(206px + env(safe-area-inset-top, 0px)); }
+    body.manyPlayers:not(.display):has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 270px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.manyPlayers.feedOn:not(.display):has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 358px - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* v88b: 15-game audit — tall panel components shrink so the whole
+     panel fits its max-height on projector (no internal scroll there),
+     toast moves out of the scoreboard row, lobby cards end above the
+     music/feed band, iPad aspect uses the extra height. */
+  @media (orientation: landscape) {
+    body.display #lobby { padding-top: calc(108px * var(--ds, 1)); }
+    body.display .card { min-height: calc(74px * var(--ds, 1));
+      padding-top: calc(7px * var(--ds, 1));
+      padding-bottom: calc(5px * var(--ds, 1)); }
+    body.display .card .emoji { font-size: calc(18px * var(--ds, 1)); }
+    body.display .card .name { font-size: calc(16px * var(--ds, 1)); }
+    body.display .card .voteRow { min-height: calc(16px * var(--ds, 1)); }
+    /* toast in the free left column, below feed, above music */
+    body.display #toast {
+      left: calc(10px * var(--ds, 1)); right: auto; transform: none;
+      top: calc(330px * var(--ds, 1)); width: calc(212px * var(--ds, 1));
+      max-width: calc(212px * var(--ds, 1));
+      font-size: calc(15px * var(--ds, 1)); padding: calc(10px * var(--ds, 1))
+        calc(12px * var(--ds, 1)); }
+    body.display #toast.show { transform: none; }
+    /* lobby music hint: never reach the room pill on iPad width */
+    body.display:not(:has(#panelWrap.show)):not(:has(#scoreboard.show))
+      #musicHint {
+      width: min(calc(560px * var(--ds, 1)),
+        max(180px, calc(100vw - 660px)));
+      max-width: min(calc(560px * var(--ds, 1)),
+        max(180px, calc(100vw - 660px))); }
+    /* memory / mole / race / traffic / password / draw / reaction fit */
+    body.display .memBoard {
+      height: min(36dvh, calc(320px * var(--ds, 1))); }
+    body.display.manyPlayers .memBoard,
+    body.display.manyPlayers .memBoard.dense,
+    body.display.manyPlayers .memBoard.denser {
+      height: min(34dvh, calc(300px * var(--ds, 1))); }
+    body.display .moleCell { min-height: calc(70px * var(--ds, 1)); }
+    body.display .raceScene { height: calc(48px * var(--ds, 1)); }
+    body.display .raceTrack { height: calc(34px * var(--ds, 1)); }
+    body.display .raceLane { margin-bottom: calc(5px * var(--ds, 1)); }
+    body.display .raceLanes { max-height: none; overflow: visible; }
+    body.display.manyPlayers .raceTrack { height: calc(27px * var(--ds, 1)); }
+    body.display .bombScene { max-width: calc(440px * var(--ds, 1)); }
+    body.display #drawCanvas, body.display.manyPlayers #drawCanvas {
+      width: min(100%, calc((100dvh - 500px * var(--ds, 1)) * 1.3333)); }
+    body.display.manyPlayers #reactBtn {
+      min-height: calc(130px * var(--ds, 1)); }
+    /* 25-player result lists: 5 columns, every name visible, no clip */
+    body.display.manyPlayers #panel .revealList,
+    body.display.manyPlayers #panel .compactList {
+      grid-template-columns: repeat(5, 1fr);
+      font-size: calc(13.5px * var(--ds, 1)); line-height: 1.45; }
+  }
+  /* iPad landscape (1180x820, aspect < 3/2): taller lobby, use height */
+  @media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+    body.display #lobby { padding-top: calc(120px * var(--ds, 1)); }
+    body.display #lobby h1 { font-size: calc(46px * var(--ds, 1)); }
+    body.display .card { min-height: calc(96px * var(--ds, 1)); }
+    body.display .card .emoji { font-size: calc(24px * var(--ds, 1)); }
+    body.display .card .name { font-size: calc(19px * var(--ds, 1)); }
+  }
+  @media (max-width: 640px) {
+    /* toast below the wrapped scoreboard, not over it */
+    body:not(.display) #toast {
+      top: calc(156px + env(safe-area-inset-top, 0px)); }
+    /* memory board + list + close fit the phone panel */
+    body:not(.display) .memBoard { height: min(34dvh, 300px); }
+    body.memOpen.manyPlayers:not(.display) .memBoard {
+      height: min(28dvh, 260px); }
+    body.manyPlayers:not(.display) #toast {
+      top: calc(196px + env(safe-area-inset-top, 0px)); }
+    /* race/traffic 8 lanes + tap button fit phone panel, all visible */
+    body:not(.display) .raceScene { height: 44px; }
+    body:not(.display) .raceTrack { height: 28px; }
+    body:not(.display) .raceLane { margin-bottom: 4px; }
+    body:not(.display) .raceLanes { max-height: none; overflow: visible; }
+    body:not(.display) #raceTapBtn { min-height: 120px; }
+    body:not(.display) #trafficTapBtn { min-height: 88px; }
+    /* arrow pad fits with big arrow + list on phone */
+    body:not(.manyPlayers):not(.display) .arrowPad {
+      grid-template-columns: repeat(3, 56px); gap: 6px; }
+    body:not(.manyPlayers):not(.display) .arrowBtn {
+      width: 56px; height: 56px; font-size: 32px; }
+    body:not(.manyPlayers):not(.display) .arrowBig { font-size: 54px; }
+    /* 25-player lists: 3 columns so results fit without clipping */
+    body.manyPlayers:not(.display) #panel .revealList,
+    body.manyPlayers:not(.display) #panel .compactList {
+      grid-template-columns: repeat(3, 1fr); column-gap: 10px;
+      font-size: 11px; line-height: 1.5; }
+  }
 </style>
 </head>
 <body>
@@ -2808,7 +2995,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v87 · 2026-12-17</div>
+<div id="version">v88 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
