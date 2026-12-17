@@ -3447,6 +3447,116 @@
   body.display .relayChip { font-size: calc(17px * var(--ds, 1)); padding: 8px 13px; }
   @media (prefers-reduced-motion: reduce) {
     .relayChip.current, .relayRevealBox { animation: none; } }
+  /* v126 節奏兩款：合成節拍、霓虹舞台 */
+  .rhythmStage { position: relative; width: min(78vw, 330px); aspect-ratio: 1;
+    margin: 6px auto 10px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, rgba(255,215,106,.28),
+      rgba(124,58,237,.34) 46%, rgba(10,14,48,.72) 78%);
+    box-shadow: 0 18px 48px rgba(0,0,0,.5),
+      inset 0 0 0 2px rgba(255,215,106,.35),
+      inset 0 0 64px rgba(124,58,237,.45); }
+  .rhythmRing { position: absolute; left: 50%; top: 50%; width: 62%;
+    aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    border: 5px solid rgba(125,240,255,.95);
+    box-shadow: 0 0 22px rgba(0,209,255,.75), inset 0 0 18px rgba(0,209,255,.35);
+    transform: translate(-50%,-50%); opacity: 0; will-change: transform, opacity; }
+  .rhythmRing.onBeat { border-color: #ffd76a;
+    box-shadow: 0 0 34px rgba(255,215,106,.95), inset 0 0 24px rgba(255,215,106,.5); }
+  .rhythmRingInner { position: absolute; left: 50%; top: 50%; width: 62%;
+    aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    border: 4px solid rgba(255,215,106,.9);
+    box-shadow: 0 0 16px rgba(255,190,70,.55);
+    transform: translate(-50%,-50%); }
+  #rhythmPad, #rrPad { position: absolute; left: 50%; top: 50%;
+    width: 56%; aspect-ratio: 1; border-radius: 50%; border: none;
+    transform: translate(-50%,-50%); cursor: pointer; color: #fff;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+    background: radial-gradient(circle at 50% 32%, #ff9a3d,
+      #e84393 58%, #7c3aed 105%);
+    box-shadow: 0 14px 36px rgba(232,67,147,.5),
+      inset 0 -12px 26px rgba(60,0,60,.35),
+      inset 0 10px 22px rgba(255,255,255,.35); }
+  #rhythmPad:active, #rrPad:active { transform: translate(-50%,-50%) scale(.94); }
+  #rhythmPad:disabled, #rrPad:disabled { cursor: default; filter: saturate(.75); }
+  .rhythmPadEmoji { font-size: 52px; line-height: 1.05;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+  .rhythmPadText { font-size: 21px; font-weight: 900;
+    text-shadow: 0 2px 8px rgba(0,0,0,.45); padding: 0 8px; }
+  .rhythmJudge { position: absolute; left: 50%; top: 4%; z-index: 3;
+    transform: translateX(-50%); font-size: 27px; font-weight: 900;
+    white-space: nowrap; opacity: 0; pointer-events: none;
+    text-shadow: 0 3px 12px rgba(0,0,0,.65); }
+  .rhythmJudge.show { animation: rhythmJudgePop .85s cubic-bezier(.3,1.5,.5,1) both; }
+  .rhythmJudge.perfect { color: #ffd76a; }
+  .rhythmJudge.good { color: #7df0ff; }
+  .rhythmJudge.miss, .rhythmJudge.stray { color: #ff8a9a; }
+  @keyframes rhythmJudgePop {
+    0% { opacity: 0; transform: translateX(-50%) scale(.6) translateY(14px); }
+    22% { opacity: 1; transform: translateX(-50%) scale(1.18) translateY(0); }
+    45% { transform: translateX(-50%) scale(1); }
+    78% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) scale(1) translateY(-12px); } }
+  .rhythmCombo { position: absolute; left: 50%; bottom: 3%; z-index: 3;
+    transform: translateX(-50%); font-size: 20px; font-weight: 900;
+    color: #ffb35c; white-space: nowrap; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+  .rhythmCombo.hot { color: #ffd76a; animation: rhythmComboPulse .5s ease-in-out infinite alternate; }
+  @keyframes rhythmComboPulse { from { transform: translateX(-50%) scale(1); }
+    to { transform: translateX(-50%) scale(1.14); } }
+  .rhythmComboTag { color: #ffb35c; font-weight: 900; font-size: .86em; }
+  .rhythmStage.pulsePerfect { animation: rhythmStagePerfect .45s ease-out; }
+  .rhythmStage.pulseGood { animation: rhythmStageGood .35s ease-out; }
+  .rhythmStage.shake { animation: moleShake .3s ease; }
+  @keyframes rhythmStagePerfect {
+    0% { box-shadow: 0 0 0 0 rgba(255,215,106,.85), 0 18px 48px rgba(0,0,0,.5); }
+    100% { box-shadow: 0 0 0 34px rgba(255,215,106,0), 0 18px 48px rgba(0,0,0,.5); } }
+  @keyframes rhythmStageGood {
+    0% { box-shadow: 0 0 0 0 rgba(125,240,255,.7), 0 18px 48px rgba(0,0,0,.5); }
+    100% { box-shadow: 0 0 0 24px rgba(125,240,255,0), 0 18px 48px rgba(0,0,0,.5); } }
+  .rhythmDots, .rrDots { display: flex; flex-wrap: wrap; gap: 6px;
+    justify-content: center; margin: 2px auto 10px; max-width: 520px; }
+  .rhythmDot, .rrDot { width: 13px; height: 13px; border-radius: 50%;
+    background: rgba(255,255,255,.16);
+    border: 1.5px solid rgba(170,190,255,.4); transition: all .18s ease; }
+  .rhythmDot.accent { border-color: rgba(255,215,106,.75); }
+  .rhythmDot.perfect { background: #ffd76a; border-color: #fff;
+    box-shadow: 0 0 12px rgba(255,215,106,.9); transform: scale(1.25); }
+  .rhythmDot.good { background: #00d1ff; border-color: #bffcff;
+    box-shadow: 0 0 10px rgba(0,209,255,.8); }
+  .rhythmDot.miss { background: rgba(255,90,110,.35); border-color: rgba(255,120,140,.6); }
+  .rrDot { width: 17px; height: 17px; }
+  .rrDot.flash { background: #ffd76a; border-color: #fff;
+    box-shadow: 0 0 18px rgba(255,215,106,1); transform: scale(1.45); }
+  .rrDot.mine { background: #4dff9d; border-color: #d8ffe9;
+    box-shadow: 0 0 14px rgba(77,255,157,.9); }
+  .rrResult { margin: 4px auto 8px; padding: 8px 14px; border-radius: 14px;
+    font-weight: 900; font-size: 16px; max-width: 560px; }
+  .rrResult.ok { background: rgba(77,255,157,.16); color: #b9ffd8;
+    border: 1.5px solid rgba(77,255,157,.55); }
+  .rrResult.bad { background: rgba(255,90,110,.16); color: #ffc4cd;
+    border: 1.5px solid rgba(255,120,140,.55); }
+  body.display .rhythmStage { width: min(calc(370px * var(--ds, 1)), 45vh); }
+  body.display.manyPlayers .rhythmStage { width: min(calc(300px * var(--ds, 1)), 37vh); }
+  body.display.manyPlayers .relayChip { font-size: calc(14px * var(--ds, 1)); padding: 5px 9px; }
+  body.display .rhythmPadEmoji { font-size: calc(72px * var(--ds, 1)); }
+  body.display .rhythmPadText { font-size: calc(28px * var(--ds, 1)); }
+  body.display .rhythmJudge { font-size: calc(38px * var(--ds, 1)); }
+  body.display .rhythmCombo { font-size: calc(27px * var(--ds, 1)); }
+  body.display .rrResult { font-size: calc(21px * var(--ds, 1)); }
+  body.manyPlayers:not(.display) .rhythmStage { width: min(62vw, 250px); }
+  body.manyPlayers:not(.display) .rhythmPadEmoji { font-size: 40px; }
+  body.manyPlayers:not(.display) .rhythmPadText { font-size: 17px; }
+  @media (max-height: 700px) {
+    .rhythmStage { width: min(58vw, 240px); }
+    .rhythmPadEmoji { font-size: 38px; }
+    .rhythmPadText { font-size: 16px; }
+    .rhythmJudge { font-size: 21px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rhythmJudge.show, .rhythmCombo.hot, .rhythmStage.pulsePerfect,
+    .rhythmStage.pulseGood, .rhythmStage.shake { animation: none; }
+    .rhythmJudge.show { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -3554,7 +3664,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v125 · 2026-12-17</div>
+<div id="version">v126 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3636,6 +3746,8 @@ var GAMES = [
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
+  { id: 'rhythm', min: 1,   emoji: '🥁', name: '跟拍子點',     desc: '聽合成節拍，圓圈縮到金圈就點；PERFECT +300、GOOD +150、連擊加分，越後面越快，本機判定不延遲' },
+  { id: 'rhythmrelay', min: 3, emoji: '👏', name: '節奏傳遞',  desc: '一人拍 3 下，下一人聽完複誦再加 1 下，越傳越長；接住加分、拍錯 −30 分換新鏈（至少 3 人）' },
   { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌後從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
@@ -4048,6 +4160,25 @@ function feedFromMessage(msg) {
       }
       break;
     case 'mole-end': addFeed('🔨 打地鼠結束，看分數', null, 'molee:' + Date.now()); break;
+    case 'rhythm-start': addFeed('🥁 跟拍子點開始，聽好節拍！', null, 'rhys:' + msg.startAt); break;
+    case 'rhythm-progress':
+      if (!feedThrottled('rhythm:' + id, 5000)) {
+        addFeed('🥁 ' + name + ' ' + (msg.points | 0) + ' 分' +
+          ((msg.combo | 0) >= 4 ? '（🔥' + (msg.combo | 0) + ' 連擊）' : ''), id);
+      }
+      break;
+    case 'rhythm-end': addFeed('🥁 跟拍子點結束，看分數', null, 'rhye:' + Date.now()); break;
+    case 'rhythmrelay-state': {
+      var rrActor = msg.order && msg.order.length
+        ? msg.order[(msg.turn | 0) % msg.order.length] : null;
+      feedStateOnce('rhythmrelay', msg.seq + ':' + msg.phase,
+        msg.phase === 'listen' ? '👂 ' + feedName(rrActor) + ' 聽節奏中（' +
+            ((msg.pattern || []).length + 1) + ' 下）'
+          : msg.phase === 'create' ? '🎬 ' + feedName(rrActor) + ' 開頭拍 3 下'
+          : '👏 ' + feedName(rrActor) + ' 複誦節奏中', rrActor);
+      break;
+    }
+    case 'rhythmrelay-end': addFeed('👏 節奏傳遞結束，看分數', null, 'rre:' + msg.seq); break;
     case 'bomb-state': {
       feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
         '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
@@ -4376,7 +4507,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v125'];
+    'v126'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -4729,13 +4860,15 @@ function initGame(kind, hostId, seed, players, opts) {
   }
   if (kind === 'werewolf') wwEnterGameAudio();
   else if (kind === 'hearts') heartsEnterGameAudio();
+  else if (kind === 'rhythm' || kind === 'rhythmrelay') rhythmEnterGameAudio(kind);
   else wwExitGameAudio();
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     password: startPassword, dice: startLiarDice,
     undercover: startUndercover, spy: function () { startSv('spy'); },
     spotdiff: function () { startSv('spotdiff'); }, werewolf: startWerewolf, draw: startDraw,
-    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts
+    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts,
+    rhythm: startRhythm, rhythmrelay: startRhythmRelay
   };
   requestClockSync(hostId);
   startPhaseWatchdog(); /* v83 */
@@ -4779,6 +4912,8 @@ function toLobby(remote, selfOnly) {
   voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
   quizState = rpsState = pwState = diceState = ucState = drawState = null;
   trafficState = moleState = bombState = arrowState = memState = heartsState = null;
+  rhythmState = rhythmRelayState = null;
+  if (typeof rhythmStopScheduled === 'function') rhythmStopScheduled();
   wwState = null;
   demoMode = false;
   checkMode = false; /* checkAdvance re-enters via initGame(check:true) */
@@ -9191,7 +9326,9 @@ function relayBotOps(seedNum) {
 var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
 var memSeenCards = {}; /* idx -> symbol, only cards actually flipped open */
 function clearNewGameTicks() {
-  [trafficState, moleState, memState, diceState, wwState, heartsState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState, wwState, heartsState,
+    (typeof rhythmState !== 'undefined' ? rhythmState : null),
+    (typeof rhythmRelayState !== 'undefined' ? rhythmRelayState : null)].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -13605,6 +13742,872 @@ function wwResumeAsHost() {
 }
 
 
+/* ================= 🥁 跟拍子點 / 👏 節奏傳遞 (v126) =================
+   Synthesized beats only (WebAudio kick/hat/clap, no music files).
+   跟拍子點: judgement is 100% local -- pointerdown timestamp vs the
+   beat schedule rendered on THIS device (host startAt converted with
+   the clock-sync offset), never a network round trip, so there is no
+   input lag and no dropped beat from MQTT. Beats are scheduled ahead
+   on the WebAudio clock (lookahead) so interval jitter cannot make
+   the sound late; the shrinking ring is drawn with rAF from the same
+   elapsed clock, so ring, sound and judgement always agree. The
+   projector runs the identical schedule/ring and shows the live
+   leaderboard from throttled progress broadcasts.
+   節奏傳遞: host-authoritative turns. Creator taps 3, next player
+   hears/sees the pattern played back (synth + flashing dots on every
+   screen incl. projector), repeats it and adds one tap; success
+   grows the chain, failure breaks it (-30) and the next player
+   starts a new chain. Actor taps are broadcast live so the
+   projector flashes each tap in sync. */
+var rhythmState = null, rhythmRelayState = null;
+var rhythmScheduledNodes = [];
+function rhythmStopScheduled() {
+  rhythmScheduledNodes.forEach(function (n) {
+    try { n.stop(); } catch (e) {}
+    try { n.disconnect(); } catch (e) {}
+  });
+  rhythmScheduledNodes = [];
+}
+/* one synthesized drum hit at an exact WebAudio time (when omitted:
+   now). accent = downbeat kick+clap, normal = kick+hat, soft = hat. */
+function rhythmDrum(kind, when) {
+  if (!audioCtx || !sfxOn) return;
+  if (!isDisplay && displayDucked) return;
+  var t = when != null ? when : audioCtx.currentTime + 0.005;
+  if (t < audioCtx.currentTime - 0.05) return;
+  function track(node) { rhythmScheduledNodes.push(node); return node; }
+  if (kind !== 'soft') {
+    var osc = track(audioCtx.createOscillator()), g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(kind === 'accent' ? 165 : 140, t);
+    osc.frequency.exponentialRampToValueAtTime(46, t + 0.16);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(kind === 'accent' ? 0.95 : 0.7, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    osc.connect(g); g.connect(sfxGain);
+    osc.start(t); osc.stop(t + 0.3);
+  }
+  /* hat / clap noise */
+  try {
+    var len = Math.floor(audioCtx.sampleRate * (kind === 'accent' ? 0.14 : 0.06));
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    var src = track(audioCtx.createBufferSource()); src.buffer = buf;
+    var filt = audioCtx.createBiquadFilter(); filt.type = 'highpass';
+    filt.frequency.value = kind === 'accent' ? 1800 : 6500;
+    var ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(kind === 'accent' ? 0.5 : 0.28, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'accent' ? 0.16 : 0.07));
+    src.connect(filt); filt.connect(ng); ng.connect(sfxGain);
+    src.start(t);
+  } catch (e) {}
+  if (rhythmScheduledNodes.length > 80) rhythmScheduledNodes.splice(0, 40);
+}
+function rhythmEnterGameAudio(kind) {
+  wwCancelVoice();
+  updateWwVoiceButtons();
+  if (isDisplay) ytSuspendForGame(kind);
+}
+
+/* ---- 🥁 跟拍子點 ---- */
+function rhythmCfg(n) {
+  return { beats: n <= 6 ? 24 : (n <= 15 ? 28 : 32) };
+}
+/* beat times (ms from first beat): tempo ramps 92 -> 138 BPM */
+function rhythmBeatTimes(beats) {
+  var out = [0], t = 0;
+  for (var i = 1; i < beats; i++) {
+    var f = beats <= 2 ? 0 : (i - 1) / (beats - 2);
+    t += Math.round(652 - f * 217); /* 652ms -> 435ms */
+    out.push(t);
+  }
+  return out;
+}
+function rhythmJudge(offsetMs) {
+  var a = Math.abs(offsetMs);
+  return a <= 95 ? 'perfect' : (a <= 210 ? 'good' : null);
+}
+function rhythmPointsFor(judge, comboBefore) {
+  if (!judge) return 0;
+  return (judge === 'perfect' ? 300 : 150) + Math.min(comboBefore, 20) * 5;
+}
+function rhythmMaxPoints(beats) {
+  var sum = 0;
+  for (var i = 0; i < beats; i++) sum += rhythmPointsFor('perfect', i);
+  return sum;
+}
+function newRhythmState() {
+  var cfg = rhythmCfg(game.players.length);
+  var st = { phase: 'wait', startAt: 0, beats: cfg.beats,
+    times: rhythmBeatTimes(cfg.beats), durationMs: 0,
+    progress: {}, combos: {}, hits: {}, seqs: {},
+    myPoints: 0, myCombo: 0, myBestCombo: 0, myHits: 0, myPerfect: 0,
+    judged: {}, nextMiss: 0, seq: 0, lastSent: 0, finalSent: false,
+    endGraceAt: 0, scored: false, ended: false, tick: null, raf: null,
+    audioNext: 0, lastJudge: '', listSig: '' };
+  st.durationMs = st.times[st.times.length - 1] + 600;
+  game.players.forEach(function (id) {
+    st.progress[id] = 0; st.combos[id] = 0; st.hits[id] = 0;
+  });
+  return st;
+}
+function startRhythm() {
+  rhythmState = newRhythmState();
+  showRhythmPanel();
+  requestClockSync(game.hostId);
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.phase !== 'wait') return;
+      var startAt = Date.now() + 3200;
+      broadcast({ type: 'rhythm-start', startAt: startAt, beats: rhythmState.beats });
+      applyRhythmStart(startAt, rhythmState.beats, true);
+    });
+  }
+}
+function applyRhythmStart(startAt, beats, localClock) {
+  if (!rhythmState) rhythmState = newRhythmState();
+  if (beats && beats !== rhythmState.beats) {
+    rhythmState.beats = beats;
+    rhythmState.times = rhythmBeatTimes(beats);
+    rhythmState.durationMs = rhythmState.times[beats - 1] + 600;
+  }
+  rhythmState.phase = 'count';
+  rhythmState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
+  rhythmState.audioNext = 0;
+  showRhythmPanel();
+  if (rhythmState.tick) clearInterval(rhythmState.tick);
+  rhythmState.tick = setInterval(rhythmTick, 50);
+  rhythmTick();
+  rhythmRingLoop();
+}
+function rhythmElapsed() {
+  if (!rhythmState || !rhythmState.startAt) return -99999;
+  return (paused ? pauseStartedAt : Date.now()) - rhythmState.startAt;
+}
+function showRhythmPanel() {
+  var dots = '';
+  for (var i = 0; i < rhythmState.beats; i++) {
+    dots += '<span class="rhythmDot' + (i % 4 === 0 ? ' accent' : '') +
+      '" data-rdot="' + i + '"></span>';
+  }
+  var html = '<div class="pTitle">🥁 跟拍子點</div>' +
+    setupLine(rhythmState.beats + ' 拍 · 越後面越快 · PERFECT +300 / GOOD +150，連擊加分') +
+    '<div class="pSub" id="rhythmStatus">準備聽拍子…</div>' +
+    '<div class="rhythmStage" id="rhythmStage">' +
+      '<div class="rhythmRing" id="rhythmRing"></div>' +
+      '<div class="rhythmRingInner"></div>' +
+      '<button id="rhythmPad" type="button" aria-label="跟拍子點"' +
+        ((isDisplay || amSpectator()) ? ' disabled' : '') + '>' +
+        '<span class="rhythmPadEmoji">🥁</span>' +
+        '<span class="rhythmPadText" id="rhythmPadText">等拍子…</span></button>' +
+      '<div class="rhythmJudge" id="rhythmJudge"></div>' +
+      '<div class="rhythmCombo" id="rhythmCombo"></div>' +
+    '</div>' +
+    '<div class="rhythmDots">' + dots + '</div>' +
+    '<div class="revealList compactList" id="rhythmList"></div>' +
+    spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  rhythmState.listSig = '';
+  updateRhythmList();
+  var pad = $('rhythmPad');
+  if (pad) {
+    pad.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      rhythmTap(ev.timeStamp);
+    });
+    pad.addEventListener('click', function (ev) { ev.preventDefault(); });
+  }
+}
+function updateRhythmList() {
+  var el = $('rhythmList');
+  if (!el || !rhythmState) return;
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
+  });
+  var sig = ranked.map(function (id) {
+    return id + ':' + (rhythmState.progress[id] || 0) + ':' +
+      (rhythmState.combos[id] || 0);
+  }).join('|');
+  if (sig === rhythmState.listSig) return;
+  rhythmState.listSig = sig;
+  var medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ranked.map(function (id, idx) {
+    var combo = rhythmState.combos[id] || 0;
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) +
+      (combo >= 4 ? ' <span class="rhythmComboTag">🔥' + combo + ' 連擊</span>' : '') +
+      '<span class="rScore">' + (rhythmState.progress[id] || 0) + ' 分</span></div>';
+  }).join('');
+}
+function rhythmShowJudge(text, cls) {
+  var el = $('rhythmJudge');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'rhythmJudge show ' + cls;
+  /* restart the pop animation */
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = '';
+  var comboEl = $('rhythmCombo');
+  if (comboEl) {
+    comboEl.textContent = rhythmState.myCombo >= 2
+      ? '🔥 ' + rhythmState.myCombo + ' 連擊' : '';
+    comboEl.classList.toggle('hot', rhythmState.myCombo >= 8);
+  }
+}
+function rhythmRingLoop() {
+  if (!rhythmState || rhythmState.ended) return;
+  if (rhythmState.raf) cancelAnimationFrame(rhythmState.raf);
+  var step = function () {
+    if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.ended) return;
+    var ring = $('rhythmRing');
+    if (ring && rhythmState.startAt) {
+      var el = rhythmElapsed();
+      var times = rhythmState.times;
+      var next = null;
+      for (var i = 0; i < times.length; i++) {
+        if (times[i] >= el - 60) { next = times[i]; break; }
+      }
+      if (next == null || el < -2600) {
+        ring.style.opacity = '0';
+      } else {
+        /* ring shrinks from 1.9x to exactly 1.0x on the beat */
+        var remain = Math.max(0, next - el);
+        var scale = 1 + Math.min(1, remain / 620) * 0.9;
+        ring.style.opacity = String(0.35 + 0.65 * (1 - Math.min(1, remain / 620)));
+        ring.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(3) + ')';
+        ring.classList.toggle('onBeat', remain < 70);
+      }
+    }
+    rhythmState.raf = requestAnimationFrame(step);
+  };
+  rhythmState.raf = requestAnimationFrame(step);
+}
+function rhythmScheduleAudio() {
+  if (!audioCtx || paused || !rhythmState.startAt) return;
+  /* lookahead: schedule every beat starting within the next 220ms on
+     the WebAudio clock, mapped from the same startAt the ring uses */
+  var el = rhythmElapsed();
+  var audioNow = audioCtx.currentTime;
+  while (rhythmState.audioNext < rhythmState.times.length) {
+    var beatEl = rhythmState.times[rhythmState.audioNext];
+    var inMs = beatEl - el;
+    if (inMs > 220) break;
+    if (inMs > -120) {
+      rhythmDrum(rhythmState.audioNext % 4 === 0 ? 'accent' : 'normal',
+        audioNow + Math.max(0, inMs) / 1000);
+    }
+    rhythmState.audioNext++;
+  }
+}
+function rhythmTick() {
+  if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.ended) return;
+  var el = rhythmElapsed();
+  var status = $('rhythmStatus'), padText = $('rhythmPadText');
+  if (el < 0) {
+    if (status) status.innerHTML = '🥁 準備… <b style="font-size:26px;color:#ffd76a">' +
+      Math.ceil(-el / 1000) + '</b> 聽好拍子，圓圈縮到金圈就點！';
+    if (padText) padText.textContent = '等拍子…';
+    /* count-in clicks on the last 4 beats before the first beat */
+    if (!paused) rhythmScheduleCountIn(el);
+    return;
+  }
+  if (rhythmState.phase === 'count') rhythmState.phase = 'go';
+  if (!paused) rhythmScheduleAudio();
+  /* local miss detection: an unjudged beat 230ms past = MISS */
+  if (!isDisplay && !amSpectator() && !paused) {
+    while (rhythmState.nextMiss < rhythmState.times.length &&
+        el > rhythmState.times[rhythmState.nextMiss] + 230) {
+      var mi = rhythmState.nextMiss++;
+      if (!rhythmState.judged[mi]) {
+        rhythmState.judged[mi] = 'miss';
+        rhythmState.myCombo = 0;
+        rhythmState.combos[myId] = 0;
+        rhythmShowJudge('MISS', 'miss');
+        markRhythmDot(mi, 'miss');
+        sendRhythmProgress(false);
+      }
+    }
+  }
+  var beatIdx = 0;
+  for (var i = 0; i < rhythmState.times.length; i++) {
+    if (el >= rhythmState.times[i] - 230) beatIdx = i + 1;
+  }
+  if (status) {
+    var leader = game.players.slice().sort(function (a, b) {
+      return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
+    })[0];
+    status.innerHTML = '🎵 第 <b>' + Math.min(beatIdx + 1, rhythmState.beats) +
+      ' / ' + rhythmState.beats + ' 拍</b> · 目前領先 ' + dotHtml(leader) +
+      '<b>' + esc(playerLabel(leader)) + '</b> ' +
+      (rhythmState.progress[leader] || 0) + ' 分';
+  }
+  if (padText && !isDisplay && !amSpectator()) {
+    padText.textContent = el >= rhythmState.durationMs ? '🏁 完成！' : '點！';
+  }
+  updateRhythmList();
+  if (!rhythmState.finalSent && el >= rhythmState.durationMs &&
+      !isDisplay && !amSpectator() && !paused) {
+    rhythmState.finalSent = true;
+    sendRhythmProgress(true);
+  }
+  if (game.hostId === myId && el >= rhythmState.durationMs && !paused) {
+    if (!rhythmState.endGraceAt) {
+      rhythmState.endGraceAt = Date.now() + 900;
+      broadcast({ type: 'rhythm-final-request' });
+    } else if (Date.now() >= rhythmState.endGraceAt) hostEndRhythm();
+  }
+}
+var rhythmCountInDone = {};
+function rhythmScheduleCountIn(el) {
+  /* soft clicks at -4,-3,-2,-1 beats (652ms apart, first tempo) */
+  [-2608, -1956, -1304, -652].forEach(function (at, idx) {
+    var key = (rhythmState.startAt | 0) + ':' + idx;
+    if (el >= at - 220 && el < at + 100 && !rhythmCountInDone[key]) {
+      rhythmCountInDone[key] = 1;
+      if (audioCtx) {
+        rhythmDrum(idx === 3 ? 'normal' : 'soft',
+          audioCtx.currentTime + Math.max(0, at - el) / 1000);
+      }
+    }
+  });
+  if (Object.keys(rhythmCountInDone).length > 24) rhythmCountInDone = {};
+}
+function markRhythmDot(idx, cls) {
+  var dot = document.querySelector('[data-rdot="' + idx + '"]');
+  if (dot) dot.classList.add(cls);
+}
+function sendRhythmProgress(final) {
+  rhythmState.seq++;
+  rhythmState.seqs[myId] = rhythmState.seq;
+  var msg = { type: 'rhythm-progress', points: rhythmState.myPoints,
+    combo: rhythmState.myCombo, hits: rhythmState.myHits,
+    perfect: rhythmState.myPerfect, best: rhythmState.myBestCombo,
+    seq: rhythmState.seq };
+  if (final) { msg.final = true; msg.qos = 1; }
+  broadcast(msg);
+}
+function rhythmTap(eventTimeStamp) {
+  if (!rhythmState || rhythmState.phase !== 'go' || rhythmState.ended ||
+      paused || isDisplay || amSpectator()) return;
+  /* local judgement: pointerdown time vs this device's beat clock.
+     event.timeStamp and performance.now() share a clock; convert the
+     tap into elapsed-ms on the same axis as rhythmElapsed(). */
+  var tapAt = Date.now();
+  if (typeof eventTimeStamp === 'number' && eventTimeStamp > 0) {
+    var delta = performance.now() - eventTimeStamp;
+    if (delta >= 0 && delta < 1000) tapAt -= delta;
+  }
+  var el = tapAt - rhythmState.startAt;
+  if (el < -230 || el > rhythmState.durationMs) return;
+  var bestIdx = -1, bestOff = 1e9;
+  for (var i = 0; i < rhythmState.times.length; i++) {
+    if (rhythmState.judged[i]) continue;
+    var off = el - rhythmState.times[i];
+    if (Math.abs(off) < Math.abs(bestOff)) { bestOff = off; bestIdx = i; }
+  }
+  var judge = bestIdx >= 0 ? rhythmJudge(bestOff) : null;
+  var stage = $('rhythmStage');
+  if (!judge) {
+    /* stray tap: breaks combo, no points (anti-mash), beat stays open */
+    if (rhythmState.myCombo > 0) {
+      rhythmState.myCombo = 0;
+      rhythmState.combos[myId] = 0;
+      sendRhythmProgress(false);
+    }
+    rhythmShowJudge(bestOff < 0 ? '太早了！' : '太晚了！', 'stray');
+    if (stage) { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+    return;
+  }
+  rhythmState.judged[bestIdx] = judge;
+  var pts = rhythmPointsFor(judge, rhythmState.myCombo);
+  rhythmState.myPoints += pts;
+  rhythmState.myCombo++;
+  rhythmState.myBestCombo = Math.max(rhythmState.myBestCombo, rhythmState.myCombo);
+  rhythmState.myHits++;
+  if (judge === 'perfect') rhythmState.myPerfect++;
+  rhythmState.progress[myId] = rhythmState.myPoints;
+  rhythmState.combos[myId] = rhythmState.myCombo;
+  rhythmState.hits[myId] = rhythmState.myHits;
+  markRhythmDot(bestIdx, judge);
+  rhythmShowJudge(judge === 'perfect' ? '✨ PERFECT +' + pts : '👍 GOOD +' + pts, judge);
+  if (stage) {
+    stage.classList.remove('pulsePerfect', 'pulseGood');
+    void stage.offsetWidth;
+    stage.classList.add(judge === 'perfect' ? 'pulsePerfect' : 'pulseGood');
+  }
+  if (navigator.vibrate && judge === 'perfect') { try { navigator.vibrate(25); } catch (e) {} }
+  sendRhythmProgress(false);
+  updateRhythmList();
+}
+function applyRhythmProgress(id, msg) {
+  if (!rhythmState || rhythmState.ended || rhythmState.phase === 'wait' ||
+      !isGamePlayer(id)) return;
+  var seq = msg.seq | 0;
+  if (seq <= (rhythmState.seqs[id] || 0)) return;
+  var cap = rhythmMaxPoints(rhythmState.beats);
+  rhythmState.seqs[id] = seq;
+  rhythmState.progress[id] = clamp(Math.round(msg.points || 0), 0, cap);
+  rhythmState.combos[id] = clamp(msg.combo | 0, 0, rhythmState.beats);
+  rhythmState.hits[id] = clamp(msg.hits | 0, 0, rhythmState.beats);
+  rhythmState.perfects = rhythmState.perfects || {};
+  rhythmState.bests = rhythmState.bests || {};
+  rhythmState.perfects[id] = clamp(msg.perfect | 0, 0, rhythmState.beats);
+  rhythmState.bests[id] = clamp(msg.best | 0, 0, rhythmState.beats);
+  updateRhythmList();
+}
+function hostEndRhythm() {
+  if (!rhythmState || rhythmState.ended || game.hostId !== myId) return;
+  rhythmState.ended = true;
+  if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
+  broadcast({ type: 'rhythm-end', progress: rhythmState.progress,
+    hits: rhythmState.hits, perfects: rhythmState.perfects || {},
+    bests: rhythmState.bests || {} });
+  showRhythmEnd(rhythmState.progress, rhythmState.hits,
+    rhythmState.perfects || {}, rhythmState.bests || {});
+  if (botOwnerId === myId) botScoreTick();
+}
+function showRhythmEnd(progress, hits, perfects, bests) {
+  if (!rhythmState) rhythmState = newRhythmState();
+  rhythmState.ended = true;
+  rhythmState.phase = 'done';
+  if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
+  if (rhythmState.raf) { cancelAnimationFrame(rhythmState.raf); rhythmState.raf = null; }
+  rhythmStopScheduled();
+  var cap = rhythmMaxPoints(rhythmState.beats);
+  Object.keys(progress || {}).forEach(function (id) {
+    if (isGamePlayer(id)) rhythmState.progress[id] =
+      clamp(Math.round(progress[id] || 0), 0, cap);
+  });
+  if (!isDisplay && !amSpectator() && isGamePlayer(myId) && rhythmState.seq > 0) {
+    rhythmState.progress[myId] = clamp(rhythmState.myPoints, 0, cap);
+    rhythmState.hits[myId] = rhythmState.myHits;
+    perfects[myId] = rhythmState.myPerfect;
+    bests[myId] = rhythmState.myBestCombo;
+  }
+  Object.keys(hits || {}).forEach(function (id) {
+    if (isGamePlayer(id)) rhythmState.hits[id] =
+      clamp(hits[id] | 0, 0, rhythmState.beats);
+  });
+  rhythmState.perfects = perfects || {};
+  rhythmState.bests = bests || {};
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
+  });
+  var pts = tiePointsMap(ranked, function (id) { return rhythmState.progress[id] || 0; });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) + ' — ' + (rhythmState.progress[id] || 0) + ' 分' +
+      '（✨' + (rhythmState.perfects[id] || 0) + ' · 🔥最高 ' +
+      (rhythmState.bests[id] || 0) + ' 連擊）' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!rhythmState.scored && !isDisplay && !amSpectator() && pts[myId] &&
+      !hasScored(scoredKeyFor('rhythm'), myId)) {
+    rhythmState.scored = true;
+    addScore(pts[myId], scoredKeyFor('rhythm'));
+  }
+  showGameEndPanel('rhythm', '🥁 跟拍子點',
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 節奏感最強！', rows);
+}
+
+/* ---- 👏 節奏傳遞 ---- */
+function rhythmRelayTotalTurns(n) { return n <= 6 ? n * 2 : n; }
+function newRhythmRelayState() {
+  var rnd = mulberry32((game.seed ^ 0x7a17) | 0);
+  var st = { phase: 'wait', turn: 0, totalTurns: rhythmRelayTotalTurns(game.players.length),
+    order: shuffled(game.players, rnd), pattern: [], chain: 0,
+    points: {}, seq: 0, phaseEndsAt: 0, tapTimes: [], tapCount: 0,
+    lastResult: null, scored: false, ended: false, tick: null,
+    playNext: 0, playStartAt: 0, listSig: '' };
+  game.players.forEach(function (id) { st.points[id] = 0; });
+  return st;
+}
+function rhythmRelayActor() {
+  if (!rhythmRelayState || !rhythmRelayState.order.length) return null;
+  return rhythmRelayState.order[rhythmRelayState.turn % rhythmRelayState.order.length];
+}
+function startRhythmRelay() {
+  rhythmRelayState = newRhythmRelayState();
+  showRhythmRelayPanel();
+  if (game.hostId === myId) {
+    after(1600, function () {
+      if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
+          rhythmRelayState.phase !== 'wait') return;
+      hostRhythmRelayTurn(0, [], 0);
+    });
+  }
+}
+/* host: begin a turn. pattern=[] means creator turn (tap 3). */
+function hostRhythmRelayTurn(turn, pattern, chain) {
+  var st = rhythmRelayState;
+  st.turn = turn; st.pattern = pattern.slice(); st.chain = chain;
+  st.tapTimes = []; st.tapCount = 0;
+  /* skip actors who left / went offline so the chain never stalls */
+  var guard = 0;
+  while (guard++ < st.order.length &&
+      presentPlayers().indexOf(rhythmRelayActor()) < 0 &&
+      turn < st.totalTurns) {
+    turn++; st.turn = turn;
+  }
+  if (turn >= st.totalTurns) { hostEndRhythmRelay(); return; }
+  var listenMs = pattern.length
+    ? Math.round((pattern.reduce(function (a, b) { return a + b; }, 0) + 1100) *
+        (checkMode ? 0.4 : 1))
+    : 0;
+  st.phase = pattern.length ? 'listen' : 'create';
+  var tapMs = pattern.length
+    ? (pattern.length + 2) * 750 + 2000 : 12000;
+  if (checkMode) tapMs = Math.max(2600, Math.round(tapMs * 0.45));
+  st.phaseEndsAt = Date.now() + (pattern.length ? listenMs : tapMs);
+  st.listenMs = listenMs; st.tapMs = tapMs;
+  st.seq++;
+  broadcast(rhythmRelayStateMsg());
+  applyRhythmRelayState(rhythmRelayStateMsg(), true);
+  scheduleRhythmRelayDeadline();
+}
+function rhythmRelayStateMsg() {
+  var st = rhythmRelayState;
+  return { type: 'rhythmrelay-state', seq: st.seq, turn: st.turn,
+    totalTurns: st.totalTurns, order: st.order, pattern: st.pattern,
+    chain: st.chain, phase: st.phase, points: st.points,
+    phaseRemainMs: Math.max(0, st.phaseEndsAt - Date.now()),
+    lastResult: st.lastResult, ended: !!st.ended };
+}
+function scheduleRhythmRelayDeadline() {
+  var st = rhythmRelayState;
+  if (game.hostId !== myId || st.ended) return;
+  var seqAt = st.seq, phaseAt = st.phase;
+  var remain = Math.max(250, st.phaseEndsAt - Date.now());
+  after(remain, function () {
+    if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
+        rhythmRelayState.ended || game.hostId !== myId) return;
+    if (rhythmRelayState.seq !== seqAt || rhythmRelayState.phase !== phaseAt) return;
+    if (phaseAt === 'listen') hostRhythmRelayTapPhase();
+    else hostRhythmRelayJudge(null); /* timeout = fail / empty create */
+  });
+}
+function hostRhythmRelayTapPhase() {
+  var st = rhythmRelayState;
+  st.phase = 'tap';
+  st.tapTimes = []; st.tapCount = 0;
+  st.phaseEndsAt = Date.now() + st.tapMs;
+  st.seq++;
+  broadcast(rhythmRelayStateMsg());
+  applyRhythmRelayState(rhythmRelayStateMsg(), true);
+  scheduleRhythmRelayDeadline();
+}
+function applyRhythmRelayState(msg, local) {
+  if (!rhythmRelayState) rhythmRelayState = newRhythmRelayState();
+  var st = rhythmRelayState;
+  if (!local && (msg.seq | 0) <= st.seq && st.phase !== 'wait') return;
+  st.seq = msg.seq | 0;
+  st.turn = msg.turn | 0;
+  st.totalTurns = msg.totalTurns | 0;
+  if (Array.isArray(msg.order) && msg.order.length) st.order = msg.order.slice();
+  st.pattern = Array.isArray(msg.pattern) ? msg.pattern.slice() : [];
+  st.chain = msg.chain | 0;
+  st.phase = msg.phase || 'wait';
+  if (msg.points) {
+    Object.keys(msg.points).forEach(function (id) {
+      if (isGamePlayer(id)) st.points[id] = clamp(Math.round(msg.points[id] || 0), -999, 99999);
+    });
+  }
+  st.lastResult = msg.lastResult || null;
+  st.phaseEndsAt = Date.now() + clamp(msg.phaseRemainMs || 0, 0, 60000);
+  st.tapTimes = []; st.tapCount = 0;
+  st.playNext = 0;
+  /* playback starts 500ms in so every screen flashes together */
+  st.playStartAt = Date.now() + 500;
+  showRhythmRelayPanel();
+  if (st.tick) clearInterval(st.tick);
+  st.tick = setInterval(rhythmRelayTick, 50);
+  rhythmRelayTick();
+}
+function rhythmRelayExpectedTaps() {
+  var st = rhythmRelayState;
+  return st.phase === 'create' ? 3 : st.pattern.length + 2;
+}
+function showRhythmRelayPanel() {
+  var st = rhythmRelayState;
+  var actor = rhythmRelayActor();
+  var mine = actor === myId && !isDisplay && !amSpectator();
+  var patternDots = '';
+  var dotCount = st.phase === 'create' ? 3 : st.pattern.length + 1;
+  for (var i = 0; i < Math.max(3, dotCount); i++) {
+    patternDots += '<span class="rrDot" data-rrdot="' + i + '"></span>';
+  }
+  var chainHtml = st.order.map(function (id, idx) {
+    var turnIdx = st.turn % st.order.length;
+    var cls = idx === turnIdx && st.phase !== 'wait' ? ' current' : '';
+    return '<span class="relayChip' + cls + '">' + dotHtml(id) +
+      esc(playerLabel(id)) + '</span>' +
+      (idx < st.order.length - 1 ? '<span class="relayArrow">→</span>' : '');
+  }).join('');
+  var title = '👏 節奏傳遞';
+  var status;
+  if (st.phase === 'wait') status = '準備中…第一個人先拍 3 下，傳下去越傳越長！';
+  else if (st.phase === 'create') {
+    status = mine ? '🎬 輪到你開頭：隨意拍 <b>3 下</b>（節奏自己定）'
+      : '🎬 ' + esc(playerLabel(actor)) + ' 開頭拍 3 下，大家聽好！';
+  } else if (st.phase === 'listen') {
+    status = mine ? '👂 先聽好這段節奏（' + (st.pattern.length + 1) + ' 下），等一下複誦再加 1 下'
+      : '👂 ' + esc(playerLabel(actor)) + ' 要複誦 ' + (st.pattern.length + 1) +
+        ' 下再加 1 下，大家一起聽';
+  } else {
+    status = mine ? '👏 換你拍：複誦 ' + (st.pattern.length + 1) + ' 下，<b>再多拍 1 下</b>'
+      : '👏 ' + esc(playerLabel(actor)) + ' 拍節奏中…';
+  }
+  var resultHtml = '';
+  if (st.lastResult && st.phase !== 'wait') {
+    var lr = st.lastResult;
+    resultHtml = '<div class="rrResult ' + (lr.ok ? 'ok' : 'bad') + '">' +
+      (lr.ok ? '✅ ' + esc(playerLabel(lr.by)) + ' 接住了！+' + lr.pts + ' 分，節奏變 ' +
+          lr.len + ' 下'
+        : '💥 ' + esc(playerLabel(lr.by)) + ' 沒接住（' + lr.pts + ' 分），換新的一條') +
+      '</div>';
+  }
+  var html = '<div class="pTitle">' + title + ' · 第 ' +
+    Math.min(st.turn + 1, st.totalTurns) + ' / ' + st.totalTurns + ' 棒</div>' +
+    setupLine('複誦成功 +分、拍錯 −30 分換新鏈 · 目前節奏 ' +
+      (st.pattern.length ? (st.pattern.length + 1) + ' 下' : '開頭 3 下')) +
+    '<div class="pSub" id="rrStatus">' + status + '</div>' +
+    resultHtml +
+    '<div class="relayChain">' + chainHtml + '</div>' +
+    '<div class="rrDots">' + patternDots + '</div>' +
+    '<div class="rhythmStage rrStage" id="rrStage">' +
+      '<div class="rhythmRing" id="rrRing"></div>' +
+      '<button id="rrPad" type="button" aria-label="拍節奏"' +
+        (mine && st.phase !== 'listen' ? '' : ' disabled') + '>' +
+        '<span class="rhythmPadEmoji">👏</span>' +
+        '<span class="rhythmPadText" id="rrPadText">' +
+        (st.phase === 'listen' ? '👂 聽…' : mine ? '拍！' : '看 ' +
+          esc(playerLabel(actor)) + ' 拍') + '</span></button>' +
+      '<div class="rhythmJudge" id="rrJudge"></div>' +
+    '</div>' +
+    '<div class="revealList compactList" id="rrList"></div>' +
+    spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  st.listSig = '';
+  updateRhythmRelayList();
+  var pad = $('rrPad');
+  if (pad) {
+    pad.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      rhythmRelayTap(ev.timeStamp);
+    });
+    pad.addEventListener('click', function (ev) { ev.preventDefault(); });
+  }
+}
+function updateRhythmRelayList() {
+  var el = $('rrList');
+  if (!el || !rhythmRelayState) return;
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (rhythmRelayState.points[b] || 0) - (rhythmRelayState.points[a] || 0);
+  });
+  var sig = ranked.map(function (id) {
+    return id + ':' + (rhythmRelayState.points[id] || 0);
+  }).join('|');
+  if (sig === rhythmRelayState.listSig) return;
+  rhythmRelayState.listSig = sig;
+  var medals = ['🥇', '🥈', '🥉'];
+  el.innerHTML = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) +
+      '<span class="rScore">' + (rhythmRelayState.points[id] || 0) + ' 分</span></div>';
+  }).join('');
+}
+function rrFlashDot(idx, cls) {
+  var dot = document.querySelector('[data-rrdot="' + idx + '"]');
+  if (dot) {
+    dot.classList.remove('flash');
+    void dot.offsetWidth;
+    dot.classList.add('flash');
+    if (cls) dot.classList.add(cls);
+  }
+  var stage = $('rrStage');
+  if (stage) {
+    stage.classList.remove('pulseGood');
+    void stage.offsetWidth;
+    stage.classList.add('pulseGood');
+  }
+}
+function rhythmRelayTick() {
+  if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
+      rhythmRelayState.ended) return;
+  var st = rhythmRelayState;
+  /* listen playback: flash + synth each pattern tap on every screen */
+  if (st.phase === 'listen' && !paused) {
+    var offsets = [0];
+    st.pattern.forEach(function (iv) { offsets.push(offsets[offsets.length - 1] + iv); });
+    var scale = checkMode ? 0.4 : 1;
+    while (st.playNext < offsets.length) {
+      var at = st.playStartAt + offsets[st.playNext] * scale;
+      if (Date.now() < at - 160) break;
+      if (audioCtx) {
+        rhythmDrum(st.playNext === 0 ? 'accent' : 'normal',
+          audioCtx.currentTime + Math.max(0, at - Date.now()) / 1000);
+      }
+      (function (idx, delay) {
+        setTimeout(function () {
+          if (rhythmRelayState && rhythmRelayState.phase === 'listen') rrFlashDot(idx);
+        }, Math.max(0, delay));
+      })(st.playNext, at - Date.now());
+      st.playNext++;
+    }
+  }
+  var remain = Math.max(0, st.phaseEndsAt - (paused ? pauseStartedAt : Date.now()));
+  var status = $('rrStatus');
+  if (status && st.phase !== 'wait') {
+    var base = status.getAttribute('data-base');
+    if (!base) { base = status.innerHTML; status.setAttribute('data-base', base); }
+    status.innerHTML = base + ' · ⏱️ <b>' + Math.ceil(remain / 1000) + ' 秒</b>';
+  }
+  updateRhythmRelayList();
+}
+function rhythmRelayTap(eventTimeStamp) {
+  var st = rhythmRelayState;
+  if (!st || st.ended || paused || isDisplay || amSpectator()) return;
+  if (rhythmRelayActor() !== myId) return;
+  if (st.phase !== 'create' && st.phase !== 'tap') return;
+  var tapAt = Date.now();
+  if (typeof eventTimeStamp === 'number' && eventTimeStamp > 0) {
+    var delta = performance.now() - eventTimeStamp;
+    if (delta >= 0 && delta < 1000) tapAt -= delta;
+  }
+  if (st.tapTimes.length && tapAt - st.tapTimes[st.tapTimes.length - 1] < 140) return;
+  st.tapTimes.push(tapAt);
+  st.tapCount = st.tapTimes.length;
+  rhythmDrum('normal');
+  rrFlashDot(st.tapCount - 1, 'mine');
+  /* live tap flash for projector / everyone else */
+  broadcast({ type: 'rhythmrelay-tap', turn: st.turn, count: st.tapCount });
+  var expected = rhythmRelayExpectedTaps();
+  var padText = $('rrPadText');
+  if (padText) padText.textContent = '拍！' + st.tapCount + ' / ' + expected;
+  if (st.tapCount >= expected) {
+    var intervals = [];
+    for (var i = 1; i < st.tapTimes.length; i++) {
+      intervals.push(clamp(Math.round(st.tapTimes[i] - st.tapTimes[i - 1]), 180, 1600));
+    }
+    var msg = { type: 'rhythmrelay-submit', turn: st.turn,
+      phase: st.phase, intervals: intervals };
+    if (game.hostId === myId) hostRhythmRelayJudge(msg);
+    else broadcast(msg);
+    var pad = $('rrPad');
+    if (pad) pad.disabled = true;
+    if (padText) padText.textContent = '✅ 送出…';
+  }
+}
+function rhythmRelayMatches(pattern, intervals) {
+  if (!Array.isArray(intervals) || intervals.length !== pattern.length + 1) return false;
+  for (var i = 0; i < pattern.length; i++) {
+    var tol = Math.max(175, pattern[i] * 0.38);
+    if (Math.abs(intervals[i] - pattern[i]) > tol) return false;
+  }
+  return true;
+}
+/* host only: msg null = timeout */
+function hostRhythmRelayJudge(msg) {
+  var st = rhythmRelayState;
+  if (!st || st.ended || game.hostId !== myId) return;
+  if (msg && (msg.turn !== st.turn || msg.phase !== st.phase)) return;
+  var actor = rhythmRelayActor();
+  var intervals = msg && Array.isArray(msg.intervals)
+    ? msg.intervals.slice(0, 40).map(function (v) {
+        return clamp(Math.round(v || 0), 180, 1600);
+      }) : null;
+  var nextTurn = st.turn + 1;
+  if (st.phase === 'create') {
+    if (intervals && intervals.length === 2) {
+      st.points[actor] = (st.points[actor] || 0) + 50;
+      st.lastResult = { by: actor, ok: true, pts: 50, len: 3, created: true };
+      hostRhythmRelayTurn(nextTurn, intervals, st.chain + 1);
+    } else {
+      st.points[actor] = (st.points[actor] || 0) - 30;
+      st.lastResult = { by: actor, ok: false, pts: -30, len: 3 };
+      hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
+    }
+    return;
+  }
+  if (st.phase !== 'tap') return;
+  if (intervals && rhythmRelayMatches(st.pattern, intervals)) {
+    var pts = 100 + (st.pattern.length + 1) * 20;
+    st.points[actor] = (st.points[actor] || 0) + pts;
+    var newPattern = st.pattern.concat([intervals[intervals.length - 1]]);
+    st.lastResult = { by: actor, ok: true, pts: pts, len: newPattern.length + 1 };
+    /* cap the chain at 13 taps so playback/tap windows stay snappy
+       even in a 25-player game; next player starts a fresh chain */
+    if (newPattern.length >= 12) hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
+    else hostRhythmRelayTurn(nextTurn, newPattern, st.chain);
+  } else {
+    st.points[actor] = (st.points[actor] || 0) - 30;
+    st.lastResult = { by: actor, ok: false, pts: -30, len: st.pattern.length + 1 };
+    hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
+  }
+}
+function hostEndRhythmRelay() {
+  var st = rhythmRelayState;
+  if (!st || st.ended || game.hostId !== myId) return;
+  st.ended = true;
+  st.phase = 'done';
+  st.seq++;
+  broadcast({ type: 'rhythmrelay-end', seq: st.seq, points: st.points,
+    lastResult: st.lastResult });
+  showRhythmRelayEnd(st.points);
+  if (botOwnerId === myId) botScoreTick();
+}
+function showRhythmRelayEnd(points) {
+  if (!rhythmRelayState) rhythmRelayState = newRhythmRelayState();
+  var st = rhythmRelayState;
+  st.ended = true;
+  st.phase = 'done';
+  if (st.tick) { clearInterval(st.tick); st.tick = null; }
+  rhythmStopScheduled();
+  Object.keys(points || {}).forEach(function (id) {
+    if (isGamePlayer(id)) st.points[id] =
+      clamp(Math.round(points[id] || 0), -999, 99999);
+  });
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (st.points[b] || 0) - (st.points[a] || 0);
+  });
+  var pts = tiePointsMap(ranked, function (id) { return st.points[id] || 0; });
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) + ' — ' + (st.points[id] || 0) + ' 分' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!st.scored && !isDisplay && !amSpectator() && pts[myId] &&
+      !hasScored(scoredKeyFor('rhythmrelay'), myId)) {
+    st.scored = true;
+    addScore(pts[myId], scoredKeyFor('rhythmrelay'));
+  }
+  showGameEndPanel('rhythmrelay', '👏 節奏傳遞',
+    '🏆 ' + esc(playerLabel(ranked[0])) + ' 節奏傳得最穩！', rows);
+}
+function rhythmRelayResumeAsHost() {
+  var st = rhythmRelayState;
+  if (!st || st.ended) return;
+  if (st.phase === 'wait') {
+    hostRhythmRelayTurn(0, [], 0);
+  } else if (st.phase === 'listen') {
+    hostRhythmRelayTapPhase();
+  } else {
+    /* tap/create: give the actor a fresh window, pattern unchanged */
+    st.phaseEndsAt = Date.now() + (st.tapMs || 10000);
+    st.seq++;
+    broadcast(rhythmRelayStateMsg());
+    applyRhythmRelayState(rhythmRelayStateMsg(), true);
+    scheduleRhythmRelayDeadline();
+  }
+}
+
+
 /* ================= 🤖 機器人測試 / 示範 / 自動檢查 =================
    Bots are fake peers owned by the player who added them. The owner
    simulates their actions and re-emits them as bot-msg wrappers, so
@@ -13823,7 +14826,9 @@ function botScoreTick() {
     (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
     (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
     (memState && memState.ended) || (diceState && diceState.ended) ||
-    (heartsState && heartsState.ended);
+    (heartsState && heartsState.ended) ||
+    (typeof rhythmState !== 'undefined' && rhythmState && rhythmState.ended) ||
+    (typeof rhythmRelayState !== 'undefined' && rhythmRelayState && rhythmRelayState.ended);
   if (!ended) return;
   var ranked = null, valueFn = null;
   if (game.kind === 'traffic' && trafficState) {
@@ -13843,6 +14848,16 @@ function botScoreTick() {
       return (moleState.progress[b2] || 0) - (moleState.progress[a] || 0);
     });
     valueFn = function (id) { return moleState.progress[id] || 0; };
+  } else if (game.kind === 'rhythm' && rhythmState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (rhythmState.progress[b2] || 0) - (rhythmState.progress[a] || 0);
+    });
+    valueFn = function (id) { return rhythmState.progress[id] || 0; };
+  } else if (game.kind === 'rhythmrelay' && rhythmRelayState) {
+    ranked = game.players.slice().sort(function (a, b2) {
+      return (rhythmRelayState.points[b2] || 0) - (rhythmRelayState.points[a] || 0);
+    });
+    valueFn = function (id) { return rhythmRelayState.points[id] || 0; };
   } else if (game.kind === 'bomb' && bombState) {
     var elimRound = {};
     bombState.eliminated.forEach(function (e) { elimRound[e.id] = e.round; });
@@ -14094,6 +15109,82 @@ function botActTick() {
               hits: botMem[keyBase + 'mhits'] || 0, seq: botMem[keyBase + 'mseq'] });
           }
         }
+      }
+    } else if (kind === 'rhythm' && rhythmState && rhythmState.phase === 'go' &&
+        !rhythmState.ended) {
+      /* bots judge each beat locally like a phone: skill decides the
+         timing offset, points/combo accumulate in botMem */
+      var rEl = rhythmElapsed();
+      var rBeat = botMem[keyBase + 'rbeat'] || 0;
+      var rChanged = false;
+      while (rBeat < rhythmState.times.length && rEl >= rhythmState.times[rBeat]) {
+        var rSkill = botTrait(id, 'rhythmSkill');
+        var rOff = (Math.random() * 2 - 1) * (260 - rSkill * 170);
+        var rJudge = rhythmJudge(rOff);
+        if (rJudge) {
+          botMem[keyBase + 'rpts'] = (botMem[keyBase + 'rpts'] || 0) +
+            rhythmPointsFor(rJudge, botMem[keyBase + 'rcombo'] || 0);
+          botMem[keyBase + 'rcombo'] = (botMem[keyBase + 'rcombo'] || 0) + 1;
+          botMem[keyBase + 'rbest'] = Math.max(botMem[keyBase + 'rbest'] || 0,
+            botMem[keyBase + 'rcombo']);
+          botMem[keyBase + 'rhits'] = (botMem[keyBase + 'rhits'] || 0) + 1;
+          if (rJudge === 'perfect') {
+            botMem[keyBase + 'rperfect'] = (botMem[keyBase + 'rperfect'] || 0) + 1;
+          }
+        } else {
+          botMem[keyBase + 'rcombo'] = 0;
+        }
+        rBeat++; rChanged = true;
+      }
+      botMem[keyBase + 'rbeat'] = rBeat;
+      var rFinal = rEl >= rhythmState.durationMs;
+      if (rChanged || (rFinal && !botMem[keyBase + 'rfinal'])) {
+        if (rFinal) botMem[keyBase + 'rfinal'] = 1;
+        botMem[keyBase + 'rseq'] = Math.max(botMem[keyBase + 'rseq'] || 0,
+          rhythmState.seqs[id] || 0) + 1;
+        botEmit(id, { type: 'rhythm-progress',
+          points: botMem[keyBase + 'rpts'] || 0,
+          combo: botMem[keyBase + 'rcombo'] || 0,
+          hits: botMem[keyBase + 'rhits'] || 0,
+          perfect: botMem[keyBase + 'rperfect'] || 0,
+          best: botMem[keyBase + 'rbest'] || 0,
+          seq: botMem[keyBase + 'rseq'], final: !!rFinal, qos: rFinal ? 1 : 0 });
+      }
+    } else if (kind === 'rhythmrelay' && rhythmRelayState &&
+        !rhythmRelayState.ended && rhythmRelayActor() === id &&
+        (rhythmRelayState.phase === 'create' || rhythmRelayState.phase === 'tap')) {
+      var rrKey = keyBase + 'rr' + rhythmRelayState.turn + ':' + rhythmRelayState.phase;
+      if (botMem[rrKey + 'At'] == null) {
+        botMem[rrKey + 'At'] = Date.now() +
+          (checkMode ? 450 + Math.random() * 650
+                     : 1600 + Math.random() * 1800);
+      }
+      if (Date.now() >= botMem[rrKey + 'At'] && botEvery(rrKey + 'Retry', 1000)) {
+        var rrIntervals;
+        if (rhythmRelayState.phase === 'create') {
+          rrIntervals = [380 + Math.round(Math.random() * 320),
+            380 + Math.round(Math.random() * 320)];
+        } else if (Math.random() < 0.55 + botTrait(id, 'rhythmSkill') * 0.35) {
+          rrIntervals = rhythmRelayState.pattern.map(function (iv) {
+            return clamp(Math.round(iv + (Math.random() * 2 - 1) * 90), 180, 1600);
+          });
+          rrIntervals.push(380 + Math.round(Math.random() * 340));
+        } else {
+          rrIntervals = rhythmRelayState.pattern.map(function (iv) {
+            return clamp(Math.round(iv * (0.55 + Math.random() * 0.9)), 180, 1600);
+          });
+          rrIntervals.push(380 + Math.round(Math.random() * 340));
+          if (rhythmRelayMatches(rhythmRelayState.pattern, rrIntervals)) {
+            rrIntervals[0] = clamp(rrIntervals[0] + 420, 180, 1600);
+          }
+        }
+        for (var rrTapI = 1; rrTapI <= rrIntervals.length + 1; rrTapI++) {
+          botEmit(id, { type: 'rhythmrelay-tap',
+            turn: rhythmRelayState.turn, count: rrTapI });
+        }
+        botEmit(id, { type: 'rhythmrelay-submit',
+          turn: rhythmRelayState.turn, phase: rhythmRelayState.phase,
+          intervals: rrIntervals });
       }
     } else if (kind === 'bomb' && bombState && bombState.phase === 'pass' &&
         !bombState.ended && bombState.holder === id &&
@@ -14463,7 +15554,9 @@ function checkSignature() {
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, pwState, diceState, ucState, svState,
     drawState, trafficState, moleState, bombState,
-    arrowState, memState, wwState, heartsState];
+    arrowState, memState, wwState, heartsState,
+    (typeof rhythmState !== 'undefined' ? rhythmState : null),
+    (typeof rhythmRelayState !== 'undefined' ? rhythmRelayState : null)];
   states.forEach(function (s) {
     if (!s) return;
     parts.push([s.phase || '', s.round || 0, s.turn || 0, s.seq || 0,
@@ -14498,7 +15591,9 @@ function checkGameDone() {
       svState.lastResult && svState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [trafficState, moleState, bombState,
-    arrowState, memState, diceState, heartsState];
+    arrowState, memState, diceState, heartsState,
+    (typeof rhythmState !== 'undefined' ? rhythmState : null),
+    (typeof rhythmRelayState !== 'undefined' ? rhythmRelayState : null)];
   return endedStates.some(function (s) { return s && s.ended; });
 }
 function checkBadgeUpdate() {
@@ -14821,10 +15916,16 @@ var ytAutoPauseKind = null; /* 'werewolf' | 'hearts' -- music auto-pauses */
 function ytAutoPauseText() {
   return ytAutoPauseKind === 'hearts'
     ? '♥️ 紙牌心臟病中 · 音樂已自動暫停，回大廳自動繼續'
+    : ytAutoPauseKind === 'rhythm'
+    ? '🥁 跟拍子點中 · 音樂已自動暫停，回大廳自動繼續'
+    : ytAutoPauseKind === 'rhythmrelay'
+    ? '👏 節奏傳遞中 · 音樂已自動暫停，回大廳自動繼續'
     : '🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續';
 }
 function ytAutoPauseShort() {
   return ytAutoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
+    : ytAutoPauseKind === 'rhythm' ? '🥁 跟拍子點中 · 音樂自動暫停'
+    : ytAutoPauseKind === 'rhythmrelay' ? '👏 節奏傳遞中 · 音樂自動暫停'
     : '🐺 狼人殺中 · 音樂自動暫停';
 }
 var remoteYt = null, pendingYtRemote = null;
@@ -15384,6 +16485,7 @@ function setPaused(on, byId, ts) {
     }
     sfx('pause');
     wwCancelVoice();
+    if (typeof rhythmStopScheduled === 'function') rhythmStopScheduled();
   } else if (!on && paused) {
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
@@ -15426,6 +16528,22 @@ function setPaused(on, byId, ts) {
       if (heartsState.slapDeadlineAt) heartsState.slapDeadlineAt += duration;
       if (heartsState.phaseDeadlineAt) heartsState.phaseDeadlineAt += duration;
       if (heartsState.turnSince) heartsState.turnSince += duration;
+    }
+    if (typeof rhythmState !== 'undefined' && rhythmState && !rhythmState.ended) {
+      if (rhythmState.startAt) rhythmState.startAt += duration;
+      if (rhythmState.endGraceAt) rhythmState.endGraceAt += duration;
+      /* beats already scheduled on the audio clock were stopped at
+         pause; re-arm scheduling from the shifted clock, skipping
+         beats that are already judged/past */
+      var rEl = rhythmElapsed();
+      rhythmState.audioNext = rhythmState.times.findIndex(function (t) { return t > rEl; });
+      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.times.length;
+    }
+    if (typeof rhythmRelayState !== 'undefined' && rhythmRelayState && !rhythmRelayState.ended) {
+      if (rhythmRelayState.phaseEndsAt) rhythmRelayState.phaseEndsAt += duration;
+      if (rhythmRelayState.playStartAt) rhythmRelayState.playStartAt += duration;
+      /* host deadline timer was frozen by freezeTimers and resumes
+         with its remaining time, matching the shifted phaseEndsAt */
     }
     if (bombState && bombState.fuseAt) bombState.fuseAt += duration;
     if (bombState && bombState.boomAt) bombState.boomAt += duration;
@@ -15668,7 +16786,8 @@ updateWwVoiceButtons();
 updateOrganizerControls();
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1,
-  'traffic-progress': 1, 'mole-progress': 1 };
+  'traffic-progress': 1, 'mole-progress': 1, 'rhythm-progress': 1,
+  'rhythmrelay-tap': 1 };
 /* v27 sync fix: connect to BOTH brokers at once and publish to both.
    Before, each device fell back independently, so phone and projector
    could land on different brokers and never see each other (bots ran
@@ -15688,20 +16807,26 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
      guarded, so a flushed copy cannot roll a later round back */
   'uc-to-vote': 1, 'uc-phase': 1, 'uc-vote': 1, 'uc-next': 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
-  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1 };
+  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
+  'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
+  'rhythm-end': 1 };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
   'uc-result': 1, 'sv-result': 1, 'pw-end': 1,
   'uc-to-vote': 1, 'uc-phase': 1, 'uc-vote': 1, 'uc-next': 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
-  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1 };
+  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
+  'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
+  'rhythm-end': 1 };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
   'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'sv-result': 30000, 'pw-end': 30000,
   'uc-to-vote': 20000, 'uc-phase': 30000, 'uc-vote': 30000, 'uc-next': 30000,
   'sv-to-vote': 20000, 'sv-phase': 30000, 'sv-vote': 30000, 'sv-next': 30000,
-  'relay-state': 30000, 'relay-submit': 30000, 'relay-guess': 30000 };
+  'relay-state': 30000, 'relay-submit': 30000, 'relay-guess': 30000,
+  'rhythmrelay-state': 30000, 'rhythmrelay-submit': 20000,
+  'rhythmrelay-end': 30000, 'rhythm-end': 30000 };
 function queuedMsgStale(obj) {
   if (!obj) return true;
   var ttl = QUEUE_TTL_MS[obj.type] || 60000;
@@ -15793,6 +16918,10 @@ function gameSyncState() {
     ph = trafficState.phase || '';
   } else if (k === 'mole' && typeof moleState !== 'undefined' && moleState) {
     ph = moleState.phase || '';
+  } else if (k === 'rhythm' && typeof rhythmState !== 'undefined' && rhythmState) {
+    ph = rhythmState.phase || '';
+  } else if (k === 'rhythmrelay' && typeof rhythmRelayState !== 'undefined' && rhythmRelayState) {
+    r = rhythmRelayState.turn || 0; ph = rhythmRelayState.phase || '';
   } else if (k === 'bomb' && typeof bombState !== 'undefined' && bombState) {
     r = bombState.round || 0; ph = bombState.phase || '';
   } else if (k === 'arrow' && typeof arrowState !== 'undefined' && arrowState) {
@@ -15819,7 +16948,8 @@ function snapshotSyncSig(snap) {
   else if (k === 'undercover') { r = snap.ucRound || 0; ph = snap.phase || ''; }
   else if ((k === 'spy' || k === 'spotdiff') && snap.sv) { r = snap.sv.round || 0; ph = snap.sv.phase || ''; }
   else if (k === 'draw' && snap.relay) { r = snap.relay.round || 0; ph = (snap.relay.phase || '') + ':' + (snap.relay.step || 0); }
-  else if (k === 'traffic' || k === 'mole') { ph = snap.phase || ''; }
+  else if (k === 'traffic' || k === 'mole' || k === 'rhythm') { ph = snap.phase || ''; }
+  else if (k === 'rhythmrelay' && snap.rr) { r = snap.rr.turn || 0; ph = snap.rr.phase || ''; }
   else if (k === 'bomb' || k === 'arrow') { r = snap.round || 0; ph = snap.phase || ''; }
   else if (k === 'memory') { ph = snap.phase || ''; }
   else if (k === 'hearts' && snap.hearts) { ph = snap.hearts.ended ? 'end' : 'play'; }
@@ -16106,6 +17236,8 @@ function gameSnapshot() {
   /* who already got end points (incl. me, from my own state flag) */
   var myState = { traffic: trafficState, mole: moleState, bomb: bombState,
     arrow: arrowState, memory: memState, hearts: heartsState,
+    rhythm: (typeof rhythmState !== 'undefined' ? rhythmState : null),
+    rhythmrelay: (typeof rhythmRelayState !== 'undefined' ? rhythmRelayState : null),
     undercover: ucState, werewolf: wwState }[game.kind];
   if (myState && myState.scored && !isDisplay && game.players.indexOf(myId) >= 0) {
     markScored(scoredKeyFor(game.kind), myId);
@@ -16170,6 +17302,18 @@ function gameSnapshot() {
     snap.ended = !!moleState.ended; snap.seqs = moleState.seqs;
     snap.doneSlots = moleState.doneSlots || {};
     snap.startInMs = moleState.startAt ? moleState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'rhythm' && rhythmState) {
+    snap.phase = rhythmState.phase; snap.beats = rhythmState.beats;
+    snap.progress = rhythmState.progress; snap.hits = rhythmState.hits;
+    snap.combos = rhythmState.combos;
+    snap.perfects = rhythmState.perfects || {};
+    snap.bests = rhythmState.bests || {};
+    snap.ended = !!rhythmState.ended; snap.seqs = rhythmState.seqs;
+    snap.startInMs = rhythmState.startAt
+      ? rhythmState.startAt - (paused ? pauseStartedAt : now) : 0;
+  } else if (game.kind === 'rhythmrelay' && rhythmRelayState) {
+    snap.rr = rhythmRelayStateMsg();
+    delete snap.rr.type;
   } else if (game.kind === 'bomb' && bombState) {
     snap.phase = bombState.phase; snap.round = bombState.round;
     snap.totalRounds = bombState.totalRounds; snap.holder = bombState.holder;
@@ -16300,6 +17444,8 @@ function initLateJoin(msg) {
      finished/other game releases a stale auto-pause); werewolf keeps
      its own branch below. */
   if (game.kind === 'hearts' && !snap.finished) heartsEnterGameAudio();
+  else if ((game.kind === 'rhythm' || game.kind === 'rhythmrelay') &&
+      !snap.finished) rhythmEnterGameAudio(game.kind);
   else if (game.kind !== 'werewolf') wwExitGameAudio();
   var meta = gameMeta(game.kind);
   var spectating = msg.role === 'spectator';
@@ -16421,6 +17567,61 @@ function initLateJoin(msg) {
     if (snap.ended) showMoleEnd(snap.progress || {}, snap.hits || {});
     else if (snap.startInMs != null && snap.phase !== 'wait') applyMoleStart(Date.now() + snap.startInMs, snap.durationMs, true);
     else showMolePanel();
+  } else if (game.kind === 'rhythm') {
+    rhythmState = newRhythmState();
+    rhythmState.phase = snap.phase || 'wait';
+    if (snap.beats && snap.beats !== rhythmState.beats) {
+      rhythmState.beats = snap.beats;
+      rhythmState.times = rhythmBeatTimes(snap.beats);
+      rhythmState.durationMs = rhythmState.times[snap.beats - 1] + 600;
+    }
+    rhythmState.progress = snap.progress || {};
+    rhythmState.hits = snap.hits || {};
+    rhythmState.combos = snap.combos || {};
+    rhythmState.perfects = snap.perfects || {};
+    rhythmState.bests = snap.bests || {};
+    rhythmState.seqs = snap.seqs || {};
+    rhythmState.scored = spectating || hasScored(scoredKeyFor('rhythm'), myId);
+    rhythmState.ended = !!snap.ended;
+    if (!spectating) {
+      rhythmState.myPoints = Math.round((snap.progress || {})[myId] || 0);
+      rhythmState.myHits = Math.round((snap.hits || {})[myId] || 0);
+      rhythmState.myPerfect = Math.round((snap.perfects || {})[myId] || 0);
+      rhythmState.myBestCombo = Math.round((snap.bests || {})[myId] || 0);
+      rhythmState.seq = (snap.seqs || {})[myId] | 0;
+      /* beats already past are not re-judged after a refresh */
+      var rStartIn = snap.startInMs || 0;
+      rhythmState.times.forEach(function (t, i) {
+        if (t < -rStartIn) rhythmState.judged[i] = 'miss';
+      });
+      rhythmState.nextMiss = rhythmState.times.length;
+      rhythmState.times.forEach(function (t, i) {
+        if (t >= -rStartIn && rhythmState.nextMiss === rhythmState.times.length) {
+          rhythmState.nextMiss = i;
+        }
+      });
+    }
+    if (snap.ended) showRhythmEnd(snap.progress || {}, snap.hits || {},
+      snap.perfects || {}, snap.bests || {});
+    else if (snap.startInMs != null && snap.phase !== 'wait') {
+      applyRhythmStart(Date.now() + snap.startInMs, snap.beats, true);
+      rhythmState.audioNext = rhythmState.times.findIndex(function (t) {
+        return t > rhythmElapsed();
+      });
+      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.times.length;
+    } else showRhythmPanel();
+  } else if (game.kind === 'rhythmrelay') {
+    rhythmRelayState = newRhythmRelayState();
+    rhythmRelayState.scored = spectating ||
+      hasScored(scoredKeyFor('rhythmrelay'), myId);
+    if (snap.rr && snap.rr.ended) {
+      rhythmRelayState.points = snap.rr.points || {};
+      showRhythmRelayEnd(snap.rr.points || {});
+    } else if (snap.rr && snap.rr.phase && snap.rr.phase !== 'wait') {
+      applyRhythmRelayState(snap.rr, false);
+      rhythmRelayState.scored = spectating ||
+        hasScored(scoredKeyFor('rhythmrelay'), myId);
+    } else showRhythmRelayPanel();
   } else if (game.kind === 'bomb') {
     bombState = { phase: snap.phase || 'wait', round: snap.round || 0,
       totalRounds: snap.totalRounds || bombRoundsFor(game.players.length), holder: snap.holder || null,
@@ -16972,6 +18173,48 @@ function handleMessage(msg) {
         showMoleEnd(msg.progress || {}, msg.hits || {});
       }
       break;
+    case 'rhythm-start':
+      if (game && game.kind === 'rhythm' && rhythmState && rhythmState.phase === 'wait' && msg.id === game.hostId) {
+        applyRhythmStart(msg.startAt || Date.now() + 3200, msg.beats | 0);
+      }
+      break;
+    case 'rhythm-progress':
+      if (game && game.kind === 'rhythm') applyRhythmProgress(msg.id, msg);
+      break;
+    case 'rhythm-final-request':
+      if (game && game.kind === 'rhythm' && rhythmState && !rhythmState.ended &&
+          msg.id === game.hostId && !isDisplay && !amSpectator()) sendRhythmProgress(true);
+      break;
+    case 'rhythm-end':
+      if (game && game.kind === 'rhythm' && rhythmState && !rhythmState.ended && msg.id === game.hostId) {
+        showRhythmEnd(msg.progress || {}, msg.hits || {}, msg.perfects || {}, msg.bests || {});
+      }
+      break;
+    case 'rhythmrelay-state':
+      if (game && game.kind === 'rhythmrelay' && msg.id === game.hostId) {
+        applyRhythmRelayState(msg, false);
+      }
+      break;
+    case 'rhythmrelay-tap':
+      if (game && game.kind === 'rhythmrelay' && rhythmRelayState &&
+          !rhythmRelayState.ended && msg.turn === rhythmRelayState.turn &&
+          msg.id === rhythmRelayActor() && msg.id !== myId) {
+        rhythmDrum('normal');
+        rrFlashDot(clamp((msg.count | 0) - 1, 0, 40), 'mine');
+      }
+      break;
+    case 'rhythmrelay-submit':
+      if (game && game.kind === 'rhythmrelay' && game.hostId === myId &&
+          !paused && msg.id === rhythmRelayActor()) {
+        hostRhythmRelayJudge(msg);
+      }
+      break;
+    case 'rhythmrelay-end':
+      if (game && game.kind === 'rhythmrelay' && rhythmRelayState &&
+          !rhythmRelayState.ended && msg.id === game.hostId) {
+        showRhythmRelayEnd(msg.points || {});
+      }
+      break;
     case 'leave-game': {
       if (game && msg.kind === game.kind && (msg.seed | 0) === game.seed &&
           game.players.indexOf(msg.id) >= 0) {
@@ -16988,6 +18231,12 @@ function handleMessage(msg) {
           heartsState.left[msg.id] = 1;
           if (game.hostId === myId) heartsHostCheckPresent();
           else if (!heartsState.ended) showHeartsPanel();
+        }
+        if (game.kind === 'rhythmrelay' && rhythmRelayState &&
+            game.hostId === myId && !rhythmRelayState.ended &&
+            (rhythmRelayState.phase === 'create' || rhythmRelayState.phase === 'tap') &&
+            rhythmRelayActor() === msg.id) {
+          hostRhythmRelayJudge(null);
         }
         if (game.kind === 'draw' && drawState && game.hostId === myId &&
             (drawState.phase === 'draw' || drawState.phase === 'guess') &&
@@ -17116,7 +18365,7 @@ function handleMessage(msg) {
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-to-vote', 'uc-vote', 'sv-to-vote', 'sv-vote', 'relay-submit', 'relay-guess',
-           'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
+           'traffic-progress', 'mole-progress', 'rhythm-progress', 'rhythmrelay-tap', 'rhythmrelay-submit', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
            'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
@@ -17247,6 +18496,14 @@ function electNewHost() {
         broadcast({ type: 'mole-start', startAt: moAt, durationMs: moleState.durationMs });
         applyMoleStart(moAt, moleState.durationMs, true);
       } else moleTick();
+    } else if (kind === 'rhythm' && rhythmState && !rhythmState.ended) {
+      if (rhythmState.phase === 'wait') {
+        var rhAt = Date.now() + 3200;
+        broadcast({ type: 'rhythm-start', startAt: rhAt, beats: rhythmState.beats });
+        applyRhythmStart(rhAt, rhythmState.beats, true);
+      } else rhythmTick();
+    } else if (kind === 'rhythmrelay' && rhythmRelayState && !rhythmRelayState.ended) {
+      rhythmRelayResumeAsHost();
     } else if (kind === 'bomb' && bombState && !bombState.ended) {
       if (bombState.phase === 'wait' || !bombState.round) hostStartBombRound(1, null);
       else if (bombState.phase === 'boom') {
