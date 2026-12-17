@@ -280,6 +280,21 @@
     #liveFeed { width: calc(100vw - 124px); }
     #liveFeed .feedItem { font-size: 12.5px; }
   }
+
+  /* v92 werewolf tutorial: compact role cards, projector-readable */
+  .wwTutGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:8px auto; max-width:860px; text-align:left; }
+  .wwTutCard { border:1px solid rgba(255,215,106,.35); border-radius:14px; padding:9px 11px; background:rgba(20,24,60,.55); }
+  .wwTutCard.off { opacity:.45; filter:grayscale(.7); }
+  .wwTutCard b { color:#ffe9a3; }
+  .wwTutCard span { display:block; margin-top:2px; line-height:1.45; }
+  .wwTutFlow { line-height:1.55; margin:8px auto; max-width:860px; }
+  .wwTutReady { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px auto; max-width:860px; }
+  .wwTutReady span { border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:4px 10px; }
+  body.display .wwTutGrid { grid-template-columns:repeat(3,1fr); gap:calc(10px * var(--ds,1)); }
+  body.display .wwTutCard { font-size:calc(19px * var(--ds,1)); padding:calc(10px * var(--ds,1)) calc(12px * var(--ds,1)); }
+  body.display .wwTutFlow { font-size:calc(20px * var(--ds,1)); }
+  body.display .wwTutReady span { font-size:calc(18px * var(--ds,1)); }
+  @media (max-width:640px){ .wwTutCard{font-size:13.5px;padding:7px 8px} .wwTutFlow{font-size:13.5px} }
   .wwVoiceBar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
     margin: 4px auto 12px; max-width: 640px; }
   .wwVoiceBar .toolPill.sel { border-color: #ffd76a; color: #ffe9a3;
@@ -3016,7 +3031,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v89 · 2026-12-17</div>
+<div id="version">v92 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3515,7 +3530,7 @@ function feedFromMessage(msg) {
     }
     case 'memory-end': addFeed('🃏 記憶翻牌全部配完！', null, 'meme:' + Date.now()); break;
     case 'ww-state': {
-      var phaseNames = { voiceWait: '等待開啟語音', role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
+      var phaseNames = { voiceWait: '等待開啟語音', tutorial: '角色教學', role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
         witch: '女巫階段', guard: '守衛階段', dawn: '天亮公布', speech: '發言階段',
         vote: '投票階段', voteResult: '投票結果', hunter: '獵人階段', end: '遊戲結束' };
       var extra = '';
@@ -10368,17 +10383,18 @@ function wwWinnerFor(alive, roles) {
 }
 function wwPhaseMs(phase) {
   if (typeof checkMode !== 'undefined' && checkMode) {
-    return { role: 2500, wolf: 3500, seer: 3000, witch: 3500, guard: 3000,
+    return { tutorial: 6000, role: 2500, wolf: 3500, seer: 3000, witch: 3500, guard: 3000,
       dawn: 1800, speech: 1200, vote: 4000, voteResult: 1800, hunter: 3000 }[phase] || 2500;
   }
   var n = game ? game.players.length : 8;
-  var base = { role: 18000, wolf: 25000, seer: 20000, witch: 25000, guard: 20000,
+  var base = { tutorial: 90000, role: 18000, wolf: 25000, seer: 20000, witch: 25000, guard: 20000,
     dawn: 12000, vote: 30000, voteResult: 8000, hunter: 20000 }[phase];
   if (phase === 'speech') base = n <= 10 ? 15000 : 10000;
   return base || 15000;
 }
 var WW_PROMPTS = {
   voiceWait: '遊戲即將開始',
+  tutorial: '先看角色教學，看完請按準備',
   role: '遊戲開始，請長按手機上的按鈕查看自己的身分，不要讓別人看到',
   wolf: '天黑請閉眼。狼人請睜眼，請選擇今晚要襲擊的玩家',
   seer: '狼人請閉眼。預言家請睜眼，請選擇要查驗的玩家',
@@ -10844,7 +10860,7 @@ function newWwState() {
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
     myTarget: undefined, myAct: null, nightActions: {}, phaseStartedAt: 0,
     seerNote: '', seerChecks: [], seerCheckedNight: 0,
-    hunterReturn: null, pendingHunter: null, announced: '',
+    hunterReturn: null, pendingHunter: null, announced: '', tutorialReady: {},
     voiceWait: false, voiceSkipped: false };
 }
 function wwSaveSeerLocal() {
@@ -10905,7 +10921,7 @@ function wwReleaseVoiceWait(skipped) {
   wwVoiceReleaseKey = '';
   wwState.voiceWait = false;
   if (skipped) wwState.voiceSkipped = true;
-  wwSetPhase('role');
+  wwSetPhase('tutorial');
   return true;
 }
 function wwMaybeReleaseVoiceWait(reason) {
@@ -10942,7 +10958,7 @@ function startWerewolf() {
       wwState.seq++;
       broadcast(wwPublicState());
       applyWwState(wwPublicState(), true);
-    } else wwSetPhase('role');
+    } else wwSetPhase('tutorial');
   } else showWerewolf();
 }
 function wwPublicState() {
@@ -10956,6 +10972,7 @@ function wwPublicState() {
     pendingHunter: !!wwState.pendingHunter,
     hunterReturn: wwState.hunterReturn,
     voiceWait: wwState.phase === 'voiceWait', voiceSkipped: !!wwState.voiceSkipped,
+    tutorialReady: Object.keys(wwState.tutorialReady || {}),
     remainMs: wwState.phase === 'voiceWait' ? 0
       : Math.max(0, Math.round(wwState.deadlineAt - Date.now())) };
 }
@@ -10968,6 +10985,7 @@ function wwSetPhase(phase) {
   wwState.myTarget = undefined; wwState.myAct = null;
   if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; wwState.votes = {}; } /* v62: clear daytime votes or bots stall night 2+ */
   wwState.actions = {};
+  if (phase === 'tutorial') wwState.tutorialReady = {};
   wwState.phaseStartedAt = Date.now();
   if (phase === 'vote') wwState.votes = {};
   wwState.deadlineAt = Date.now() + wwPhaseMs(phase);
@@ -11014,6 +11032,8 @@ function applyWwState(msg, local) {
   wwState.pendingHunter = msg.pendingHunter ? true : null;
   wwState.hunterReturn = msg.hunterReturn || null;
   wwState.voiceWait = msg.phase === 'voiceWait' || !!msg.voiceWait;
+  if (Array.isArray(msg.tutorialReady)) { wwState.tutorialReady = {};
+    msg.tutorialReady.forEach(function (id) { if (isGamePlayer(id)) wwState.tutorialReady[id] = 1; }); }
   wwState.voiceSkipped = !!msg.voiceSkipped;
   wwState.deadlineAt = wwState.voiceWait ? 0
     : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
@@ -11121,6 +11141,42 @@ function wwStartSpeech() {
   wwState.speechIdx = 0;
   wwSetPhase('speech');
 }
+
+/* v92 tutorial gate: everyone taps ready (bots auto-ready), host can
+   start early, and the phase timer (90s real / 6s check) guarantees
+   it can never stick on someone offline. */
+function wwTutorialAllReady() {
+  return !!(wwState && game.players.length &&
+    game.players.every(function (id) { return wwState.tutorialReady[id]; }));
+}
+function wwProcessTutorialReady(by, msg) {
+  if (paused || !game || game.kind !== 'werewolf' || !wwState) return;
+  if (wwState.phase !== 'tutorial' || (msg.seed | 0) !== game.seed ||
+      msg.seq !== wwState.seq || game.players.indexOf(by) < 0) return;
+  if (!wwState.tutorialReady) wwState.tutorialReady = {};
+  wwState.tutorialReady[by] = 1;
+  if (game.hostId === myId) {
+    broadcast({ type: 'ww-tutorial-ready', seed: game.seed, seq: wwState.seq,
+      ready: Object.keys(wwState.tutorialReady) });
+    if (wwTutorialAllReady()) {
+      var seqReady = wwState.seq;
+      setTimeout(function () {
+        if (game && game.kind === 'werewolf' && wwState &&
+            wwState.seq === seqReady && wwState.phase === 'tutorial' &&
+            game.hostId === myId && !paused) wwAdvance();
+      }, 600);
+    }
+  }
+  if (wwState.phase === 'tutorial') showWerewolf();
+}
+function wwApplyTutorialReady(msg) {
+  if (!game || game.kind !== 'werewolf' || !wwState ||
+      wwState.phase !== 'tutorial' || (msg.seed | 0) !== game.seed ||
+      msg.seq !== wwState.seq || !Array.isArray(msg.ready)) return;
+  wwState.tutorialReady = {};
+  msg.ready.forEach(function (id) { if (isGamePlayer(id)) wwState.tutorialReady[id] = 1; });
+  showWerewolf();
+}
 function wwAdvance() {
   if (!wwState || wwState.winner || wwState.phase === 'voiceWait') return;
   /* v49: a night phase can never be skipped/shortened in a real game,
@@ -11142,7 +11198,11 @@ function wwAdvance() {
   }
   var cfg = wwConfig(game.players.length);
   var phase = wwState.phase;
-if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
+if (phase === 'tutorial') { wwSetPhase('role'); return; }
+  if (phase === 'tutorial') {
+    head = '📖 角色教學（先看懂再開始）';
+    sub = '本局 ' + game.players.length + ' 人 · 身分還沒公布，看完按準備。';
+  } else if (phase === 'role') { wwState.night = 1; wwSetPhase('wolf'); return; }
   if (phase === 'wolf') { wwSetPhase('seer'); return; }
   if (phase === 'seer') { if (cfg.witch) wwSetPhase('witch'); else if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
   if (phase === 'witch') { if (cfg.guard) wwSetPhase('guard'); else wwDawn(); return; }
@@ -11270,8 +11330,16 @@ function wwProcessAct(by, msg) {
   if (wwState.phase === 'wolf') wwUpdateWolfPicks(); /* v63: mates' picks, wolves only */
   if (game.hostId === myId && (checkMode || demoMode) && !wwState.winner) {
     var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
-    var needN = wwState.phase === 'hunter' ? 1 : wwState.alive.length;
-    if (actedN >= needN) {
+    /* v90: hunter phase early-advance must wait for the hunter's own
+       act. Every alive bot clicks in hunter phase (anti-peek), so
+       actedN>=1 ended the phase before the hunter could shoot. */
+    var hunterActed = wwState.phase === 'hunter' &&
+      Object.keys(wwState.actions).some(function (id) {
+        return wwState.roles[id] === 'hunter';
+      });
+    var phaseDone = wwState.phase === 'hunter' ? hunterActed
+      : actedN >= wwState.alive.length;
+    if (phaseDone) {
       var seqDone = wwState.seq;
       setTimeout(function () {
         if (game && game.kind === 'werewolf' && wwState && wwState.seq === seqDone &&
@@ -11342,7 +11410,7 @@ function wwSceneHtml() {
      only appears once it is actually night. v61: fanned role cards
      (wolf / ? / seer) instead of the ID-card-looking thumbnail. */
   var night = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
-  var icon = phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
+  var icon = phase === 'tutorial' ? '📖' : phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
     : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
   return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
     '<span class="wwOrb">' + (night ? '🌙' : '☀️') + '</span>' +
@@ -11366,7 +11434,7 @@ function wwChipsHtml() {
 }
 function wwIdentityHtml() {
   if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0 ||
-      (wwState && wwState.phase === 'voiceWait')) return '';
+      (wwState && (wwState.phase === 'voiceWait' || wwState.phase === 'tutorial'))) return '';
   return '<div class="wwIdWrap"><button class="pBtn wwIdBtn" id="wwIdBtn" type="button">' +
     '🙈 長按查看我的身分（放開就遮住）</button>' +
     '<div class="wwIdBox" id="wwIdBox">身分已遮住</div></div>';
@@ -11419,6 +11487,47 @@ function wwBindIdentity() {
   });
   btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 }
+
+/* v92 pre-game tutorial: every role explained with this game's
+   actual counts (absent roles greyed as 本局沒有), night order,
+   win conditions and the tie rule. No identity is shown here. */
+function wwTutorialHtml(cfg) {
+  var counts = { wolf: cfg.wolf, seer: cfg.seer, witch: cfg.witch,
+    hunter: cfg.hunter, guard: cfg.guard,
+    villager: game.players.length - cfg.wolf - cfg.seer - cfg.witch - cfg.hunter - cfg.guard };
+  var cards = ['wolf','seer','witch','hunter','guard','villager'].map(function (r) {
+    var m = WW_ROLES[r], n = counts[r];
+    return '<div class="wwTutCard' + (n ? '' : ' off') + '">' + m.emoji +
+      ' <b>' + m.name + '</b> ' + (n ? '× ' + n : '（本局沒有）') +
+      '<span>' + esc(m.desc) + '</span></div>';
+  }).join('');
+  var order = '🌙 夜晚順序：🐺 狼人襲擊 → 🔮 預言家查驗' +
+    (cfg.witch ? ' → 🧪 女巫救／毒' : '') +
+    (cfg.guard ? ' → 🛡️ 守衛守護' : '') +
+    ' → ☀️ 天亮公布 → 🎤 依序發言 → 🗳️ 投票淘汰' +
+    (cfg.hunter ? '（獵人被狼殺／被票出時可開槍，被毒死不能）' : '');
+  var ready = wwState.tutorialReady || {};
+  var readyN = game.players.filter(function (id) { return ready[id]; }).length;
+  var readyList = '<div class="wwTutReady">' + game.players.map(function (id) {
+    return '<span>' + (ready[id] ? '✅ ' : '⏳ ') + dotHtml(id) + esc(playerLabel(id)) + '</span>';
+  }).join('') + '</div>';
+  var btns = '';
+  if (!isDisplay && !amSpectator() && game.players.indexOf(myId) >= 0) {
+    btns += '<button class="pBtn primary" id="wwTutReady" type="button"' +
+      (ready[myId] ? ' disabled' : '') + '>' +
+      (ready[myId] ? '✅ 已準備，等大家看完' : '🙋 我看完了，準備開始') + '</button>';
+  }
+  if (!isDisplay && game.hostId === myId) {
+    btns += '<button class="pBtn" id="wwTutStart" type="button">▶️ 主持人直接開始</button>';
+  }
+  return '<div class="wwTutGrid">' + cards + '</div>' +
+    '<div class="wwTutFlow">' + order + '<br>' +
+    '🏆 好人淘汰所有狼人就贏；狼人數量 ≥ 好人數量，狼人贏。<br>' +
+    '🤝 白天投票平票：沒有人出局，直接進下一晚。</div>' +
+    '<div class="pSub">已準備 <b>' + readyN + ' / ' + game.players.length +
+    '</b> 人 · 全員準備自動開始（時間到也會自動開始，不會卡住）</div>' +
+    (btns ? '<div class="pRow">' + btns + '</div>' : '') + readyList;
+}
 function showWerewolf() {
   if (!wwState || !game) return;
   var phase = wwState.phase;
@@ -11461,7 +11570,7 @@ function showWerewolf() {
     sub = '全員身分公布在下方。';
   }
   var html = '<div class="pTitle">' + title + '</div>' + setupLine(cfgText) +
-    wwSceneHtml() +
+    (phase === 'tutorial' ? '' : wwSceneHtml()) +
     '<div class="pBody wwHead">' + head + '</div>' +
     '<div class="pSub wwSub">' + sub + '</div>' +
     (phase === 'voiceWait'
@@ -11576,11 +11685,12 @@ function showWerewolf() {
   if (phase === 'speech' && game.hostId === myId && !isDisplay) {
     html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
   }
-  html += wwChipsHtml();
+  if (phase === 'tutorial') html += wwTutorialHtml(cfg);
+  else html += wwChipsHtml();
   if (phase === 'voiceWait' && !isDisplay && game.hostId === myId) {
     html += '<div class="pRow"><button class="pBtn primary" id="wwVoiceSkipHost" type="button">⏭️ 跳過語音直接開始</button></div>';
   }
-  if (!isDisplay && game.hostId === myId) {
+  if (!isDisplay && game.hostId === myId && phase !== 'tutorial') {
     html += '<div class="wwVoiceBar">' +
       '<button class="toolPill" id="wwVoiceUnlock" type="button">🔊 開啟語音（主持手機）</button>' +
       '<button class="toolPill" data-ww-voice-mode="phone" type="button">主持手機播</button>' +
@@ -11606,6 +11716,17 @@ function showWerewolf() {
   });
   panelBtn('wwAgain', function () { startGameBroadcast('werewolf'); });
   panelBtn('wwVoiceSkipHost', function () { wwSkipVoiceWait(); });
+  panelBtn('wwTutReady', function () {
+    if (paused || wwState.phase !== 'tutorial') return;
+    var msg = { type: 'ww-ready', seed: game.seed, seq: wwState.seq };
+    broadcast(msg);
+    wwProcessTutorialReady(myId, msg);
+    sfx('click');
+  });
+  panelBtn('wwTutStart', function () {
+    if (paused || game.hostId !== myId || wwState.phase !== 'tutorial') return;
+    wwAdvance();
+  });
   panelBtn('wwSkipSpeech', function () {
     if (game.hostId === myId && wwState.phase === 'speech') wwAdvance();
   });
@@ -11693,6 +11814,7 @@ function wwResumeAsHost() {
   broadcast(wwPublicState());
   applyWwState(wwPublicState(), true);
   if (wwState.phase === 'voiceWait') return; /* gate holds until ready/skip */
+  if (wwState.phase === 'tutorial' && wwTutorialAllReady()) { wwAdvance(); return; }
   var seqAt = wwState.seq;
   var remain = Math.max(1500, wwState.deadlineAt - Date.now());
   after(remain, function () {
@@ -12326,6 +12448,12 @@ function botLiarAct(b, keyBase) {
 function botWerewolfAct(b, keyBase) {
   var id = b.id;
   var phase = wwState.phase;
+  if (phase === 'tutorial') {
+    if (wwState.tutorialReady && wwState.tutorialReady[id]) return;
+    if (!botDue(keyBase + 'wwTut' + wwState.seq, checkMode ? 200 : 800 + Math.random() * 2000)) return;
+    botEmit(id, { type: 'ww-ready', seed: game.seed, seq: wwState.seq });
+    return;
+  }
   if (['wolf', 'seer', 'witch', 'guard', 'hunter', 'vote'].indexOf(phase) < 0) return;
   if (phase !== 'hunter' && !wwIsAlive(id)) return;
   if (phase === 'vote' ? wwState.votes[id] !== undefined : !!wwState.actions[id]) return; /* v62 */
@@ -15357,7 +15485,7 @@ function handleMessage(msg) {
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-to-vote', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
-           'ww-act'].indexOf(msg.msg.type) >= 0) {
+           'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
       break;
@@ -15366,6 +15494,12 @@ function handleMessage(msg) {
       break;
     case 'ww-act':
       if (game && game.kind === 'werewolf') wwProcessAct(msg.id, msg);
+      break;
+    case 'ww-ready':
+      if (game && game.kind === 'werewolf') wwProcessTutorialReady(msg.id, msg);
+      break;
+    case 'ww-tutorial-ready':
+      if (game && game.kind === 'werewolf' && msg.id === game.hostId) wwApplyTutorialReady(msg);
       break;
     case 'ww-acted': {
       var wwEl = $('wwActed');
