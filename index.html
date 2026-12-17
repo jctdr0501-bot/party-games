@@ -2929,6 +2929,208 @@
     body:not(.display):has(#scoreboard.show) #lobby { padding-top: calc(150px + env(safe-area-inset-top, 0px)); }
     body.manyPlayers:not(.display):has(#scoreboard.show) #lobby { padding-top: calc(210px + env(safe-area-inset-top, 0px)); }
   }
+
+  /* v102: ♥️ 紙牌心臟病 — real playing card, fly/flip/feint/collect */
+  .heartsWrap { position: relative; }
+  .heartsStage { position: relative; display: grid; grid-template-columns: 82px 1fr 82px;
+    align-items: center; gap: 6px; max-width: 560px; margin: 2px auto 8px; min-height: 172px; }
+  .heartsSay, .heartsCenterInfo { text-align: center; }
+  .heartsSayLabel, .heartsCenterLabel { font-size: 12px; font-weight: 900; letter-spacing: .12em;
+    color: rgba(208,224,255,.85); }
+  .heartsSayNum { font-size: 58px; line-height: 1.05; font-weight: 900; color: #ffe9a3;
+    text-shadow: 0 0 26px rgba(255,190,70,.65), 0 4px 14px rgba(0,0,0,.6); }
+  .heartsSayNext { font-size: 12.5px; font-weight: 800; color: rgba(208,224,255,.9); }
+  .heartsCenterNum { font-size: 40px; line-height: 1.1; font-weight: 900; color: #7de7ff;
+    text-shadow: 0 0 20px rgba(0,209,255,.55); }
+  .heartsCenterSub { font-size: 12px; font-weight: 800; color: rgba(208,224,255,.9); line-height: 1.5; }
+  .heartsCardSlot { position: relative; display: flex; justify-content: center; perspective: 900px; }
+  .hCardWrap { position: relative; width: 118px; height: 165px; }
+  .hCardWrap.stack2::before, .hCardWrap.stack3::before, .hCardWrap.stack3::after {
+    content: ''; position: absolute; inset: 0; border-radius: 14px;
+    background: linear-gradient(160deg, #fffdf6, #e8e2d2);
+    border: 1px solid rgba(30,30,60,.35); box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .hCardWrap.stack2::before { transform: translate(5px, 5px) rotate(2deg); }
+  .hCardWrap.stack3::before { transform: translate(6px, 6px) rotate(2.5deg); }
+  .hCardWrap.stack3::after { transform: translate(-5px, 4px) rotate(-2deg); }
+  .hCard { position: absolute; inset: 0; border-radius: 14px; z-index: 2;
+    background: linear-gradient(160deg, #ffffff 0%, #fdfaf2 55%, #f1ead9 100%);
+    border: 1px solid rgba(30,30,60,.4);
+    box-shadow: 0 14px 30px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.9),
+      inset 0 -14px 24px rgba(190,175,140,.18);
+    font-family: Georgia, 'Times New Roman', 'PingFang TC', serif; }
+  .hCard.red { color: #d21f3c; } .hCard.black { color: #1b1e2e; }
+  .hCard.matchGlow { box-shadow: 0 0 0 3px #ffd76a, 0 0 34px rgba(255,190,70,.9),
+    0 14px 30px rgba(0,0,0,.55); animation: heartsMatchPulse .5s ease-in-out infinite alternate; }
+  @keyframes heartsMatchPulse { from { transform: scale(1); } to { transform: scale(1.045); } }
+  .hCardEmpty { display: flex; align-items: center; justify-content: center; text-align: center;
+    color: rgba(208,224,255,.85); font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1.6;
+    background: rgba(16,20,54,.55); border: 2px dashed rgba(150,170,255,.5); box-shadow: none; }
+  .hCorner { position: absolute; width: 30px; text-align: center; line-height: .92; font-weight: 900; }
+  .hCorner .hRank { display: block; font-size: 23px; letter-spacing: -.02em; }
+  .hCorner .hSuit { display: block; font-size: 19px; }
+  .hCorner.tl { top: 7px; left: 6px; }
+  .hCorner.br { bottom: 7px; right: 6px; transform: rotate(180deg); }
+  .hPips { position: absolute; inset: 16px 26px; }
+  .hPip { position: absolute; transform: translate(-50%, -50%); font-size: 27px; line-height: 1; }
+  .hPip.flip { transform: translate(-50%, -50%) rotate(180deg); }
+  .hPip.ace { font-size: 68px; }
+  .hFaceArt { position: absolute; inset: 24px 30px; border: 2px solid currentColor; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: linear-gradient(170deg, rgba(255,215,106,.20), rgba(255,110,199,.10) 55%, rgba(0,209,255,.12)); }
+  .hFaceArt .hFaceLetter { font-size: 62px; line-height: 1; font-weight: 900; }
+  .hFaceArt .hFaceSuit { font-size: 34px; line-height: 1; }
+  .hFaceArt .hFaceCrown { font-size: 20px; line-height: 1; }
+  .hCardBack { position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, transparent 6px 12px),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.16) 0 6px, transparent 6px 12px),
+      linear-gradient(160deg, #b3122e, #6d0a24);
+    border: 1px solid rgba(60,0,16,.6);
+    box-shadow: inset 0 0 0 6px #fdfaf2, inset 0 0 0 8px rgba(179,18,46,.75),
+      0 14px 30px rgba(0,0,0,.55); }
+  .hCardBack::after { content: '♥'; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; font-size: 44px; color: rgba(255,255,255,.85);
+    text-shadow: 0 3px 10px rgba(0,0,0,.5); }
+  .heartsBanner { min-height: 26px; font-size: 16px; font-weight: 900; color: #ffe9a3;
+    text-shadow: 0 2px 10px rgba(0,0,0,.6); margin: 0 auto 6px; max-width: 560px; }
+  .heartsBanner.match { color: #ff8fa3; font-size: 19px; }
+  .heartsActions { display: flex; gap: 10px; max-width: 560px; margin: 0 auto 8px; }
+  #panel .pBtn.heartsFlip { flex: 1 1 0; min-height: 64px; font-size: 19px; font-weight: 900; }
+  #panel .pBtn.heartsSlap { flex: 1.35 1 0; min-height: 72px; font-size: 26px; font-weight: 900;
+    color: #fff; border: none; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    background: linear-gradient(160deg, #ff4d5e, #a3122a);
+    box-shadow: 0 10px 28px rgba(255,45,85,.5); }
+  #panel .pBtn.heartsSlap.match { animation: heartsSlapPulse .42s ease-in-out infinite alternate; }
+  @keyframes heartsSlapPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+  body.manyPlayers #panel .pBtn.heartsFlip { min-height: 64px; font-size: 17px; }
+  body.manyPlayers #panel .pBtn.heartsSlap { min-height: 72px; font-size: 24px; }
+  body.display .heartsActions { display: none; }
+  .heartsList { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+    gap: 5px; max-width: 640px; margin: 0 auto 8px; text-align: left; }
+  .heartsChip { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0;
+    padding: 5px 7px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    background: rgba(255,255,255,.07); border: 1.5px solid rgba(150,170,255,.28); }
+  .heartsChip .hChipName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .heartsChip .hChipCount { flex: none; color: #ffd76a; font-weight: 900; }
+  .heartsChip.turn { border-color: #ffd76a; background: rgba(255,190,70,.20);
+    box-shadow: 0 0 14px rgba(255,190,70,.45); }
+  .heartsChip.collector { border-color: #ff6a7a; background: rgba(200,31,60,.28); }
+  .heartsChip.slapped { border-color: #4dff9d; }
+  .heartsChip .hSlapOrder { position: absolute; top: -7px; right: -5px; min-width: 19px; height: 19px;
+    border-radius: 999px; background: #18c964; color: #fff; font-size: 11.5px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; padding: 0 4px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.5); z-index: 3; }
+  .heartsChip.feinting { animation: heartsChipShake .16s ease-in-out infinite alternate; }
+  @keyframes heartsChipShake { from { transform: translateX(-2px) rotate(-1.2deg); }
+    to { transform: translateX(2px) rotate(1.2deg); } }
+  .hFeint { position: absolute; left: 50%; top: 44%; z-index: 6; pointer-events: none;
+    font-size: 62px; line-height: 1; transform: translate(-50%, -50%);
+    filter: drop-shadow(0 16px 14px rgba(0,0,0,.65));
+    animation: heartsFeintHand .62s ease-in-out both; }
+  @keyframes heartsFeintHand {
+    0% { transform: translate(-38%, -118%) rotate(-14deg) scale(1.15); opacity: 0; }
+    28% { transform: translate(-50%, -62%) rotate(4deg) scale(1); opacity: 1; }
+    46% { transform: translate(-50%, -50%) rotate(-3deg) scale(.94); opacity: 1; }
+    62% { transform: translate(-52%, -66%) rotate(6deg) scale(1.02); opacity: 1; }
+    100% { transform: translate(-62%, -122%) rotate(-16deg) scale(1.12); opacity: 0; } }
+  .hFeintBack { position: absolute; left: 50%; top: 50%; width: 74px; height: 104px; z-index: 5;
+    margin: -52px 0 0 -37px; pointer-events: none;
+    animation: heartsFeintBack .62s ease-in-out both; }
+  @keyframes heartsFeintBack {
+    0%, 100% { transform: translateY(-34px) rotate(-7deg); opacity: 0; }
+    30% { transform: translateY(-8px) rotate(4deg); opacity: 1; }
+    48% { transform: translateY(2px) rotate(-3deg); opacity: 1; }
+    66% { transform: translateY(-12px) rotate(5deg); opacity: 1; } }
+  .hFly { position: absolute; z-index: 8; pointer-events: none; perspective: 900px; will-change: transform; }
+  .hFlyInner { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+  .hFlyFace, .hFlyBackFace { position: absolute; inset: 0;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .hFlyFace { transform: rotateY(180deg); }
+  .hFlyFace .hCard, .hFlyBackFace .hCardBack { position: absolute; inset: 0; }
+  .hCollectFly { position: absolute; z-index: 8; pointer-events: none; will-change: transform, opacity; }
+  .hCollectFly .hCardBack { position: absolute; inset: 0; }
+  .hCollectFly i { position: absolute; inset: 0; border-radius: 14px;
+    background: linear-gradient(160deg, #fffdf6, #e8e2d2); border: 1px solid rgba(30,30,60,.35); }
+  .hCollectFly i:nth-child(1) { transform: translate(7px, 6px) rotate(4deg); }
+  .hCollectFly i:nth-child(2) { transform: translate(-6px, 5px) rotate(-4deg); }
+  body.display .heartsStage { grid-template-columns: 150px 1fr 150px; min-height: 252px; max-width: 760px; }
+  body.display .hCardWrap { width: 168px; height: 235px; }
+  body.display .hCard { border-radius: 18px; }
+  body.display .hCorner { width: 42px; }
+  body.display .hCorner .hRank { font-size: 33px; }
+  body.display .hCorner .hSuit { font-size: 27px; }
+  body.display .hCorner.tl { top: 10px; left: 9px; }
+  body.display .hCorner.br { bottom: 10px; right: 9px; }
+  body.display .hPips { inset: 24px 38px; }
+  body.display .hPip { font-size: 39px; }
+  body.display .hPip.ace { font-size: 98px; }
+  body.display .hFaceArt { inset: 34px 42px; }
+  body.display .hFaceArt .hFaceLetter { font-size: 90px; }
+  body.display .hFaceArt .hFaceSuit { font-size: 50px; }
+  body.display .heartsSayNum { font-size: 88px; }
+  body.display .heartsSayLabel, body.display .heartsCenterLabel { font-size: 17px; }
+  body.display .heartsSayNext, body.display .heartsCenterSub { font-size: 17px; }
+  body.display .heartsCenterNum { font-size: 60px; }
+  body.display .heartsBanner { font-size: 24px; min-height: 36px; max-width: 760px; }
+  body.display .heartsBanner.match { font-size: 30px; }
+  body.display .heartsList { grid-template-columns: repeat(5, 1fr); max-width: 820px; gap: 7px; }
+  body.display .heartsChip { font-size: 17px; padding: 7px 10px; }
+  body.display .hFeint { font-size: 92px; }
+  @media (max-width: 640px) {
+    .heartsStage { grid-template-columns: 70px 1fr 70px; min-height: 166px; }
+    .heartsSayNum { font-size: 50px; }
+    .heartsCenterNum { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hCard.matchGlow, #panel .pBtn.heartsSlap.match, .heartsChip.feinting,
+    .hFeint, .hFeintBack { animation: none !important; }
+    .hFeint, .hFeintBack { opacity: .85; }
+  }
+  /* v102 hearts fit: 25 chips in 5 phone columns / 7 projector columns,
+     landscape projector shrinks stage+list so panel fits above the feed */
+  .heartsList { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+  body.manyPlayers:not(.display) .heartsChip { font-size: 11px; padding: 4px 5px; gap: 3px; }
+  body.display .heartsList { grid-template-columns: repeat(7, 1fr); }
+  @media (orientation: landscape) {
+    body.display .heartsStage { min-height: calc(196px * var(--ds, 1)); }
+    body.display .hCardWrap { width: calc(132px * var(--ds, 1)); height: calc(185px * var(--ds, 1)); }
+    body.display .heartsSayNum { font-size: calc(72px * var(--ds, 1)); }
+    body.display .heartsCenterNum { font-size: calc(48px * var(--ds, 1)); }
+    body.display .heartsBanner { font-size: calc(20px * var(--ds, 1)); min-height: calc(30px * var(--ds, 1)); }
+    body.display .heartsChip { font-size: calc(14px * var(--ds, 1)); padding: calc(5px * var(--ds, 1)) calc(8px * var(--ds, 1)); }
+    body.display .hPip { font-size: calc(33px * var(--ds, 1)); }
+    body.display .hPip.ace { font-size: calc(82px * var(--ds, 1)); }
+    body.display .hFaceArt .hFaceLetter { font-size: calc(76px * var(--ds, 1)); }
+  }
+  /* v102: projector music bar is a real toggle control */
+  body.display #ytBar.show { pointer-events: auto; cursor: pointer; z-index: 58; }
+  body.display #ytBar.show #ytMeta { pointer-events: none; }
+  body.display #ytBar.show #ytNext { pointer-events: auto; }
+
+  /* v103 priority layout fixes: projector arrow/werewolf fit, quiz
+     25-player lists capped, rps picks keep a real tap size even when
+     manyPlayers generic pBtn rules shrink everything else. */
+  body.display #panel .arrowBig { font-size: calc(92px * var(--ds, 1)); line-height: 1.05; margin: 0 0 calc(4px * var(--ds, 1)); }
+  body.display #panel .arrowPad { grid-template-columns: repeat(3, calc(64px * var(--ds, 1))); gap: calc(7px * var(--ds, 1)); margin: calc(4px * var(--ds, 1)) auto calc(8px * var(--ds, 1)); }
+  body.display #panel .arrowBtn { width: calc(64px * var(--ds, 1)); height: calc(64px * var(--ds, 1)); font-size: calc(38px * var(--ds, 1)); }
+  body.display #panel #arrowList { max-height: calc(150px * var(--ds, 1)); overflow: hidden; }
+  body.display.manyPlayers #panel .arrowBig { font-size: calc(72px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .arrowPad { grid-template-columns: repeat(3, calc(54px * var(--ds, 1))); }
+  body.display.manyPlayers #panel .arrowBtn { width: calc(54px * var(--ds, 1)); height: calc(54px * var(--ds, 1)); font-size: calc(32px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .wwHead { font-size: calc(22px * var(--ds, 1)); margin-bottom: calc(2px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .wwSub { font-size: calc(13px * var(--ds, 1)); line-height: 1.35; }
+  body.display.manyPlayers #panel .wwOpts { grid-template-columns: repeat(5, 1fr); gap: calc(4px * var(--ds, 1)); max-height: none; overflow: visible; }
+  body.display.manyPlayers #panel .wwOpts .pBtn { min-height: calc(30px * var(--ds, 1)); padding: calc(3px * var(--ds, 1)); font-size: calc(13px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .wwTally { margin-top: calc(5px * var(--ds, 1)); max-width: none; }
+  body.display.manyPlayers #panel .wwTallyGrid { grid-template-columns: repeat(5, 1fr); gap: calc(3px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .wwTallyChip { font-size: calc(11.5px * var(--ds, 1)); padding: calc(2px * var(--ds, 1)) calc(6px * var(--ds, 1)); }
+  body.manyPlayers #panel #quizWho { max-height: 3.4em; overflow-y: auto; }
+  body.manyPlayers #panel .quizRank { max-height: 24dvh; overflow-y: auto; }
+  body.display.manyPlayers #panel .quizRank { max-height: calc(170px * var(--ds, 1)); overflow: hidden; }
+  #panel .pBtn.rpsPick { min-height: 92px; font-size: 44px; }
+  body.manyPlayers:not(.display) #panel .pBtn.rpsPick { min-height: 72px; font-size: 38px; }
+  body.display #panel .pBtn.rpsPick { min-height: calc(96px * var(--ds, 1)); font-size: calc(52px * var(--ds, 1)); }
+  body.display.manyPlayers #panel .pBtn.rpsPick { min-height: calc(76px * var(--ds, 1)); font-size: calc(44px * var(--ds, 1)); }
 </style>
 </head>
 <body>
@@ -2958,7 +3160,7 @@
   <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後倒數 30 秒讓大家加入，時間到從有人選的遊戲中選票數最高者，平票隨機抽。</p>
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
-    <button class="toolPill" id="projBtn" type="button">📽️ 投影模式</button>
+    <button class="toolPill" id="projBtn" type="button">🔗 分享遊戲連結</button>
     <button class="toolPill" id="ytRemoteBtn" type="button">▶ 播放投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
@@ -3036,7 +3238,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v100 · 2026-12-17</div>
+<div id="version">v104 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3107,6 +3309,7 @@ var GAMES = [
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
+  { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13，牌面相同全員搶拍，拍最慢/沒拍/拍錯收走中央牌，先出完牌贏（至少 2 人）' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -3218,11 +3421,7 @@ function startPhaseWatchdog() {
     } else if (game.kind === 'reaction' && reactState) {
       if (!reactState.resolved && reactState.round > 0 && reactState.greenLocal &&
           now > reactState.greenLocal + 4800) {
-        if ((reactState.claims || []).length) hostResolveReact(reactState.round);
-        else {
-          reactState.resolved = true; reactState.resultAt = now;
-          showToast('這回合沒人得分', 1800);
-        }
+        hostResolveReact(reactState.round); /* v103 winner or no-score, always broadcast */
       } else if (reactState.resolved && reactState.resultAt && now - reactState.resultAt > 3200) {
         reactState.resultAt = 0; reactNextRound();
       }
@@ -3264,6 +3463,8 @@ function startPhaseWatchdog() {
           now - diceState.revealAt > 9300) {
         diceState.revealAt = 0; hostJudgeLiar();
       }
+    } else if (game.kind === 'hearts' && heartsState && !heartsState.ended) {
+      heartsTick();
     }
   }, 250);
 }
@@ -3291,6 +3492,39 @@ function allPlayerIds() {
   return ids;
 }
 function playerCount() { return allPlayerIds().length; }
+/* v101: organizer = earliest-joined human player (display/bots excluded);
+   lobby music/voice/settings controls are organizer-only. */
+function organizerId() {
+  var cand = [];
+  if (!isDisplay) cand.push({ id: myId, joined: joinedAt || 0 });
+  peers.forEach(function (peer, id) {
+    if (!peer.display && !peer.bot && String(id).indexOf('bot-') !== 0) {
+      cand.push({ id: id, joined: peer.joined || 0 });
+    }
+  });
+  cand.sort(function (a, b) {
+    return (a.joined - b.joined) || String(a.id).localeCompare(String(b.id));
+  });
+  return cand.length ? cand[0].id : null;
+}
+function isOrganizerId(id) { return !!id && organizerId() === id; }
+function amOrganizer() { return !isDisplay && isOrganizerId(myId); }
+function updateOrganizerControls() {
+  var show = amOrganizer();
+  ['ytRemoteBtn', 'ytRemoteNextBtn', 'wwVoiceBtn', 'settingsBtn'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.style.display = show ? '' : 'none';
+  });
+  if (!show) {
+    var panel = $('settingsPanel');
+    if (panel) panel.classList.remove('show');
+    var btn = $('settingsBtn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  var pt = $('pauseYtToggle'), pn = $('pauseYtNext');
+  if (pt) pt.style.display = show ? '' : 'none';
+  if (pn) pn.style.display = show ? '' : 'none';
+}
 function presentPlayers() {
   if (!game) return allPlayerIds();
   return game.players.filter(function (id) { return id === myId || peers.has(id); });
@@ -3534,6 +3768,25 @@ function feedFromMessage(msg) {
       break;
     }
     case 'memory-end': addFeed('🃏 記憶翻牌全部配完！', null, 'meme:' + Date.now()); break;
+    case 'hearts-state': {
+      var hev = msg.event;
+      if (hev && hev.seq) {
+        var hText = null;
+        if (hev.kind === 'flip') hText = '♥️ ' + feedName(hev.by) + ' 翻出 ' +
+          heartsCardLabel(hev.card) + '（唸 ' + hev.say + '）' +
+          (hev.match ? '，相同！全員搶拍' : '');
+        else if (hev.kind === 'feint') hText = '😱 ' + feedName(hev.by) + ' 假動作嚇人';
+        else if (hev.kind === 'slap') hText = '✋ ' + feedName(hev.by) + ' 拍了（第 ' + hev.order + ' 個）';
+        else if (hev.kind === 'collect') hText = '🫳 ' + feedName(hev.by) +
+          (hev.reason === 'wrong' ? ' 拍錯' : hev.reason === 'timeout' ? ' 沒拍到' : ' 拍最慢') +
+          '，收走中央 ' + hev.n + ' 張';
+        else if (hev.kind === 'start') hText = '♥️ 紙牌心臟病開始，輪到 ' + feedName(hev.by) + ' 先翻';
+        if (hText) feedStateOnce('hearts', hev.seq + ':' + hev.kind, hText, hev.by);
+      }
+      break;
+    }
+    case 'hearts-end': addFeed('♥️ 紙牌心臟病結束，' + feedName(msg.winner) + ' 獲勝',
+      msg.winner, 'heartse:' + msg.seq); break;
     case 'ww-state': {
       var phaseNames = { voiceWait: '等待開啟語音', tutorial: '角色教學', role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
         witch: '女巫階段', guard: '守衛階段', dawn: '天亮公布', speech: '發言階段',
@@ -4146,7 +4399,7 @@ function initGame(kind, hostId, seed, players, opts) {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
     undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace,
-    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory 
+    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts 
   };
   requestClockSync(hostId);
   startPhaseWatchdog(); /* v83 */
@@ -4191,7 +4444,7 @@ function toLobby(remote, selfOnly) {
   voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
   raceState = null;
-  trafficState = moleState = bombState = arrowState = memState = null;
+  trafficState = moleState = bombState = arrowState = memState = heartsState = null;
   wwState = null;
   demoMode = false;
   checkMode = false; /* checkAdvance re-enters via initGame(check:true) */
@@ -4676,7 +4929,7 @@ function showQuizReveal(round, results) {
     '<div class="bigWord">✅ ' + esc(correctText) + '</div>' +
     '<div class="pSub">' + fastHtml + '<br>' + esc(myHtml) + '</div>' +
     '<div class="pTitle">🏆 目前排行榜</div>' +
-    '<div class="rankList">' + topRows + '</div>' +
+    '<div class="rankList quizRank">' + topRows + '</div>' +
     (isDisplay ? '' : lobbyBtnHtml()));
   bindLobbyBtn();
   if (!isDisplay && mine && mine.points > 0 && !quizState.scored) {
@@ -5112,10 +5365,7 @@ function reactNextRound() {
   var reactRoundAt = reactState.round;
   after(greenAt - Date.now() + 4000, function () {
     if (game && game.kind === 'reaction' && reactState && reactState.round === reactRoundAt && !reactState.resolved) {
-      reactState.resolved = true;
-      reactState.resultAt = Date.now();
-      showToast('這回合沒人得分', 1800);
-      after(2200, reactNextRound);
+      hostResolveReact(reactRoundAt); /* v103 broadcast no-score result to every screen */
     }
   });
 }
@@ -5217,7 +5467,7 @@ function reactMaybeAllOut() {
 function registerReactClaim(round, claimantId, elapsed) {
   if (!game || game.kind !== 'reaction' || !reactState || reactState.round !== round || reactState.resolved) return;
   if (game.players.indexOf(claimantId) < 0) return;
-  elapsed = Math.round(elapsed);
+  elapsed = Math.max(80, Math.round(elapsed)); /* v103 human reaction floor: forged 0ms cannot win */
   if (reactState.out[claimantId] || !isFinite(elapsed) || elapsed < 0 || elapsed > 4500) return;
   if (!reactState.claims.some(function (c) { return c.id === claimantId; }))
     reactState.claims.push({ id: claimantId, elapsed: elapsed });
@@ -6151,7 +6401,7 @@ function hostBeginLiarBidding() {
 }
 function liarNextTeam(fromTeam, needPresent) {
   var n = diceState.teams.length;
-  for (var i = 1; i <= n; i++) {
+  for (var i = 1; i < n; i++) { /* v103 never wrap back to the same team (self-play) */
     var t = (fromTeam + i) % n;
     if (!liarTeamActive(t)) continue;
     if (needPresent && !liarTeamPresentMembers(t).length) continue;
@@ -6172,6 +6422,7 @@ function scheduleLiarTurnTimeout() {
   });
 }
 function hostAdvanceLiarTurn(skipOffline) {
+  if (liarActiveTeams().length < 2 || liarPresentTeamCount() < 2) { hostEndLiarRoundNoBid(); return; }
   if (skipOffline && !diceState.bid) {
     /* consecutive no-bid skips: a full circle of present teams (or
        only one team present) ends the round, nobody scores */
@@ -6195,6 +6446,7 @@ function processLiarBid(by, qty, face) {
   if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
   if (diceState.phase !== 'bid' || paused) return;
   if (!liarIsParticipant(by) || liarTeamOf(by) !== diceState.turnTeam) return;
+  if (liarActiveTeams().length < 2 || liarPresentTeamCount() < 2) { hostEndLiarRoundNoBid(); return; }
   qty = qty | 0; face = face | 0;
   if (!liarIsLegalBid(qty, face, diceState.bid, liarTotalDice())) return;
   diceState.bid = { qty: qty, face: face, by: by, team: diceState.turnTeam };
@@ -6207,6 +6459,7 @@ function processLiarChallenge(by, auto) {
   if (!game || game.kind !== 'dice' || game.hostId !== myId || !diceState || diceState.ended) return;
   if (diceState.phase !== 'bid' || !diceState.bid) return;
   if (!liarIsParticipant(by) || liarTeamOf(by) !== diceState.turnTeam) return;
+  if (liarActiveTeams().length < 2 || liarPresentTeamCount() < 2) { hostEndLiarRoundNoBid(); return; }
   if (paused && !auto) { diceState.pendingChallenge = by; return; }
   if (paused) return; /* auto timers are frozen by after()/liarTick */
   diceState.pendingChallenge = null;
@@ -8398,7 +8651,7 @@ function showRaceEnd(progress, order, finishElapsed, itemsUsed) {
 var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
 var memSeenCards = {}; /* idx -> symbol, only cards actually flipped open */
 function clearNewGameTicks() {
-  [trafficState, moleState, memState, diceState, wwState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState, wwState, heartsState].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -10337,6 +10590,828 @@ function showMemEnd(msg) {
 }
 
 
+/* ================= ♥️ 紙牌心臟病 (v102) =================
+   Host-authoritative: only the host holds the actual piles/center cards.
+   hearts-state broadcasts PUBLIC state only (top card, counts, say number,
+   turn, slap order, event) -- unflipped cards never leave the host.
+   Deal: 52 shuffled, floor(52/n) each, remainder face-down at center bottom.
+   Say 1..13 cycling; rank == say -> everyone slaps (3s), slowest collects
+   the whole center pile; no-slap collects (first missing in say order,
+   starting at the flipper); wrong slap collects immediately. Collector's
+   next player flips next, say restarts at 1. Empty pile (outside a pending
+   slap) wins; flip cap by player count ends by fewest remaining.
+   ~18% of flips are preceded by a feint (hand shadow + card-back shake,
+   0.4-0.8s) before the card is revealed; it never changes the say number
+   or the match judgement. Takeover: the new host rebuilds piles from the
+   public counts + top card by reshuffling every non-top card (counts and
+   center size preserved; a card seen earlier in the center may reappear). */
+var heartsState = null;
+var HEARTS_SUITS = ['♠', '♥', '♦', '♣'];
+var HEARTS_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+function heartsCapFor(n) { return n <= 6 ? 150 : (n <= 15 ? 200 : 250); }
+function heartsRank(card) { return (card % 13) + 1; }
+function heartsSuit(card) { return Math.floor(card / 13); }
+function heartsCardLabel(card) {
+  if (card == null || card < 0 || card > 51) return '🂠';
+  return HEARTS_SUITS[heartsSuit(card)] + HEARTS_RANKS[heartsRank(card) - 1];
+}
+function heartsDealCounts(n) {
+  var per = Math.floor(52 / Math.max(1, n));
+  return { per: per, center: 52 - per * n };
+}
+function newHeartsState() {
+  var n = game.players.length;
+  var deal = heartsDealCounts(n);
+  var st = { phase: 'wait', seq: 0, turnSeq: 0, topSeq: 0, eventSeq: 0,
+    turnIdx: 0, sayNext: 1, lastSay: 0, lastFlipper: null, topCard: null,
+    centerCount: deal.center, counts: {}, flips: 0, cap: heartsCapFor(n),
+    slapOrder: [], slapParticipants: [], slapDeadlineAt: 0,
+    event: null, left: {}, ended: false, scored: false, tick: null,
+    hostPiles: null, hostCenter: null, pendingEnd: null, winner: null,
+    endReason: null, phaseDeadlineAt: 0, turnSince: Date.now(),
+    lastAnimatedEvent: 0, sentFlipSeq: -1, sentSlapSeq: -1 };
+  game.players.forEach(function (id) { st.counts[id] = deal.per; });
+  return st;
+}
+function heartsTurnId() {
+  if (!heartsState || !game.players.length) return null;
+  var n = game.players.length;
+  return game.players[((heartsState.turnIdx % n) + n) % n];
+}
+function heartsPresentPlayers() {
+  return presentPlayers().filter(function (id) {
+    return !(heartsState && heartsState.left && heartsState.left[id]);
+  });
+}
+function heartsHostDeal() {
+  var rnd = mulberry32((game.seed ^ 0x68656172) | 0);
+  var deck = [];
+  for (var i = 0; i < 52; i++) deck.push(i);
+  deck = shuffled(deck, rnd);
+  var n = game.players.length;
+  var deal = heartsDealCounts(n);
+  heartsState.hostCenter = deck.slice(0, deal.center);
+  heartsState.hostPiles = {};
+  game.players.forEach(function (id, idx) {
+    var pile = [];
+    for (var k = 0; k < deal.per; k++) pile.push(deck[deal.center + k * n + idx]);
+    heartsState.hostPiles[id] = pile;
+    heartsState.counts[id] = pile.length;
+  });
+  heartsState.centerCount = heartsState.hostCenter.length;
+}
+function heartsSyncCountsFromHost() {
+  if (!heartsState.hostPiles) return;
+  game.players.forEach(function (id) {
+    heartsState.counts[id] = (heartsState.hostPiles[id] || []).length;
+  });
+  heartsState.centerCount = (heartsState.hostCenter || []).length;
+  heartsState.topCard = heartsState.hostCenter && heartsState.hostCenter.length
+    ? heartsState.hostCenter[heartsState.hostCenter.length - 1] : null;
+}
+/* Takeover rebuild: public counts + center size + top card are preserved;
+   every other card is reshuffled into piles/center-bottom. */
+function heartsRebuildHostPiles() {
+  var st = heartsState;
+  var rnd = mulberry32((game.seed ^ 0x74616b65 ^ (st.flips * 7919) ^ st.seq) | 0);
+  var deck = [];
+  for (var i = 0; i < 52; i++) if (i !== st.topCard) deck.push(i);
+  deck = shuffled(deck, rnd);
+  var pos = 0;
+  st.hostPiles = {};
+  game.players.forEach(function (id) {
+    var c = clamp(st.counts[id] | 0, 0, 52);
+    st.hostPiles[id] = deck.slice(pos, pos + c);
+    pos += c;
+  });
+  var centerN = clamp(st.centerCount | 0, 0, 52);
+  var filler = deck.slice(pos, pos + Math.max(0, centerN - (st.topCard != null ? 1 : 0)));
+  st.hostCenter = filler.concat(st.topCard != null && centerN > 0 ? [st.topCard] : []);
+  heartsSyncCountsFromHost();
+}
+function heartsEvent(kind, by, extra) {
+  heartsState.eventSeq = (heartsState.eventSeq | 0) + 1;
+  var ev = { seq: heartsState.eventSeq, kind: kind, by: by || null };
+  if (extra) Object.keys(extra).forEach(function (k) { ev[k] = extra[k]; });
+  heartsState.event = ev;
+  return ev;
+}
+function heartsPublicState() {
+  var st = heartsState;
+  return { phase: st.phase, seq: st.seq | 0, turnSeq: st.turnSeq | 0,
+    topSeq: st.topSeq | 0, turnIdx: st.turnIdx | 0, sayNext: st.sayNext,
+    lastSay: st.lastSay, lastFlipper: st.lastFlipper, topCard: st.topCard,
+    centerCount: st.centerCount, counts: Object.assign({}, st.counts),
+    flips: st.flips, cap: st.cap, slapOrder: st.slapOrder.slice(),
+    slapParticipants: st.slapParticipants.slice(),
+    slapRemainMs: st.phase === 'slap'
+      ? Math.max(0, Math.round(st.slapDeadlineAt - performance.now())) : 0,
+    event: st.event ? Object.assign({}, st.event) : null,
+    leftIds: Object.keys(st.left || {}), ended: !!st.ended,
+    winner: st.winner, endReason: st.endReason };
+}
+function broadcastHeartsState() {
+  heartsState.seq = (heartsState.seq | 0) + 1;
+  var msg = heartsPublicState();
+  msg.type = 'hearts-state';
+  broadcast(msg);
+  applyHeartsState(msg);
+}
+function heartsSanitizeEvent(ev) {
+  if (!ev || typeof ev !== 'object') return null;
+  var kinds = { start: 1, flip: 1, feint: 1, slap: 1, collect: 1, skip: 1, end: 1 };
+  if (!kinds[ev.kind]) return null;
+  return { seq: ev.seq | 0, kind: ev.kind,
+    by: isGamePlayer(ev.by) ? ev.by : null,
+    card: (typeof ev.card === 'number' && ev.card >= 0 && ev.card <= 51) ? ev.card | 0 : null,
+    say: clamp(ev.say | 0, 0, 13), match: !!ev.match,
+    n: clamp(ev.n | 0, 0, 52), order: clamp(ev.order | 0, 0, 40),
+    reason: ['slowest', 'timeout', 'wrong', 'empty', 'cap'].indexOf(ev.reason) >= 0 ? ev.reason : null,
+    feintMs: clamp(ev.feintMs | 0, 0, 1200) };
+}
+function applyHeartsState(msg) {
+  if (!game || game.kind !== 'hearts') return;
+  if (!heartsState) heartsState = newHeartsState();
+  var st = heartsState;
+  if (st.ended && msg.phase !== 'done') return;
+  if (typeof msg.seq === 'number' && msg.seq < (st.seq | 0)) return;
+  if (typeof msg.seq === 'number') st.seq = Math.max(st.seq | 0, msg.seq | 0);
+  var phases = { wait: 1, play: 1, feint: 1, slap: 1, collect: 1, done: 1 };
+  st.phase = phases[msg.phase] ? msg.phase : 'play';
+  st.turnSeq = msg.turnSeq | 0;
+  st.topSeq = msg.topSeq | 0;
+  st.turnIdx = msg.turnIdx | 0;
+  st.sayNext = clamp(msg.sayNext | 0, 1, 13) || 1;
+  st.lastSay = clamp(msg.lastSay | 0, 0, 13);
+  st.lastFlipper = isGamePlayer(msg.lastFlipper) ? msg.lastFlipper : null;
+  st.topCard = (typeof msg.topCard === 'number' && msg.topCard >= 0 && msg.topCard <= 51)
+    ? msg.topCard | 0 : null;
+  st.centerCount = clamp(msg.centerCount | 0, 0, 52);
+  if (msg.counts) game.players.forEach(function (id) {
+    if (msg.counts[id] != null) st.counts[id] = clamp(Math.round(msg.counts[id]), 0, 52);
+  });
+  st.flips = clamp(msg.flips | 0, 0, 999);
+  st.cap = clamp(msg.cap | 0, 1, 999) || heartsCapFor(game.players.length);
+  st.slapOrder = (Array.isArray(msg.slapOrder) ? msg.slapOrder : [])
+    .filter(function (id, i, a) { return isGamePlayer(id) && a.indexOf(id) === i; });
+  st.slapParticipants = (Array.isArray(msg.slapParticipants) ? msg.slapParticipants : [])
+    .filter(function (id, i, a) { return isGamePlayer(id) && a.indexOf(id) === i; });
+  if (st.phase === 'slap') {
+    /* host keeps its original deadline; slap broadcasts must not extend it */
+    if (!(game.hostId === myId && st.slapDeadlineAt > performance.now())) {
+      st.slapDeadlineAt = performance.now() + clamp(msg.slapRemainMs || 0, 0, 3000);
+    }
+  } else st.slapDeadlineAt = 0;
+  var ev = heartsSanitizeEvent(msg.event);
+  if (ev && ev.seq >= (st.event ? st.event.seq : 0)) {
+    var isNewEvent = !st.event || ev.seq > st.event.seq;
+    st.event = ev;
+    st.eventSeq = Math.max(st.eventSeq | 0, ev.seq);
+    if (isNewEvent && !st.ended) {
+      if (ev.kind === 'flip') sfx(ev.match ? 'reveal' : 'click');
+      else if (ev.kind === 'slap') sfx('click');
+      else if (ev.kind === 'collect') sfx(ev.reason === 'wrong' ? 'wrong' : 'right');
+      else if (ev.kind === 'feint') sfx('count');
+    }
+  }
+  st.left = {};
+  (Array.isArray(msg.leftIds) ? msg.leftIds : []).forEach(function (id) {
+    if (isGamePlayer(id)) st.left[id] = 1;
+  });
+  if (msg.winner && isGamePlayer(msg.winner)) st.winner = msg.winner;
+  if (msg.endReason) st.endReason = msg.endReason;
+  showHeartsPanel();
+  if (!st.tick) st.tick = setInterval(heartsTick, 200);
+  heartsTick();
+}
+function startHearts() {
+  heartsState = newHeartsState();
+  if (game.hostId === myId) heartsHostDeal();
+  showHeartsPanel();
+  if (game.hostId === myId) after(1400, function () { hostStartHearts(); });
+}
+function hostStartHearts() {
+  if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+  if (heartsState.phase !== 'wait') return;
+  if (!heartsState.hostPiles) heartsHostDeal();
+  heartsState.phase = 'play';
+  heartsState.sayNext = 1;
+  heartsState.turnIdx = 0;
+  heartsAdvanceTurnToPlayable(0);
+  heartsState.turnSeq++;
+  heartsState.turnSince = Date.now();
+  heartsEvent('start', heartsTurnId());
+  broadcastHeartsState();
+  heartsScheduleTurnTimeout();
+}
+/* Move turnIdx forward (from current) to a present player with cards.
+   steps=0 checks the current slot first. Returns the chosen id or null. */
+function heartsAdvanceTurnToPlayable(steps) {
+  var st = heartsState, n = game.players.length;
+  var present = heartsPresentPlayers();
+  for (var i = 0; i < n; i++) {
+    if (i > 0 || steps > 0) st.turnIdx = (st.turnIdx + 1) % n;
+    var id = heartsTurnId();
+    if ((st.counts[id] || 0) > 0 && (!present.length || present.indexOf(id) >= 0)) return id;
+  }
+  return null;
+}
+function heartsScheduleTurnTimeout() {
+  if (!game || game.hostId !== myId || !heartsState) return;
+  var turnSeqAt = heartsState.turnSeq;
+  after(30000, function () {
+    if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+    if (heartsState.phase !== 'play' || heartsState.turnSeq !== turnSeqAt) return;
+    /* AFK flipper: host flips for them so the game cannot stall forever */
+    hostHeartsFlipNow(heartsTurnId());
+  });
+}
+function processHeartsFlip(by, turnSeq) {
+  if (paused) return;
+  if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+  var st = heartsState;
+  if (st.phase !== 'play' || by !== heartsTurnId()) return;
+  if ((turnSeq | 0) !== (st.turnSeq | 0)) return; /* stale / duplicate request */
+  if (!isGamePlayer(by) || st.left[by] || (st.counts[by] || 0) <= 0) return;
+  if (!st.hostPiles) heartsRebuildHostPiles();
+  /* feint: ~18% of flips pause 0.4-0.8s with a fake slap before reveal */
+  if (Math.random() < 0.18) {
+    var feintMs = 400 + Math.round(Math.random() * 400);
+    st.phase = 'feint';
+    st.turnSeq++;
+    st.phaseDeadlineAt = Date.now() + feintMs;
+    var ev = heartsEvent('feint', by, { feintMs: feintMs, say: st.sayNext });
+    broadcastHeartsState();
+    after(feintMs, function () {
+      if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+      if (heartsState.phase !== 'feint' || !heartsState.event || heartsState.event.seq !== ev.seq) return;
+      hostHeartsFlipNow(by);
+    });
+    return;
+  }
+  hostHeartsFlipNow(by);
+}
+function hostHeartsFlipNow(by) {
+  var st = heartsState;
+  if (!st || st.ended || (st.phase !== 'play' && st.phase !== 'feint')) return;
+  if (by !== heartsTurnId()) return;
+  if (!st.hostPiles) heartsRebuildHostPiles();
+  var pile = st.hostPiles[by] || [];
+  if (!pile.length) { heartsAdvanceTurnToPlayable(1); broadcastHeartsState(); return; }
+  var card = pile.shift();
+  st.hostCenter.push(card);
+  st.flips++;
+  st.lastSay = st.sayNext;
+  st.lastFlipper = by;
+  st.sayNext = (st.lastSay % 13) + 1;
+  st.topSeq++;
+  st.turnSeq++;
+  heartsSyncCountsFromHost();
+  var match = heartsRank(card) === st.lastSay;
+  heartsEvent('flip', by, { card: card, say: st.lastSay, match: match });
+  if (match) {
+    st.phase = 'slap';
+    st.slapOrder = [];
+    var present = heartsPresentPlayers();
+    st.slapParticipants = game.players.filter(function (id) {
+      return present.indexOf(id) >= 0;
+    });
+    if (!st.slapParticipants.length) st.slapParticipants = game.players.slice();
+    var slapMs = (typeof checkMode !== 'undefined' && checkMode) ? 1050 : 3000;
+    st.slapDeadlineAt = performance.now() + slapMs;
+    st.phaseDeadlineAt = Date.now() + slapMs;
+    var topSeqAt = st.topSeq;
+    broadcastHeartsState();
+    after(3000, function () {
+      if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+      if (heartsState.phase !== 'slap' || heartsState.topSeq !== topSeqAt) return;
+      hostResolveHeartsSlap('timeout');
+    });
+    return;
+  }
+  if ((st.counts[by] || 0) <= 0) {
+    st.phase = 'done';
+    st.pendingEnd = { winner: by, reason: 'empty' };
+    st.phaseDeadlineAt = Date.now() + 1100;
+    broadcastHeartsState();
+    after(1100, function () { hostEndHearts(); });
+    return;
+  }
+  if (st.flips >= st.cap) {
+    st.phase = 'done';
+    st.pendingEnd = { winner: heartsRanked()[0], reason: 'cap' };
+    st.phaseDeadlineAt = Date.now() + 1100;
+    broadcastHeartsState();
+    after(1100, function () { hostEndHearts(); });
+    return;
+  }
+  st.phase = 'play';
+  heartsAdvanceTurnToPlayable(1);
+  st.turnSince = Date.now();
+  broadcastHeartsState();
+  heartsScheduleTurnTimeout();
+}
+function processHeartsSlap(by, topSeq) {
+  if (paused) return;
+  if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+  var st = heartsState;
+  if (!isGamePlayer(by) || st.left[by]) return; /* spectators/display cannot slap */
+  if ((topSeq | 0) !== (st.topSeq | 0)) return; /* stale slap for an old top card */
+  if (st.phase === 'slap') {
+    if (st.slapParticipants.indexOf(by) < 0) return;
+    if (st.slapOrder.indexOf(by) >= 0) return;
+    if (performance.now() > st.slapDeadlineAt + 60) { hostResolveHeartsSlap('timeout'); return; }
+    st.slapOrder.push(by);
+    heartsEvent('slap', by, { order: st.slapOrder.length, card: st.topCard, say: st.lastSay });
+    var present = heartsPresentPlayers();
+    var remaining = st.slapParticipants.filter(function (id) {
+      return present.indexOf(id) >= 0 && st.slapOrder.indexOf(id) < 0;
+    });
+    if (!remaining.length) { hostResolveHeartsSlap('slowest'); return; }
+    broadcastHeartsState();
+    return;
+  }
+  if (st.phase === 'play' || st.phase === 'feint') {
+    if (st.centerCount <= 0 || st.topCard == null) return; /* nothing to collect */
+    if (heartsRank(st.topCard) === st.lastSay) return; /* match is judged in slap phase */
+    hostCollectHearts(by, 'wrong');
+  }
+}
+function hostResolveHeartsSlap(reason) {
+  var st = heartsState;
+  if (!st || st.phase !== 'slap' || st.ended) return;
+  var missing = st.slapParticipants.filter(function (id) {
+    return st.slapOrder.indexOf(id) < 0;
+  });
+  var collector, why;
+  if (missing.length) {
+    /* first missing in say order, starting at the flipper */
+    var n = game.players.length;
+    var startIdx = Math.max(0, game.players.indexOf(st.lastFlipper));
+    collector = missing[0];
+    for (var i = 0; i < n; i++) {
+      var cand = game.players[(startIdx + i) % n];
+      if (missing.indexOf(cand) >= 0) { collector = cand; break; }
+    }
+    why = 'timeout';
+  } else {
+    collector = st.slapOrder[st.slapOrder.length - 1];
+    why = 'slowest';
+  }
+  if (!collector) collector = st.lastFlipper || game.players[0];
+  hostCollectHearts(collector, why);
+}
+function hostCollectHearts(collector, reason) {
+  var st = heartsState;
+  if (!st || st.ended) return;
+  if (!st.hostPiles) heartsRebuildHostPiles();
+  var taken = st.hostCenter.slice();
+  if (!taken.length) return;
+  var top = st.topCard;
+  st.hostPiles[collector] = (st.hostPiles[collector] || []).concat(taken);
+  st.hostCenter = [];
+  heartsSyncCountsFromHost();
+  st.phase = 'collect';
+  st.sayNext = 1;
+  st.topSeq++; /* invalidate slaps aimed at the collected pile */
+  st.turnSeq++;
+  st.turnIdx = (game.players.indexOf(collector) + 1) % game.players.length;
+  heartsEvent('collect', collector, { n: taken.length, reason: reason, card: top, say: st.lastSay });
+  var zero = game.players.filter(function (id) {
+    return (st.counts[id] || 0) <= 0 && id !== collector;
+  });
+  if (zero.length) st.pendingEnd = { winner: zero[0], reason: 'empty' };
+  else if (st.flips >= st.cap) st.pendingEnd = { winner: heartsRanked()[0], reason: 'cap' };
+  else st.pendingEnd = null;
+  st.phaseDeadlineAt = Date.now() + 900;
+  broadcastHeartsState();
+  after(900, function () { hostAdvanceAfterCollect(); });
+}
+function hostAdvanceAfterCollect() {
+  var st = heartsState;
+  if (!game || game.kind !== 'hearts' || game.hostId !== myId || !st || st.ended) return;
+  if (st.phase !== 'collect') return;
+  if (st.pendingEnd) { hostEndHearts(); return; }
+  st.phase = 'play';
+  st.lastSay = 0;
+  st.sayNext = 1;
+  st.slapOrder = [];
+  st.slapParticipants = [];
+  heartsAdvanceTurnToPlayable(0);
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  broadcastHeartsState();
+  heartsScheduleTurnTimeout();
+}
+function heartsRanked() {
+  return game.players.slice().sort(function (a, b) {
+    return ((heartsState.counts[a] || 0) - (heartsState.counts[b] || 0)) ||
+      (game.players.indexOf(a) - game.players.indexOf(b));
+  });
+}
+function heartsValue(id) { return 10000 - (heartsState.counts[id] || 0) * 100; }
+function hostEndHearts() {
+  var st = heartsState;
+  if (!st || st.ended || !game || game.hostId !== myId) return;
+  st.ended = true;
+  st.phase = 'done';
+  if (st.tick) { clearInterval(st.tick); st.tick = null; }
+  var ranked = heartsRanked();
+  st.winner = (st.pendingEnd && st.pendingEnd.winner) || ranked[0];
+  st.endReason = (st.pendingEnd && st.pendingEnd.reason) || 'cap';
+  st.seq = (st.seq | 0) + 1;
+  var msg = { type: 'hearts-end', seq: st.seq, counts: Object.assign({}, st.counts),
+    centerCount: st.centerCount, flips: st.flips, cap: st.cap,
+    winner: st.winner, reason: st.endReason, topCard: st.topCard, lastSay: st.lastSay };
+  broadcast(msg);
+  showHeartsEnd(msg);
+}
+function showHeartsEnd(msg) {
+  if (!heartsState) heartsState = newHeartsState();
+  var st = heartsState;
+  if (typeof msg.seq === 'number' && msg.seq < (st.seq | 0) && !st.ended) return;
+  if (typeof msg.seq === 'number') st.seq = Math.max(st.seq | 0, msg.seq | 0);
+  st.ended = true;
+  st.phase = 'done';
+  if (st.tick) { clearInterval(st.tick); st.tick = null; }
+  if (msg.counts) game.players.forEach(function (id) {
+    if (msg.counts[id] != null) st.counts[id] = clamp(Math.round(msg.counts[id]), 0, 52);
+  });
+  st.centerCount = clamp(msg.centerCount | 0, 0, 52);
+  st.flips = clamp(msg.flips | 0, 0, 999);
+  st.cap = clamp(msg.cap | 0, 1, 999) || st.cap;
+  st.winner = isGamePlayer(msg.winner) ? msg.winner : heartsRanked()[0];
+  st.endReason = msg.reason || 'cap';
+  var ranked = heartsRanked();
+  if (ranked[0] !== st.winner) {
+    ranked = [st.winner].concat(ranked.filter(function (id) { return id !== st.winner; }));
+  }
+  var pts = tiePointsMap(ranked, heartsValue);
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) + ' — 剩 ' + (st.counts[id] || 0) + ' 張' +
+      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
+  }).join('');
+  if (!st.scored && !isDisplay && !amSpectator() && pts[myId] &&
+      !hasScored(scoredKeyFor('hearts'), myId)) {
+    st.scored = true;
+    addScore(pts[myId], scoredKeyFor('hearts'));
+  }
+  var head = st.endReason === 'empty'
+    ? '🏆 ' + esc(playerLabel(st.winner)) + ' 牌出完了！'
+    : '🏆 ' + esc(playerLabel(st.winner)) + ' 剩牌最少（翻牌上限 ' + st.cap + ' 張）';
+  showGameEndPanel('hearts', '♥️ 紙牌心臟病', head, rows);
+}
+function heartsTick() {
+  if (!game || game.kind !== 'hearts' || !heartsState || heartsState.ended || paused) return;
+  var st = heartsState;
+  if (st.phase === 'slap') {
+    var el = $('heartsSlapCount');
+    if (el) {
+      var remain = Math.max(0, st.slapDeadlineAt - performance.now());
+      el.textContent = (remain / 1000).toFixed(1);
+    }
+  }
+  if (game.hostId !== myId) return;
+  var now = Date.now();
+  if (st.phase === 'slap' && performance.now() > st.slapDeadlineAt + 250) {
+    hostResolveHeartsSlap('timeout');
+  } else if (st.phase === 'feint' && st.phaseDeadlineAt && now > st.phaseDeadlineAt + 900) {
+    hostHeartsFlipNow(heartsTurnId());
+  } else if (st.phase === 'collect' && st.phaseDeadlineAt && now > st.phaseDeadlineAt + 900) {
+    hostAdvanceAfterCollect();
+  } else if (st.phase === 'done' && st.pendingEnd && st.phaseDeadlineAt &&
+      now > st.phaseDeadlineAt + 900) {
+    hostEndHearts();
+  } else if (st.phase === 'play') {
+    var present = heartsPresentPlayers();
+    var turnId = heartsTurnId();
+    if (present.length > 1 && present.indexOf(turnId) < 0 &&
+        now - (st.turnSince || now) > 1500) {
+      var skipped = turnId;
+      heartsAdvanceTurnToPlayable(1);
+      st.turnSeq++;
+      st.turnSince = now;
+      heartsEvent('skip', skipped);
+      broadcastHeartsState();
+      heartsScheduleTurnTimeout();
+    }
+  }
+}
+function heartsHostCheckPresent() {
+  if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
+  var st = heartsState;
+  if (st.phase === 'slap') {
+    var present = heartsPresentPlayers();
+    st.slapParticipants = st.slapParticipants.filter(function (id) {
+      return present.indexOf(id) >= 0 || st.slapOrder.indexOf(id) >= 0;
+    });
+    var remaining = st.slapParticipants.filter(function (id) {
+      return st.slapOrder.indexOf(id) < 0;
+    });
+    if (!remaining.length && st.slapOrder.length) { hostResolveHeartsSlap('slowest'); return; }
+    broadcastHeartsState();
+  } else heartsTick();
+}
+function heartsResumeAsHost() {
+  var st = heartsState;
+  if (!st || st.ended) return;
+  heartsRebuildHostPiles();
+  if (st.phase === 'wait') { hostStartHearts(); return; }
+  if (st.phase === 'feint') {
+    st.phase = 'play'; st.turnSeq++; st.turnSince = Date.now();
+    broadcastHeartsState(); heartsScheduleTurnTimeout(); return;
+  }
+  if (st.phase === 'slap') {
+    var present = heartsPresentPlayers();
+    st.slapParticipants = st.slapParticipants.filter(function (id) {
+      return present.indexOf(id) >= 0 || st.slapOrder.indexOf(id) >= 0;
+    });
+    if (!st.slapParticipants.length) st.slapParticipants = present.slice();
+    var slapMs = (typeof checkMode !== 'undefined' && checkMode) ? 1050 : 3000;
+    st.slapDeadlineAt = performance.now() + slapMs;
+    st.phaseDeadlineAt = Date.now() + slapMs;
+    var topSeqAt = st.topSeq;
+    broadcastHeartsState();
+    after(3000, function () {
+      if (game && game.kind === 'hearts' && game.hostId === myId && heartsState &&
+          heartsState.phase === 'slap' && heartsState.topSeq === topSeqAt) {
+        hostResolveHeartsSlap('timeout');
+      }
+    });
+    return;
+  }
+  if (st.phase === 'collect') {
+    var zero = game.players.filter(function (id) { return (st.counts[id] || 0) <= 0; });
+    var collector = st.event && st.event.kind === 'collect' ? st.event.by : null;
+    var zeroOther = zero.filter(function (id) { return id !== collector; });
+    st.pendingEnd = zeroOther.length ? { winner: zeroOther[0], reason: 'empty' }
+      : (st.flips >= st.cap ? { winner: heartsRanked()[0], reason: 'cap' } : null);
+    st.phaseDeadlineAt = Date.now() + 700;
+    broadcastHeartsState();
+    after(700, function () { hostAdvanceAfterCollect(); });
+    return;
+  }
+  if (st.phase === 'done') {
+    var zero2 = game.players.filter(function (id) { return (st.counts[id] || 0) <= 0; });
+    st.pendingEnd = zero2.length ? { winner: zero2[0], reason: 'empty' }
+      : { winner: heartsRanked()[0], reason: 'cap' };
+    after(700, function () { hostEndHearts(); });
+    return;
+  }
+  heartsAdvanceTurnToPlayable(0);
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  broadcastHeartsState();
+  heartsScheduleTurnTimeout();
+}
+/* ---- card face: corners, pip layout, J/Q/K art ---- */
+var HEARTS_PIPS = {
+  2: [[50, 16, 0], [50, 84, 1]],
+  3: [[50, 16, 0], [50, 50, 0], [50, 84, 1]],
+  4: [[30, 16, 0], [70, 16, 0], [30, 84, 1], [70, 84, 1]],
+  5: [[30, 16, 0], [70, 16, 0], [50, 50, 0], [30, 84, 1], [70, 84, 1]],
+  6: [[30, 16, 0], [70, 16, 0], [30, 50, 0], [70, 50, 0], [30, 84, 1], [70, 84, 1]],
+  7: [[30, 16, 0], [70, 16, 0], [50, 33, 0], [30, 50, 0], [70, 50, 0], [30, 84, 1], [70, 84, 1]],
+  8: [[30, 16, 0], [70, 16, 0], [50, 33, 0], [30, 50, 0], [70, 50, 0], [50, 67, 1], [30, 84, 1], [70, 84, 1]],
+  9: [[30, 14, 0], [70, 14, 0], [30, 38, 0], [70, 38, 0], [50, 50, 0],
+      [30, 62, 1], [70, 62, 1], [30, 86, 1], [70, 86, 1]],
+  10: [[30, 14, 0], [70, 14, 0], [50, 26, 0], [30, 38, 0], [70, 38, 0],
+       [30, 62, 1], [70, 62, 1], [50, 74, 1], [30, 86, 1], [70, 86, 1]]
+};
+function heartsCardHtml(card, extraCls) {
+  if (card == null || card < 0 || card > 51) {
+    return '<div class="hCard hCardEmpty' + (extraCls || '') + '">中央<br>牌堆</div>';
+  }
+  var suit = HEARTS_SUITS[heartsSuit(card)];
+  var rank = heartsRank(card);
+  var rankLabel = HEARTS_RANKS[rank - 1];
+  var red = heartsSuit(card) === 1 || heartsSuit(card) === 2;
+  var corner = '<span class="hRank">' + rankLabel + '</span><span class="hSuit">' + suit + '</span>';
+  var center;
+  if (rank === 1) {
+    center = '<div class="hPips"><span class="hPip ace" style="left:50%;top:50%">' + suit + '</span></div>';
+  } else if (rank >= 11) {
+    center = '<div class="hFaceArt"><span class="hFaceCrown">👑</span>' +
+      '<span class="hFaceLetter">' + rankLabel + '</span>' +
+      '<span class="hFaceSuit">' + suit + '</span></div>';
+  } else {
+    center = '<div class="hPips">' + HEARTS_PIPS[rank].map(function (p) {
+      return '<span class="hPip' + (p[2] ? ' flip' : '') + '" style="left:' + p[0] +
+        '%;top:' + p[1] + '%">' + suit + '</span>';
+    }).join('') + '</div>';
+  }
+  return '<div class="hCard ' + (red ? 'red' : 'black') + (extraCls || '') +
+    '" role="img" aria-label="' + heartsCardLabel(card) + '">' +
+    '<span class="hCorner tl">' + corner + '</span>' + center +
+    '<span class="hCorner br">' + corner + '</span></div>';
+}
+function heartsBannerText() {
+  var st = heartsState, ev = st.event;
+  if (st.phase === 'wait') return '🂠 洗牌發牌中…';
+  if (st.phase === 'slap') {
+    return '💥 相同！' + heartsCardLabel(st.topCard) + ' ＝ 唸 ' + st.lastSay +
+      '，全員搶拍！剩 <span id="heartsSlapCount">3.0</span> 秒';
+  }
+  if (st.phase === 'feint' && ev) return '😱 ' + esc(playerLabel(ev.by)) + ' 假動作嚇人…';
+  if (st.phase === 'collect' && ev && ev.kind === 'collect') {
+    var why = ev.reason === 'wrong' ? '拍錯了' : ev.reason === 'timeout' ? '沒拍到' : '拍最慢';
+    return '🫳 ' + esc(playerLabel(ev.by)) + ' ' + why + '，收走中央 ' + ev.n + ' 張！';
+  }
+  if (st.phase === 'done') {
+    return st.pendingEnd && st.pendingEnd.reason === 'empty'
+      ? '🏆 ' + esc(playerLabel(st.pendingEnd.winner)) + ' 牌出完了！'
+      : '🏁 翻牌上限到了，結算中…';
+  }
+  if (ev && ev.kind === 'flip') {
+    return esc(playerLabel(ev.by)) + ' 翻出 ' + heartsCardLabel(ev.card) +
+      '（唸 ' + ev.say + '），輪到 ' + esc(playerLabel(heartsTurnId()));
+  }
+  if (ev && ev.kind === 'collect') {
+    return '🫳 ' + esc(playerLabel(ev.by)) + ' 收走中央 ' + ev.n +
+      ' 張，唸數從 1 重來，輪到 ' + esc(playerLabel(heartsTurnId()));
+  }
+  return '輪到 ' + esc(playerLabel(heartsTurnId())) + ' 翻牌，唸 ' + st.sayNext;
+}
+function showHeartsPanel() {
+  var st = heartsState;
+  if (!st || st.ended) return;
+  var turnId = heartsTurnId();
+  var myTurn = st.phase === 'play' && turnId === myId && !isDisplay && !amSpectator();
+  var iAmPlayer = !isDisplay && !amSpectator() && isGamePlayer(myId);
+  var match = st.phase === 'slap';
+  var alreadySlapped = st.slapOrder.indexOf(myId) >= 0;
+  var canSlap = iAmPlayer && !paused && st.centerCount > 0 &&
+    (st.phase === 'play' || st.phase === 'feint' || (match && !alreadySlapped));
+  var status;
+  if (st.phase === 'wait') status = '♥️ 52 張均分發牌，餘牌放中央底；輪流翻牌唸 1→13，相同就搶拍！';
+  else if (match) status = alreadySlapped ? '✋ 你拍了！等其他人…拍最慢的收牌'
+    : (iAmPlayer ? '💥 快按「拍！」拍最慢的收走中央全部牌' : '💥 全員搶拍中，拍最慢的收牌');
+  else if (myTurn) status = '👉 輪到你！唸 <b>' + st.sayNext + '</b>，按翻牌';
+  else status = '👀 輪到 <b>' + esc(playerLabel(turnId)) + '</b> 翻牌，唸 ' + st.sayNext +
+    (amSpectator() ? '（你本局觀戰）' : '');
+  var stackCls = st.centerCount >= 7 ? ' stack3' : st.centerCount >= 2 ? ' stack2' : '';
+  var ev = st.event;
+  var feintHtml = st.phase === 'feint'
+    ? '<div class="hFeintBack"><div class="hCardBack"></div></div><div class="hFeint">✋</div>' : '';
+  var chips = game.players.map(function (id) {
+    var order = st.slapOrder.indexOf(id);
+    var cls = 'heartsChip' +
+      (id === turnId && (st.phase === 'play' || st.phase === 'feint') ? ' turn' : '') +
+      (ev && ev.kind === 'collect' && ev.by === id && st.phase === 'collect' ? ' collector' : '') +
+      (order >= 0 ? ' slapped' : '') +
+      (st.phase === 'feint' && ev && ev.by === id ? ' feinting' : '');
+    return '<div class="' + cls + '" data-hplayer="' + esc(id) + '">' +
+      (order >= 0 ? '<span class="hSlapOrder">' + (order + 1) + '</span>' : '') +
+      dotHtml(id) + '<span class="hChipName">' + esc(playerLabel(id)) + '</span>' +
+      '<span class="hChipCount">🂠' + (st.counts[id] || 0) + '</span></div>';
+  }).join('');
+  var sayShown = (st.phase === 'slap' || st.phase === 'collect' || st.phase === 'done') && st.lastSay
+    ? st.lastSay : st.sayNext;
+  var html = '<div class="pTitle">♥️ 紙牌心臟病 · ' + game.players.length + ' 人</div>' +
+    '<div class="pSub" id="heartsStatus">' + status + '</div>' +
+    '<div class="heartsWrap" id="heartsWrap">' +
+    '<div class="heartsStage" id="heartsStage">' +
+      '<div class="heartsSay"><div class="heartsSayLabel">' +
+        (match || st.phase === 'collect' ? '本張唸' : '唸到') + '</div>' +
+        '<div class="heartsSayNum">' + sayShown + '</div>' +
+        '<div class="heartsSayNext">下一張唸 ' + st.sayNext + '</div></div>' +
+      '<div class="heartsCardSlot"><div class="hCardWrap' + stackCls + '" id="heartsCardWrap">' +
+        heartsCardHtml(st.topCard, match ? ' matchGlow' : '') + '</div>' + feintHtml + '</div>' +
+      '<div class="heartsCenterInfo"><div class="heartsCenterLabel">中央牌堆</div>' +
+        '<div class="heartsCenterNum">' + st.centerCount + '</div>' +
+        '<div class="heartsCenterSub">張<br>已翻 ' + st.flips + ' / ' + st.cap + '</div></div>' +
+    '</div>' +
+    '<div class="heartsBanner' + (match ? ' match' : '') + '">' + heartsBannerText() + '</div>' +
+    '<div class="heartsActions">' +
+      '<button class="pBtn heartsFlip" id="heartsFlipBtn" type="button"' +
+        (myTurn && !paused ? '' : ' disabled') + '>🂠 翻牌（唸 ' + st.sayNext + '）</button>' +
+      '<button class="pBtn heartsSlap' + (match ? ' match' : '') + '" id="heartsSlapBtn" type="button"' +
+        (canSlap ? '' : ' disabled') + '>' + (alreadySlapped ? '✋ 已拍' : '✋ 拍！') + '</button>' +
+    '</div>' +
+    '<div class="heartsList">' + chips + '</div>' +
+    '</div>' + spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  var flipBtn = $('heartsFlipBtn'), slapBtn = $('heartsSlapBtn');
+  if (flipBtn) flipBtn.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); heartsFlipTap();
+  });
+  if (slapBtn) slapBtn.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); heartsSlapTap();
+  });
+  heartsAnimateEvent();
+}
+function heartsFlipTap() {
+  var st = heartsState;
+  if (!st || st.phase !== 'play' || paused || isDisplay || amSpectator()) return;
+  if (heartsTurnId() !== myId || st.sentFlipSeq === st.turnSeq) return;
+  st.sentFlipSeq = st.turnSeq;
+  var sentSeq = st.turnSeq;
+  setTimeout(function () {
+    if (heartsState && heartsState.sentFlipSeq === sentSeq &&
+        heartsState.turnSeq === sentSeq) heartsState.sentFlipSeq = -1;
+  }, 1400); /* lost request: allow tapping again */
+  sfx('click');
+  if (game.hostId === myId) processHeartsFlip(myId, st.turnSeq);
+  else broadcast({ type: 'hearts-flip', seq: st.turnSeq });
+}
+function heartsSlapTap() {
+  var st = heartsState;
+  if (!st || paused || isDisplay || amSpectator() || !isGamePlayer(myId)) return;
+  if (st.centerCount <= 0) return;
+  if (st.phase === 'slap' && st.slapOrder.indexOf(myId) >= 0) return;
+  if (st.phase !== 'slap' && st.sentSlapSeq === st.topSeq) return;
+  st.sentSlapSeq = st.topSeq;
+  var sentTopSeq = st.topSeq;
+  setTimeout(function () {
+    if (heartsState && heartsState.sentSlapSeq === sentTopSeq &&
+        heartsState.topSeq === sentTopSeq) heartsState.sentSlapSeq = -1;
+  }, 1200);
+  sfx('click');
+  if (game.hostId === myId) processHeartsSlap(myId, st.topSeq);
+  else broadcast({ type: 'hearts-slap', seq: st.topSeq });
+}
+function heartsReducedMotion() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch (e) { return false; }
+}
+/* Fly animation runs on the shared event, so phone and projector animate
+   the same flip/collect. It never blocks slapping: the slap button is live
+   as soon as the state lands. */
+function heartsAnimateEvent() {
+  var st = heartsState;
+  if (!st || !st.event) return;
+  var ev = st.event;
+  if (ev.seq <= (st.lastAnimatedEvent || 0)) return;
+  if (ev.kind !== 'flip' && ev.kind !== 'collect') { st.lastAnimatedEvent = ev.seq; return; }
+  st.lastAnimatedEvent = ev.seq;
+  if (heartsReducedMotion() || typeof document === 'undefined') return;
+  var stage = $('heartsStage'), wrap = $('heartsCardWrap');
+  if (!stage || !wrap || !stage.getBoundingClientRect) return;
+  var chip = document.querySelector('[data-hplayer="' + ev.by + '"]');
+  var stageRect = stage.getBoundingClientRect();
+  var cardRect = wrap.getBoundingClientRect();
+  if (!cardRect.width) return;
+  var chipRect = chip && chip.getBoundingClientRect ? chip.getBoundingClientRect() : cardRect;
+  var fromX = chipRect.left + chipRect.width / 2 - (cardRect.left + cardRect.width / 2);
+  var fromY = chipRect.top + chipRect.height / 2 - (cardRect.top + cardRect.height / 2);
+  var fly = document.createElement('div');
+  if (ev.kind === 'flip') {
+    fly.className = 'hFly';
+    fly.innerHTML = '<div class="hFlyInner"><div class="hFlyBackFace"><div class="hCardBack"></div></div>' +
+      '<div class="hFlyFace">' + heartsCardHtml(ev.card, '') + '</div></div>';
+    wrap.style.visibility = 'hidden';
+  } else {
+    fly.className = 'hCollectFly';
+    fly.innerHTML = '<i></i><i></i><div class="hCardBack"></div>';
+  }
+  fly.style.left = (cardRect.left - stageRect.left) + 'px';
+  fly.style.top = (cardRect.top - stageRect.top) + 'px';
+  fly.style.width = cardRect.width + 'px';
+  fly.style.height = cardRect.height + 'px';
+  stage.appendChild(fly);
+  var inner = fly.querySelector('.hFlyInner');
+  var done = function () {
+    if (fly.parentNode) fly.parentNode.removeChild(fly);
+    if (wrap.isConnected) wrap.style.visibility = '';
+  };
+  try {
+    if (ev.kind === 'flip') {
+      fly.animate([
+        { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(.45) rotate(-10deg)',
+          filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.45))' },
+        { transform: 'translate(' + (fromX * .35) + 'px,' + (fromY * .35 - 26) + 'px) scale(.85) rotate(4deg)',
+          filter: 'drop-shadow(0 26px 22px rgba(0,0,0,.5))', offset: .62 },
+        { transform: 'translate(0,-7px) scale(1.04) rotate(1deg)',
+          filter: 'drop-shadow(0 18px 18px rgba(0,0,0,.5))', offset: .84 },
+        { transform: 'translate(0,3px) scale(.985) rotate(0deg)',
+          filter: 'drop-shadow(0 8px 12px rgba(0,0,0,.5))', offset: .93 },
+        { transform: 'translate(0,0) scale(1) rotate(0deg)',
+          filter: 'drop-shadow(0 14px 24px rgba(0,0,0,.55))' }
+      ], { duration: 580, easing: 'cubic-bezier(.25,.8,.35,1)', fill: 'forwards' });
+      if (inner) inner.animate([
+        { transform: 'rotateY(0deg)' },
+        { transform: 'rotateY(96deg)', offset: .55 },
+        { transform: 'rotateY(180deg)' }
+      ], { duration: 580, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+      setTimeout(done, 600);
+    } else {
+      fly.animate([
+        { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1,
+          filter: 'drop-shadow(0 14px 24px rgba(0,0,0,.55))' },
+        { transform: 'translate(' + (fromX * .55) + 'px,' + (fromY * .55 - 30) + 'px) scale(.72) rotate(-5deg)',
+          opacity: 1, filter: 'drop-shadow(0 24px 20px rgba(0,0,0,.5))', offset: .55 },
+        { transform: 'translate(' + fromX + 'px,' + fromY + 'px) scale(.34) rotate(6deg)',
+          opacity: .25, filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.4))' }
+      ], { duration: 640, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+      setTimeout(done, 660);
+    }
+  } catch (e) { done(); }
+}
+
+
 /* ================= 🐺 狼人殺 =================
    Host-driven phases with FIXED durations. Anti-peek design: in every
    night phase every alive player sees the identical target list and
@@ -10721,6 +11796,8 @@ function wwUnlockVoice(test) {
 function wwSetVoiceMode(mode, remote, opts) {
   if (['phone', 'display', 'off'].indexOf(mode) < 0) return;
   opts = opts || {};
+  if (!remote && opts.manual && !isDisplay && !amOrganizer() &&
+      !(game && game.kind === 'werewolf' && game.hostId === myId)) return;
   /* Legacy remote ww-voice messages only ever came from a manual tap. */
   if (opts.manual || (remote && !opts.auto)) wwVoiceManual = true;
   wwVoiceMode = mode;
@@ -10759,6 +11836,7 @@ function wwExitGameAudio() {
   updateWwVoiceButtons();
 }
 function wwCycleVoiceMode() {
+  if (!amOrganizer()) return;
   var next = wwVoiceMode === 'phone' ? 'display' : (wwVoiceMode === 'display' ? 'off' : 'phone');
   wwSetVoiceMode(next, false, { manual: true });
   if (next === 'phone') wwUnlockVoice(true);
@@ -11913,7 +12991,7 @@ function purgeBotsOfOwner(ownerId) {
   return false;
 }
 function addBotsTo(total) {
-  if (isDisplay || game) return;
+  if (isDisplay || game || !amOrganizer()) return;
   botOwnerId = myId;
   var humans = allPlayerIds().filter(function (id) { return !isBot(id); }).length;
   var want = clamp(total - humans, 0, 39);
@@ -11931,7 +13009,7 @@ function addBotsTo(total) {
   sfx('vote');
 }
 function removeBots() {
-  if (isDisplay || game) return;
+  if (isDisplay || game || !amOrganizer()) return;
   applyBots([], myId);
   broadcastBots();
   showToast('🤖 機器人已全部移除<span class="sub">現在只有真人玩家</span>', 2800);
@@ -12034,7 +13112,8 @@ function botScoreTick() {
     (raceState && raceState.ended) ||
     (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
     (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
-    (memState && memState.ended) || (diceState && diceState.ended);
+    (memState && memState.ended) || (diceState && diceState.ended) ||
+    (heartsState && heartsState.ended);
   if (!ended) return;
   var ranked = null, valueFn = null;
   if (game.kind === 'race' && raceState) {
@@ -12094,6 +13173,14 @@ function botScoreTick() {
       return liarRankValue(b2) - liarRankValue(a);
     });
     valueFn = liarRankValue;
+  } else if (game.kind === 'hearts' && heartsState) {
+    valueFn = heartsValue;
+    ranked = heartsRanked();
+    if (heartsState.winner && ranked[0] !== heartsState.winner) {
+      ranked = [heartsState.winner].concat(ranked.filter(function (x) {
+        return x !== heartsState.winner;
+      }));
+    }
   }
   if (ranked && valueFn) {
     var ptsMap = tiePointsMap(ranked, valueFn);
@@ -12381,6 +13468,55 @@ function botActTick() {
         }
         if (idx >= 0) botEmit(id, { type: 'memory-flip', idx: idx });
       }
+    } else if (kind === 'hearts' && heartsState && !heartsState.ended) {
+      var hSt = heartsState;
+      if (hSt.phase === 'play' && heartsTurnId() === id) {
+        var flipAtKey = keyBase + 'heartsFlipAt' + hSt.turnSeq;
+        if (botMem[flipAtKey] == null) {
+          botMem[flipAtKey] = Date.now() +
+            (checkMode ? 120 + Math.random() * 280 : 650 + Math.random() * 800);
+        }
+        /* retry until the host state moves on: a lost/stale flip request
+           must not consume the bot's only attempt and stall the turn */
+        if (Date.now() >= botMem[flipAtKey] &&
+            botEvery(keyBase + 'heartsFlipRetry' + hSt.turnSeq, 800)) {
+          botEmit(id, { type: 'hearts-flip', seq: hSt.turnSeq });
+        }
+      } else if (hSt.phase === 'slap' && hSt.slapParticipants.indexOf(id) >= 0 &&
+          hSt.slapOrder.indexOf(id) < 0) {
+        var missKey = keyBase + 'heartsMiss' + hSt.topSeq;
+        if (botMem[missKey] == null) {
+          botMem[missKey] = Math.random() < (checkMode ? 0.06 : 0.11) ? 1 : 0;
+        }
+        var slapAtKey = keyBase + 'heartsSlapAt' + hSt.topSeq;
+        if (botMem[slapAtKey] == null) {
+          botMem[slapAtKey] = Date.now() +
+            (checkMode ? 120 + Math.random() * 620 : 320 + Math.random() * 1500);
+        }
+        if (!botMem[missKey] && Date.now() >= botMem[slapAtKey] &&
+            botEvery(keyBase + 'heartsSlapRetry' + hSt.topSeq, 700)) {
+          botEmit(id, { type: 'hearts-slap', seq: hSt.topSeq });
+        }
+      } else if ((hSt.phase === 'play' || hSt.phase === 'feint') &&
+          hSt.centerCount > 0 && hSt.topCard != null &&
+          heartsRank(hSt.topCard) !== hSt.lastSay) {
+        var wrongKey = keyBase + 'heartsWrong' + hSt.topSeq;
+        if (botMem[wrongKey] == null) {
+          /* per-bot chance scaled by table size: ~7-14% of flips overall */
+          var wrongP = Math.min(checkMode ? 0.035 : 0.03,
+            (checkMode ? 0.14 : 0.12) / Math.max(2, game.players.length));
+          botMem[wrongKey] = Math.random() < wrongP ? 1 : 0;
+        }
+        var wrongAtKey = keyBase + 'heartsWrongAt' + hSt.topSeq;
+        if (botMem[wrongKey] && botMem[wrongAtKey] == null) {
+          botMem[wrongAtKey] = Date.now() +
+            (checkMode ? 60 + Math.random() * 260 : 200 + Math.random() * 550);
+        }
+        if (botMem[wrongKey] && Date.now() >= botMem[wrongAtKey] &&
+            botEvery(keyBase + 'heartsWrongRetry' + hSt.topSeq, 800)) {
+          botEmit(id, { type: 'hearts-slap', seq: hSt.topSeq });
+        }
+      }
     } else if (kind === 'werewolf' && wwState && !wwState.winner) {
       botWerewolfAct(b, keyBase);
     }
@@ -12501,7 +13637,7 @@ setInterval(botActTick, 400);
 
 /* ---- 🤖 機器人示範：使用者觀戰，機器人投票開局玩完一局 ---- */
 function demoStart(kind) {
-  if (isDisplay || game) return;
+  if (isDisplay || game || !amOrganizer()) return;
   if (someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後再開機器人示範，不會中斷進行中的遊戲</span>', 3200);
     return;
@@ -12547,7 +13683,7 @@ function demoStart(kind) {
   }, 2600);
 }
 function showDemoPicker() {
-  if (isDisplay || game) return;
+  if (isDisplay || game || !amOrganizer()) return;
   if (someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後再開機器人示範，不會中斷進行中的遊戲</span>', 3200);
     return;
@@ -12621,7 +13757,7 @@ function checkSignature() {
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, reactState, pwState, diceState, ucState,
     drawState, raceState, trafficState, moleState, bombState,
-    arrowState, memState, wwState];
+    arrowState, memState, wwState, heartsState];
   states.forEach(function (s) {
     if (!s) return;
     parts.push([s.phase || '', s.round || 0, s.turn || 0, s.seq || 0,
@@ -12636,9 +13772,10 @@ function checkSignature() {
       s.turnId || '', s.holder || '', s.passes || 0, s.wrongs ? Object.keys(s.wrongs).length : 0, s.strokes ? Math.floor(s.strokes.length / 20) : 0, s.lastResult ? 'lr' : '',
       s.history ? s.history.length : 0,
       s.answers ? Object.keys(s.answers).length : 0,
-      s.flips ? Object.keys(s.flips).reduce(function (a, k) {
+      typeof s.flips === 'number' ? s.flips : (s.flips ? Object.keys(s.flips).reduce(function (a, k) {
         return a + (s.flips[k] || 0);
-      }, 0) : 0,
+      }, 0) : 0), s.centerCount || 0, s.topSeq || 0, s.sayNext || 0,
+      s.slapOrder ? s.slapOrder.length : 0,
       s.points ? Object.keys(s.points).reduce(function (a, k) {
         return a + (s.points[k] || 0);
       }, 0) : 0].join(','));
@@ -12653,7 +13790,7 @@ function checkGameDone() {
       ucState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [raceState, trafficState, moleState, bombState,
-    arrowState, memState, diceState];
+    arrowState, memState, diceState, heartsState];
   return endedStates.some(function (s) { return s && s.ended; });
 }
 function checkBadgeUpdate() {
@@ -12682,7 +13819,7 @@ function checkBadgeUpdate() {
   if (btn) btn.addEventListener('click', function () { checkStop(true); });
 }
 function checkStart(allowNoDisplay) {
-  if (isDisplay || game || checkRun) return;
+  if (isDisplay || game || checkRun || !amOrganizer()) return;
   if (someoneElseInGame()) {
     checkPendingDisplay = false;
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後再開自動檢查，不會中斷進行中的遊戲</span>', 3200);
@@ -12980,7 +14117,10 @@ function ytLabel() {
   return t ? t.label + '（' + (ytIdx + 1) + '/' + MUSIC_TRACKS.length + '）' : '';
 }
 function ytIsActuallyPlaying() {
-  return !!(musicAudio && !musicAudio.paused && !musicAudio.ended && musicAudio.currentTime > 0);
+  /* v102: do not require currentTime>0 -- right after play() (or on TV
+     browsers that report currentTime late) that read as a false pause and
+     made the bar toggle do "play" again instead of pausing. */
+  return !!(musicAudio && !musicAudio.paused && !musicAudio.ended);
 }
 function setYtStatus(text, playing) {
   var el = $('ytStatus'); if (!el) return;
@@ -12994,8 +14134,9 @@ function ytSyncStatusUI() {
   if (ytIsActuallyPlaying()) {
     setYtStatus('🎧 音樂播放中 · ' + ytLabel(), true);
     var h = $('musicHint'); if (h) h.classList.add('done');
-  } else if (ytState === 3) setYtStatus('⏳ 音樂載入中… · ' + ytLabel(), false);
-  else setYtStatus('⏸ 音樂已暫停 · ' + ytLabel(), false);
+  } else if (ytState === 3 || (ytWantPlay && !ytManualPause)) {
+    setYtStatus('⏳ 音樂載入中… · ' + ytLabel(), false);
+  } else setYtStatus('⏸ 音樂已暫停 · ' + ytLabel(), false);
 }
 function ytStatePayload() {
   return { on: !!ytOn, state: ytIsActuallyPlaying() ? 1 : ytState, idx: ytIdx,
@@ -13037,7 +14178,7 @@ function applyRemoteYtState(yt, msg) {
     pendingYtRemote.timers.forEach(clearTimeout);
     pendingYtRemote = null;
     if (remoteYt.wwPaused) showToast('🐺 狼人殺中<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
-    else if (cmd === 'next') showToast('⏭ 投影已換歌：' + esc(remoteYt.label), 3000);
+    else if (cmd === 'next') { /* v104 no toast on track change */ }
     else if (cmd === 'pause') showToast('⏸ 投影音樂已暫停', 2200);
     else if (remoteYt.state === 1) showToast('🎧 投影音樂播放中 · ' + esc(remoteYt.label), 2600);
     else showToast('▶ 已送到投影，音樂載入中', 3000);
@@ -13099,12 +14240,19 @@ function musicArmRetry() {
 }
 function musicPlay() {
   var a = musicEnsureAudio();
+  if (!a.paused && !a.ended) { ytState = 1; ytSyncStatusUI(); return; }
+  ytState = 3; ytSyncStatusUI(); /* loading, never a false "paused" */
   var gen = musicGen;
   var p;
   try { p = a.play(); } catch (e) { p = null; }
   if (p && p.catch) p.catch(function (err) {
     if (gen !== musicGen) return; /* superseded by a newer track */
-    if (err && err.name === 'AbortError') { musicArmRetry(); return; }
+    if (err && err.name === 'AbortError') {
+      if (ytWantPlay && !ytManualPause && !ytWwAutoPaused) musicArmRetry();
+      return;
+    }
+    /* autoplay refused: intent is NOT playing, so the next bar tap plays */
+    ytWantPlay = false; ytManualPause = false;
     ytState = 2; ytSyncStatusUI();
     ytHintShow('🔊 點我播放投影音樂');
     broadcastYtState();
@@ -13122,7 +14270,6 @@ function musicLoadTrack(autoplay) {
 function ytAdvanceTrack(auto) {
   ytIdx = (ytIdx + 1) % MUSIC_TRACKS.length;
   ytWantPlay = true; ytManualPause = false; ytPendingAdvance = false;
-  showToast((auto ? '⏭ 播完自動下一首：' : '⏭ 換下一首：') + ytLabel(), 3000);
   musicLoadTrack(true);
 }
 function ytSuspendForWerewolf() {
@@ -13196,6 +14343,10 @@ function firstInteractionFullscreen(ev) {
      bug: autoplay could reach state 1 before click fired, so the
      same first tap paused the music and a second tap was needed. */
   if (hintTap) return false;
+  /* v102: a tap on the music bar / next / roster / fullscreen button does
+     only that control's job. Requesting fullscreen on the same tap could
+     swallow the click on TV browsers, so the bar looked dead. */
+  if (controlTap) return false;
   var started = false;
   if (!ytWwAutoPaused && isDisplay && !ytOn && !controlTap) {
     initAudio(); startYtMusic(); started = true;
@@ -13237,7 +14388,11 @@ function syncFsBtn() {
   pokeFsBtn();
 }
 function ytToggleAction() {
-  return (ytOn && ytIsActuallyPlaying()) ? 'pause' : 'play';
+  /* v102: toggle on INTENT, not only on audible playback -- while a track
+     is loading/buffering (wantPlay, not manually paused) a tap pauses;
+     while paused/refused a tap plays. */
+  if (!ytOn) return 'play';
+  return (ytWantPlay && !ytManualPause) ? 'pause' : 'play';
 }
 function ytCommand(cmd, ack) {
   if (!isDisplay) return;
@@ -13253,6 +14408,7 @@ function ytCommand(cmd, ack) {
   }
   if (cmd === 'pause') {
     ytWantPlay = false; ytManualPause = true;
+    if (musicRetryTimer) { clearInterval(musicRetryTimer); musicRetryTimer = null; }
     if (musicAudio) musicAudio.pause();
     ytState = 2; ytSyncStatusUI(); done(); return;
   }
@@ -13266,6 +14422,7 @@ function ytCommand(cmd, ack) {
 }
 function sendYtRemote(cmd) {
   if (isDisplay) { ytCommand(cmd); return; }
+  if (!amOrganizer()) return;
   /* toggle -> explicit play/pause from last synced projector state,
      so same-uid retries can never double-toggle */
   if (cmd === 'toggle') cmd = (remoteYt && remoteYt.state === 1) ? 'pause' : 'play';
@@ -13301,11 +14458,34 @@ function startYtMusic() {
   showToast('🎧 派對音樂播放中<span class="sub">無廣告音樂檔，播完自動下一首</span>', 3200);
 }
 if (isDisplay) {
-  $('ytNext').addEventListener('click', function (ev) { ev.stopPropagation(); sfx('click'); ytCommand('next'); });
-  /* v100: tapping the music bar itself resumes/toggles -- previously
-     only the first tap (ytOn false) did anything, so a paused track
-     could not be restarted from the bar. */
-  $('ytBar').addEventListener('click', function () { sfx('click'); ytCommand('toggle'); });
+  var ytBarTapAt = 0, ytNextTapAt = 0;
+  function ytBarToggle(ev) {
+    if (ev && ev.target && ev.target.closest && ev.target.closest('#ytNext')) return;
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    ytBarTapAt = Date.now();
+    sfx('click'); ytCommand('toggle');
+  }
+  function ytNextTap(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    ytNextTapAt = Date.now();
+    sfx('click'); ytCommand('next');
+  }
+  /* v102: toggle on pointerdown (reliable even if a fullscreen transition
+     or TV browser swallows the following click); the click handler only
+     covers synthetic/keyboard clicks and is deduped against pointerdown. */
+  $('ytBar').setAttribute('role', 'button');
+  $('ytBar').setAttribute('tabindex', '0');
+  $('ytBar').setAttribute('aria-label', '派對音樂：點一下播放或暫停');
+  $('ytBar').addEventListener('pointerdown', ytBarToggle);
+  $('ytBar').addEventListener('click', function (ev) {
+    if (Date.now() - ytBarTapAt < 800) return;
+    ytBarToggle(ev);
+  });
+  $('ytNext').addEventListener('pointerdown', ytNextTap);
+  $('ytNext').addEventListener('click', function (ev) {
+    if (Date.now() - ytNextTapAt < 800) { ev.stopPropagation(); return; }
+    ytNextTap(ev);
+  });
   $('fsBtn').addEventListener('click', function () {
     toggleDisplayFullscreen();
     pokeFsBtn();
@@ -13433,6 +14613,7 @@ function updatePauseBtn() {
   pauseBtn.style.display = (!isDisplay && game && !game.finished && !amSpectator()) ? 'block' : 'none';
 }
 function refreshPauseLabels() {
+  updateOrganizerControls();
   $('pauseSfx').textContent = '🔊 音效 ' + (sfxOn ? '開' : '關');
   $('pauseEnd').textContent = canEndWholeGame()
     ? '🏠 結束遊戲（全房間回大廳）'
@@ -13499,6 +14680,11 @@ function setPaused(on, byId, ts) {
     if (reactState && reactState.resultAt) reactState.resultAt += duration;
     if (drawState && drawState.revealAt) drawState.revealAt += duration;
     if (memState && memState.resolvingAt) memState.resolvingAt += duration;
+    if (typeof heartsState !== 'undefined' && heartsState && !heartsState.ended) {
+      if (heartsState.slapDeadlineAt) heartsState.slapDeadlineAt += duration;
+      if (heartsState.phaseDeadlineAt) heartsState.phaseDeadlineAt += duration;
+      if (heartsState.turnSince) heartsState.turnSince += duration;
+    }
     if (bombState && bombState.fuseAt) bombState.fuseAt += duration;
     if (bombState && bombState.boomAt) bombState.boomAt += duration;
     if (diceState && diceState.revealAt) diceState.revealAt += duration;
@@ -13697,17 +14883,21 @@ $('nameSkip').addEventListener('click', function () { closeNamePrompt(false); })
 $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') closeNamePrompt(true); });
 $('nameBtn').addEventListener('click', showNamePrompt);
 $('projBtn').addEventListener('click', function () {
-  var url = displayUrl();
+  /* v102: share the PLAYER link for the current room (no display param).
+     The projector never sees this: lobby tools are hidden on display and
+     this handler also guards isDisplay. Bare display short link still
+     mints a fresh room exactly as before. */
+  if (isDisplay || needsRoom || !room) return;
+  var url = joinUrl();
   function done() {
-    showToast('📽️ 投影模式連結已複製<span class="sub">投影機/電腦開這條連結會進目前這個房間投影，大螢幕顯示 QR code，大家掃碼加入。' + esc(url) + '</span>', 7000);
+    showToast('🔗 遊戲連結已複製<span class="sub">傳給朋友，開了就進目前這個房間一起玩：' + esc(url) + '</span>', 7000);
+  }
+  function fallback() {
+    showToast('🔗 分享遊戲連結<span class="sub">複製這條連結傳給朋友：' + esc(url) + '</span>', 7000);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(done, function () {
-      showToast('📽️ 投影機開這條連結<span class="sub">' + esc(url) + '</span>', 7000);
-    });
-  } else {
-    showToast('📽️ 投影機開這條連結<span class="sub">' + esc(url) + '</span>', 7000);
-  }
+    navigator.clipboard.writeText(url).then(done, fallback);
+  } else fallback();
 });
 updateNameBtn();
 $('ytRemoteBtn').addEventListener('click', function () { sendYtRemote('toggle'); });
@@ -13720,6 +14910,7 @@ function setSettingsOpen(open) {
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 $('settingsBtn').addEventListener('click', function () {
+  if (!amOrganizer()) return;
   setSettingsOpen(!$('settingsPanel').classList.contains('show'));
 });
 $('settingsClose').addEventListener('click', function () { setSettingsOpen(false); });
@@ -13731,6 +14922,7 @@ $('botDemo').addEventListener('click', showDemoPicker);
 $('botCheck').addEventListener('click', checkStart);
 $('wwVoiceBtn').addEventListener('click', wwCycleVoiceMode);
 updateWwVoiceButtons();
+updateOrganizerControls();
 
 var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1, 'race-progress': 1,
   'traffic-progress': 1, 'mole-progress': 1 };
@@ -13823,6 +15015,7 @@ function sendPresence() {
     yt: isDisplay ? ytStatePayload() : undefined });
 }
 function updateRoomPill() {
+  updateOrganizerControls();
   var n = playerCount();
   var pill = $('roomPill');
   pill.classList.toggle('online', netOnline);
@@ -14008,7 +15201,7 @@ function gameSnapshot() {
   snap.botOwner = botOwnerId;
   /* who already got end points (incl. me, from my own state flag) */
   var myState = { traffic: trafficState, mole: moleState, bomb: bombState,
-    arrow: arrowState, memory: memState, race: raceState,
+    arrow: arrowState, memory: memState, race: raceState, hearts: heartsState,
     undercover: ucState, werewolf: wwState }[game.kind];
   if (myState && myState.scored && !isDisplay && game.players.indexOf(myId) >= 0) {
     markScored(scoredKeyFor(game.kind), myId);
@@ -14129,6 +15322,9 @@ function gameSnapshot() {
     snap.ended = !!memState.ended;
     snap.turnRemainMs = memState.phase === 'play'
       ? Math.max(0, Math.round(memState.turnDeadlineAt - performance.now())) : 0;
+  } else if (game.kind === 'hearts' && heartsState) {
+    /* public state only: top card + counts, never unflipped piles */
+    snap.hearts = heartsPublicState();
   } else if (game.kind === 'werewolf' && wwState) {
     snap.ww = wwPublicState();
     delete snap.ww.type;
@@ -14437,6 +15633,18 @@ function initLateJoin(msg) {
     } else showMemPanel();
     if (memState) memState.scored = spectating ||
       hasScored(scoredKeyFor('memory'), myId);
+  } else if (game.kind === 'hearts') {
+    heartsState = newHeartsState();
+    heartsState.scored = spectating || hasScored(scoredKeyFor('hearts'), myId);
+    if (snap.hearts && snap.hearts.ended) {
+      showHeartsEnd({ seq: snap.hearts.seq, counts: snap.hearts.counts,
+        centerCount: snap.hearts.centerCount, flips: snap.hearts.flips,
+        cap: snap.hearts.cap, winner: snap.hearts.winner,
+        reason: snap.hearts.endReason });
+    } else if (snap.hearts) applyHeartsState(snap.hearts);
+    else showHeartsPanel();
+    if (heartsState) heartsState.scored = spectating ||
+      hasScored(scoredKeyFor('hearts'), myId);
   } else if (game.kind === 'werewolf') {
     wwState = newWwState();
     wwLoadSeerLocal(wwState);
@@ -14519,7 +15727,7 @@ function handleMessage(msg) {
   if (!msg) return;
   if (msg.uid) {
     if (seenMsgUids[msg.uid]) {
-      if (isDisplay && msg.type === 'yt-remote') {
+      if (isDisplay && msg.type === 'yt-remote' && isOrganizerId(msg.id)) {
         broadcastYtState({ ackUid: msg.uid, to: msg.id });
       }
       return;
@@ -14545,7 +15753,7 @@ function handleMessage(msg) {
       if (game && game.kind === 'bomb' && bombState && msg.inGame &&
           msg.gameSeed === game.seed && bombState.left) delete bombState.left[msg.id];
       if (msg.display) votes.delete(msg.id);
-      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
+      if (isOrganizerId(msg.id) && Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
       if (msg.botVotes && !game && !settling) {
         Object.keys(msg.botVotes).forEach(function (bid) {
           if (isBot(bid) && gameMeta(msg.botVotes[bid])) votes.set(bid, msg.botVotes[bid]);
@@ -14584,7 +15792,7 @@ function handleMessage(msg) {
       }
       if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
       if (msg.display && msg.yt) applyRemoteYtState(msg.yt, null);
-      if (msg.display && pendingYtRemote && Date.now() < pendingYtRemote.expiresAt) {
+      if (msg.display && pendingYtRemote && amOrganizer() && Date.now() < pendingYtRemote.expiresAt) {
         broadcast(pendingYtRemote.msg); /* same uid, deduped if already executed */
       }
       updateYtRemoteButtons();
@@ -14642,7 +15850,7 @@ function handleMessage(msg) {
       break;
     case 'player-join': applyPlayerJoin(msg); break;
     case 'yt-remote':
-      if (isDisplay && ['toggle', 'next', 'pause', 'play'].indexOf(msg.cmd) >= 0) {
+      if (isDisplay && isOrganizerId(msg.id) && ['toggle', 'next', 'pause', 'play'].indexOf(msg.cmd) >= 0) {
         requestDisplayFullscreen(); /* not a local gesture: may be refused silently */
         ytCommand(msg.cmd, { ackUid: msg.uid || null, to: msg.id });
       }
@@ -14666,12 +15874,12 @@ function handleMessage(msg) {
       if (!game && !settling && gameMeta(msg.winner)) { showSettleReveal(msg.winner, msg.counts || {}, !!msg.tie, !!msg.noVotes, !!msg.lockedOnly); updateQrCard(); }
       break;
     case 'ww-voice':
-      if (['phone', 'display', 'off'].indexOf(msg.mode) >= 0) {
+      if (isOrganizerId(msg.id) && ['phone', 'display', 'off'].indexOf(msg.mode) >= 0) {
         wwSetVoiceMode(msg.mode, true, { manual: msg.manual !== false });
       }
       break;
     case 'game-start':
-      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
+      if (Array.isArray(msg.bots) && (isOrganizerId(msg.id) || msg.host === msg.id)) applyBots(msg.bots, msg.botOwner || msg.id);
       /* demo/check and bot games must override a stale local game on the
          projector, otherwise it stays on the old screen forever */
       if (game && !game.finished && game.players.indexOf(msg.id) < 0 &&
@@ -14723,7 +15931,7 @@ function handleMessage(msg) {
       }
       break;
     case 'rps-ready': registerRpsReady(msg.round, msg.id); break;
-    case 'react-arm': if (game && game.kind === 'reaction' && !(reactState && reactState.round === msg.round && !reactState.resolved)) showReactRound(msg.round, msg.greenAt, msg.total); break;
+    case 'react-arm': if (game && game.kind === 'reaction' && msg.id === game.hostId && !(reactState && reactState.round === msg.round && !reactState.resolved)) showReactRound(msg.round, msg.greenAt, msg.total); break;
     case 'react-false':
       if (game && game.kind === 'reaction' && reactState && reactState.round === msg.round &&
           game.players.indexOf(msg.id) >= 0) {
@@ -14888,6 +16096,12 @@ function handleMessage(msg) {
           hostBombCheckPresent();
           if (bombState && !bombState.ended) showBombPanel();
         }
+        if (game.kind === 'hearts' && heartsState) {
+          heartsState.left = heartsState.left || {};
+          heartsState.left[msg.id] = 1;
+          if (game.hostId === myId) heartsHostCheckPresent();
+          else if (!heartsState.ended) showHeartsPanel();
+        }
       }
       break;
     }
@@ -14987,16 +16201,30 @@ function handleMessage(msg) {
     case 'memory-end':
       if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
       break;
+    case 'hearts-flip':
+      if (game && game.kind === 'hearts') processHeartsFlip(msg.id, msg.seq | 0);
+      break;
+    case 'hearts-slap':
+      if (game && game.kind === 'hearts') processHeartsSlap(msg.id, msg.seq | 0);
+      break;
+    case 'hearts-state':
+      if (game && game.kind === 'hearts' && heartsState && !heartsState.ended && msg.id === game.hostId) {
+        applyHeartsState(msg);
+      }
+      break;
+    case 'hearts-end':
+      if (game && game.kind === 'hearts' && heartsState && !heartsState.ended && msg.id === game.hostId) showHeartsEnd(msg);
+      break;
     case 'check-status': applyCheckStatus(msg); break;
     case 'bots':
-      if (Array.isArray(msg.bots)) applyBots(msg.bots, msg.owner || msg.id);
+      if (isOrganizerId(msg.id) && Array.isArray(msg.bots)) applyBots(msg.bots, msg.owner || msg.id);
       break;
     case 'bot-msg':
       if (msg.msg && isBot(msg.msg.id) &&
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-to-vote', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
-           'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip',
+           'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
            'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
@@ -15097,8 +16325,7 @@ function electNewHost() {
         after(6000, function () {
           if (!game || game.kind !== 'reaction' || game.hostId !== myId || !reactState ||
               reactState.round !== reactRoundAt || reactState.resolved) return;
-          if ((reactState.claims || []).length) hostResolveReact(reactRoundAt);
-          else reactNextRound();
+          hostResolveReact(reactRoundAt); /* v103 broadcast even when nobody scored */
         });
       }
     } else if (kind === 'draw' && drawState) {
@@ -15204,6 +16431,8 @@ function electNewHost() {
       wwResumeAsHost();
     } else if (kind === 'dice' && diceState && !diceState.ended) {
       liarResumeAsHost();
+    } else if (kind === 'hearts' && heartsState && !heartsState.ended) {
+      heartsResumeAsHost();
     } else if (kind === 'memory' && memState && !memState.ended) {
       if (memState.phase === 'wait') hostStartMemory();
       else if (memState.phase === 'resolving') {
@@ -15276,6 +16505,7 @@ function removePeer(id) {
       }
       if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
       if (game.kind === 'memory' && memState) memTick();
+      if (game.kind === 'hearts' && heartsState) heartsHostCheckPresent();
       if (game.kind === 'dice' && diceState && !diceState.ended) {
         if (diceState.phase === 'roll') liarCheckCommits();
         else if (diceState.phase === 'reveal') liarCheckReveals();
