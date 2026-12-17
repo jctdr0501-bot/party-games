@@ -3690,6 +3690,112 @@
   body.display *, body.display *::before, body.display *::after {
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   #snow { width: 100%; height: 100%; transform: translateZ(0); }
+
+  /* v130 rhythm variety: note kinds read at a distance on TV */
+  .rhythmRing.kind-star { border-color:#ffd76a; border-width:8px;
+    box-shadow:0 0 40px rgba(255,215,106,1), inset 0 0 26px rgba(255,190,70,.65); }
+  .rhythmRing.kind-double { border-color:#ff6ec7;
+    box-shadow:0 0 30px rgba(255,110,199,.9), inset 0 0 20px rgba(255,110,199,.45); }
+  .rhythmRing.kind-off { border-color:#4dff9d;
+    box-shadow:0 0 28px rgba(77,255,157,.85), inset 0 0 18px rgba(77,255,157,.4); }
+  .rhythmRing.kind-rest { border-color:#ff5a6e; border-style:dashed;
+    box-shadow:0 0 26px rgba(255,90,110,.8); }
+  .rhythmDot { display:inline-flex; align-items:center; justify-content:center;
+    font-size:10px; line-height:1; color:#23113d; font-weight:900; }
+  .rhythmDot.star { background:#ffd76a; border-color:#fff; width:17px; height:17px;
+    box-shadow:0 0 12px rgba(255,215,106,.95); }
+  .rhythmDot.double { background:rgba(255,110,199,.55); border-color:#ff9fd8; color:#fff; }
+  .rhythmDot.off { border-color:rgba(77,255,157,.85); }
+  .rhythmDot.restDot { width:22px; height:16px; border-radius:999px; font-size:11px;
+    background:rgba(255,90,110,.28); border:1.5px dashed rgba(255,120,140,.9); }
+  body.display .rhythmDot { font-size:8px; }
+  body.display .rhythmDot.star { width:15px; height:15px; }
+  body.display .rhythmDot.restDot { width:19px; height:14px; font-size:10px; }
+
+  /* v130 werewolf projector/TV fit: the display panel cannot be
+     scrolled (pointer-events:none), but tutorial / vote / night
+     content was taller than the panel max-height at 1280x720, so the
+     bottom (ready list, tally, chips, lobby button) was clipped /
+     hidden under the bottom overlays. Compact every werewolf phase
+     on the projector only; phones keep their big tap targets. */
+  body.display.wwGame #panel .wwHead:empty,
+  body.display.wwGame #panel .wwSub:empty { display:none; }
+  @media (orientation: landscape) {
+    body.display.wwGame #panel {
+      padding:calc(10px * var(--ds,1)) calc(22px * var(--ds,1)) calc(8px * var(--ds,1)); }
+    body.display.wwGame #panel .pTitle {
+      font-size:calc(17px * var(--ds,1)); margin-bottom:calc(2px * var(--ds,1)); }
+    body.display.wwGame #panel .setupLine {
+      font-size:calc(13.5px * var(--ds,1)); line-height:1.3;
+      margin-bottom:calc(4px * var(--ds,1)); }
+    body.display.wwGame #panel .wwHead {
+      font-size:calc(31px * var(--ds,1)); line-height:1.25;
+      margin-bottom:calc(3px * var(--ds,1)); }
+    body.display.wwGame #panel .pSub {
+      font-size:calc(15.5px * var(--ds,1)); line-height:1.4;
+      margin-bottom:calc(4px * var(--ds,1)); }
+    body.display.wwGame .wwScene {
+      height:calc(56px * var(--ds,1)); margin:0 auto calc(5px * var(--ds,1)); }
+    body.display.wwGame .wwOrb { font-size:calc(34px * var(--ds,1)); top:calc(6px * var(--ds,1)); }
+    body.display.wwGame .wwIcon { font-size:calc(40px * var(--ds,1)); bottom:calc(4px * var(--ds,1)); }
+    body.display.wwGame .wwEyes { top:calc(14px * var(--ds,1)); font-size:calc(20px * var(--ds,1)); }
+    body.display.wwGame .wwRoleCards { bottom:calc(3px * var(--ds,1)); }
+    body.display.wwGame .wwRoleCards i {
+      width:calc(40px * var(--ds,1)); height:calc(52px * var(--ds,1));
+      font-size:calc(23px * var(--ds,1)); margin-left:calc(-11px * var(--ds,1)); }
+    body.display.wwGame #panel .wwOpts { gap:calc(6px * var(--ds,1)); margin-bottom:calc(5px * var(--ds,1)); }
+    body.display.wwGame #panel .wwOpts .pBtn,
+    body.display.wwGame #panel .pRow .pBtn {
+      min-height:calc(42px * var(--ds,1)); font-size:calc(17px * var(--ds,1));
+      padding:calc(4px * var(--ds,1)) calc(6px * var(--ds,1)); }
+    body.display.wwGame #panel .pRow { margin-bottom:calc(4px * var(--ds,1)); }
+    body.display.wwGame .wwChips { gap:calc(4px * var(--ds,1)); margin-top:calc(4px * var(--ds,1)); }
+    body.display.wwGame .wwChips .aliveChip {
+      font-size:calc(13.5px * var(--ds,1)); padding:calc(3px * var(--ds,1)) calc(9px * var(--ds,1)); }
+    body.display.wwGame .wwTally { margin:calc(4px * var(--ds,1)) auto calc(5px * var(--ds,1)); max-width:none; }
+    body.display.wwGame .wwTallyHead {
+      font-size:calc(17px * var(--ds,1)); margin-bottom:calc(3px * var(--ds,1)); }
+    body.display.wwGame .wwTallyGrid {
+      grid-template-columns:repeat(auto-fit,minmax(calc(150px * var(--ds,1)),1fr));
+      gap:calc(4px * var(--ds,1)); }
+    body.display.wwGame .wwTallyChip {
+      font-size:calc(15px * var(--ds,1)); padding:calc(3px * var(--ds,1)) calc(9px * var(--ds,1)); }
+    body.display.wwGame .wwTutGrid { gap:calc(6px * var(--ds,1)); margin:calc(4px * var(--ds,1)) auto; max-width:none; }
+    body.display.wwGame .wwTutCard {
+      font-size:calc(14.5px * var(--ds,1)); line-height:1.35;
+      padding:calc(6px * var(--ds,1)) calc(9px * var(--ds,1)); border-radius:calc(11px * var(--ds,1)); }
+    body.display.wwGame .wwTutCard span { line-height:1.35; }
+    body.display.wwGame .wwTutFlow {
+      font-size:calc(15px * var(--ds,1)); line-height:1.45; margin:calc(4px * var(--ds,1)) auto; max-width:none; }
+    body.display.wwGame .wwTutReady { gap:calc(4px * var(--ds,1)); margin:calc(4px * var(--ds,1)) auto 0; max-width:none; }
+    body.display.wwGame .wwTutReady span {
+      font-size:calc(13px * var(--ds,1)); padding:calc(2px * var(--ds,1)) calc(8px * var(--ds,1)); }
+    body.display.wwGame #panel .revealList {
+      columns:auto; display:grid; grid-template-columns:repeat(5,1fr);
+      gap:calc(2px * var(--ds,1)) calc(14px * var(--ds,1));
+      font-size:calc(14.5px * var(--ds,1)); line-height:1.45; max-width:none; }
+    /* projector cannot click these; they only ate panel height */
+    body.display.wwGame #panel .pClose,
+    body.display.wwGame #wwVoiceStatus { display:none; }
+  }
+  @media (orientation: portrait) {
+    body.display.wwGame #panel { padding:12px 16px 10px; }
+    body.display.wwGame #panel .wwHead { font-size:28px; line-height:1.3; margin-bottom:4px; }
+    body.display.wwGame #panel .pSub { font-size:15px; line-height:1.45; margin-bottom:5px; }
+    body.display.wwGame .wwScene { height:64px; margin-bottom:6px; }
+    body.display.wwGame #panel .wwOpts .pBtn,
+    body.display.wwGame #panel .pRow .pBtn { min-height:42px; font-size:16px; padding:4px 6px; }
+    body.display.wwGame .wwTallyChip { font-size:14px; padding:3px 8px; }
+    body.display.wwGame .wwTallyHead { font-size:16px; }
+    body.display.wwGame .wwTutCard { font-size:13.5px; padding:6px 8px; }
+    body.display.wwGame .wwTutFlow { font-size:14px; line-height:1.45; }
+    body.display.wwGame .wwTutReady span { font-size:12.5px; padding:2px 7px; }
+    body.display.wwGame #panel .revealList {
+      columns:auto; display:grid; grid-template-columns:repeat(3,1fr);
+      gap:2px 12px; font-size:14px; line-height:1.45; max-width:none; }
+    body.display.wwGame #panel .pClose,
+    body.display.wwGame #wwVoiceStatus { display:none; }
+  }
 </style>
 </head>
 <body>
@@ -3797,7 +3903,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v129 · 2026-12-18</div>
+<div id="version">v130 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3879,7 +3985,7 @@ var GAMES = [
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
-  { id: 'rhythm', min: 1,   emoji: '🥁', name: '跟拍子點',     desc: '聽合成節拍，圓圈縮到金圈就點；PERFECT +300、GOOD +150、連擊加分，越後面越快，本機判定不延遲' },
+  { id: 'rhythm', min: 1,   emoji: '🥁', name: '跟拍子點',     desc: '五段變化：熱身→切分→雙擊→停頓陷阱→終曲衝刺；⭐雙倍拍、✋停頓不要點，圓圈縮到金圈就點，本機判定不延遲' },
   { id: 'rhythmrelay', min: 3, emoji: '👏', name: '節奏傳遞',  desc: '一人拍 3 下，下一人聽完複誦再加 1 下，越傳越長；接住加分、拍錯 −30 分換新鏈（至少 3 人）' },
   { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌後從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
 ];
@@ -4640,7 +4746,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v129'];
+    'v130'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -11488,7 +11594,7 @@ function heartsPlaySay(say) {
   try {
     var a = heartsNumEl(say);
     try { a.pause(); a.currentTime = 0; } catch (e) {}
-    a.muted = false; a.volume = 1;
+    a.muted = false; a.volume = 0.85; /* v130 balance: num files peak -1.5dB */
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
       if (!heartsVoiceUnlocked) { heartsVoiceUnlocked = true;
@@ -11516,10 +11622,10 @@ function heartsPrimeSpeech() {
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
       try { a.pause(); a.currentTime = 0; } catch (e) {}
-      a.muted = false; a.volume = 1;
+      a.muted = false; a.volume = 0.85;
       heartsVoiceUnlocked = true;
       if (game && game.kind === 'hearts') showHeartsPanel();
-    }).catch(function () { a.muted = false; a.volume = 1; });
+    }).catch(function () { a.muted = false; a.volume = 0.85; });
   } catch (e) {}
 }
 function heartsSpeakSay(ev) {
@@ -12587,6 +12693,13 @@ function wwStopAudio() {
      what lets later phases play without another tap */
   if (wwAudioEl) { try { wwAudioEl.pause(); } catch (e) {} }
 }
+function wwVolumeFor(file) {
+  /* v130 balance (measured): voice files mean ~-20dB, wolf howl peak
+     -11.7dB, birds mean -12.4dB/peak -1.4dB. Voice/howl stay at the
+     element ceiling 1; birds pulled to 0.5 so dawn does not blast
+     over the spoken line that follows. */
+  return /birds\.mp3$/.test(file || '') ? 0.5 : 1;
+}
 function wwPlayAudioSeq(files, fallbackText, afterText) {
   var token = ++wwSpeakToken;
   wwStopAudio();
@@ -12599,8 +12712,9 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
       if (afterText) wwSpeakRaw(afterText, false, false);
       return; }
     var a = wwSharedAudio();
-    a.muted = false; a.volume = 1;
-    a.src = files[idx++];
+    var file = files[idx++];
+    a.muted = false; a.volume = wwVolumeFor(file);
+    a.src = file;
     a.onended = next;
     a.onerror = function () {
       if (token !== wwSpeakToken) return;
@@ -12649,6 +12763,7 @@ function wwSpeakRaw(text, isRetry, direct, rate) {
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'zh-TW';
       u.rate = rate || 0.95;
+      u.volume = 0.85; /* v130 balance vs prerecorded voice */
       var voices = speechSynthesis.getVoices() || [];
       var zh = voices.filter(function (v) { return /^zh[-_]?(tw|hk|cn)?/i.test(v.lang || ''); })[0] ||
         voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
@@ -13901,41 +14016,104 @@ function rhythmStopScheduled() {
   });
   rhythmScheduledNodes = [];
 }
-/* one synthesized drum hit at an exact WebAudio time (when omitted:
-   now). accent = downbeat kick+clap, normal = kick+hat, soft = hat. */
-function rhythmDrum(kind, when) {
+/* v130: synthesized drums rebuilt for TV/projector speakers.
+   The old kick was a 165->46Hz sine through the 0.22 sfx gain --
+   small TV speakers cannot reproduce that, so the beat was nearly
+   inaudible ("聲音不是很明顯"). Every hit now has a midrange
+   attack (click / clap body / melody note) and runs through its
+   own louder rhythm gain (see initAudio), still under the master
+   compressor so it stays clear instead of clipping. */
+var rhythmNoiseBuf = null;
+function rhythmDest() {
+  return (typeof rhythmGain !== 'undefined' && rhythmGain) ? rhythmGain : sfxGain;
+}
+function rhythmTone(freq, when, dur, type, gain, slideTo) {
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  rhythmScheduledNodes.push(osc);
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, when);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(gain, when + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(g); g.connect(rhythmDest());
+  osc.start(when); osc.stop(when + dur + 0.05);
+}
+function rhythmNoise(when, dur, type, freq, gain, q) {
+  if (!rhythmNoiseBuf) {
+    var len = Math.floor(audioCtx.sampleRate * 0.5);
+    rhythmNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var d = rhythmNoiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  var src = audioCtx.createBufferSource(); src.buffer = rhythmNoiseBuf;
+  rhythmScheduledNodes.push(src);
+  var filt = audioCtx.createBiquadFilter(); filt.type = type;
+  filt.frequency.value = freq; if (q) filt.Q.value = q;
+  var g = audioCtx.createGain();
+  g.gain.setValueAtTime(gain, when);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(filt); filt.connect(g); g.connect(rhythmDest());
+  src.start(when, Math.random() * 0.2); src.stop(when + dur + 0.05);
+}
+var RHYTHM_SCALE = [523, 587, 659, 784, 880, 1047];
+var RHYTHM_MELODY = [0, 2, 4, 3, 5, 4, 2, 1, 0, 2, 3, 4, 2, 1, 2, 0];
+function rhythmMelody(noteIdx, t, gain) {
+  var f = RHYTHM_SCALE[RHYTHM_MELODY[(noteIdx || 0) % RHYTHM_MELODY.length]];
+  rhythmTone(f, t, 0.3, 'triangle', gain || 0.5);
+  rhythmTone(f * 2, t, 0.16, 'sine', (gain || 0.5) * 0.35);
+}
+function rhythmKick(t, big) {
+  rhythmTone(big ? 185 : 165, t, 0.26, 'sine', big ? 0.95 : 0.8, 48);
+  rhythmTone(950, t, 0.05, 'square', 0.2, 650); /* beater click: TV-audible */
+}
+function rhythmSnare(t) {
+  rhythmNoise(t, 0.17, 'bandpass', 1900, 0.75, 0.8);
+  rhythmTone(195, t, 0.11, 'triangle', 0.32, 150);
+}
+function rhythmHat(t, gain) {
+  rhythmNoise(t, 0.055, 'highpass', 7200, gain || 0.32);
+}
+/* one synthesized hit at an exact WebAudio time (when omitted: now).
+   accent/star = kick+clap+melody, normal = kick+melody,
+   double = tom+melody, off = cowbell, rest = shh, soft = hat+click
+   (count-in / relay), kick/snare/hat = backing groove. */
+function rhythmDrum(kind, when, noteIdx) {
   if (!audioCtx || !sfxOn) return;
   if (!isDisplay && displayDucked) return;
+  if (audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
   var t = when != null ? when : audioCtx.currentTime + 0.005;
   if (t < audioCtx.currentTime - 0.05) return;
-  function track(node) { rhythmScheduledNodes.push(node); return node; }
-  if (kind !== 'soft') {
-    var osc = track(audioCtx.createOscillator()), g = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(kind === 'accent' ? 165 : 140, t);
-    osc.frequency.exponentialRampToValueAtTime(46, t + 0.16);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(kind === 'accent' ? 0.95 : 0.7, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-    osc.connect(g); g.connect(sfxGain);
-    osc.start(t); osc.stop(t + 0.3);
-  }
-  /* hat / clap noise */
   try {
-    var len = Math.floor(audioCtx.sampleRate * (kind === 'accent' ? 0.14 : 0.06));
-    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    var data = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-    var src = track(audioCtx.createBufferSource()); src.buffer = buf;
-    var filt = audioCtx.createBiquadFilter(); filt.type = 'highpass';
-    filt.frequency.value = kind === 'accent' ? 1800 : 6500;
-    var ng = audioCtx.createGain();
-    ng.gain.setValueAtTime(kind === 'accent' ? 0.5 : 0.28, t);
-    ng.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'accent' ? 0.16 : 0.07));
-    src.connect(filt); filt.connect(ng); ng.connect(sfxGain);
-    src.start(t);
+    if (kind === 'accent') { rhythmKick(t, true); rhythmSnare(t); rhythmMelody(noteIdx, t, 0.52); }
+    else if (kind === 'star') {
+      rhythmKick(t, true); rhythmSnare(t); rhythmMelody(noteIdx, t, 0.55);
+      rhythmTone(1568, t + 0.05, 0.22, 'sine', 0.34);
+      rhythmTone(2093, t + 0.1, 0.26, 'sine', 0.3);
+    }
+    else if (kind === 'double') {
+      rhythmTone(340, t, 0.18, 'triangle', 0.65, 185);
+      rhythmTone(1100, t, 0.04, 'square', 0.16, 800);
+      rhythmMelody(noteIdx, t, 0.38);
+    }
+    else if (kind === 'off') {
+      rhythmTone(840, t, 0.14, 'square', 0.3);
+      rhythmTone(1320, t, 0.1, 'square', 0.17);
+      rhythmHat(t, 0.22);
+    }
+    else if (kind === 'rest') {
+      rhythmNoise(t, 0.3, 'bandpass', 4200, 0.42, 1.2);
+      rhythmTone(720, t, 0.26, 'sine', 0.24, 350);
+    }
+    else if (kind === 'kick') rhythmKick(t, false);
+    else if (kind === 'snare') rhythmSnare(t);
+    else if (kind === 'hat' || kind === 'soft') {
+      rhythmHat(t, kind === 'soft' ? 0.4 : 0.3);
+      if (kind === 'soft') rhythmTone(1250, t, 0.09, 'sine', 0.3);
+    }
+    else { rhythmKick(t, false); rhythmMelody(noteIdx, t, 0.5); } /* normal */
   } catch (e) {}
-  if (rhythmScheduledNodes.length > 80) rhythmScheduledNodes.splice(0, 40);
+  if (rhythmScheduledNodes.length > 160) rhythmScheduledNodes.splice(0, 80);
 }
 function rhythmEnterGameAudio(kind) {
   wwCancelVoice();
@@ -13947,39 +14125,107 @@ function rhythmEnterGameAudio(kind) {
 function rhythmCfg(n) {
   return { beats: n <= 6 ? 24 : (n <= 15 ? 28 : 32) };
 }
-/* beat times (ms from first beat): tempo ramps 92 -> 138 BPM */
-function rhythmBeatTimes(beats) {
-  var out = [0], t = 0;
-  for (var i = 1; i < beats; i++) {
-    var f = beats <= 2 ? 0 : (i - 1) / (beats - 2);
-    t += Math.round(652 - f * 217); /* 652ms -> 435ms */
-    out.push(t);
-  }
-  return out;
+/* v130 chart: five sections on an eighth-note grid instead of one
+   straight quarter-note ramp (user: 點拍子有點無聊).
+     熱身 steady -> 切分 syncopation -> 雙擊 doubles ->
+     停頓陷阱 rest trap (✋ do NOT tap) -> 終曲衝刺 faster finale
+   ⭐ star notes score double. The pattern variant is derived from
+   the game seed, so every device (phones, projector, bots,
+   snapshot rebuild) derives the identical chart with no extra
+   protocol: `beats` stays the size tier (24/28/32) on the wire,
+   noteCount is the real number of tap notes. Backing kick/snare/
+   hat fills the gaps so it grooves like music, not a metronome. */
+function rhythmChart(tier, seed) {
+  var variant = ((seed >>> 0) % 3 + 3) % 3;
+  var groove = [
+    ['x..x.x..', 'x..x..*.'],
+    ['x.x..x.x', '.x.xx.*.'],
+    ['.x.x.x..', 'x..x.x*.']
+  ][variant];
+  var rest = ['x.x.R.*.', 'x.R.x.*.', 'xx..R.*.'][variant];
+  var sections = [
+    { label: '熱身', emoji: '🥁', stepMs: 310, bars: ['X.x.x.X.'] },
+    { label: '切分', emoji: '🕺', stepMs: 290, bars: groove },
+    { label: '雙擊連點', emoji: '⚡', stepMs: 280,
+      bars: tier >= 28 ? ['xx.xxx.*', 'x.xx.xx*'] : ['xx.xxx.*'] },
+    { label: '停頓陷阱', emoji: '✋', stepMs: 300, bars: [rest] },
+    { label: '終曲衝刺', emoji: '🔥', stepMs: 245,
+      bars: tier >= 32 ? ['xxx.xx*.', 'x.xxxx**'] : ['xxx.xx*.'] }
+  ];
+  var notes = [], rests = [], audioEvents = [], sectionMarks = [];
+  var t = 0;
+  sections.forEach(function (sec) {
+    sectionMarks.push({ at: t, label: sec.label, emoji: sec.emoji });
+    sec.bars.forEach(function (bar) {
+      for (var step = 0; step < bar.length; step++) {
+        var tok = bar[step];
+        if (tok === 'R') {
+          rests.push({ t: t, kind: 'rest', section: sec.label, emoji: sec.emoji });
+          audioEvents.push({ t: t, kind: 'rest' });
+        } else if (tok === 'x' || tok === 'X' || tok === '*') {
+          var prevTok = step > 0 ? bar[step - 1] : '.';
+          var nextTok = step < bar.length - 1 ? bar[step + 1] : '.';
+          var kind = tok === '*' ? 'star' : tok === 'X' ? 'accent'
+            : (prevTok !== '.' && prevTok !== 'R') ||
+              (nextTok !== '.' && nextTok !== 'R') ? 'double'
+            : step % 2 === 1 ? 'off' : 'normal';
+          var note = { t: t, kind: kind, mult: tok === '*' ? 2 : 1,
+            section: sec.label, emoji: sec.emoji, idx: notes.length };
+          notes.push(note);
+          audioEvents.push({ t: t, kind: kind, noteIdx: note.idx });
+        } else {
+          /* backing groove in the gaps: kick / snare / hat */
+          audioEvents.push({ t: t, kind: step % 4 === 0 ? 'kick'
+            : step % 4 === 2 ? 'snare' : 'hat' });
+        }
+        t += sec.stepMs;
+      }
+    });
+  });
+  var lastT = notes.length ? notes[notes.length - 1].t : 0;
+  audioEvents = audioEvents.filter(function (e) { return e.t <= lastT + 10; });
+  var roadmap = notes.map(function (n) {
+    return { t: n.t, kind: n.kind, idx: n.idx, section: n.section, emoji: n.emoji };
+  }).concat(rests).sort(function (a, b) { return a.t - b.t; });
+  var maxPoints = 0;
+  notes.forEach(function (n, i) { maxPoints += rhythmPointsFor('perfect', i, n.mult); });
+  return { notes: notes, times: notes.map(function (n) { return n.t; }),
+    rests: rests, sections: sectionMarks, audioEvents: audioEvents,
+    roadmap: roadmap, noteCount: notes.length, maxPoints: maxPoints,
+    durationMs: lastT + 750 };
+}
+function rhythmBeatTimes(beats, seed) {
+  return rhythmChart(beats, seed || 0).times;
 }
 function rhythmJudge(offsetMs) {
   var a = Math.abs(offsetMs);
   return a <= 95 ? 'perfect' : (a <= 210 ? 'good' : null);
 }
-function rhythmPointsFor(judge, comboBefore) {
+function rhythmPointsFor(judge, comboBefore, mult) {
   if (!judge) return 0;
-  return (judge === 'perfect' ? 300 : 150) + Math.min(comboBefore, 20) * 5;
+  return (judge === 'perfect' ? 300 : 150) * (mult || 1) +
+    Math.min(comboBefore, 20) * 5;
 }
-function rhythmMaxPoints(beats) {
-  var sum = 0;
-  for (var i = 0; i < beats; i++) sum += rhythmPointsFor('perfect', i);
-  return sum;
+function rhythmMaxPoints(beats, seed) {
+  return rhythmChart(beats, seed || 0).maxPoints;
+}
+function rhythmSectionAt(el) {
+  var sec = rhythmState.chart.sections[0];
+  rhythmState.chart.sections.forEach(function (s) { if (el >= s.at) sec = s; });
+  return sec;
 }
 function newRhythmState() {
   var cfg = rhythmCfg(game.players.length);
+  var chart = rhythmChart(cfg.beats, game.seed);
   var st = { phase: 'wait', startAt: 0, beats: cfg.beats,
-    times: rhythmBeatTimes(cfg.beats), durationMs: 0,
+    chart: chart, notes: chart.notes, times: chart.times,
+    noteCount: chart.noteCount, maxPoints: chart.maxPoints,
+    durationMs: chart.durationMs,
     progress: {}, combos: {}, hits: {}, seqs: {},
     myPoints: 0, myCombo: 0, myBestCombo: 0, myHits: 0, myPerfect: 0,
     judged: {}, nextMiss: 0, seq: 0, lastSent: 0, progressTimer: null, finalSent: false,
     endGraceAt: 0, scored: false, ended: false, tick: null, raf: null,
-    audioNext: 0, lastJudge: '', listSig: '' };
-  st.durationMs = st.times[st.times.length - 1] + 600;
+    audioNext: 0, lastJudge: '', listSig: '', uiSig: '' };
   game.players.forEach(function (id) {
     st.progress[id] = 0; st.combos[id] = 0; st.hits[id] = 0;
   });
@@ -14002,8 +14248,12 @@ function applyRhythmStart(startAt, beats, localClock) {
   if (!rhythmState) rhythmState = newRhythmState();
   if (beats && beats !== rhythmState.beats) {
     rhythmState.beats = beats;
-    rhythmState.times = rhythmBeatTimes(beats);
-    rhythmState.durationMs = rhythmState.times[beats - 1] + 600;
+    rhythmState.chart = rhythmChart(beats, game.seed);
+    rhythmState.notes = rhythmState.chart.notes;
+    rhythmState.times = rhythmState.chart.times;
+    rhythmState.noteCount = rhythmState.chart.noteCount;
+    rhythmState.maxPoints = rhythmState.chart.maxPoints;
+    rhythmState.durationMs = rhythmState.chart.durationMs;
   }
   rhythmState.phase = 'count';
   rhythmState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
@@ -14019,20 +14269,22 @@ function rhythmElapsed() {
   return (paused ? pauseStartedAt : Date.now()) - rhythmState.startAt;
 }
 function showRhythmPanel() {
-  var dots = '';
-  for (var i = 0; i < rhythmState.beats; i++) {
-    dots += '<span class="rhythmDot' + (i % 4 === 0 ? ' accent' : '') +
-      '" data-rdot="' + i + '"></span>';
-  }
+  var dots = rhythmState.chart.roadmap.map(function (e) {
+    if (e.kind === 'rest') return '<span class="rhythmDot restDot" title="停頓不要點">✋</span>';
+    var label = e.kind === 'star' ? '★' : e.kind === 'double' ? '⚡' : '';
+    return '<span class="rhythmDot ' + e.kind +
+      (e.kind === 'accent' || e.kind === 'star' ? ' accent' : '') +
+      '" data-rdot="' + e.idx + '">' + label + '</span>';
+  }).join('');
   var html = '<div class="pTitle">🥁 跟拍子點</div>' +
-    setupLine(rhythmState.beats + ' 拍 · 越後面越快 · PERFECT +300 / GOOD +150，連擊加分') +
+    setupLine(rhythmState.noteCount + ' 拍 · 熱身→切分→⚡雙擊→✋停頓不要點→🔥終曲 · ⭐雙倍分') +
     '<div class="pSub" id="rhythmStatus">準備聽拍子…</div>' +
     '<div class="rhythmStage" id="rhythmStage">' +
       '<div class="rhythmRing" id="rhythmRing"></div>' +
       '<div class="rhythmRingInner"></div>' +
       '<button id="rhythmPad" type="button" aria-label="跟拍子點"' +
         ((isDisplay || amSpectator()) ? ' disabled' : '') + '>' +
-        '<span class="rhythmPadEmoji">🥁</span>' +
+        '<span class="rhythmPadEmoji" id="rhythmPadEmoji">🥁</span>' +
         '<span class="rhythmPadText" id="rhythmPadText">等拍子…</span></button>' +
       '<div class="rhythmJudge" id="rhythmJudge"></div>' +
       '<div class="rhythmCombo" id="rhythmCombo"></div>' +
@@ -14043,6 +14295,7 @@ function showRhythmPanel() {
   showPanel(html);
   bindLobbyBtn();
   rhythmState.listSig = '';
+  rhythmState.uiSig = '';
   updateRhythmList();
   var pad = $('rhythmPad');
   if (pad) {
@@ -14098,20 +14351,25 @@ function rhythmRingLoop() {
     var ring = $('rhythmRing');
     if (ring && rhythmState.startAt) {
       var el = rhythmElapsed();
-      var times = rhythmState.times;
-      var next = null;
-      for (var i = 0; i < times.length; i++) {
-        if (times[i] >= el - 60) { next = times[i]; break; }
+      var road = rhythmState.chart.roadmap;
+      var next = null, prevT = -620;
+      for (var i = 0; i < road.length; i++) {
+        if (road[i].t >= el - 60) { next = road[i]; break; }
+        prevT = road[i].t;
       }
       if (next == null || el < -2600) {
         ring.style.opacity = '0';
       } else {
-        /* ring shrinks from 1.9x to exactly 1.0x on the beat */
-        var remain = Math.max(0, next - el);
-        var scale = 1 + Math.min(1, remain / 620) * 0.9;
-        ring.style.opacity = String(0.35 + 0.65 * (1 - Math.min(1, remain / 620)));
+        /* ring shrinks to exactly 1.0x on the event; the shrink
+           window matches the gap so doubles/rest traps read clearly */
+        var win = Math.max(280, Math.min(620, next.t - prevT));
+        var remain = Math.max(0, next.t - el);
+        var f = Math.min(1, remain / win);
+        var scale = 1 + f * 0.9;
+        ring.style.opacity = String(0.35 + 0.65 * (1 - f));
         ring.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(3) + ')';
-        ring.classList.toggle('onBeat', remain < 70);
+        ring.className = 'rhythmRing kind-' + next.kind +
+          (remain < 70 ? ' onBeat' : '');
       }
     }
     rhythmState.raf = requestAnimationFrame(step);
@@ -14120,17 +14378,18 @@ function rhythmRingLoop() {
 }
 function rhythmScheduleAudio() {
   if (!audioCtx || paused || !rhythmState.startAt) return;
-  /* lookahead: schedule every beat starting within the next 220ms on
-     the WebAudio clock, mapped from the same startAt the ring uses */
+  /* lookahead: schedule every chart event (tap notes + backing
+     groove + rest shh) starting within the next 220ms on the
+     WebAudio clock, mapped from the same startAt the ring uses */
   var el = rhythmElapsed();
   var audioNow = audioCtx.currentTime;
-  while (rhythmState.audioNext < rhythmState.times.length) {
-    var beatEl = rhythmState.times[rhythmState.audioNext];
-    var inMs = beatEl - el;
+  var events = rhythmState.chart.audioEvents;
+  while (rhythmState.audioNext < events.length) {
+    var ev = events[rhythmState.audioNext];
+    var inMs = ev.t - el;
     if (inMs > 220) break;
     if (inMs > -120) {
-      rhythmDrum(rhythmState.audioNext % 4 === 0 ? 'accent' : 'normal',
-        audioNow + Math.max(0, inMs) / 1000);
+      rhythmDrum(ev.kind, audioNow + Math.max(0, inMs) / 1000, ev.noteIdx);
     }
     rhythmState.audioNext++;
   }
@@ -14141,7 +14400,9 @@ function rhythmTick() {
   var status = $('rhythmStatus'), padText = $('rhythmPadText');
   if (el < 0) {
     if (status) status.innerHTML = '🥁 準備… <b style="font-size:26px;color:#ffd76a">' +
-      Math.ceil(-el / 1000) + '</b> 聽好拍子，圓圈縮到金圈就點！';
+      Math.ceil(-el / 1000) + '</b> ⭐雙倍拍 · ⚡雙擊 · ✋停頓不要點！' +
+      (isDisplay && (!audioCtx || audioCtx.state === 'suspended')
+        ? '<br>🔊 點一下投影畫面開啟節拍聲' : '');
     if (padText) padText.textContent = '等拍子…';
     /* count-in clicks on the last 4 beats before the first beat */
     if (!paused) rhythmScheduleCountIn(el);
@@ -14149,7 +14410,7 @@ function rhythmTick() {
   }
   if (rhythmState.phase === 'count') rhythmState.phase = 'go';
   if (!paused) rhythmScheduleAudio();
-  /* local miss detection: an unjudged beat 230ms past = MISS */
+  /* local miss detection: an unjudged note 230ms past = MISS */
   if (!isDisplay && !amSpectator() && !paused) {
     while (rhythmState.nextMiss < rhythmState.times.length &&
         el > rhythmState.times[rhythmState.nextMiss] + 230) {
@@ -14168,17 +14429,37 @@ function rhythmTick() {
   for (var i = 0; i < rhythmState.times.length; i++) {
     if (el >= rhythmState.times[i] - 230) beatIdx = i + 1;
   }
+  var sec = rhythmSectionAt(el);
   if (status) {
     var leader = game.players.slice().sort(function (a, b) {
       return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
     })[0];
-    status.innerHTML = '🎵 第 <b>' + Math.min(beatIdx + 1, rhythmState.beats) +
-      ' / ' + rhythmState.beats + ' 拍</b> · 目前領先 ' + dotHtml(leader) +
+    status.innerHTML = sec.emoji + ' <b>' + sec.label + '</b> · 第 <b>' +
+      Math.min(beatIdx + 1, rhythmState.noteCount) +
+      ' / ' + rhythmState.noteCount + ' 拍</b> · 目前領先 ' + dotHtml(leader) +
       '<b>' + esc(playerLabel(leader)) + '</b> ' +
       (rhythmState.progress[leader] || 0) + ' 分';
   }
-  if (padText && !isDisplay && !amSpectator()) {
-    padText.textContent = el >= rhythmState.durationMs ? '🏁 完成！' : '點！';
+  /* pad hint follows the next roadmap event (rest = hands off) */
+  var nextEv = null;
+  for (var j = 0; j < rhythmState.chart.roadmap.length; j++) {
+    if (rhythmState.chart.roadmap[j].t >= el - 60) {
+      nextEv = rhythmState.chart.roadmap[j]; break;
+    }
+  }
+  var hint = el >= rhythmState.durationMs ? ['🏁', '完成！']
+    : !nextEv ? ['🏁', '完成！']
+    : nextEv.kind === 'rest' && nextEv.t - el < 950 ? ['✋', '停！不要點']
+    : nextEv.kind === 'star' && nextEv.t - el < 700 ? ['⭐', '大拍雙倍！']
+    : nextEv.kind === 'double' && nextEv.t - el < 700 ? ['⚡', '雙擊！']
+    : nextEv.kind === 'off' && nextEv.t - el < 700 ? ['🕺', '切分拍！']
+    : [sec.emoji, '點！'];
+  var uiSig = hint[0] + hint[1];
+  if (uiSig !== rhythmState.uiSig) {
+    rhythmState.uiSig = uiSig;
+    var padEmoji = $('rhythmPadEmoji');
+    if (padEmoji) padEmoji.textContent = hint[0];
+    if (padText) padText.textContent = hint[1];
   }
   updateRhythmList();
   if (!rhythmState.finalSent && el >= rhythmState.durationMs &&
@@ -14275,12 +14556,17 @@ function rhythmTap(eventTimeStamp) {
       rhythmState.combos[myId] = 0;
       sendRhythmProgress(false);
     }
-    rhythmShowJudge(bestOff < 0 ? '太早了！' : '太晚了！', 'stray');
+    var inRest = rhythmState.chart.rests.some(function (r) {
+      return Math.abs(el - r.t) <= 230;
+    });
+    rhythmShowJudge(inRest ? '✋ 停頓拍不要點！'
+      : bestOff < 0 ? '太早了！' : '太晚了！', 'stray');
     if (stage) { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
     return;
   }
+  var note = rhythmState.notes[bestIdx];
   rhythmState.judged[bestIdx] = judge;
-  var pts = rhythmPointsFor(judge, rhythmState.myCombo);
+  var pts = rhythmPointsFor(judge, rhythmState.myCombo, note.mult);
   rhythmState.myPoints += pts;
   rhythmState.myCombo++;
   rhythmState.myBestCombo = Math.max(rhythmState.myBestCombo, rhythmState.myCombo);
@@ -14290,7 +14576,8 @@ function rhythmTap(eventTimeStamp) {
   rhythmState.combos[myId] = rhythmState.myCombo;
   rhythmState.hits[myId] = rhythmState.myHits;
   markRhythmDot(bestIdx, judge);
-  rhythmShowJudge(judge === 'perfect' ? '✨ PERFECT +' + pts : '👍 GOOD +' + pts, judge);
+  rhythmShowJudge((note.mult > 1 ? '⭐ ' : '') +
+    (judge === 'perfect' ? '✨ PERFECT +' + pts : '👍 GOOD +' + pts), judge);
   if (stage) {
     stage.classList.remove('pulsePerfect', 'pulseGood');
     void stage.offsetWidth;
@@ -14305,15 +14592,15 @@ function applyRhythmProgress(id, msg) {
       !isGamePlayer(id)) return;
   var seq = msg.seq | 0;
   if (seq <= (rhythmState.seqs[id] || 0)) return;
-  var cap = rhythmMaxPoints(rhythmState.beats);
+  var cap = rhythmState.maxPoints;
   rhythmState.seqs[id] = seq;
   rhythmState.progress[id] = clamp(Math.round(msg.points || 0), 0, cap);
-  rhythmState.combos[id] = clamp(msg.combo | 0, 0, rhythmState.beats);
-  rhythmState.hits[id] = clamp(msg.hits | 0, 0, rhythmState.beats);
+  rhythmState.combos[id] = clamp(msg.combo | 0, 0, rhythmState.noteCount);
+  rhythmState.hits[id] = clamp(msg.hits | 0, 0, rhythmState.noteCount);
   rhythmState.perfects = rhythmState.perfects || {};
   rhythmState.bests = rhythmState.bests || {};
-  rhythmState.perfects[id] = clamp(msg.perfect | 0, 0, rhythmState.beats);
-  rhythmState.bests[id] = clamp(msg.best | 0, 0, rhythmState.beats);
+  rhythmState.perfects[id] = clamp(msg.perfect | 0, 0, rhythmState.noteCount);
+  rhythmState.bests[id] = clamp(msg.best | 0, 0, rhythmState.noteCount);
   updateRhythmList();
 }
 function hostEndRhythm() {
@@ -14340,7 +14627,7 @@ function showRhythmEnd(progress, hits, perfects, bests) {
   if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
   if (rhythmState.raf) { cancelAnimationFrame(rhythmState.raf); rhythmState.raf = null; }
   rhythmStopScheduled();
-  var cap = rhythmMaxPoints(rhythmState.beats);
+  var cap = rhythmState.maxPoints;
   Object.keys(progress || {}).forEach(function (id) {
     if (isGamePlayer(id)) rhythmState.progress[id] =
       clamp(Math.round(progress[id] || 0), 0, cap);
@@ -14353,7 +14640,7 @@ function showRhythmEnd(progress, hits, perfects, bests) {
   }
   Object.keys(hits || {}).forEach(function (id) {
     if (isGamePlayer(id)) rhythmState.hits[id] =
-      clamp(hits[id] | 0, 0, rhythmState.beats);
+      clamp(hits[id] | 0, 0, rhythmState.noteCount);
   });
   rhythmState.perfects = perfects || {};
   rhythmState.bests = bests || {};
@@ -15283,13 +15570,26 @@ function botActTick() {
       var rEl = rhythmElapsed();
       var rBeat = botMem[keyBase + 'rbeat'] || 0;
       var rChanged = false;
+      /* bots can fall for the rest trap too (combo break, no points) */
+      var rRest = botMem[keyBase + 'rrest'] || 0;
+      while (rRest < rhythmState.chart.rests.length &&
+          rEl >= rhythmState.chart.rests[rRest].t) {
+        if (Math.random() < 0.16 - botTrait(id, 'rhythmSkill') * 0.1) {
+          botMem[keyBase + 'rcombo'] = 0; rChanged = true;
+        }
+        rRest++;
+      }
+      botMem[keyBase + 'rrest'] = rRest;
       while (rBeat < rhythmState.times.length && rEl >= rhythmState.times[rBeat]) {
         var rSkill = botTrait(id, 'rhythmSkill');
-        var rOff = (Math.random() * 2 - 1) * (260 - rSkill * 170);
+        var rNote = rhythmState.notes[rBeat];
+        var rSpread = (rNote.kind === 'double' || rNote.kind === 'off')
+          ? 310 - rSkill * 190 : 260 - rSkill * 170;
+        var rOff = (Math.random() * 2 - 1) * rSpread;
         var rJudge = rhythmJudge(rOff);
         if (rJudge) {
           botMem[keyBase + 'rpts'] = (botMem[keyBase + 'rpts'] || 0) +
-            rhythmPointsFor(rJudge, botMem[keyBase + 'rcombo'] || 0);
+            rhythmPointsFor(rJudge, botMem[keyBase + 'rcombo'] || 0, rNote.mult);
           botMem[keyBase + 'rcombo'] = (botMem[keyBase + 'rcombo'] || 0) + 1;
           botMem[keyBase + 'rbest'] = Math.max(botMem[keyBase + 'rbest'] || 0,
             botMem[keyBase + 'rcombo']);
@@ -15971,7 +16271,7 @@ function checkFinish() {
    Background music is YouTube on the display only; there is no synth BGM
    on phones or the projector. SFX chain: tones -> sfx gain -> master ->
    DynamicsCompressor (limiter) -> destination. */
-var audioCtx = null, masterGain = null, sfxGain = null;
+var audioCtx = null, masterGain = null, sfxGain = null, rhythmGain = null;
 var sfxOn = true;
 try { sfxOn = localStorage.getItem('partySfx') !== 'off'; } catch (e) {}
 if (isDisplay) sfxOn = true;
@@ -16002,8 +16302,15 @@ function initAudio() {
   masterGain.gain.value = 0.9;
   masterGain.connect(comp);
   sfxGain = audioCtx.createGain();
-  sfxGain.gain.value = 0.22;
+  /* v130 volume balance (user: 大廳音樂大、遊戲音效小): sfx chain
+     0.22 -> 0.5, lobby music 0.9 -> 0.68, rhythm gets its own
+     louder bus so the beat cuts through on TV speakers. The master
+     compressor still catches peaks. */
+  sfxGain.gain.value = 0.5;
   sfxGain.connect(masterGain);
+  rhythmGain = audioCtx.createGain();
+  rhythmGain.gain.value = 0.6;
+  rhythmGain.connect(masterGain);
 }
 function tone(freq, when, dur, type, peak, dest, slideTo) {
   if (!audioCtx) return;
@@ -16037,8 +16344,8 @@ function sfx(name) {
   else if (name === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.11, 0.34, 'triangle', 0.55, sfxGain); });
   else if (name === 'pause') tone(440, t, 0.14, 'sine', 0.45, sfxGain, 349);
   else if (name === 'boom') {
-    tone(160, t, 0.7, 'sine', 0.9, sfxGain, 38);
-    tone(90, t, 0.9, 'triangle', 0.8, sfxGain, 30);
+    tone(160, t, 0.7, 'sine', 0.68, sfxGain, 38);
+    tone(90, t, 0.9, 'triangle', 0.58, sfxGain, 30);
     try {
       var len = Math.floor(audioCtx.sampleRate * 0.55);
       var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -16049,7 +16356,7 @@ function sfx(name) {
       filt.frequency.setValueAtTime(3200, t);
       filt.frequency.exponentialRampToValueAtTime(120, t + 0.55);
       var bg = audioCtx.createGain();
-      bg.gain.setValueAtTime(0.85, t);
+      bg.gain.setValueAtTime(0.62, t);
       bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
       src.connect(filt); filt.connect(bg); bg.connect(sfxGain);
       src.start(t);
@@ -16090,6 +16397,12 @@ function ytAutoPauseText() {
     : ytAutoPauseKind === 'rhythmrelay'
     ? '👏 節奏傳遞中 · 音樂已自動暫停，回大廳自動繼續'
     : '🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續';
+}
+function ytAutoPauseShortFor(kind) {
+  return kind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
+    : kind === 'rhythm' ? '🥁 跟拍子點中 · 音樂自動暫停'
+    : kind === 'rhythmrelay' ? '👏 節奏傳遞中 · 音樂自動暫停'
+    : '🐺 狼人殺中 · 音樂自動暫停';
 }
 function ytAutoPauseShort() {
   return ytAutoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
@@ -16143,9 +16456,7 @@ function broadcastYtState(extra) {
 }
 function ytRemoteLabel() {
   if (!remoteYt) return displayOnline() ? '🎵 投影音樂（狀態同步中…）' : '▶ 播放投影音樂（等投影連線）';
-  if (remoteYt.wwPaused) return remoteYt.autoPauseKind === 'hearts'
-    ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
-    : '🐺 狼人殺中 · 音樂自動暫停';
+  if (remoteYt.wwPaused) return ytAutoPauseShortFor(remoteYt.autoPauseKind);
   if (remoteYt.state === 1) return '⏸ 暫停投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
   if (remoteYt.state === 3) return '⏳ 投影音樂載入中…';
   if (remoteYt.state === 0) return '⏭ 投影播完，自動下一首…';
@@ -16163,14 +16474,14 @@ function applyRemoteYtState(yt, msg) {
   if (!yt || typeof yt !== 'object') return;
   remoteYt = { on: !!yt.on, state: (typeof yt.state === 'number' ? yt.state : -1),
     idx: yt.idx | 0, label: String(yt.label || ''), wwPaused: !!yt.wwPaused,
-    autoPauseKind: ['hearts'].indexOf(yt.autoPauseKind) >= 0 ? yt.autoPauseKind : (yt.wwPaused ? 'werewolf' : null),
+    autoPauseKind: ['hearts', 'rhythm', 'rhythmrelay'].indexOf(yt.autoPauseKind) >= 0 ? yt.autoPauseKind : (yt.wwPaused ? 'werewolf' : null),
     wantPlay: !!yt.wantPlay, ad: false, at: Date.now() };
   updateYtRemoteButtons();
   if (msg && msg.ackUid && pendingYtRemote && msg.ackUid === pendingYtRemote.uid) {
     var cmd = pendingYtRemote.cmd;
     pendingYtRemote.timers.forEach(clearTimeout);
     pendingYtRemote = null;
-    if (remoteYt.wwPaused) showToast((remoteYt.autoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中' : '🐺 狼人殺中') +
+    if (remoteYt.wwPaused) showToast(ytAutoPauseShortFor(remoteYt.autoPauseKind).replace(' · 音樂自動暫停', '') +
       '<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
     else if (cmd === 'next') { /* v104 no toast on track change */ }
     else if (cmd === 'pause') showToast('⏸ 投影音樂已暫停', 2200);
@@ -16191,7 +16502,7 @@ function musicEnsureAudio() {
   if (musicAudio) return musicAudio;
   musicAudio = new Audio();
   musicAudio.preload = 'auto';
-  musicAudio.volume = 0.9;
+  musicAudio.volume = 0.68;
   /* v128 TV Bro / Android TV WebView: a detached Audio() may never
      become audible there. Keep the element in the DOM (hidden). */
   musicAudio.setAttribute('playsinline', '');
@@ -16742,8 +17053,8 @@ function setPaused(on, byId, ts) {
          pause; re-arm scheduling from the shifted clock, skipping
          beats that are already judged/past */
       var rEl = rhythmElapsed();
-      rhythmState.audioNext = rhythmState.times.findIndex(function (t) { return t > rEl; });
-      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.times.length;
+      rhythmState.audioNext = rhythmState.chart.audioEvents.findIndex(function (e) { return e.t > rEl; });
+      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.chart.audioEvents.length;
       if (typeof rhythmCountInResume === 'function') rhythmCountInResume();
     }
     if (typeof rhythmRelayState !== 'undefined' && rhythmRelayState && !rhythmRelayState.ended) {
@@ -17802,8 +18113,12 @@ function initLateJoin(msg) {
     rhythmState.phase = snap.phase || 'wait';
     if (snap.beats && snap.beats !== rhythmState.beats) {
       rhythmState.beats = snap.beats;
-      rhythmState.times = rhythmBeatTimes(snap.beats);
-      rhythmState.durationMs = rhythmState.times[snap.beats - 1] + 600;
+      rhythmState.chart = rhythmChart(snap.beats, game.seed);
+      rhythmState.notes = rhythmState.chart.notes;
+      rhythmState.times = rhythmState.chart.times;
+      rhythmState.noteCount = rhythmState.chart.noteCount;
+      rhythmState.maxPoints = rhythmState.chart.maxPoints;
+      rhythmState.durationMs = rhythmState.chart.durationMs;
     }
     rhythmState.progress = snap.progress || {};
     rhythmState.hits = snap.hits || {};
@@ -17835,10 +18150,10 @@ function initLateJoin(msg) {
       snap.perfects || {}, snap.bests || {});
     else if (snap.startInMs != null && snap.phase !== 'wait') {
       applyRhythmStart(Date.now() + snap.startInMs, snap.beats, true);
-      rhythmState.audioNext = rhythmState.times.findIndex(function (t) {
-        return t > rhythmElapsed();
+      rhythmState.audioNext = rhythmState.chart.audioEvents.findIndex(function (e) {
+        return e.t > rhythmElapsed();
       });
-      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.times.length;
+      if (rhythmState.audioNext < 0) rhythmState.audioNext = rhythmState.chart.audioEvents.length;
     } else showRhythmPanel();
   } else if (game.kind === 'rhythmrelay') {
     rhythmRelayState = newRhythmRelayState();
