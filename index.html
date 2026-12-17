@@ -3413,6 +3413,40 @@
     body.display #scoreboard .sbBar { height: 7px; } }
   body:not(.display) #scoreboard .sbBar { width: 42px; flex: none; }
   body.manyPlayers:not(.display) #scoreboard .sbBar { width: 30px; }
+
+  /* v125 畫畫傳遞 */
+  .relayCanvas { width: 100%; aspect-ratio: 4/3; border-radius: 16px; background: #f7f9ff;
+    touch-action: none; display: block; margin-bottom: 12px;
+    box-shadow: inset 0 0 0 2px rgba(20,30,70,.15); }
+  .relayPrev { width: min(100%, 420px); margin-left: auto; margin-right: auto; }
+  .relayChain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    justify-content: center; margin: 4px 0 12px; }
+  .relayChip { display: inline-flex; align-items: center; gap: 2px; padding: 6px 10px;
+    border-radius: 999px; background: rgba(255,255,255,.08);
+    border: 1.5px solid rgba(150,170,255,.35); font-weight: 800; font-size: 14px; }
+  .relayChip small { opacity: .75; font-size: 11px; margin-left: 4px; }
+  .relayChip.done { opacity: .55; border-color: rgba(77,255,157,.6); }
+  .relayChip.current { background: rgba(255,215,106,.92); color: #23113d;
+    border-color: #fff; box-shadow: 0 0 18px rgba(255,215,106,.75);
+    animation: svHeadPop .6s ease both; }
+  .relayArrow { opacity: .7; font-weight: 900; }
+  .relayRevealGrid { display: grid; gap: 12px; margin: 8px 0 14px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .relayRevealBox { animation: svRevealIn .6s cubic-bezier(.3,1.4,.5,1) both; }
+  .relayRevealBox .pSub { margin-bottom: 6px; }
+  #relayPrevCanvas { margin-left: auto; margin-right: auto; width: min(100%, 440px); }
+  @media (max-width: 640px) {
+    .relayPrev { width: min(58vw, 230px); }
+    #relayCanvas { width: min(100%, 310px); margin-left: auto; margin-right: auto; }
+    .relayRevealGrid { grid-template-columns: repeat(2, 1fr); }
+  }
+  body.display .relayRevealGrid { grid-template-columns: repeat(4, 1fr); }
+  body.display .relayRevealBox .relayCanvas {
+    width: min(100%, calc(205px * var(--ds, 1)));
+    margin-left: auto; margin-right: auto; }
+  body.display .relayChip { font-size: calc(17px * var(--ds, 1)); padding: 8px 13px; }
+  @media (prefers-reduced-motion: reduce) {
+    .relayChip.current, .relayRevealBox { animation: none; } }
 </style>
 </head>
 <body>
@@ -3520,7 +3554,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v124 · 2026-12-17</div>
+<div id="version">v125 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3596,7 +3630,7 @@ var GAMES = [
   { id: 'spy', min: 4,    emoji: '🎭', name: '誰是間諜',     desc: '大家同一個詞，間諜只有類別提示，靠聽描述混進去；不淘汰比積分，抓到間諜 +2、間諜騙成功 +3（至少 4 人）' },
   { id: 'spotdiff', min: 4, emoji: '🔍', name: '找不同',     desc: '大家手機看同一張圖，只有一個人有一格不一樣；描述投票找他，不淘汰比積分（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
-  { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫（筆粗/橡皮擦/填色/復原），其他人四選一，第一人猜對立即結束' },
+  { id: 'draw', min: 3,     emoji: '🖼️', name: '畫畫傳遞',     desc: '第一人看詞畫，依序只看上一張圖重畫，最後一人四選一猜原詞；投影最後揭曉整條鏈（至少 3 人）' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
@@ -3619,8 +3653,7 @@ function eligibleGames(n) {
 /* v14: difficulty / pacing scales with the player count fixed at game start */
 function tierRounds(n) { return n <= 6 ? 3 : (n <= 15 ? 5 : 7); }
 function quizTotalFor(n, kind) { return kind === 'quiz' ? 15 : (n <= 6 ? 8 : (n <= 15 ? 10 : 12)); } /* v66: 搶答王固定15題；聖誕題庫50題維持8/10/12避免太快重複 */
-function drawTotalFor(n) { return n <= 6 ? Math.max(1, Math.min(n, 6)) : (n <= 15 ? 8 : 10); }
-function drawTimeFor(n) { return n <= 6 ? 60000 : (n <= 15 ? 75000 : 90000); }
+/* v125: draw upgraded to relay chains (see 畫畫傳遞 section) */
 function ucCountFor(n) { return n <= 6 ? 1 : (n <= 10 ? 2 : (n <= 16 ? 3 : 4)); }
 function setupLine(extra) {
   return '<div class="pSub setupLine">本局 ' + game.players.length + ' 人' + (extra ? ' · ' + extra : '') + '</div>';
@@ -3717,12 +3750,12 @@ function startPhaseWatchdog() {
         }
       }
     } else if (game.kind === 'draw' && drawState) {
-      if (!drawState.resolved && drawState.round > 0 && drawState.shownAt &&
-          performance.now() - drawState.shownAt > (drawState.timeMs || 60000) + 800) {
-        hostDrawReveal(drawState.round, null, 0,
-          '時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>');
-      } else if (drawState.resolved && drawState.revealAt && now - drawState.revealAt > 3600) {
-        drawState.revealAt = 0; drawNextRound();
+      if ((drawState.phase === 'draw' || drawState.phase === 'guess') &&
+          drawState.deadlineAt && performance.now() > drawState.deadlineAt + 800) {
+        relayHostTimeout();
+      } else if (drawState.phase === 'reveal' && drawState.revealAt &&
+          now - drawState.revealAt > 8800) {
+        drawState.revealAt = 0; relayNextRound();
       }
     } else if (game.kind === 'memory' && memState && !memState.ended) {
       if (memState.phase === 'resolving' && memState.resolvingAt &&
@@ -3987,12 +4020,18 @@ function feedFromMessage(msg) {
     case 'sv-phase': addFeed('🎤 發言結束，進入投票', null, 'svp:' + Date.now()); break;
     case 'sv-vote': addFeed(name + ' 已投票', id, 'svv:' + id + ':' + Date.now()); break;
     case 'sv-result': addFeed('🎉 投票結果公布', null, 'svr:' + Date.now()); break;
-    case 'draw-start': addFeed('🎨 ' + feedName(msg.drawer) + ' 正在畫畫，大家猜', msg.drawer,
-      'draws:' + msg.round); break;
-    case 'draw-claim': addFeed(name + ' 猜對了！', id, 'drawc:' + msg.round + ':' + id); break;
-    case 'draw-wrong': addFeed(name + ' 猜錯了', id, 'draww:' + msg.round + ':' + id); break;
-    case 'draw-reveal': addFeed(msg.winner ? '🎨 ' + feedName(msg.winner) + ' 猜中答案' : '🎨 時間到，公布答案',
-      msg.winner, 'drawr:' + msg.round); break;
+    case 'relay-state': {
+      var rActor = (msg.order || [])[msg.step | 0];
+      if (msg.phase === 'reveal') {
+        addFeed(msg.correct ? '🖼️ 猜對了！揭曉整條傳遞鏈' : '🖼️ 畫歪了！揭曉整條傳遞鏈',
+          null, 'relayr:' + msg.round);
+      } else if (rActor) {
+        addFeed('🖼️ ' + feedName(rActor) + (msg.phase === 'guess' ? ' 正在猜原詞'
+          : msg.step === 0 ? ' 看詞畫畫中' : ' 重畫上一張圖中'),
+          rActor, 'relays:' + msg.round + ':' + msg.step + ':' + msg.phase);
+      }
+      break;
+    }
     case 'traffic-start': addFeed('🚦 紅綠燈木頭人開始', null, 'trafs:' + msg.startAt); break;
     case 'traffic-progress':
       if (!feedThrottled('traffic:' + id, 4000)) {
@@ -4337,7 +4376,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v124'];
+    'v125'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -8462,13 +8501,23 @@ function showSvResult(result) {
   }
 }
 
-/* ================= 🎨 你畫我猜 ================= */
+/* ================= 🖼️ 畫畫傳遞 (v125, upgraded from 你畫我猜) =================
+   First player sees the word and draws; each next player sees ONLY the
+   previous drawing and redraws it; the last player guesses from the
+   final drawing (4 options). The projector shows progress only during
+   the chain (never the word or drawings, or everyone could peek), then
+   reveals the whole chain drawing-by-drawing. Host-authoritative:
+   only the host advances steps, validates actor/round/step, sanitizes
+   ops, times out absent actors, and computes points. */
 var DRAW_WORDS = [
   '大象', '飛機', '雨傘', '香蕉', '眼鏡', '吉他', '城堡', '機器人', '冰淇淋', '火山',
   '燈塔', '腳踏車', '螃蟹', '太空人', '雪人', '漢堡', '鑰匙', '蝴蝶', '鯊魚', '帳篷',
   '風箏', '橋', '蠟燭', '章魚', '直升機', '蘑菇', '皇冠', '企鵝', '火箭', '西瓜',
   '鬧鐘', '帆船', '蜘蛛', '蛋糕', '眼鏡蛇', '摩天輪',
-  '聖誕樹', '麋鹿', '薑餅屋', '聖誕襪', '雪橇', '鈴鐺', '禮物盒', '聖誕帽', '拐杖糖', '聖誕老人'
+  '聖誕樹', '麋鹿', '薑餅屋', '聖誕襪', '雪橇', '鈴鐺', '禮物盒', '聖誕帽', '拐杖糖', '聖誕老人',
+  '長頸鹿', '潛水艇', '熱氣球', '消防車', '章魚燒', '珍珠奶茶', '夜市', '露營車',
+  '滑雪', '衝浪', '釣魚', '烤肉', '溫泉', '燈籠', '舞龍', '月餅', '粽子', '紅包',
+  '貓頭鷹', '無尾熊', '企鵝寶寶', '海豚', '烏龜', '蝸牛', '蜜蜂', '瓢蟲', '彩虹', '流星'
 ];
 var DRAW_BG = '#f7f9ff';
 var DRAW_COLORS = [
@@ -8478,567 +8527,659 @@ var DRAW_COLORS = [
   ['#6b7280', '灰色'], ['#ffffff', '白色']
 ];
 var DRAW_WIDTHS = [3, 7, 14, 24];
+var RELAY_DRAW_MS = 25000, RELAY_GUESS_MS = 20000, RELAY_MAX_OPS = 1000;
 var drawState = null;
-function drawPresent(id) { return id === myId || peers.has(id) || (typeof isBot === 'function' && isBot(id)); }
+function relayRoundsFor(n) { return n <= 6 ? 3 : (n <= 15 ? 2 : 4); }
+function relayChainLen(n) { return Math.max(3, Math.min(n, 8)); }
+function drawPresent(id) {
+  return id === myId || peers.has(id) ||
+    (typeof isBot === 'function' && isBot(id));
+}
 function clearDrawTick(st) {
   st = st || drawState;
   if (st && st.tick) { clearInterval(st.tick); st.tick = null; }
-  if (st && st.flushTimer) { clearTimeout(st.flushTimer); st.flushTimer = null; }
-  if (st && st.seqTimer) { clearTimeout(st.seqTimer); st.seqTimer = null; }
 }
-function drawOrderFor() {
-  return shuffled(game.players, mulberry32((game.seed ^ 0x5eed1234) | 0));
+function relayActorId(st) {
+  st = st || drawState;
+  return st && st.order ? st.order[st.step] : null;
 }
-function hostDrawReveal(round, winnerId, pts, toastHtml) {
-  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState ||
-      drawState.round !== round || drawState.resolved) return;
-  broadcast({ type: 'draw-reveal', round: round, winner: winnerId || null, pts: pts | 0 });
-  showDrawReveal(round, winnerId || null, pts | 0);
-  if (toastHtml) showToast(toastHtml, 2600);
-  after(2600, drawNextRound);
+function relaySanitizeOps(ops) {
+  if (!Array.isArray(ops)) return [];
+  var out = [];
+  for (var i = 0; i < ops.length && out.length < RELAY_MAX_OPS; i++) {
+    var s = ops[i];
+    if (!s || typeof s !== 'object') continue;
+    var nums = [s.x0, s.y0, s.x1, s.y1];
+    if (!nums.every(function (v) { return typeof v === 'number' && isFinite(v); })) continue;
+    out.push({
+      g: Math.max(0, Math.min(100000, s.g | 0)),
+      x0: Math.round(clamp(s.x0, 0, 1) * 1000) / 1000,
+      y0: Math.round(clamp(s.y0, 0, 1) * 1000) / 1000,
+      x1: Math.round(clamp(s.x1, 0, 1) * 1000) / 1000,
+      y1: Math.round(clamp(s.y1, 0, 1) * 1000) / 1000,
+      color: /^#[0-9a-f]{6}$/i.test(String(s.color || '')) ? s.color : '#22306e',
+      w: clamp(Math.round(Number(s.w) || 7), 1, 40)
+    });
+  }
+  return out;
+}
+function relayPublicState() {
+  var st = drawState;
+  var prev = null;
+  if (st.phase === 'draw' && st.step > 0 && st.drawings[st.step - 1]) {
+    prev = st.drawings[st.step - 1].ops;
+  } else if (st.phase === 'guess' && st.drawings.length) {
+    prev = st.drawings[st.drawings.length - 1].ops;
+  }
+  return { round: st.round, total: st.total, phase: st.phase, step: st.step,
+    order: st.order.slice(), wordIdx: st.wordIdx, options: st.options.slice(),
+    prevOps: prev || [], drawingsCount: st.drawings.length, seq: st.seq,
+    remainMs: st.deadlineAt ? Math.max(0, Math.round(st.deadlineAt - performance.now())) : 0,
+    guess: st.guess, correct: !!st.correct, points: st.points || {},
+    drawings: st.phase === 'reveal' ? st.drawings : undefined,
+    usedWords: Object.keys(st.used || {}).map(Number),
+    allOrder: st.allOrder ? st.allOrder.slice() : [] };
+}
+function relayBroadcastState() {
+  if (!drawState) return;
+  drawState.seq = (drawState.seq | 0) + 1;
+  var msg = relayPublicState();
+  msg.type = 'relay-state';
+  broadcast(msg);
+  sendPresence();
 }
 function startDraw() {
   clearDrawTick();
-  drawState = { round: 0, used: {}, order: drawOrderFor(), lastDrawer: null,
-    total: drawTotalFor(game.players.length), timeMs: drawTimeFor(game.players.length) };
-  showPanel('<div class="pTitle">🎨 你畫我猜</div><div class="pBody">準備畫畫！</div>' +
-      setupLine(drawState.total + ' 回合 · 每回合 ' + Math.round(drawState.timeMs / 1000) + ' 秒') + '<div class="pSub">輪流當畫家，第一人猜對立即結束該回合；越快猜對分越高（300–1000），畫家 +300</div>' + lobbyBtnHtml());
+  var n = game.players.length;
+  drawState = { round: 0, total: relayRoundsFor(n), phase: 'wait', step: 0,
+    order: [], allOrder: shuffled(game.players,
+      mulberry32((game.seed ^ 0x5eed1234) | 0)),
+    wordIdx: -1, options: [], drawings: [], prevOps: [], guess: null,
+    correct: false, points: {}, used: {}, seq: 0, shownAt: 0, deadlineAt: 0,
+    timeMs: RELAY_DRAW_MS, tick: null, myOps: [], scoredReveal: false,
+    revealAt: 0, submitted: false };
+  showPanel('<div class="pTitle">🖼️ 畫畫傳遞</div>' +
+    '<div class="pBody">第一人看詞畫，依序重畫，最後一人猜！</div>' +
+    setupLine(drawState.total + ' 條傳遞鏈 · 每鏈 ' + relayChainLen(n) +
+      ' 人 · 畫 ' + Math.round(RELAY_DRAW_MS / 1000) + ' 秒 / 猜 ' +
+      Math.round(RELAY_GUESS_MS / 1000) + ' 秒') +
+    '<div class="pSub">只能看上一張圖重畫，不能說話提示；投影只顯示進度，' +
+    '最後揭曉整條鏈看畫歪成什麼樣。猜對：猜的人 +300、每位畫家 +100；' +
+    '猜錯：畫家各 +20。</div>' + lobbyBtnHtml());
   bindLobbyBtn();
-  if (game.hostId === myId) after(2000, drawNextRound);
+  if (game.hostId === myId) after(2000, relayNextRound);
 }
-function drawNextRound() {
+function relayChainFor(round) {
+  var present = presentPlayers();
+  if (present.length < 3) return present;
+  var base = (drawState.allOrder || game.players).filter(function (id) {
+    return present.indexOf(id) >= 0;
+  });
+  present.forEach(function (id) { if (base.indexOf(id) < 0) base.push(id); });
+  var len = relayChainLen(base.length);
+  var start = Math.floor((round - 1) * base.length /
+    Math.max(1, drawState.total)) % base.length;
+  var chain = [];
+  for (var i = 0; i < len; i++) chain.push(base[(start + i) % base.length]);
+  return chain;
+}
+function relayNextRound() {
   if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
-  /* v83: duplicate reveal timers during an open round must not skip it */
-  if (drawState.round > 0 && !drawState.resolved) return;
-  if (drawState.round >= drawState.total) { broadcast({ type: 'game-end', kind: 'draw' }); hidePanel(); finishGame(); return; }
-  drawState.round++;
-  var order = (drawState.order && drawState.order.length) ? drawState.order : drawOrderFor();
-  drawState.order = order;
-  var startIdx = (drawState.round - 1) % order.length;
-  var drawer = null;
-  /* seed-shuffled order; skip offline drawers and never make the same
-     person draw twice in a row while another present player exists */
-  for (var pass = 0; pass < 2 && !drawer; pass++) {
-    for (var oi = 0; oi < order.length; oi++) {
-      var cand = order[(startIdx + oi) % order.length];
-      if (!drawPresent(cand)) continue;
-      if (pass === 0 && cand === drawState.lastDrawer && order.length > 1) continue;
-      drawer = cand; break;
-    }
+  if (drawState.round > 0 && drawState.phase !== 'reveal' &&
+      drawState.phase !== 'wait') return;
+  if (drawState.round >= drawState.total) {
+    broadcast({ type: 'game-end', kind: 'draw' });
+    hidePanel(); finishGame(); return;
   }
-  if (!drawer) drawer = order[startIdx];
-  var rnd = mulberry32(game.seed + drawState.round * 977);
+  var chain = relayChainFor(drawState.round + 1);
+  if (chain.length < 3) {
+    broadcast({ type: 'game-end', kind: 'draw' });
+    hidePanel(); finishGame(); return;
+  }
+  drawState.round++;
+  drawState.order = chain;
+  drawState.step = 0;
+  drawState.phase = 'draw';
+  drawState.drawings = [];
+  drawState.guess = null;
+  drawState.correct = false;
+  drawState.points = {};
+  drawState.scoredReveal = false;
+  drawState.submitted = false;
+  drawState.myOps = [];
+  var rnd = mulberry32((game.seed + drawState.round * 977) | 0);
   var wi = (rnd() * DRAW_WORDS.length) | 0;
-  while (drawState.used[wi]) wi = (wi + 1) % DRAW_WORDS.length;
+  var guard = 0;
+  while (drawState.used[wi] && guard++ < DRAW_WORDS.length) {
+    wi = (wi + 1) % DRAW_WORDS.length;
+  }
   drawState.used[wi] = true;
+  drawState.wordIdx = wi;
   var decoys = [];
-  while (decoys.length < 3) {
+  guard = 0;
+  while (decoys.length < 3 && guard++ < 500) {
     var d = (rnd() * DRAW_WORDS.length) | 0;
     if (d !== wi && decoys.indexOf(d) < 0) decoys.push(d);
   }
-  var options = shuffled([wi].concat(decoys), rnd);
-  broadcast({ type: 'draw-start', round: drawState.round, drawer: drawer, wordIdx: wi, options: options, total: drawState.total, timeMs: drawState.timeMs });
-  showDrawRound(drawState.round, drawer, wi, options);
-  var drawRoundAt = drawState.round;
-  after(drawState.timeMs || 60000, function () {
-    hostDrawReveal(drawRoundAt, null, 0,
-      '時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[wi] || '神秘物品') + '」</span>');
-  });
+  drawState.options = shuffled([wi].concat(decoys), rnd);
+  relayArmStep();
+  relayBroadcastState();
+  showRelay();
 }
-function showDrawRound(round, drawer, wordIdx, options, total, timeMs) {
-  var keepTotal = total || (drawState && drawState.total) || drawTotalFor(game.players.length);
-  var keepTime = timeMs || (drawState && drawState.timeMs) || drawTimeFor(game.players.length);
-  var keepUsed = (drawState && drawState.used) || {};
-  var keepOrder = (drawState && drawState.order) || drawOrderFor();
-  clearDrawTick();
-  drawState = { round: round, drawer: drawer, wordIdx: wordIdx, options: options, total: keepTotal, timeMs: keepTime,
-    used: keepUsed, order: keepOrder, lastDrawer: drawer, winner: null, revealPts: null,
-    claims: [], wrongs: {}, resolving: false, resolved: false, answered: false, color: '#22306e', tool: 'pen', width: 7,
-    lastPt: null, lastSent: 0, seq: 0, seqBuf: {}, seqTimer: null, groupSeq: 0, activePtr: null, flushTimer: null,
-    strokes: [], shownAt: performance.now(), tick: null };
-  var iAmDrawer = drawer === myId;
-  var html = '<div class="pTitle">🎨 你畫我猜 · 第 ' + round + ' / ' + keepTotal + ' 回合</div>' +
-    '<div class="drawCountdown" id="drawCountdown" aria-live="polite">' +
-      '<div class="drawCountdownText">⏱️ 剩 <b id="drawSecs">' + Math.ceil(keepTime / 1000) + '</b> 秒</div>' +
-      '<div class="countBar"><div class="countFill" id="drawFill"></div></div>' +
-    '</div>' +
-    (iAmDrawer
-      ? '<div class="pSub">你畫這個（不要說出來）：</div><div class="bigWord">' + esc(DRAW_WORDS[wordIdx] || '神秘物品') + '</div>'
-      : '<div class="pSub">' + dotHtml(drawer) + '<b>' + esc(playerLabel(drawer)) + '</b> 正在畫，猜猜看是什麼？</div>') +
-    '<div class="pSub" id="drawStatus"></div>' +
-    '<canvas id="drawCanvas" width="800" height="600"></canvas>';
-  if (iAmDrawer) {
-    html += '<div class="drawTools" role="toolbar" aria-label="畫畫工具">' +
-      '<div class="drawToolRow">' +
-        '<button class="toolBtn sel" type="button" data-tool="pen">✏️ 畫筆</button>' +
-        '<button class="toolBtn" type="button" data-tool="eraser">🧽 橡皮擦</button>' +
-        '<button class="toolBtn" type="button" data-tool="fill">🪣 填色</button>' +
-        '<button class="toolBtn" id="drawUndo" type="button" disabled>↩️ 復原</button>' +
-        '<button class="toolBtn" id="drawClear" type="button" disabled>🗑️ 清空</button>' +
-      '</div>' +
-      '<div class="drawToolRow">' +
-        DRAW_WIDTHS.map(function (w) {
-          var d = Math.max(4, Math.round(w * 0.85));
-          return '<button class="toolBtn widthBtn' + (w === 7 ? ' sel' : '') + '" type="button" data-width="' + w +
-            '" aria-label="筆粗細 ' + w + '"><span class="widthDot" style="width:' + d + 'px;height:' + d + 'px"></span></button>';
-        }).join('') +
-        '<div class="swatchRow" aria-label="顏色（可左右滑）">' +
-        DRAW_COLORS.map(function (c) {
-          return '<button class="swatch' + (c[0] === '#22306e' ? ' sel' : '') + '" type="button" data-color="' + c[0] +
-            '" style="background:' + c[0] + '" aria-label="' + c[1] + '"></button>';
-        }).join('') + '</div>' +
-      '</div></div>';
-  } else {
-    html += '<div class="pOpts drawOpts">' + options.map(function (oi) {
-      return '<button class="pBtn" type="button" data-opt="' + oi + '">' + esc(DRAW_WORDS[oi] || '神秘物品') + '</button>';
-    }).join('') + '</div>';
-  }
-  html += lobbyBtnHtml();
-  showPanel(html);
-  bindLobbyBtn();
-  sfx('count');
-  setupDrawCanvas(iAmDrawer);
-  updateDrawStatus();
-  var drawSt = drawState;
-  var myTick = setInterval(function () {
-    if (!game || game.kind !== 'draw' || drawState !== drawSt || drawSt.round !== round || drawSt.resolved) {
-      clearInterval(myTick);
-      if (drawSt.tick === myTick) drawSt.tick = null;
-      return;
-    }
-    if (!paused) updateDrawStatus();
-  }, 100);
-  drawState.tick = myTick;
-  if (!iAmDrawer) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
-      b.addEventListener('click', function () {
-        if (amSpectator() || isDisplay || !drawState || drawState.answered || drawState.resolved || paused) return;
-        drawState.answered = true;
-        var oi = Number(b.getAttribute('data-opt'));
-        if (oi === wordIdx) {
-          b.classList.add('right');
-          var elapsed = clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs || 60000);
-          broadcast({ type: 'draw-claim', round: round, elapsed: elapsed });
-          registerDrawClaim(round, myId, elapsed);
-        } else {
-          b.classList.add('wrong'); b.disabled = true;
-          sfx('wrong');
-          showToast('猜錯了，這回合不能再猜', 1600);
-          drawState.wrongs[myId] = true;
-          broadcast({ type: 'draw-wrong', round: round });
-          updateDrawStatus();
-          drawMaybeAllWrong();
-        }
-      });
+function relayArmStep() {
+  var st = drawState;
+  st.timeMs = st.phase === 'guess' ? RELAY_GUESS_MS : RELAY_DRAW_MS;
+  st.shownAt = performance.now();
+  st.deadlineAt = st.shownAt + st.timeMs;
+  st.submitted = false;
+  st.myOps = [];
+  if (game.hostId === myId) {
+    var seqAt = (st.seq | 0) + 1, roundAt = st.round, stepAt = st.step,
+      phaseAt = st.phase;
+    after(st.timeMs, function () {
+      if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+      if (drawState.round !== roundAt || drawState.step !== stepAt ||
+          drawState.phase !== phaseAt) return;
+      relayHostTimeout();
     });
+    void seqAt;
   }
 }
-function updateDrawCountdown(remainMs) {
-  var box = $('drawCountdown'), secs = $('drawSecs'), fill = $('drawFill');
-  if (!box || !secs || !fill || !drawState) return;
-  var limit = drawState.timeMs || 60000;
-  var remain = clamp(remainMs == null
-    ? limit - (performance.now() - drawState.shownAt)
-    : remainMs, 0, limit);
-  secs.textContent = Math.ceil(remain / 1000);
-  fill.style.width = (limit ? remain / limit * 100 : 0) + '%';
-  fill.classList.toggle('urgent', remain <= 10000);
-  box.classList.toggle('urgent', remain <= 10000);
-}
-function updateDrawStatus() {
-  var el = $('drawStatus');
-  if (!el || !drawState) return;
-  if (drawState.resolved) return; /* reveal text owns the line */
-  updateDrawCountdown();
-  var guessers = game.players.filter(function (id) {
-    return id !== drawState.drawer && drawPresent(id);
-  });
-  var wrongIds = Object.keys(drawState.wrongs || {}).filter(function (id) {
-    return game.players.indexOf(id) >= 0 && id !== drawState.drawer;
-  });
-  el.innerHTML = '🏁 第一人猜對立即結束 · 畫家 ' +
-    dotHtml(drawState.drawer) + '<b>' + esc(playerLabel(drawState.drawer)) + '</b>' +
-    ' · 猜錯 ' + wrongIds.length + ' / ' + guessers.length + ' 人' +
-    (wrongIds.length ? '<br>猜錯：' + wrongIds.map(function (id) {
-      return dotHtml(id) + esc(playerLabel(id));
-    }).join('　') : '');
-}
-function drawMaybeAllWrong() {
-  if (!game || game.kind !== 'draw' || !drawState || drawState.resolved || paused) return false;
-  if ((drawState.claims || []).length) return false;
-  var guessers = game.players.filter(function (id) {
-    return id !== drawState.drawer && drawPresent(id);
-  });
-  var wrongN = guessers.filter(function (id) { return drawState.wrongs && drawState.wrongs[id]; }).length;
-  if (wrongN >= guessers.length) {
-    var r = drawState.round;
-    var toast = '🎨 大家都猜錯了<span class="sub">答案是「' +
-      esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>';
-    if (game.hostId === myId) hostDrawReveal(r, null, 0, toast);
-    else { showDrawReveal(r, null, 0); showToast(toast, 2400); }
-    return true;
+function relayHostTimeout() {
+  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+  if (drawState.phase === 'draw') {
+    relayHostAcceptDrawing(relayActorId(), [], true);
+  } else if (drawState.phase === 'guess') {
+    relayHostAcceptGuess(relayActorId(), null, true);
   }
-  return false;
 }
-function showDrawReveal(round, winnerId, pts) {
-  if (!drawState || drawState.round !== round) return;
-  /* backfill winner/claims/pts on every screen so the bot owner can
-     score bots even when the owner is not the host (botScoreTick) */
-  drawState.winner = winnerId || null;
-  drawState.revealPts = winnerId ? (pts | 0) : 0;
-  if (winnerId) {
-    var limitMs = drawState.timeMs || 60000;
-    var estElapsed = clamp(Math.round((1000 - (pts | 0)) / 700 * limitMs), 0, limitMs);
-    var known = (drawState.claims || []).filter(function (c) { return c.id === winnerId; })[0];
-    drawState.claims = [{ id: winnerId, elapsed: known ? known.elapsed : estElapsed }];
-  } else {
-    drawState.claims = [];
+function relayHostAcceptDrawing(actorId, ops, timedOut) {
+  var st = drawState;
+  if (!st || st.phase !== 'draw' || relayActorId() !== actorId) return false;
+  st.drawings[st.step] = { by: actorId, ops: relaySanitizeOps(ops),
+    timeout: !!timedOut };
+  st.step++;
+  st.phase = st.step >= st.order.length - 1 ? 'guess' : 'draw';
+  relayArmStep();
+  relayBroadcastState();
+  showRelay();
+  return true;
+}
+function relayHostAcceptGuess(actorId, choice, timedOut) {
+  var st = drawState;
+  if (!st || st.phase !== 'guess' || relayActorId() !== actorId) return false;
+  st.guess = (choice == null ? null : choice | 0);
+  st.correct = st.guess === st.wordIdx;
+  st.points = {};
+  st.order.forEach(function (id, idx) {
+    if (idx === st.order.length - 1) st.points[id] = st.correct ? 300 : 0;
+    else st.points[id] = st.correct ? 100 : 20;
+  });
+  st.phase = 'reveal';
+  st.revealAt = Date.now();
+  st.deadlineAt = 0;
+  relayBroadcastState();
+  showRelay();
+  var roundAt = st.round;
+  after(8000, function () {
+    if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+    if (drawState.round !== roundAt || drawState.phase !== 'reveal') return;
+    relayNextRound();
+  });
+  void timedOut;
+  return true;
+}
+function processRelaySubmit(actorId, msg) {
+  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState ||
+      paused) return;
+  if (msg.round !== drawState.round || msg.step !== drawState.step) return;
+  relayHostAcceptDrawing(actorId, msg.ops, false);
+}
+function processRelayGuess(actorId, msg) {
+  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState ||
+      paused) return;
+  if (msg.round !== drawState.round) return;
+  if (drawState.options.indexOf(msg.choice | 0) < 0) return;
+  relayHostAcceptGuess(actorId, msg.choice | 0, false);
+}
+function applyRelayState(msg, force) {
+  if (!game || game.kind !== 'draw' || !msg) return;
+  if (!drawState) {
+    drawState = { round: 0, total: relayRoundsFor(game.players.length),
+      phase: 'wait', step: 0, order: [], allOrder: game.players.slice(),
+      wordIdx: -1, options: [], drawings: [], prevOps: [], guess: null,
+      correct: false, points: {}, used: {}, seq: 0, shownAt: 0,
+      deadlineAt: 0, timeMs: RELAY_DRAW_MS, tick: null, myOps: [],
+      scoredReveal: false, revealAt: 0, submitted: false };
   }
-  if (!drawState.resolved && winnerId && !drawState.scoredReveal &&
-      !hasScored(scoredKeyFor('draw', 'draw' + round), myId)) {
-    drawState.scoredReveal = true;
-    if (winnerId === myId) addScore(pts, scoredKeyFor('draw', 'draw' + round));
-    else if (drawState.drawer === myId) addScore(300, scoredKeyFor('draw', 'draw' + round));
+  var seq = msg.seq | 0;
+  if (!force && seq <= (drawState.seq | 0)) return;
+  var keepUsed = drawState.used || {};
+  (msg.usedWords || []).forEach(function (wi) { keepUsed[wi | 0] = true; });
+  var sameStep = drawState.round === msg.round && drawState.step === msg.step &&
+    drawState.phase === msg.phase;
+  drawState.round = msg.round | 0;
+  drawState.total = msg.total || drawState.total;
+  drawState.phase = msg.phase || 'wait';
+  drawState.step = msg.step | 0;
+  drawState.order = Array.isArray(msg.order) ? msg.order.slice() : [];
+  drawState.wordIdx = msg.wordIdx == null ? -1 : msg.wordIdx | 0;
+  drawState.options = Array.isArray(msg.options) ? msg.options.slice() : [];
+  drawState.prevOps = relaySanitizeOps(msg.prevOps || []);
+  if (Array.isArray(msg.drawings)) {
+    drawState.drawings = msg.drawings.map(function (d) {
+      return { by: d && d.by, ops: relaySanitizeOps(d && d.ops),
+        timeout: !!(d && d.timeout) };
+    });
+  } else if (!sameStep && drawState.phase !== 'reveal') {
+    /* non-host clients only need prevOps until reveal */
+    drawState.drawings = [];
   }
-  if (!drawState.resolved) drawState.revealAt = Date.now(); /* v83 watchdog clock */
-  drawState.resolved = true;
-  drawState.resolving = false;
-  if (drawState.tick) { clearInterval(drawState.tick); drawState.tick = null; }
-  updateDrawCountdown(0);
-  var countdownText = document.querySelector('#drawCountdown .drawCountdownText');
-  if (countdownText) countdownText.innerHTML = winnerId ? '🏁 本回合結束' : '⏰ 時間到';
-  Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
-    b.disabled = true;
-    if (Number(b.getAttribute('data-opt')) === drawState.wordIdx) b.classList.add('right');
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.drawTools button'), function (b) { b.disabled = true; });
-  var el = $('drawStatus');
-  if (el) el.innerHTML = winnerId
-    ? '🎉 ' + dotHtml(winnerId) + '<b>' + esc(playerLabel(winnerId)) + '</b> 猜對了「' +
-      esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分 · 畫家 ' +
-      esc(playerLabel(drawState.drawer)) + ' +300 分'
-    : '⏰ 時間到！答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」';
+  drawState.guess = msg.guess == null ? null : msg.guess | 0;
+  drawState.correct = !!msg.correct;
+  drawState.points = msg.points || {};
+  drawState.used = keepUsed;
+  if (Array.isArray(msg.allOrder) && msg.allOrder.length) {
+    drawState.allOrder = msg.allOrder.slice();
+  }
+  drawState.seq = seq;
+  drawState.timeMs = drawState.phase === 'guess' ? RELAY_GUESS_MS : RELAY_DRAW_MS;
+  var remain = msg.remainMs == null ? drawState.timeMs
+    : clamp(msg.remainMs | 0, 0, drawState.timeMs);
+  drawState.shownAt = performance.now() - (drawState.timeMs - remain);
+  drawState.deadlineAt = drawState.phase === 'reveal' ? 0
+    : performance.now() + remain;
+  if (!sameStep) { drawState.myOps = []; drawState.submitted = false; }
+  if (drawState.phase === 'reveal') drawState.revealAt = Date.now();
+  showRelay();
 }
-function updateDrawToolUI() {
-  if (!drawState) return;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) {
-    b.classList.toggle('sel', b.getAttribute('data-tool') === drawState.tool);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-width]'), function (b) {
-    b.classList.toggle('sel', Number(b.getAttribute('data-width')) === drawState.width);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (b) {
-    b.classList.toggle('sel', b.getAttribute('data-color') === drawState.color);
-  });
-  var ops = drawState.strokes || [];
-  var undo = $('drawUndo'), clear = $('drawClear');
-  if (undo) undo.disabled = !ops.length || drawState.resolved;
-  if (clear) clear.disabled = !ops.length || drawState.resolved ||
-    (ops.length === 1 && ops[0].k === 'c');
+function relayChainHtml() {
+  var st = drawState;
+  return '<div class="relayChain">' + st.order.map(function (id, idx) {
+    var cls = 'relayChip';
+    var tag = idx === st.order.length - 1 ? '猜' : '畫' + (idx + 1);
+    if (st.phase === 'reveal' || idx < st.step ||
+        (st.phase === 'guess' && idx < st.order.length - 1)) cls += ' done';
+    if ((st.phase === 'draw' || st.phase === 'guess') && idx === st.step) {
+      cls += ' current';
+    }
+    return '<span class="' + cls + '">' + dotHtml(id) +
+      esc(playerLabel(id)) + '<small>' + tag + '</small></span>' +
+      (idx < st.order.length - 1 ? '<span class="relayArrow">➜</span>' : '');
+  }).join('') + '</div>';
 }
-function setupDrawCanvas(iAmDrawer) {
-  var canvas = $('drawCanvas');
+function relayPaint(canvas, ops) {
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  drawState.ctx = ctx;
-  paintDrawBg();
-  if (!iAmDrawer || isDisplay) return;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'), function (b) {
-    b.addEventListener('click', function () {
-      drawState.tool = b.getAttribute('data-tool');
-      updateDrawToolUI();
+  ctx.fillStyle = DRAW_BG;
+  ctx.fillRect(0, 0, 800, 600);
+  relaySanitizeOps(ops || []).forEach(function (s) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.w;
+    ctx.beginPath();
+    ctx.moveTo(s.x0 * 800, s.y0 * 600);
+    ctx.lineTo(s.x1 * 800, s.y1 * 600);
+    ctx.stroke();
+  });
+}
+function relayCountdownHtml() {
+  var remain = drawState.deadlineAt
+    ? Math.max(0, drawState.deadlineAt - performance.now()) : 0;
+  return '<div class="drawCountdown" id="relayCountdown">' +
+    '<div class="drawCountdownText">⏱️ 剩 <b id="relaySecs">' +
+    Math.ceil(remain / 1000) + '</b> 秒</div>' +
+    '<div class="countBar"><div class="countFill" id="relayFill"></div></div></div>';
+}
+function relayStartTick() {
+  clearDrawTick();
+  var st = drawState;
+  st.tick = setInterval(function () {
+    if (!game || game.kind !== 'draw' || drawState !== st) {
+      clearInterval(st.tick); st.tick = null; return;
+    }
+    if (paused) return;
+    var secs = $('relaySecs'), fill = $('relayFill'), box = $('relayCountdown');
+    if (!secs || !st.deadlineAt) return;
+    var remain = Math.max(0, st.deadlineAt - performance.now());
+    secs.textContent = Math.ceil(remain / 1000);
+    if (fill) {
+      fill.style.width = (st.timeMs ? remain / st.timeMs * 100 : 0) + '%';
+      fill.classList.toggle('urgent', remain <= 5000);
+    }
+    if (box) box.classList.toggle('urgent', remain <= 5000);
+  }, 120);
+}
+function showRelay() {
+  if (!game || game.kind !== 'draw' || !drawState) return;
+  var st = drawState;
+  var actor = relayActorId();
+  var iAmActor = actor === myId && !isDisplay && !amSpectator();
+  var title = '<div class="pTitle">🖼️ 畫畫傳遞 · 第 ' + Math.max(1, st.round) +
+    ' / ' + st.total + ' 條鏈</div>';
+  if (st.phase === 'wait' || !st.order.length) {
+    showPanel(title + '<div class="pBody">準備傳遞…</div>' +
+      '<div class="pSub">第一人看詞畫，依序重畫，最後一人猜</div>' +
+      lobbyBtnHtml());
+    bindLobbyBtn();
+    return;
+  }
+  if (st.phase === 'reveal') { showRelayReveal(title); return; }
+  var head, body = '';
+  if (st.phase === 'draw' && iAmActor && st.step === 0) {
+    head = '你看詞畫（不要說出來）';
+    body = '<div class="bigWord">' +
+      esc(DRAW_WORDS[st.wordIdx] || '神秘物品') + '</div>';
+  } else if (st.phase === 'draw' && iAmActor) {
+    head = '看上一張圖，照著重畫';
+    body = '<div class="pSub">上一位畫的（只能看這張）：</div>' +
+      '<canvas class="relayCanvas relayPrev" id="relayPrevCanvas" width="800" height="600"></canvas>' +
+      '<div class="pSub">在下面重畫，畫完傳給下一位：</div>';
+  } else if (st.phase === 'guess' && iAmActor) {
+    head = '最後一張圖，猜猜原詞是什麼？';
+    body = '<canvas class="relayCanvas" id="relayPrevCanvas" width="800" height="600"></canvas>';
+  } else if (st.phase === 'guess') {
+    head = esc(playerLabel(actor)) + ' 正在猜原詞…';
+    body = '<div class="pSub">投影不偷看，等揭曉整條傳遞鏈 🎉</div>';
+  } else {
+    head = esc(playerLabel(actor)) + ' 正在' +
+      (st.step === 0 ? '看詞畫畫' : '重畫上一張圖') + '…';
+    body = '<div class="pSub">投影只顯示進度，不露詞也不露圖；' +
+      '輪到你時手機會出現上一張圖。</div>';
+  }
+  var controls = '';
+  if (st.phase === 'draw' && iAmActor) {
+    controls = '<canvas class="relayCanvas" id="relayCanvas" width="800" height="600"></canvas>' +
+      '<div class="drawTools">' +
+      DRAW_COLORS.slice(0, 10).map(function (c) {
+        return '<button class="swatch' + (c[0] === '#22306e' ? ' sel' : '') +
+          '" type="button" data-relay-color="' + c[0] + '" style="background:' +
+          c[0] + '" aria-label="' + c[1] + '"></button>';
+      }).join('') +
+      '<button class="toolBtn" type="button" id="relayEraser">🧽 橡皮擦</button>' +
+      '<button class="toolBtn" type="button" id="relayUndo">↩️ 復原</button>' +
+      '<button class="toolBtn" type="button" id="relayClear">🗑️ 清空</button></div>' +
+      '<div class="pRow"><button class="pBtn primary" type="button" id="relaySubmit">' +
+      (st.step >= st.order.length - 2 ? '✅ 畫好了，傳給猜的人' : '✅ 畫好了，傳給下一位') +
+      '</button></div>';
+  } else if (st.phase === 'guess' && iAmActor) {
+    controls = '<div class="pOpts drawOpts">' + st.options.map(function (oi) {
+      return '<button class="pBtn" type="button" data-relay-opt="' + oi + '">' +
+        esc(DRAW_WORDS[oi] || '神秘物品') + '</button>';
+    }).join('') + '</div>';
+  }
+  showPanel(title + relayChainHtml() + relayCountdownHtml() +
+    '<div class="pBody">' + head + '</div>' + body + controls +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  relayStartTick();
+  if (iAmActor && (st.step > 0 || st.phase === 'guess')) {
+    relayPaint($('relayPrevCanvas'), st.prevOps || []);
+  }
+  if (st.phase === 'draw' && iAmActor) setupRelayCanvas();
+  if (st.phase === 'guess' && iAmActor) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-relay-opt]'), function (b) {
+        b.addEventListener('click', function () {
+          if (paused || drawState !== st || st.phase !== 'guess' ||
+              st.submitted) return;
+          st.submitted = true;
+          var choice = Number(b.getAttribute('data-relay-opt'));
+          Array.prototype.forEach.call(
+            document.querySelectorAll('[data-relay-opt]'),
+            function (x) { x.disabled = true; });
+          b.classList.add('sel');
+          if (game.hostId === myId) relayHostAcceptGuess(myId, choice, false);
+          else {
+            broadcast({ type: 'relay-guess', round: st.round, choice: choice });
+            setTimeout(function () {
+              if (drawState === st && st.phase === 'guess' &&
+                  relayActorId() === myId) {
+                st.submitted = false;
+                Array.prototype.forEach.call(
+                  document.querySelectorAll('[data-relay-opt]'),
+                  function (x) { x.disabled = false; });
+              }
+            }, 3000);
+          }
+        });
+      });
+  }
+}
+function setupRelayCanvas() {
+  var st = drawState;
+  var canvas = $('relayCanvas');
+  if (!canvas) return;
+  st.myOps = st.myOps || [];
+  st.relayColor = st.relayColor || '#22306e';
+  st.relayWidth = 7;
+  st.relayGroup = 0;
+  st.relayPtr = null;
+  st.relayLast = null;
+  relayPaint(canvas, st.myOps);
+  function repaint() { relayPaint(canvas, st.myOps); }
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-relay-color]'), function (b) {
+      b.addEventListener('click', function () {
+        st.relayColor = b.getAttribute('data-relay-color');
+        Array.prototype.forEach.call(
+          document.querySelectorAll('[data-relay-color]'), function (x) {
+            x.classList.toggle('sel', x === b);
+          });
+      });
     });
+  panelBtn('relayEraser', function () {
+    st.relayColor = DRAW_BG;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-relay-color]'), function (x) {
+        x.classList.remove('sel');
+      });
   });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-width]'), function (b) {
-    b.addEventListener('click', function () {
-      drawState.width = Number(b.getAttribute('data-width')) || 7;
-      if (drawState.tool === 'fill') drawState.tool = 'pen';
-      updateDrawToolUI();
-    });
+  panelBtn('relayUndo', function () {
+    if (paused || drawState !== st || !st.myOps.length) return;
+    var g = st.myOps[st.myOps.length - 1].g;
+    while (st.myOps.length && st.myOps[st.myOps.length - 1].g === g) {
+      st.myOps.pop();
+    }
+    repaint();
   });
-  Array.prototype.forEach.call(document.querySelectorAll('.swatch'), function (sw) {
-    sw.addEventListener('click', function () {
-      drawState.color = sw.getAttribute('data-color');
-      if (drawState.tool === 'eraser') drawState.tool = 'pen';
-      updateDrawToolUI();
-    });
+  panelBtn('relayClear', function () {
+    if (paused || drawState !== st) return;
+    st.myOps = [];
+    repaint();
   });
-  panelBtn('drawUndo', function () {
-    if (!drawState || drawState.resolved || paused || !(drawState.strokes || []).length) return;
-    flushDrawSegs();
-    var op = { k: 'u' };
-    drawOpApply(op);
-    sendDrawMsg({ type: 'draw-op', op: op });
-    updateDrawToolUI();
-  });
-  panelBtn('drawClear', function () {
-    if (!drawState || drawState.resolved || paused || !(drawState.strokes || []).length) return;
-    flushDrawSegs();
-    var op = { k: 'c' };
-    drawOpApply(op);
-    sendDrawMsg({ type: 'draw-op', op: op });
-    updateDrawToolUI();
+  panelBtn('relaySubmit', function () {
+    if (paused || drawState !== st || st.phase !== 'draw' ||
+        relayActorId() !== myId || st.submitted) return;
+    st.submitted = true;
+    var btn = $('relaySubmit');
+    if (btn) { btn.disabled = true; btn.textContent = '📤 已傳出，等下一位…'; }
+    var ops = relaySanitizeOps(st.myOps);
+    if (game.hostId === myId) relayHostAcceptDrawing(myId, ops, false);
+    else {
+      broadcast({ type: 'relay-submit', round: st.round, step: st.step, ops: ops });
+      setTimeout(function () {
+        if (drawState === st && st.phase === 'draw' &&
+            relayActorId() === myId) {
+          st.submitted = false;
+          var b2 = $('relaySubmit');
+          if (b2) { b2.disabled = false; b2.textContent = '✅ 再傳一次'; }
+        }
+      }, 3000);
+    }
   });
   function pos(e) {
     var r = canvas.getBoundingClientRect();
-    return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
+    return { x: clamp((e.clientX - r.left) / r.width, 0, 1),
+      y: clamp((e.clientY - r.top) / r.height, 0, 1) };
   }
   function addSeg(a, b) {
-    var erase = drawState.tool === 'eraser';
-    var seg = { k: 's', g: drawState.groupSeq, x0: a.x, y0: a.y, x1: b.x, y1: b.y,
-      color: erase ? DRAW_BG : drawState.color,
-      w: erase ? Math.max(drawState.width, 14) : drawState.width };
-    if (erase) seg.e = 1;
-    drawSegment(seg);
-    /* v68/v71: queue EVERY segment and flush in batches — throttling by
-       dropping segments made the projector canvas differ from the
-       drawer's phone (missing strokes). */
-    drawState.pendingSegs = drawState.pendingSegs || [];
-    drawState.pendingSegs.push(seg);
-    if (performance.now() - drawState.lastSent > 40) flushDrawSegs();
-    else if (!drawState.flushTimer) {
-      drawState.flushTimer = setTimeout(function () {
-        if (drawState) drawState.flushTimer = null;
-        flushDrawSegs();
-      }, 55);
-    }
+    if (st.myOps.length >= RELAY_MAX_OPS) return;
+    var seg = { g: st.relayGroup, x0: a.x, y0: a.y, x1: b.x, y1: b.y,
+      color: st.relayColor,
+      w: st.relayColor === DRAW_BG ? 18 : st.relayWidth };
+    st.myOps.push(seg);
+    var ctx = canvas.getContext('2d');
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = seg.color; ctx.lineWidth = seg.w;
+    ctx.beginPath();
+    ctx.moveTo(seg.x0 * 800, seg.y0 * 600);
+    ctx.lineTo(seg.x1 * 800, seg.y1 * 600);
+    ctx.stroke();
   }
   canvas.addEventListener('pointerdown', function (e) {
-    if (paused || !drawState || drawState.resolved || drawState.activePtr != null) return;
+    if (paused || drawState !== st || st.phase !== 'draw' ||
+        st.relayPtr != null) return;
     e.preventDefault();
-    drawState.activePtr = e.pointerId;
+    st.relayPtr = e.pointerId;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    var p = pos(e);
-    if (drawState.tool === 'fill') {
-      flushDrawSegs();
-      var op = { k: 'f', x: p.x, y: p.y, color: drawState.color };
-      drawOpApply(op);
-      sendDrawMsg({ type: 'draw-op', op: op });
-      updateDrawToolUI();
-      return;
-    }
-    drawState.groupSeq++;
-    drawState.lastPt = p;
-    addSeg(p, p); /* a tap leaves a dot */
+    st.relayGroup++;
+    st.relayLast = pos(e);
+    addSeg(st.relayLast, st.relayLast);
   });
   canvas.addEventListener('pointermove', function (e) {
-    if (!drawState || drawState.activePtr !== e.pointerId || !drawState.lastPt ||
-        paused || drawState.resolved || drawState.tool === 'fill') return;
+    if (drawState !== st || st.relayPtr !== e.pointerId || !st.relayLast ||
+        paused || st.phase !== 'draw') return;
     e.preventDefault();
     var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
     if (!evs.length) evs = [e];
     evs.forEach(function (ev) {
       var p = pos(ev);
-      var dx = p.x - drawState.lastPt.x, dy = p.y - drawState.lastPt.y;
-      /* simplify sub-3px jitter: fewer segments to sync, same picture */
-      if (dx * dx + dy * dy < 0.000012) return;
-      addSeg(drawState.lastPt, p);
-      drawState.lastPt = p;
+      var dx = p.x - st.relayLast.x, dy = p.y - st.relayLast.y;
+      if (dx * dx + dy * dy < 0.00004) return;
+      addSeg(st.relayLast, p);
+      st.relayLast = p;
     });
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) {
     canvas.addEventListener(ev, function (e) {
-      if (!drawState || drawState.activePtr !== e.pointerId) return;
-      drawState.activePtr = null;
-      drawState.lastPt = null;
-      flushDrawSegs();
-      updateDrawToolUI();
+      if (drawState !== st || st.relayPtr !== e.pointerId) return;
+      st.relayPtr = null;
+      st.relayLast = null;
     });
   });
-  updateDrawToolUI();
 }
-/* v71: every drawer action (stroke batch / fill / clear / undo) carries
-   a sequence number and travels QoS1 + offline queue, so the projector
-   applies them in the exact order the drawer made them — no lost or
-   reordered segments. Receivers buffer a gap briefly, then skip it
-   rather than freezing the canvas forever. */
-function sendDrawMsg(obj) {
-  if (!drawState) return;
-  obj.round = drawState.round;
-  obj.seq = ++drawState.seq;
-  broadcast(obj);
-}
-function flushDrawSegs() {
-  if (!drawState || !drawState.pendingSegs || !drawState.pendingSegs.length) return;
-  if (drawState.flushTimer) { clearTimeout(drawState.flushTimer); drawState.flushTimer = null; }
-  drawState.lastSent = performance.now();
-  var segs = drawState.pendingSegs;
-  drawState.pendingSegs = [];
-  sendDrawMsg({ type: 'draw-stroke', segs: segs });
-}
-function applyDrawMsg(msg) {
-  if (msg.type === 'draw-stroke') {
-    if (Array.isArray(msg.segs)) msg.segs.forEach(function (sg) { drawSegment(sg); });
-    else if (msg.seg) drawSegment(msg.seg);
-  } else if (msg.type === 'draw-op') {
-    drawOpApply(msg.op || {});
-  } else if (msg.type === 'draw-clear') {
-    drawOpApply({ k: 'c' });
+function showRelayReveal(title) {
+  var st = drawState;
+  clearDrawTick();
+  var guesser = st.order[st.order.length - 1];
+  var word = DRAW_WORDS[st.wordIdx] || '神秘物品';
+  var guessWord = st.guess == null ? '（沒猜）'
+    : (DRAW_WORDS[st.guess] || '神秘物品');
+  var head = st.correct
+    ? '🎉 猜對了！原詞是「' + word + '」'
+    : '😂 畫歪了！原詞是「' + word + '」，' +
+      playerLabel(guesser) + ' 猜「' + guessWord + '」';
+  var boxes = st.drawings.map(function (d, idx) {
+    return '<div class="relayRevealBox" style="animation-delay:' +
+      (idx * 0.16) + 's"><div class="pSub">' + (idx + 1) + '. ' +
+      dotHtml(d.by) + esc(playerLabel(d.by)) +
+      (idx === 0 ? '（看詞畫）' : '（重畫）') +
+      (d.timeout ? ' · ⏰ 沒畫完' : '') + '</div>' +
+      '<canvas class="relayCanvas" data-relay-reveal="' + idx +
+      '" width="800" height="600"></canvas></div>';
+  }).join('');
+  var rows = st.order.map(function (id, idx) {
+    return '<div>' + dotHtml(id) + esc(playerLabel(id)) +
+      (idx === st.order.length - 1 ? '（猜）' : '（畫）') +
+      '<span class="rScore">+' + (st.points[id] || 0) + ' 分</span></div>';
+  }).join('');
+  var action = '';
+  if (game.hostId === myId && !isDisplay) {
+    action = '<div class="pRow"><button class="pBtn primary" id="relayNext" type="button">' +
+      (st.round >= st.total ? '🏆 看最終排名' : '▶ 下一條鏈') + '</button></div>';
+  } else if (!isDisplay) {
+    action = '<div class="pSub">等主持人進下一條鏈…</div>';
   }
-}
-function receiveDrawMsg(msg) {
-  if (!drawState) return;
-  if (msg.seq == null) { applyDrawMsg(msg); return; } /* bot drawer */
-  if (msg.seq <= drawState.seq) return;
-  drawState.seqBuf[msg.seq] = msg;
-  while (drawState.seqBuf[drawState.seq + 1]) {
-    var next = drawState.seqBuf[drawState.seq + 1];
-    delete drawState.seqBuf[drawState.seq + 1];
-    drawState.seq++;
-    applyDrawMsg(next);
-  }
-  if (Object.keys(drawState.seqBuf).length && !drawState.seqTimer) {
-    var st = drawState;
-    drawState.seqTimer = setTimeout(function () {
-      if (drawState !== st) return;
-      st.seqTimer = null;
-      var keys = Object.keys(st.seqBuf).map(Number).sort(function (a, b) { return a - b; });
-      if (!keys.length) return;
-      st.seq = keys[0] - 1; /* gap never arrived: skip, keep drawing */
-      keys.forEach(function (k) {
-        var m = st.seqBuf[k];
-        delete st.seqBuf[k];
-        st.seq = k;
-        applyDrawMsg(m);
-      });
-    }, 1500);
-  }
-}
-function drawColorOk(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }
-function paintDrawBg() {
-  if (!drawState || !drawState.ctx) return;
-  drawState.ctx.fillStyle = DRAW_BG;
-  drawState.ctx.fillRect(0, 0, 800, 600);
-}
-function redrawDrawCanvas() {
-  if (!drawState || !drawState.ctx) return;
-  paintDrawBg();
-  (drawState.strokes || []).slice().forEach(function (op) { drawOpApply(op, false); });
-}
-/* op log: {k:'s'} segment, {k:'f'} fill, {k:'c'} clear, {k:'u'} undo.
-   Undo removes the last stroke group (or fill/clear) and replays the
-   log, so phone, projector and late-join snapshot all match. */
-function drawOpApply(op, record) {
-  if (!drawState || !op) return;
-  if (op.k === 'u') {
-    var ops = drawState.strokes || [];
-    if (!ops.length) return;
-    var last = ops[ops.length - 1];
-    if (last.k === 's' && last.g != null) {
-      while (ops.length && ops[ops.length - 1].k === 's' &&
-             ops[ops.length - 1].g === last.g) ops.pop();
-    } else {
-      ops.pop();
+  showPanel(title + relayChainHtml() +
+    '<div class="pBody svHeadPop">' + esc(head) + '</div>' +
+    '<div class="relayRevealGrid">' + boxes + '</div>' +
+    '<div class="revealList">' + rows + '</div>' + action +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-relay-reveal]'), function (c) {
+      var idx = Number(c.getAttribute('data-relay-reveal'));
+      relayPaint(c, (st.drawings[idx] || {}).ops || []);
+    });
+  panelBtn('relayNext', function () {
+    if (game.hostId === myId && drawState === st && st.phase === 'reveal') {
+      relayNextRound();
     }
-    redrawDrawCanvas();
+  });
+  if (!st.scoredReveal && !isDisplay && !amSpectator() &&
+      game.players.indexOf(myId) >= 0) {
+    st.scoredReveal = true;
+    var pts = st.points[myId] || 0;
+    var key = scoredKeyFor('draw', 'relay' + st.round);
+    if (pts > 0) { addScore(pts, key); sfx(st.correct ? 'win' : 'reveal'); if (st.correct) confetti(); }
+    else if (!hasScored(key, myId)) {
+      markScored(key, myId); broadcastScore(key); sfx('reveal');
+    }
+  } else if (!st.scoredReveal) {
+    st.scoredReveal = true;
+    sfx('reveal');
+    if (st.correct) confetti();
+  }
+}
+function relayResumeAsHost() {
+  if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+  var st = drawState;
+  if (!st.round || st.phase === 'wait') { relayNextRound(); return; }
+  if (st.phase === 'reveal') {
+    relayBroadcastState();
+    showRelay();
+    var roundAt = st.round;
+    after(5000, function () {
+      if (game && game.kind === 'draw' && game.hostId === myId &&
+          drawState && drawState.round === roundAt &&
+          drawState.phase === 'reveal') relayNextRound();
+    });
     return;
   }
-  if (record !== false && drawState.strokes) {
-    drawState.strokes.push(op);
-    while (drawState.strokes.length > 5000) drawState.strokes.shift();
+  if (!drawPresent(relayActorId()) || gameLeft(relayActorId())) {
+    relayHostTimeout();
+    return;
   }
-  if (op.k === 'c') { paintDrawBg(); return; }
-  if (op.k === 'f') { drawFloodFill(op); return; }
-  drawSegment(op, false);
+  /* re-arm with remaining time (snapshot/presence remainMs already
+     folded into deadlineAt); broadcast so every screen resyncs */
+  var remain = st.deadlineAt
+    ? clamp(st.deadlineAt - performance.now(), 800, st.timeMs) : st.timeMs;
+  st.timeMs = st.phase === 'guess' ? RELAY_GUESS_MS : RELAY_DRAW_MS;
+  st.shownAt = performance.now() - (st.timeMs - remain);
+  st.deadlineAt = performance.now() + remain;
+  var roundAt2 = st.round, stepAt = st.step, phaseAt = st.phase;
+  after(remain, function () {
+    if (!game || game.kind !== 'draw' || game.hostId !== myId || !drawState) return;
+    if (drawState.round !== roundAt2 || drawState.step !== stepAt ||
+        drawState.phase !== phaseAt) return;
+    relayHostTimeout();
+  });
+  relayBroadcastState();
+  showRelay();
 }
-function drawSegment(seg, record) {
-  if (!drawState || !drawState.ctx || !seg) return;
-  if (record !== false && drawState.strokes) {
-    drawState.strokes.push(seg);
-    while (drawState.strokes.length > 5000) drawState.strokes.shift();
+function relayBotOps(seedNum) {
+  var rnd = mulberry32(seedNum | 0);
+  var ops = [], cx = 0.3 + rnd() * 0.4, cy = 0.3 + rnd() * 0.4;
+  var color = DRAW_COLORS[(rnd() * 8) | 0][0];
+  var prev = null;
+  for (var i = 0; i <= 56; i++) {
+    var a = i / 56 * Math.PI * 2;
+    var p = { x: cx + Math.cos(a) * (0.16 + rnd() * 0.05),
+      y: cy + Math.sin(a) * (0.18 + rnd() * 0.05) };
+    if (prev) ops.push({ g: 1, x0: prev.x, y0: prev.y, x1: p.x, y1: p.y,
+      color: color, w: 7 });
+    prev = p;
   }
-  var ctx = drawState.ctx;
-  ctx.strokeStyle = drawColorOk(seg.color) ? seg.color : '#22306e';
-  ctx.lineWidth = clamp(Number(seg.w) || 7, 1, 40);
-  ctx.beginPath();
-  ctx.moveTo(clamp(Number(seg.x0) || 0, 0, 1) * 800, clamp(Number(seg.y0) || 0, 0, 1) * 600);
-  ctx.lineTo(clamp(Number(seg.x1) || 0, 0, 1) * 800, clamp(Number(seg.y1) || 0, 0, 1) * 600);
-  ctx.stroke();
-}
-function drawFloodFill(op) {
-  if (!drawState || !drawState.ctx || !drawColorOk(op.color)) return;
-  var ctx = drawState.ctx;
-  var sx = clamp(Math.round((Number(op.x) || 0) * 799), 0, 799);
-  var sy = clamp(Math.round((Number(op.y) || 0) * 599), 0, 599);
-  var img = ctx.getImageData(0, 0, 800, 600);
-  var data = img.data;
-  var ti = (sy * 800 + sx) * 4;
-  var tr = data[ti], tg = data[ti + 1], tb = data[ti + 2];
-  var fr = parseInt(op.color.slice(1, 3), 16);
-  var fg = parseInt(op.color.slice(3, 5), 16);
-  var fb = parseInt(op.color.slice(5, 7), 16);
-  if (Math.abs(tr - fr) < 8 && Math.abs(tg - fg) < 8 && Math.abs(tb - fb) < 8) return;
-  var tol = 48;
-  function match(i) {
-    return Math.abs(data[i] - tr) <= tol && Math.abs(data[i + 1] - tg) <= tol &&
-      Math.abs(data[i + 2] - tb) <= tol;
+  for (var j = 0; j < 24; j++) {
+    var x = 0.2 + rnd() * 0.6, y = 0.2 + rnd() * 0.6;
+    ops.push({ g: 2, x0: x, y0: y, x1: x + (rnd() - 0.5) * 0.24,
+      y1: y + (rnd() - 0.5) * 0.24,
+      color: DRAW_COLORS[(rnd() * 10) | 0][0], w: 7 });
   }
-  var seen = new Uint8Array(800 * 600);
-  var stack = [sy * 800 + sx];
-  seen[sy * 800 + sx] = 1;
-  while (stack.length) {
-    var idx = stack.pop();
-    var x = idx % 800, y = (idx / 800) | 0;
-    var x0 = x;
-    while (x0 > 0 && !seen[y * 800 + x0 - 1] && match((y * 800 + x0 - 1) * 4)) x0--;
-    var x1 = x;
-    while (x1 < 799 && !seen[y * 800 + x1 + 1] && match((y * 800 + x1 + 1) * 4)) x1++;
-    for (var cx = x0; cx <= x1; cx++) {
-      var ci = y * 800 + cx;
-      seen[ci] = 1;
-      var di = ci * 4;
-      data[di] = fr; data[di + 1] = fg; data[di + 2] = fb; data[di + 3] = 255;
-      if (y > 0 && !seen[ci - 800] && match((ci - 800) * 4)) { seen[ci - 800] = 1; stack.push(ci - 800); }
-      if (y < 599 && !seen[ci + 800] && match((ci + 800) * 4)) { seen[ci + 800] = 1; stack.push(ci + 800); }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
+  return relaySanitizeOps(ops);
 }
-function clearDrawCanvas() {
-  paintDrawBg();
-}
-function drawPoints(elapsedMs) {
-  var limit = (drawState && drawState.timeMs) || 60000;
-  var e = clamp(elapsedMs || 0, 0, limit);
-  return Math.round(1000 - 700 * e / limit);
-}
-function registerDrawClaim(round, claimantId, elapsed) {
-  if (!game || game.kind !== 'draw' || !drawState || drawState.round !== round || drawState.resolved || paused) return;
-  if (game.players.indexOf(claimantId) < 0 || claimantId === drawState.drawer) return;
-  if (drawState.wrongs && drawState.wrongs[claimantId]) return;
-  if (typeof elapsed !== 'number' || !isFinite(elapsed) || elapsed < 0) return;
-  if (elapsed > (drawState.timeMs || 60000)) return;
-  if (game.hostId === myId && claimantId !== myId && drawState.shownAt) {
-    /* host-side correction: a claim cannot be much earlier/later than
-       when it actually reached the host (2.5s network tolerance) */
-    var localEl = clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs || 60000);
-    elapsed = clamp(Math.round(elapsed), Math.max(0, localEl - 2500),
-      Math.min(drawState.timeMs || 60000, localEl + 2500));
-  }
-  drawState.claims = drawState.claims || [];
-  if (!drawState.claims.some(function (c) { return c.id === claimantId; })) {
-    drawState.claims.push({ id: claimantId,
-      elapsed: clamp(Math.round(elapsed), 0, drawState.timeMs || 60000) });
-  }
-  /* v29: the first correct guess ends the round immediately; later
-     claims (including other bots in the same tick) are ignored. */
-  /* v68: host decides the first correct guess and broadcasts the
-     reveal; other screens wait for it instead of crowning whoever
-     arrived first locally. */
-  if (game.hostId !== myId) return;
-  var winner = drawState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0] ||
-    { id: claimantId, elapsed: clamp(Math.round(elapsed || 0), 0, drawState.timeMs || 60000) };
-  drawState.claims = [winner];
-  drawState.resolving = true;
-  var pts = drawPoints(winner.elapsed);
-  broadcast({ type: 'draw-reveal', round: round, winner: winner.id, pts: pts });
-  showDrawReveal(round, winner.id, pts);
-  if (winner.id === myId) { sfx('right'); confetti(); showToast('🎨 你第一個猜對！+' + pts + ' 分', 2200); }
-  else if (drawState.drawer === myId) { sfx('win'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對，你畫得好 +300 分', 2200); }
-  else { sfx('reveal'); showToast(esc(playerLabel(winner.id)) + ' 第一個猜對「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」+' + pts + ' 分', 2200); }
-  if (game && game.hostId === myId) after(2800, drawNextRound);
-}
+
 
 /* ================= v21 new games =================
    Five games added on the same architecture as v20: host-driven phases
@@ -13599,9 +13740,9 @@ function botAward(botId, pts, key) {
       var sKey = scoredKeyFor(game.kind, 'r' + (sm ? sm[1] : 0));
       if (hasScored(sKey, botId)) return;
       markScored(sKey, botId);
-    } else if (game && game.kind === 'draw' && key.indexOf(':draw') >= 0) {
-      var dm = key.match(/:drawD?(\d+):/);
-      var dKey = scoredKeyFor('draw', 'draw' + (dm ? dm[1] : 0));
+    } else if (game && game.kind === 'draw' && key.indexOf(':relay') >= 0) {
+      var dm = key.match(/:relay(\d+):/);
+      var dKey = scoredKeyFor('draw', 'relay' + (dm ? dm[1] : 0));
       if (hasScored(dKey, botId)) return;
       markScored(dKey, botId);
     }
@@ -13667,12 +13808,10 @@ function botScoreTick() {
         svState.lastResult && svState.lastResult.points) {
       botAward(id, svState.lastResult.points[id] || 0,
         seedKey + 'svr' + svState.lastResult.round + ':' + id);
-    } else if (game.kind === 'draw' && drawState && drawState.resolved && drawState.claims.length) {
-      var win = drawState.claims.slice().sort(function (x, y) { return x.elapsed - y.elapsed; })[0];
-      if (win && win.id === id) botAward(id,
-        drawState.revealPts != null ? drawState.revealPts : drawPoints(win.elapsed),
-        seedKey + 'draw' + drawState.round + ':' + id);
-      if (win && drawState.drawer === id) botAward(id, 300, seedKey + 'drawD' + drawState.round + ':' + id);
+    } else if (game.kind === 'draw' && drawState &&
+        drawState.phase === 'reveal' && drawState.points) {
+      botAward(id, drawState.points[id] || 0,
+        seedKey + 'relay' + drawState.round + ':' + id);
     } else if (game.kind === 'werewolf' && wwState && wwState.winner) {
       var wolf = wwRoleOf(id) === 'wolf';
       botAward(id, (wwState.winner === 'wolf') === wolf ? (wolf ? 4 : 2) : 0,
@@ -13864,32 +14003,28 @@ function botActTick() {
           }
         }
       }
-    } else if (kind === 'draw' && drawState && !drawState.resolved &&
-        !(drawState.claims && drawState.claims.length) && drawState.round > 0) {
-      if (drawState.drawer === id) {
-        if (botEvery(keyBase + 'stroke' + drawState.round, 110)) {
-          var t = (Date.now() % 6000) / 6000;
-          var nx = 0.5 + 0.34 * Math.sin(t * 12.56 + bIdx);
-          var ny = 0.5 + 0.32 * Math.sin(t * 18.84 + bIdx * 2);
-          var last = botMem[keyBase + 'strokePt' + drawState.round] || { x: nx, y: ny };
-          botMem[keyBase + 'strokePt' + drawState.round] = { x: nx, y: ny };
-          botEmit(id, { type: 'draw-stroke', round: drawState.round,
-            seg: { k: 's', x0: last.x, y0: last.y, x1: nx, y1: ny, w: 7,
-              color: DRAW_COLORS[[1, 2, 4, 8, 10, 0][bIdx % 6]][0] } });
-        }
-      } else if (!drawState.claims.some(function (c) { return c.id === id; }) &&
-          !drawState.wrongs[id]) {
-        var drawGuessers = game.players.filter(function (x) { return x !== drawState.drawer; });
-        var drawWrongN = drawGuessers.filter(function (x) { return drawState.wrongs[x]; }).length;
-        var lastGuesser = drawWrongN >= drawGuessers.length - 1;
-        if (botDue(keyBase + 'draw' + drawState.round,
-            (checkMode ? 1800 : 3500) + Math.random() * (checkMode ? 3500 : 7000)) || lastGuesser) {
-          if (lastGuesser || Math.random() < 0.75) {
-            botEmit(id, { type: 'draw-claim', round: drawState.round,
-              elapsed: clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs) });
-          } else {
-            botEmit(id, { type: 'draw-wrong', round: drawState.round });
-          }
+    } else if (kind === 'draw' && drawState && drawState.round > 0 &&
+        relayActorId() === id &&
+        (drawState.phase === 'draw' || drawState.phase === 'guess')) {
+      var relayKey = keyBase + 'relay' + drawState.round + ':' + drawState.step +
+        ':' + drawState.phase;
+      if (botMem[relayKey + 'At'] == null) {
+        botMem[relayKey + 'At'] = Date.now() +
+          (checkMode ? 500 + Math.random() * 800
+                     : 2200 + Math.random() * 2800);
+      }
+      if (Date.now() >= botMem[relayKey + 'At'] &&
+          botEvery(relayKey + 'Retry', 900)) {
+        if (drawState.phase === 'draw') {
+          botEmit(id, { type: 'relay-submit', round: drawState.round,
+            step: drawState.step,
+            ops: relayBotOps(game.seed + drawState.round * 131 +
+              drawState.step * 17 + bIdx) });
+        } else {
+          var relayChoice = Math.random() < 0.55
+            ? drawState.wordIdx : botPick(drawState.options);
+          botEmit(id, { type: 'relay-guess', round: drawState.round,
+            choice: relayChoice });
         }
       }
     } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
@@ -14340,7 +14475,7 @@ function checkSignature() {
       s.scores ? Object.keys(s.scores).reduce(function (a, k) {
         return a + (s.scores[k] || 0);
       }, 0) : '',
-      s.turnId || '', s.holder || '', s.passes || 0, s.wrongs ? Object.keys(s.wrongs).length : 0, s.strokes ? Math.floor(s.strokes.length / 20) : 0, s.lastResult ? 'lr' : '',
+      s.turnId || '', s.holder || '', s.passes || 0, s.step || 0, s.drawings ? s.drawings.length : 0, s.wrongs ? Object.keys(s.wrongs).length : 0, s.strokes ? Math.floor(s.strokes.length / 20) : 0, s.lastResult ? 'lr' : '',
       s.history ? s.history.length : 0,
       s.answers ? Object.keys(s.answers).length : 0,
       typeof s.flips === 'number' ? s.flips : (s.flips ? Object.keys(s.flips).reduce(function (a, k) {
@@ -15264,7 +15399,7 @@ function setPaused(on, byId, ts) {
       quizState.deadlineAt += duration;
       quizState.shownAt += duration;
     }
-    if (drawState && !drawState.resolved && drawState.shownAt) drawState.shownAt += duration;
+    if (drawState && drawState.phase !== 'reveal' && drawState.shownAt) { drawState.shownAt += duration; if (drawState.deadlineAt) drawState.deadlineAt += duration; }
     if (diceState && !diceState.ended && diceState.turnDeadlineAt) diceState.turnDeadlineAt += duration;
     if (rpsState && !rpsState.revealed && rpsState.deadlineAt) rpsState.deadlineAt += duration;
     if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
@@ -15542,7 +15677,7 @@ var QOS0_TYPES = { presence: 1, reaction: 1, 'clock-ping': 1, 'clock-pong': 1,
 var netClients = [], seenMsgUids = {}, msgUidSeq = 0, netOutbox = [];
 var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   'ww-voice': 1, 'ww-voice-ready': 1, 'ww-voice-skip': 1, pause: 1, resume: 1, 'bot-msg': 1, 'check-status': 1,
-  'yt-remote': 1, 'yt-state': 1, 'draw-stroke': 1, 'draw-op': 1, 'draw-clear': 1,
+  'yt-remote': 1, 'yt-state': 1, 'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   /* quiz/rps actions + host phase messages: a brief disconnect must
      not silently eat an answer/pick/ready or a reveal; stale copies
      are filtered by seed/round on flush (queuedMsgStale) */
@@ -15552,19 +15687,21 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   /* v122: vote-phase messages queue too -- handlers are round/phase
      guarded, so a flushed copy cannot roll a later round back */
   'uc-to-vote': 1, 'uc-phase': 1, 'uc-vote': 1, 'uc-next': 1,
-  'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1 };
+  'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
+  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1 };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
   'uc-result': 1, 'sv-result': 1, 'pw-end': 1,
   'uc-to-vote': 1, 'uc-phase': 1, 'uc-vote': 1, 'uc-next': 1,
-  'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1 };
+  'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
+  'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1 };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
   'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'sv-result': 30000, 'pw-end': 30000,
   'uc-to-vote': 20000, 'uc-phase': 30000, 'uc-vote': 30000, 'uc-next': 30000,
   'sv-to-vote': 20000, 'sv-phase': 30000, 'sv-vote': 30000, 'sv-next': 30000,
-  'draw-stroke': 30000, 'draw-op': 30000, 'draw-clear': 30000 };
+  'relay-state': 30000, 'relay-submit': 30000, 'relay-guess': 30000 };
 function queuedMsgStale(obj) {
   if (!obj) return true;
   var ttl = QUEUE_TTL_MS[obj.type] || 60000;
@@ -15651,7 +15788,7 @@ function gameSyncState() {
     r = svState.round || 0; ph = svState.phase || '';
     v = Object.keys(svState.votes || {}); sc = svState.scores || {};
   } else if (k === 'draw' && typeof drawState !== 'undefined' && drawState) {
-    r = drawState.round || 0; ph = drawState.resolved ? 'reveal' : 'draw';
+    r = drawState.round || 0; ph = (drawState.phase || '') + ':' + (drawState.step || 0);
   } else if (k === 'traffic' && typeof trafficState !== 'undefined' && trafficState) {
     ph = trafficState.phase || '';
   } else if (k === 'mole' && typeof moleState !== 'undefined' && moleState) {
@@ -15681,7 +15818,7 @@ function snapshotSyncSig(snap) {
   else if (k === 'dice' && snap.liar) { r = snap.liar.round || 0; ph = snap.liar.phase || ''; }
   else if (k === 'undercover') { r = snap.ucRound || 0; ph = snap.phase || ''; }
   else if ((k === 'spy' || k === 'spotdiff') && snap.sv) { r = snap.sv.round || 0; ph = snap.sv.phase || ''; }
-  else if (k === 'draw') { r = snap.round || 0; ph = snap.resolved ? 'reveal' : 'draw'; }
+  else if (k === 'draw' && snap.relay) { r = snap.relay.round || 0; ph = (snap.relay.phase || '') + ':' + (snap.relay.step || 0); }
   else if (k === 'traffic' || k === 'mole') { ph = snap.phase || ''; }
   else if (k === 'bomb' || k === 'arrow') { r = snap.round || 0; ph = snap.phase || ''; }
   else if (k === 'memory') { ph = snap.phase || ''; }
@@ -15974,8 +16111,9 @@ function gameSnapshot() {
     markScored(scoredKeyFor(game.kind), myId);
   }
   if (game.kind === 'draw' && drawState && drawState.scoredReveal &&
+      drawState.phase === 'reveal' &&
       !isDisplay && game.players.indexOf(myId) >= 0) {
-    markScored(scoredKeyFor('draw', 'draw' + drawState.round), myId);
+    markScored(scoredKeyFor('draw', 'relay' + drawState.round), myId);
   }
   snap.scoredMarks = scoredMarksForGame();
   snap.scoredIds = Object.keys(snap.scoredMarks[scoredKeyFor(game.kind)] || {});
@@ -15991,22 +16129,10 @@ function gameSnapshot() {
     snap.answeredIds = Object.keys(Object.assign({},
       quizState.answers || {}, quizState.answeredIds || {}));
   } else if (game.kind === 'draw' && drawState) {
-    snap.round = drawState.round || 0;
-    snap.drawer = drawState.drawer || null;
-    snap.wordIdx = drawState.wordIdx;
-    snap.options = drawState.options || [];
-    snap.total = drawState.total;
-    snap.timeMs = drawState.timeMs;
-    snap.resolved = !!drawState.resolved;
-    snap.elapsedMs = drawState.shownAt ? clamp(Math.round(performance.now() - drawState.shownAt), 0, drawState.timeMs || 60000) : 0;
-    snap.strokes = (drawState.strokes || []).slice(-5000);
-    snap.drawSeq = drawState.seq || 0;
-    snap.wrongs = drawState.wrongs || {};
-    snap.usedWords = Object.keys(drawState.used || {}).map(Number);
-    snap.drawOrder = drawState.order || [];
-    snap.claims = drawState.claims || [];
-    snap.winner = drawState.winner || null;
-    snap.revealPts = drawState.revealPts;
+    snap.relay = relayPublicState();
+    /* host snapshot carries the full chain so a refreshed projector /
+       actor resumes exactly; reveal already includes drawings */
+    if (drawState.phase !== 'reveal') snap.relay.drawings = drawState.drawings;
   } else if (game.kind === 'rps' && rpsState) {
     snap.round = rpsState.round || 0;
     snap.total = rpsState.total;
@@ -16189,42 +16315,26 @@ function initLateJoin(msg) {
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
   } else if (game.kind === 'draw') {
-    drawState = { round: snap.round || 0, used: {}, order: snap.drawOrder || [],
-      total: snap.total || drawTotalFor(game.players.length), timeMs: snap.timeMs || drawTimeFor(game.players.length),
-      claims: snap.claims || [], winner: snap.winner || null, revealPts: snap.revealPts,
-      resolving: false, resolved: true, answered: false, strokes: [] };
-    (snap.usedWords || []).forEach(function (wi) { drawState.used[wi] = true; });
-    if (snap.round > 0 && snap.drawer && snap.resolved) {
-      /* re-show the reveal; paid only if no scored mark for me */
-      showDrawRound(snap.round, snap.drawer, snap.wordIdx, snap.options || [], snap.total, snap.timeMs);
-      drawState.scoredReveal = spectating ||
-        hasScored(scoredKeyFor('draw', 'draw' + snap.round), myId);
-      drawState.strokes = (snap.strokes || []).slice();
-      redrawDrawCanvas();
-      showDrawReveal(snap.round, snap.winner || null, snap.revealPts | 0);
-    } else if (snap.round > 0 && snap.drawer && !snap.resolved) {
-      showDrawRound(snap.round, snap.drawer, snap.wordIdx, snap.options || [], snap.total, snap.timeMs);
-      drawState.shownAt = performance.now() - (snap.elapsedMs || 0);
-      drawState.wrongs = {};
-      Object.keys(snap.wrongs || {}).forEach(function (id) {
-        if (game.players.indexOf(id) >= 0 && snap.wrongs[id]) drawState.wrongs[id] = true;
-      });
-      drawState.claims = snap.claims || [];
-      drawState.scoredReveal = spectating ||
-        hasScored(scoredKeyFor('draw', 'draw' + snap.round), myId);
-      if (drawState.wrongs[myId]) {
-        drawState.answered = true;
-        Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) {
-          b.disabled = true;
-        });
-        showToast('你這回合已經猜錯了<span class="sub">等下一回合再猜</span>', 3000);
+    if (snap.relay && snap.relay.round > 0) {
+      drawState = null;
+      applyRelayState(snap.relay, true);
+      if (drawState) {
+        drawState.scoredReveal = spectating ||
+          hasScored(scoredKeyFor('draw', 'relay' + drawState.round), myId);
+        if (drawState.phase === 'reveal' && drawState.scoredReveal) {
+          showRelay();
+        }
       }
-      updateDrawStatus();
-      drawState.strokes = (snap.strokes || []).slice();
-      drawState.seq = snap.drawSeq || 0;
-      redrawDrawCanvas();
-      showToast('👀 本局已開始，觀戰等下一局<span class="sub">可以看畫面，但不能猜答案計分</span>', 3600);
+      if (spectating) {
+        showToast('👀 本局已開始，觀戰等下一局<span class="sub">揭曉時看整條傳遞鏈</span>', 3600);
+      }
     } else {
+      drawState = { round: 0, total: relayRoundsFor(game.players.length),
+        phase: 'wait', step: 0, order: [], allOrder: game.players.slice(),
+        wordIdx: -1, options: [], drawings: [], prevOps: [], guess: null,
+        correct: false, points: {}, used: {}, seq: 0, shownAt: 0,
+        deadlineAt: 0, timeMs: RELAY_DRAW_MS, tick: null, myOps: [],
+        scoredReveal: spectating, revealAt: 0, submitted: false };
       showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
     }
   } else if (game.kind === 'rps') {
@@ -16821,42 +16931,16 @@ function handleMessage(msg) {
         svNextRound(msg.round, msg.scores);
       }
       break;
-    case 'draw-start':
-      if (game && game.kind === 'draw' && msg.id === game.hostId &&
-          Number.isInteger(msg.round) && msg.round >= 1 &&
-          game.players.indexOf(msg.drawer) >= 0 &&
-          Array.isArray(msg.options) && msg.options.indexOf(msg.wordIdx) >= 0 &&
-          !(drawState && drawState.round >= msg.round && !drawState.resolved) &&
-          !(drawState && drawState.round > msg.round)) {
-        showDrawRound(msg.round, msg.drawer, msg.wordIdx, msg.options, msg.total, msg.timeMs);
+    case 'relay-state':
+      if (game && game.kind === 'draw' && msg.id === game.hostId) {
+        applyRelayState(msg, false);
       }
       break;
-    case 'draw-stroke':
-    case 'draw-op':
-    case 'draw-clear':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round &&
-          !drawState.resolved && !paused && msg.id === drawState.drawer) {
-        receiveDrawMsg(msg);
-      }
+    case 'relay-submit':
+      if (game && game.kind === 'draw' && !paused) processRelaySubmit(msg.id, msg);
       break;
-    case 'draw-claim':
-      if (!paused) registerDrawClaim(msg.round, msg.id,
-        typeof msg.elapsed === 'number' ? msg.elapsed : -1);
-      break;
-    case 'draw-wrong':
-      if (game && game.kind === 'draw' && drawState && drawState.round === msg.round && !drawState.resolved &&
-          !paused && game.players.indexOf(msg.id) >= 0 && msg.id !== drawState.drawer &&
-          !(drawState.wrongs && drawState.wrongs[msg.id])) {
-        drawState.wrongs = drawState.wrongs || {};
-        drawState.wrongs[msg.id] = true;
-        updateDrawStatus();
-        drawMaybeAllWrong();
-      }
-      break;
-    case 'draw-reveal':
-      if (game && game.kind === 'draw' && drawState && msg.id === game.hostId) {
-        showDrawReveal(msg.round, msg.winner || null, msg.pts | 0);
-      }
+    case 'relay-guess':
+      if (game && game.kind === 'draw' && !paused) processRelayGuess(msg.id, msg);
       break;
     case 'traffic-start':
       if (game && game.kind === 'traffic' && trafficState && trafficState.phase === 'wait' && msg.id === game.hostId) {
@@ -16904,6 +16988,11 @@ function handleMessage(msg) {
           heartsState.left[msg.id] = 1;
           if (game.hostId === myId) heartsHostCheckPresent();
           else if (!heartsState.ended) showHeartsPanel();
+        }
+        if (game.kind === 'draw' && drawState && game.hostId === myId &&
+            (drawState.phase === 'draw' || drawState.phase === 'guess') &&
+            relayActorId() === msg.id) {
+          relayHostTimeout();
         }
       }
       break;
@@ -17026,7 +17115,7 @@ function handleMessage(msg) {
       if (msg.msg && isBot(msg.msg.id) &&
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
-           'uc-to-vote', 'uc-vote', 'sv-to-vote', 'sv-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
+           'uc-to-vote', 'uc-vote', 'sv-to-vote', 'sv-vote', 'relay-submit', 'relay-guess',
            'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
            'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
@@ -17122,24 +17211,7 @@ function electNewHost() {
         });
       }
     } else if (kind === 'draw' && drawState) {
-      if (!drawState.round || drawState.resolved) drawNextRound();
-      else if ((drawState.claims || []).length) {
-        var dc = drawState.claims.slice().sort(function (a, b) { return a.elapsed - b.elapsed; })[0];
-        var dcRound = drawState.round;
-        if (paused) after(400, function () { registerDrawClaim(dcRound, dc.id, dc.elapsed); });
-        else registerDrawClaim(dcRound, dc.id, dc.elapsed);
-      } else if (!drawPresent(drawState.drawer)) {
-        hostDrawReveal(drawState.round, null, 0,
-          '🎨 畫家離線<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>');
-      } else if (!drawMaybeAllWrong()) {
-        var dRound = drawState.round;
-        var dRemain = (drawState.timeMs || 60000) -
-          (drawState.shownAt ? performance.now() - drawState.shownAt : 0);
-        after(Math.max(300, dRemain), function () {
-          hostDrawReveal(dRound, null, 0,
-            '時間到！<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>');
-        });
-      }
+      relayResumeAsHost();
     } else if (kind === 'password' && pwState && !pwState.over) {
       var pwTurnId = game.players[pwState.turn % game.players.length];
       if (pwPresentIds().length <= 1) { pwEndAlone(); }
@@ -17282,11 +17354,14 @@ function removePeer(id) {
           svState.phase === 'vote') {
         svMaybeReveal();
       }
-      if (game.kind === 'draw' && drawState && !drawState.resolved && drawState.round > 0) {
-        if (drawState.drawer === id) {
-          hostDrawReveal(drawState.round, null, 0,
-            '🎨 畫家離線<span class="sub">答案是「' + esc(DRAW_WORDS[drawState.wordIdx] || '神秘物品') + '」</span>');
-        } else drawMaybeAllWrong();
+      if (game.kind === 'draw' && drawState && drawState.round > 0 &&
+          (drawState.phase === 'draw' || drawState.phase === 'guess') &&
+          relayActorId() === id) {
+        after(600, function () {
+          if (game && game.kind === 'draw' && game.hostId === myId &&
+              drawState && relayActorId() === id &&
+              !drawPresent(id)) relayHostTimeout();
+        });
       }
       if (game.kind === 'password' && pwState && !pwState.over) {
         if (pwPresentIds().length <= 1) pwEndAlone();
