@@ -2930,6 +2930,99 @@
     body.manyPlayers:not(.display):has(#scoreboard.show) #lobby { padding-top: calc(210px + env(safe-area-inset-top, 0px)); }
   }
 
+
+  /* v110: 象棋麻將 — real round wooden xiangqi pieces */
+  .xmTurnBig { font-size: 25px; line-height: 1.25; font-weight: 900; color: #ffd76a;
+    text-align: center; margin: 2px auto 6px; max-width: 640px;
+    text-shadow: 0 3px 12px rgba(0,0,0,.65); }
+  .xmTurnBig.mine { color: #4dff9d; text-shadow: 0 0 24px rgba(77,255,157,.6), 0 3px 12px rgba(0,0,0,.65); }
+  body.display .xmTurnBig { font-size: calc(38px * var(--ds, 1)); max-width: 860px; }
+  .xmSeats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px;
+    max-width: 640px; margin: 0 auto 8px; }
+  body.display .xmSeats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); max-width: 980px; }
+  .xmSeat { border: 1.5px solid rgba(255,255,255,.22); border-radius: 14px;
+    padding: 7px 9px; background: rgba(10,14,48,.55); min-height: 58px; }
+  .xmSeat.turn { border: 2.5px solid #ffd76a; box-shadow: 0 0 18px rgba(255,215,106,.55); }
+  .xmSeat.left { opacity: .45; }
+  .xmSeatName { font-weight: 900; font-size: 14px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  body.display .xmSeatName { font-size: calc(17px * var(--ds, 1)); }
+  .xmEmpty { color: rgba(208,224,255,.65); font-size: 13px; font-weight: 700; }
+  .xmBacks { display: flex; gap: 2px; margin-top: 4px; flex-wrap: wrap; }
+  .xmMelds { margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .xmMeld { display: inline-flex; align-items: center; gap: 1px;
+    background: rgba(255,215,106,.14); border: 1px solid rgba(255,215,106,.5);
+    border-radius: 10px; padding: 2px 4px; }
+  .xmMeldKind { font-size: 12px; font-weight: 900; color: #ffd76a; margin-left: 3px; }
+  .xmRiverLabel, .xmHandLabel { text-align: center; font-size: 13px; font-weight: 900;
+    letter-spacing: .08em; color: rgba(208,224,255,.9); margin: 4px auto 4px; }
+  .xmRiver { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;
+    max-width: 640px; margin: 0 auto 8px; min-height: 44px; align-items: center;
+    background: rgba(6,40,28,.45); border: 1.5px solid rgba(120,255,190,.25);
+    border-radius: 16px; padding: 7px; }
+  body.display .xmRiver { max-width: 900px; }
+  .xmHand { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    max-width: 640px; margin: 0 auto 8px; }
+  .xmHandBtn { background: none; border: none; padding: 2px; cursor: pointer;
+    border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  .xmHandBtn.sel { transform: translateY(-10px); }
+  .xmHandBtn.sel .xmPiece { box-shadow: 0 0 0 3px #ffd76a, 0 14px 24px rgba(0,0,0,.6); }
+  .xmActions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    max-width: 640px; margin: 0 auto 8px; }
+  #panel .pBtn.xmHuBtn { background: linear-gradient(160deg, #ff4d5e, #a3122a);
+    font-size: 20px; font-weight: 900; }
+  .xmRules { max-width: 640px; margin: 0 auto 8px; font-size: 12px; line-height: 1.55;
+    color: rgba(226,236,255,.88); background: rgba(10,14,48,.5);
+    border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 7px 10px; }
+  body.display .xmRules { max-width: 900px; font-size: calc(14.5px * var(--ds, 1)); }
+  .xmWinTiles { display: flex; gap: 5px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  /* the piece itself: round, wood grain, carved ring, red/black char */
+  .xmPiece { position: relative; display: inline-flex; align-items: center;
+    justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+    flex: none; vertical-align: middle;
+    background:
+      repeating-radial-gradient(circle at 50% 42%, rgba(146,96,38,.16) 0 2px, rgba(255,226,170,.10) 2px 5px),
+      radial-gradient(circle at 34% 28%, #ffe9bd 0%, #f3d193 38%, #dfae66 72%, #b97f3c 100%);
+    border: 2px solid #8a5a24;
+    box-shadow: inset 0 0 0 3px rgba(255,240,205,.55), inset 0 -5px 9px rgba(110,64,16,.45),
+      inset 0 4px 7px rgba(255,255,255,.5), 0 4px 9px rgba(0,0,0,.5); }
+  .xmPiece::after { content: ''; position: absolute; inset: 4px; border-radius: 50%;
+    border: 2px solid currentColor; opacity: .75; pointer-events: none; }
+  .xmPiece.red { color: #c01824; }
+  .xmPiece.black { color: #1c2430; }
+  .xmChar { font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+    font-weight: 900; font-size: 24px; line-height: 1;
+    text-shadow: 0 1px 0 rgba(255,246,220,.8), 0 -1px 1px rgba(90,50,10,.35); }
+  .xmPiece.xmBig { width: 62px; height: 62px; }
+  .xmPiece.xmBig .xmChar { font-size: 34px; }
+  .xmPiece.xmSmall { width: 34px; height: 34px; border-width: 1.5px; }
+  .xmPiece.xmSmall .xmChar { font-size: 18px; }
+  .xmPiece.xmSmall::after { inset: 3px; border-width: 1.5px; }
+  .xmPiece.xmTiny { width: 22px; height: 22px; border-width: 1px; }
+  .xmPiece.xmTiny .xmChar { font-size: 11px; }
+  .xmPiece.xmTiny::after { inset: 2px; border-width: 1px; }
+  .xmPiece.xmRiverPiece { width: 40px; height: 40px; }
+  .xmPiece.xmRiverPiece .xmChar { font-size: 21px; }
+  .xmPiece.xmRiverPiece.claimed { opacity: .32; filter: grayscale(.7); }
+  .xmPiece.xmRiverPiece.last { box-shadow: 0 0 0 3px #ff5d73, 0 0 18px rgba(255,93,115,.8); }
+  .xmPiece.xmWin { width: 52px; height: 52px; }
+  .xmPiece.xmWin .xmChar { font-size: 28px; }
+  .xmPiece.xmBack { color: rgba(90,54,16,.55);
+    background:
+      repeating-radial-gradient(circle at 50% 42%, rgba(90,54,16,.25) 0 2px, rgba(160,104,44,.18) 2px 5px),
+      radial-gradient(circle at 34% 28%, #c98f4a 0%, #a96f30 55%, #7d4f1c 100%);
+    border-color: #5f3a12; }
+  body.display .xmPiece.xmRiverPiece { width: calc(48px * var(--ds, 1)); height: calc(48px * var(--ds, 1)); }
+  body.display .xmPiece.xmRiverPiece .xmChar { font-size: calc(26px * var(--ds, 1)); }
+  body.display .xmPiece.xmSmall { width: calc(40px * var(--ds, 1)); height: calc(40px * var(--ds, 1)); }
+  body.display .xmPiece.xmSmall .xmChar { font-size: calc(21px * var(--ds, 1)); }
+  @media (max-width: 380px) {
+    .xmPiece.xmBig { width: 54px; height: 54px; }
+    .xmPiece.xmBig .xmChar { font-size: 29px; }
+    .xmPiece.xmRiverPiece { width: 35px; height: 35px; }
+    .xmPiece.xmRiverPiece .xmChar { font-size: 18px; }
+  }
+
   /* v102: ♥️ 紙牌心臟病 — real playing card, fly/flip/feint/collect */
   .heartsWrap { position: relative; }
   .heartsStage { position: relative; display: grid; grid-template-columns: 82px 1fr 82px;
@@ -3234,6 +3327,10 @@
     <button class="toolPill" id="botCheck" type="button">🔍 自動檢查</button>
       <span id="botCount" style="font-size:14px;font-weight:800;opacity:.9"></span>
     </div>
+    <div class="botTools" style="margin-top:10px">
+    <button class="toolPill" id="xmUnlockBtn" type="button">🀄 隱藏遊戲：象棋麻將（未開啟）</button>
+    </div>
+    <div class="settingsSub">🀄 隱藏遊戲：象棋麻將兩款預設不在大廳顯示，主辦人在這裡開啟後全房間大廳才出現。</div>
     <div class="settingsSub">🤖 機器人測試工具：補人、示範與自動檢查都在這裡，正式玩不用打開。</div>
   </div>
   <div id="voteCountdown" aria-live="polite"></div>
@@ -3294,7 +3391,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v106 · 2026-12-17</div>
+<div id="version">v111 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3365,7 +3462,9 @@ var GAMES = [
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
-  { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環，牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌後從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
+  { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌後從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
+  { id: 'xmaj', min: 4,     emoji: '🀄', name: '象棋麻將·一般版', desc: '32 顆象棋、最多 7 人上桌（超過觀戰），頭家 5 張閒家 4 張摸打吃碰槓胡；順子同色、將眼同色同字、將＋帥不算眼；不同花色 100 分、同花色 150 分、五兵/五卒 500 分、天胡 500 分、海底撈月加一台、5 人以上雙倍；連續打下一局、主辦人按結束才結算排名（至少 4 人）' },
+  { id: 'xmajking', min: 4, emoji: '👑', name: '象棋麻將·雙王頭版', desc: '32 顆象棋、最多 7 人上桌（超過觀戰），紅黑等價（將＝帥、士＝仕…），雙王頭（將＋帥）可當將眼；不同花色 100 分、同花色 150 分、五兵/五卒 500 分、天胡 500 分、海底撈月加一台、5 人以上雙倍；連續打下一局、主辦人按結束才結算排名（至少 4 人）' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -3373,7 +3472,31 @@ function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; }
    and print undefined/NaN */
 function minPlayersFor(id) { var g = gameMeta(id); return g && g.min ? g.min : 1; }
 function gameLocked(id, n) { return (n == null ? playerCount() : n) < minPlayersFor(id); }
-function eligibleGames(n) { return GAMES.filter(function (g) { return !gameLocked(g.id, n); }); }
+var xmUnlocked = false; /* v110 hidden games: organizer enables in settings */
+function isHiddenGame(id) { return id === 'xmaj' || id === 'xmajking'; }
+function gameVisible(id) { return !isHiddenGame(id) || xmUnlocked; }
+function setXmUnlocked(on, remote) {
+  on = !!on;
+  if (xmUnlocked === on) { updateXmUnlockBtn(); return; }
+  xmUnlocked = on;
+  lobbySig = '';
+  updateXmUnlockBtn();
+  if (!game) renderLobby();
+  if (!remote) {
+    broadcast({ type: 'xm-unlock', on: on });
+    sendPresence();
+  }
+}
+function updateXmUnlockBtn() {
+  var b = $('xmUnlockBtn');
+  if (b) b.textContent = '🀄 隱藏遊戲：象棋麻將（' +
+    (xmUnlocked ? '已開啟，點按隱藏' : '未開啟，點按開啟') + '）';
+}
+function eligibleGames(n) {
+  return GAMES.filter(function (g) {
+    return gameVisible(g.id) && !gameLocked(g.id, n);
+  });
+}
 /* v14: difficulty / pacing scales with the player count fixed at game start */
 function tierRounds(n) { return n <= 6 ? 3 : (n <= 15 ? 5 : 7); }
 function quizTotalFor(n, kind) { return kind === 'quiz' ? 15 : (n <= 6 ? 8 : (n <= 15 ? 10 : 12)); } /* v66: 搶答王固定15題；聖誕題庫50題維持8/10/12避免太快重複 */
@@ -3521,6 +3644,8 @@ function startPhaseWatchdog() {
       }
     } else if (game.kind === 'hearts' && heartsState && !heartsState.ended) {
       heartsTick();
+    } else if (isXmKind(game.kind) && xmState && !xmState.ended) {
+      xmTick();
     }
   }, 250);
 }
@@ -3843,6 +3968,23 @@ function feedFromMessage(msg) {
     }
     case 'hearts-end': addFeed('♥️ 紙牌心臟病結束，' + feedName(msg.winner) + ' 獲勝',
       msg.winner, 'heartse:' + msg.seq); break;
+    case 'xm-state': {
+      var xev = msg.event;
+      if (xev && xev.seq) {
+        var xText = null;
+        if (xev.kind === 'discard') xText = '🀄 ' + feedName(xev.by) + ' 打出 ' + xmLabel(xev.tile);
+        else if (xev.kind === 'chi') xText = '🀄 ' + feedName(xev.by) + ' 吃 ' + xmLabel(xev.tile);
+        else if (xev.kind === 'pong') xText = '🀄 ' + feedName(xev.by) + ' 碰 ' + xmLabel(xev.tile);
+        else if (xev.kind === 'kong') xText = '🀄 ' + feedName(xev.by) + ' 槓！';
+        else if (xev.kind === 'start') xText = '🀄 象棋麻將開始，頭家 ' + feedName(xev.by) + ' 先打';
+        else if (xev.kind === 'seat') xText = '🪑 ' + feedName(xev.by) + ' 上桌';
+        if (xText) feedStateOnce('xmaj', xev.seq + ':' + xev.kind, xText, xev.by);
+      }
+      break;
+    }
+    case 'xm-end': addFeed(msg.winner
+      ? '🀄 ' + feedName(msg.winner) + ' 胡牌 ' + ((msg.winInfo && msg.winInfo.tai) || 100) + ' 分'
+      : '🀄 象棋麻將流局', msg.winner, 'xmaje:' + msg.seq); break;
     case 'ww-state': {
       var phaseNames = { voiceWait: '等待開啟語音', tutorial: '角色教學', role: '確認身分', wolf: '狼人階段', seer: '預言家階段',
         witch: '女巫階段', guard: '守衛階段', dawn: '天亮公布', speech: '發言階段',
@@ -4103,7 +4245,8 @@ var voteTick = null;
 
 var lobbySig = '';
 function renderLobby() {
-  var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P'];
+  var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
+    xmUnlocked ? 'xm1' : 'xm0'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -4112,7 +4255,7 @@ function renderLobby() {
   var here = playerCount();
   /* v20: projector shows only games somebody voted for (all cards before
      the first vote); phones always show every card so people can vote */
-  var shown = GAMES.slice();
+  var shown = GAMES.filter(function (g) { return gameVisible(g.id); });
   if (isDisplay && votes.size) {
     var counts0 = voteCounts();
     shown = shown.filter(function (g) { return counts0[g.id]; })
@@ -4268,6 +4411,10 @@ function someoneElseInGame() {
 }
 function castVote(gameId) {
   if (isDisplay) return;
+  if (!gameVisible(gameId)) {
+    showToast('🀄 隱藏遊戲<span class="sub">主辦人在設定開啟象棋麻將後才會出現</span>', 2600);
+    return;
+  }
   if (!game && someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票，不會中斷進行中的遊戲</span>', 2800);
     return;
@@ -4450,12 +4597,14 @@ function initGame(kind, hostId, seed, players, opts) {
   if (kind === 'werewolf' && opts.wwVoiceManual && opts.wwVoice) {
     wwSetVoiceMode(opts.wwVoice, true, { manual: true });
   }
-  if (kind === 'werewolf') wwEnterGameAudio(); else wwExitGameAudio();
+  if (kind === 'werewolf') wwEnterGameAudio();
+  else if (kind === 'hearts') heartsEnterGameAudio();
+  else wwExitGameAudio();
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     reaction: startReaction, password: startPassword, dice: startLiarDice,
     undercover: startUndercover, werewolf: startWerewolf, draw: startDraw, race: startRace,
-    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts 
+    traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts, xmaj: startXm, xmajking: startXm
   };
   requestClockSync(hostId);
   startPhaseWatchdog(); /* v83 */
@@ -4500,7 +4649,7 @@ function toLobby(remote, selfOnly) {
   voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
   quizState = rpsState = reactState = pwState = diceState = ucState = drawState = null;
   raceState = null;
-  trafficState = moleState = bombState = arrowState = memState = heartsState = null;
+  trafficState = moleState = bombState = arrowState = memState = heartsState = xmState = null;
   wwState = null;
   demoMode = false;
   checkMode = false; /* checkAdvance re-enters via initGame(check:true) */
@@ -8707,7 +8856,7 @@ function showRaceEnd(progress, order, finishElapsed, itemsUsed) {
 var trafficState = null, moleState = null, bombState = null, arrowState = null, memState = null;
 var memSeenCards = {}; /* idx -> symbol, only cards actually flipped open */
 function clearNewGameTicks() {
-  [trafficState, moleState, memState, diceState, wwState, heartsState].forEach(function (s) {
+  [trafficState, moleState, memState, diceState, wwState, heartsState, xmState].forEach(function (s) {
     if (s && s.tick) { clearInterval(s.tick); s.tick = null; }
   });
 }
@@ -10685,9 +10834,42 @@ function newHeartsState() {
     event: null, left: {}, ended: false, scored: false, tick: null,
     hostPiles: null, hostCenter: null, pendingEnd: null, winner: null,
     endReason: null, phaseDeadlineAt: 0, turnSince: Date.now(),
-    lastAnimatedEvent: 0, sentFlipSeq: -1, sentSlapSeq: -1 };
+    lastAnimatedEvent: 0, lastSpokenEvent: 0, sentFlipSeq: -1, sentSlapSeq: -1 };
   game.players.forEach(function (id) { st.counts[id] = deal.per; });
   return st;
+}
+/* v107: projector speaks THIS card's say number in Chinese on the flip
+   event only. Phones never speak (no overlapping voices in the room);
+   the feint event deliberately says nothing, so a fake-out can never
+   announce a wrong/early number -- the real flip that follows speaks
+   its own say. Deduped by event seq; snapshots mark the event spoken
+   without speaking (late join must not replay a stale number). */
+var HEARTS_SAY_ZH = ['', '一', '二', '三', '四', '五', '六', '七', '八',
+  '九', '十', '十一', '十二', '十三'];
+var heartsSpeechPrimed = false;
+function heartsPrimeSpeech() {
+  /* inside a projector tap: authorize TTS for later flip announcements */
+  if (!isDisplay || heartsSpeechPrimed) return;
+  try {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      heartsSpeechPrimed = true; return;
+    }
+    var u = new SpeechSynthesisUtterance('一');
+    u.lang = 'zh-TW'; u.volume = 0; u.rate = 2;
+    speechSynthesis.speak(u);
+    heartsSpeechPrimed = true;
+  } catch (e) {}
+}
+function heartsSpeakSay(ev) {
+  if (!isDisplay || !ev || ev.kind !== 'flip') return;
+  if (typeof paused !== 'undefined' && paused) return;
+  var say = ev.say | 0;
+  if (say < 1 || say > 13) return;
+  if (!heartsState || (ev.seq | 0) <= (heartsState.lastSpokenEvent | 0)) return;
+  heartsState.lastSpokenEvent = ev.seq | 0;
+  heartsSpeechPrimed = true;
+  if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, false, 1.1);
 }
 function heartsTurnId() {
   if (!heartsState || !game.players.length) return null;
@@ -10785,7 +10967,7 @@ function heartsSanitizeEvent(ev) {
     reason: ['slowest', 'timeout', 'wrong', 'empty', 'cap'].indexOf(ev.reason) >= 0 ? ev.reason : null,
     feintMs: clamp(ev.feintMs | 0, 0, 1200) };
 }
-function applyHeartsState(msg) {
+function applyHeartsState(msg, opts) {
   if (!game || game.kind !== 'hearts') return;
   if (!heartsState) heartsState = newHeartsState();
   var st = heartsState;
@@ -10823,8 +11005,11 @@ function applyHeartsState(msg) {
     var isNewEvent = !st.event || ev.seq > st.event.seq;
     st.event = ev;
     st.eventSeq = Math.max(st.eventSeq | 0, ev.seq);
-    if (isNewEvent && !st.ended) {
-      if (ev.kind === 'flip') sfx(ev.match ? 'reveal' : 'click');
+    if (isNewEvent && opts && opts.snapshot) {
+      /* late join / refresh: never replay the snapshot's flip number */
+      st.lastSpokenEvent = Math.max(st.lastSpokenEvent | 0, ev.seq | 0);
+    } else if (isNewEvent && !st.ended) {
+      if (ev.kind === 'flip') { sfx(ev.match ? 'reveal' : 'click'); heartsSpeakSay(ev); }
       else if (ev.kind === 'slap') sfx('click');
       else if (ev.kind === 'collect') sfx(ev.reason === 'wrong' ? 'wrong' : 'right');
       else if (ev.kind === 'feint') sfx('count');
@@ -11768,7 +11953,7 @@ function wwCancelVoice() {
   if (wwResumeTimer) { clearInterval(wwResumeTimer); wwResumeTimer = null; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
 }
-function wwSpeakRaw(text, isRetry, direct) {
+function wwSpeakRaw(text, isRetry, direct, rate) {
   try {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
     var token = ++wwSpeakToken;
@@ -11776,7 +11961,7 @@ function wwSpeakRaw(text, isRetry, direct) {
       if (token !== wwSpeakToken) return;
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'zh-TW';
-      u.rate = 0.95;
+      u.rate = rate || 0.95;
       var voices = speechSynthesis.getVoices() || [];
       var zh = voices.filter(function (v) { return /^zh[-_]?(tw|hk|cn)?/i.test(v.lang || ''); })[0] ||
         voices.filter(function (v) { return /^zh/i.test(v.lang || ''); })[0];
@@ -11809,7 +11994,7 @@ function wwSpeakRaw(text, isRetry, direct) {
         }
         if (!isRetry && err !== 'canceled') {
           setTimeout(function () {
-            if (token === wwSpeakToken) wwSpeakRaw(text, true);
+            if (token === wwSpeakToken) wwSpeakRaw(text, true, false, rate);
           }, 180);
         }
       };
@@ -11907,6 +12092,1334 @@ function wwSetVoiceMode(mode, remote, opts) {
      if this device has not announced it yet. */
   else if (mode !== 'off') wwAnnouncePhase(false);
 }
+
+/* ===== XM BEGIN ===== */
+/* ================= 🀄 象棋麻將（v110，兩款，連續局） =================
+   一般版 xmaj：順子同色（帥仕相/將士象/俥傌炮/車馬包）、刻子三張
+   同色同字（只有兵/卒湊得到）、將眼兩張同色同字，將+帥不算眼。
+   雙王頭版 xmajking：紅黑等價（將=帥、士=仕、象=相、車=俥、
+   馬=傌、包=炮、卒=兵），順子/刻子/將眼不分顏色，雙王頭
+   （將+帥）可當將眼並加台。兩款大廳分開投票，每局不用再選。
+   32 顆：紅黑各 16，將帥1、士仕2、象相2、車俥2、馬傌2、
+   炮包2、兵卒5（每色）。最多 7 人上桌（超過 7 人開局選座，
+   其餘觀戰看牌河），頭家 5 張、閒家 4 張，牌牆依人數
+   4人15張/5人11張/6人7張/7人3張，摸打輪轉，
+   胡牌 = 一組面子（吃/碰/槓或暗面子）+ 一對將眼。
+   Host-authoritative. xm-state broadcasts PUBLIC state only (seats,
+   counts, melds, river, wall count, draw log of WHO drew). Hands are
+   derived locally from the seed + public log (same friends-trust
+   protocol model as werewolf/undercover); the UI only ever renders
+   your own hand, projector/spectators see river + melds + counts. */
+var xmState = null;
+var xmSelTile = null;
+var XM_CHARS = [['將', '士', '象', '車', '馬', '包', '卒'],
+  ['帥', '仕', '相', '俥', '傌', '炮', '兵']];
+var XM_COUNTS = [1, 2, 2, 2, 2, 2, 5]; /* per color, ranks 0..6 */
+var XM_TILES = [];
+(function () {
+  var id = 0;
+  for (var color = 0; color < 2; color++) {
+    for (var rank = 0; rank < 7; rank++) {
+      for (var k = 0; k < XM_COUNTS[rank]; k++) {
+        XM_TILES.push({ id: id++, color: color, rank: rank,
+          ch: XM_CHARS[color][rank] });
+      }
+    }
+  }
+})();
+function isXmKind(kind) { return kind === 'xmaj' || kind === 'xmajking'; }
+function xmKing() { return !!(game && game.kind === 'xmajking'); }
+var XM_MAX_SEATS = 7;
+function xmTableSize() {
+  return game && game.players ? clamp(game.players.length, 4, XM_MAX_SEATS) : 4;
+}
+function xmSeatedCount() {
+  return xmState ? xmState.seats.filter(function (id) { return !!id; }).length : 0;
+}
+function xmTile(t) { return XM_TILES[t] || XM_TILES[0]; }
+function xmRank(t) { return xmTile(t).rank; }
+function xmColor(t) { return xmTile(t).color; }
+function xmLabel(t) {
+  var x = xmTile(t);
+  return (x.color ? '紅' : '黑') + x.ch;
+}
+function xmMatch(a, b) { /* same tile for pong/kong/pair purposes */
+  return xmKing() ? xmRank(a) === xmRank(b)
+    : (xmRank(a) === xmRank(b) && xmColor(a) === xmColor(b));
+}
+function xmPairOk(a, b) { return xmMatch(a, b); }
+function xmSeqRanks(ranks) {
+  var s = ranks.slice().sort(function (x, y) { return x - y; }).join(',');
+  return s === '0,1,2' || s === '3,4,5';
+}
+function xmMeldOk(tiles) {
+  if (!tiles || tiles.length !== 3) return false;
+  var ranks = tiles.map(xmRank);
+  var triple = ranks[0] === ranks[1] && ranks[1] === ranks[2];
+  if (!triple && !xmSeqRanks(ranks)) return false;
+  if (xmKing()) return true;
+  return xmColor(tiles[0]) === xmColor(tiles[1]) &&
+    xmColor(tiles[1]) === xmColor(tiles[2]);
+}
+function xmWinning(hand, melds) {
+  melds = melds || [];
+  if (melds.length > 1) return false;
+  if (melds.length === 1) {
+    return hand.length === 2 && xmPairOk(hand[0], hand[1]);
+  }
+  if (hand.length !== 5) return false;
+  for (var i = 0; i < 5; i++) {
+    for (var j = i + 1; j < 5; j++) {
+      if (!xmPairOk(hand[i], hand[j])) continue;
+      var rest = hand.filter(function (_, idx) { return idx !== i && idx !== j; });
+      if (xmMeldOk(rest)) return true;
+    }
+  }
+  return false;
+}
+/* 計分表（兩款共用，規則列同步顯示）：胡牌不同花色100分、
+   同花色150分、五兵/五卒500分、天胡500分；自摸+50、門清+50、
+   頭家胡+50、雙王頭將眼+100、槓+50、海底撈月加一台+50；
+   上桌5人以上（含5人）總分雙倍。tai 欄位存總分。 */
+function xmTai(hand, melds, opts) {
+  opts = opts || {};
+  if (!xmWinning(hand, melds)) return null;
+  var all = hand.slice();
+  (melds || []).forEach(function (m) { all = all.concat(m.tiles); });
+  var parts = [['胡牌', 100]];
+  if (opts.selfDraw) parts.push(['自摸', 50]);
+  var exposed = (melds || []).some(function (m) { return !m.concealed; });
+  if (!exposed) parts.push(['門清', 50]);
+  if (opts.dealer) parts.push(['頭家胡', 50]);
+  if (all.every(function (t) { return xmColor(t) === xmColor(all[0]); })) {
+    parts.push(['同花色', 50]); /* 100+50=150 */
+  }
+  var pairTiles = melds && melds.length ? hand : null;
+  if (!pairTiles) {
+    for (var i = 0; i < hand.length && !pairTiles; i++) {
+      for (var j = i + 1; j < hand.length; j++) {
+        if (xmPairOk(hand[i], hand[j])) {
+          var rest = hand.filter(function (_, idx) { return idx !== i && idx !== j; });
+          if (xmMeldOk(rest)) { pairTiles = [hand[i], hand[j]]; break; }
+        }
+      }
+    }
+  }
+  if (pairTiles && xmRank(pairTiles[0]) === 0 && xmRank(pairTiles[1]) === 0 &&
+      xmColor(pairTiles[0]) !== xmColor(pairTiles[1])) {
+    parts.push(['雙王頭將眼', 100]);
+  }
+  if (all.length === 5 && all.every(function (t) { return xmRank(t) === 6; })) {
+    var sameColor = all.every(function (t) { return xmColor(t) === xmColor(all[0]); });
+    /* 五兵/五卒基本500分：同色150+350、混色100+400 */
+    parts.push([sameColor ? '五兵/五卒' : '五兵卒混色', sameColor ? 350 : 400]);
+  }
+  (melds || []).forEach(function (m) {
+    if (m.kind === 'kong') parts.push(['槓', 50]);
+  });
+  if (opts.haidi) parts.push(['海底撈月', 50]); /* 加一台 */
+  var tai = parts.reduce(function (a, p) { return a + p[1]; }, 0);
+  if (opts.tianhu && tai < 500) {
+    parts.push(['天胡', 500 - tai]); /* 天胡總分500 */
+    tai = 500;
+  } else if (opts.tianhu) {
+    parts.push(['天胡', 0]);
+  }
+  if ((opts.playerCount | 0) >= 5) {
+    parts.push(['五人以上雙倍', tai]);
+    tai *= 2;
+  }
+  return { tai: tai, parts: parts };
+}
+function xmDeckOrder() {
+  var deck = XM_TILES.map(function (t) { return t.id; });
+  var round = xmState ? (xmState.round | 0) || 1 : 1;
+  var redeals = xmState ? xmState.redeals | 0 : 0;
+  return shuffled(deck, mulberry32((game.seed ^ 0x786d616a ^
+    Math.imul(round, 0x9e3779b1) ^
+    Math.imul(redeals + 1, 0x85ebca6b)) | 0));
+}
+function xmSeatIdx(id) { return xmState ? xmState.seats.indexOf(id) : -1; }
+function xmTurnId() {
+  if (!xmState) return null;
+  var n = xmState.seats.length || 4;
+  return xmState.seats[((xmState.turnIdx % n) + n) % n];
+}
+/* Rebuild every hand + wall from seed deal + public log. Used for my
+   own hand, bot hands, host validation after takeover. */
+function xmReconstruct() {
+  var st = xmState;
+  if (!st || st.seats.some(function (id) { return !id; })) return null;
+  var deck = xmDeckOrder();
+  var hands = {}, pos = 0;
+  st.seats.forEach(function (id, i) {
+    var take = i === 0 ? 5 : 4;
+    hands[id] = deck.slice(pos, pos + take);
+    pos += take;
+  });
+  var wall = deck.slice(pos);
+  st.drawLog.forEach(function (id) {
+    if (wall.length && hands[id]) hands[id].push(wall.shift());
+  });
+  function remove(id, tile) {
+    if (!hands[id]) return;
+    var i = hands[id].indexOf(tile);
+    if (i >= 0) hands[id].splice(i, 1);
+  }
+  st.river.forEach(function (r) { remove(r.by, r.tile); });
+  Object.keys(st.melds || {}).forEach(function (id) {
+    (st.melds[id] || []).forEach(function (m) {
+      m.tiles.forEach(function (t) { if (t !== m.fromTile) remove(id, t); });
+    });
+  });
+  return { hands: hands, wall: wall };
+}
+function xmMyHand() {
+  if (!xmState || isDisplay || xmSeatIdx(myId) < 0) return [];
+  var rec = xmReconstruct();
+  var hand = rec && rec.hands[myId] ? rec.hands[myId].slice() : [];
+  return xmSortTiles(hand);
+}
+function xmSortTiles(tiles) {
+  return tiles.slice().sort(function (a, b) {
+    return xmRank(a) - xmRank(b) || xmColor(b) - xmColor(a) || a - b;
+  });
+}
+function xmClaimOptions(id, tile, fromId, hand, melds) {
+  if (!id || id === fromId || xmSeatIdx(id) < 0) return [];
+  melds = melds || (xmState.melds[id] || []);
+  var opts = [];
+  if (xmWinning(hand.concat([tile]), melds)) opts.push('hu');
+  if (!melds.length) {
+    var matchN = hand.filter(function (t) { return xmMatch(t, tile); }).length;
+    if (matchN >= 3 && xmState.wallCount > 0) opts.push('kong');
+    else if (matchN >= 2) opts.push('pong');
+    var fromIdx = xmSeatIdx(fromId);
+    if (fromIdx >= 0 && xmSeatIdx(id) === (fromIdx + 1) % xmState.seats.length) {
+      for (var i = 0; i < hand.length; i++) {
+        for (var j = i + 1; j < hand.length; j++) {
+          if (xmSeqRanks([xmRank(tile), xmRank(hand[i]), xmRank(hand[j])]) &&
+              xmMeldOk([tile, hand[i], hand[j]])) { opts.push('chi'); i = hand.length; break; }
+        }
+      }
+    }
+  }
+  return opts;
+}
+function xmSelfKongTile(id, hand, melds) {
+  if (!xmState || xmState.wallCount <= 0) return null;
+  melds = melds || (xmState.melds[id] || []);
+  if (melds.length === 1 && melds[0].kind === 'pong') {
+    var add = hand.filter(function (t) { return xmMatch(t, melds[0].tiles[0]); })[0];
+    return add == null ? null : add;
+  }
+  if (melds.length) return null;
+  for (var i = 0; i < hand.length; i++) {
+    var n = hand.filter(function (t) { return xmMatch(t, hand[i]); }).length;
+    if (n >= 4) return hand[i];
+  }
+  return null;
+}
+function xmUsefulness(tile, hand) {
+  var rank = xmRank(tile);
+  var matches = hand.filter(function (t) { return xmMatch(t, tile); }).length;
+  var seqGroup = rank <= 2 ? [0, 1, 2] : rank <= 5 ? [3, 4, 5] : [];
+  var seqN = 0;
+  seqGroup.forEach(function (r) {
+    if (r !== rank && hand.some(function (t) {
+      return xmRank(t) === r && (xmKing() || xmColor(t) === xmColor(tile));
+    })) seqN++;
+  });
+  return matches * 3 + seqN * 2 + (rank === 6 ? 1 : 0);
+}
+function xmBotDiscard(hand, melds) {
+  var sorted = xmSortTiles(hand);
+  var best = sorted[0], bestScore = Infinity;
+  sorted.forEach(function (t) {
+    var s = xmUsefulness(t, hand);
+    if (s < bestScore) { bestScore = s; best = t; }
+  });
+  return best;
+}
+/* Ledger is the single source of truth: winner gains exactly the
+   hand tai (discard or self-draw), draw = 0. Totals are always
+   recomputed from history, never incremented separately. */
+function xmTotalsFromHistory(history) {
+  var totals = {};
+  (game && game.players ? game.players : []).forEach(function (id) {
+    totals[id] = 0;
+  });
+  (history || []).forEach(function (h) {
+    if (h && h.winner && h.tai > 0) {
+      totals[h.winner] = (totals[h.winner] || 0) + Math.round(h.tai);
+    }
+  });
+  return totals;
+}
+function xmNextDealerFor(winner, winInfo, seats, haidiPassed) {
+  var n = seats.length, dealer = seats[0];
+  if (winner && winInfo && winInfo.selfDraw) {
+    var wi = seats.indexOf(winner);
+    return { id: seats[(wi - 1 + n) % n],
+      reason: '自摸，胡牌者上家做下一局頭家' };
+  }
+  if (winner && winInfo && winInfo.discarder) {
+    return { id: winInfo.discarder, reason: '放炮者做下一局頭家' };
+  }
+  if (haidiPassed) {
+    return { id: dealer, reason: '不摸海底流局，頭家不變（連莊）' };
+  }
+  return { id: seats[1 % n], reason: '摸海底流局，頭家下家做下一局頭家' };
+}
+function newXmState() {
+  return { phase: 'wait', seq: 0, turnSeq: 0, eventSeq: 0,
+    seats: Array(xmTableSize()).fill(null), turnIdx: 0, counts: {}, melds: {},
+    river: [], drawLog: [], wallCount: 32 - (4 * xmTableSize() + 1), lastDiscard: null,
+    claimEligible: [], claimResponded: [], event: null, left: {},
+    ended: false, scored: false, tick: null, hostHands: null,
+    hostWall: null, hostClaims: {}, deadlineAt: 0, turnSince: Date.now(),
+    waitSince: Date.now(), waitFullSince: 0, winner: null, winInfo: null,
+    endReason: null, lastAnimatedEvent: 0,
+    round: 1, history: [], totals: {}, nextDealer: null,
+    nextDealerReason: '', dealerStreak: 0, haidiBy: null,
+    haidiPending: null, final: false, roster: [], lineupChanged: false, redeals: 0 };
+}
+function xmEvent(kind, by, tile) {
+  xmState.eventSeq = (xmState.eventSeq | 0) + 1;
+  xmState.event = { seq: xmState.eventSeq, kind: kind, by: by || null,
+    tile: tile == null ? null : tile };
+  return xmState.event;
+}
+function xmPublicState() {
+  var st = xmState;
+  return { phase: st.phase, seq: st.seq | 0, turnSeq: st.turnSeq | 0,
+    seats: st.seats.slice(), turnIdx: st.turnIdx | 0,
+    counts: Object.assign({}, st.counts),
+    melds: JSON.parse(JSON.stringify(st.melds || {})),
+    river: st.river.slice(), drawLog: st.drawLog.slice(),
+    wallCount: st.wallCount, lastDiscard: st.lastDiscard,
+    claimEligible: st.claimEligible.slice(),
+    claimResponded: st.claimResponded.slice(),
+    claimRemainMs: st.phase === 'claim'
+      ? Math.max(0, Math.round(st.deadlineAt - Date.now())) : 0,
+    event: st.event ? Object.assign({}, st.event) : null,
+    leftIds: Object.keys(st.left || {}), ended: !!st.ended,
+    winner: st.winner, winInfo: st.winInfo, endReason: st.endReason,
+    round: st.round | 0, history: JSON.parse(JSON.stringify(st.history || [])),
+    totals: Object.assign({}, st.totals || {}),
+    nextDealer: st.nextDealer || null,
+    nextDealerReason: st.nextDealerReason || '',
+    dealerStreak: st.dealerStreak | 0,
+    haidiBy: st.haidiBy || null, haidiPending: st.haidiPending || null,
+    final: !!st.final, roster: (st.roster || []).slice(),
+    lineupChanged: !!st.lineupChanged, redeals: st.redeals | 0,
+    handRemainMs: st.phase === 'handend'
+      ? Math.max(0, Math.round(st.deadlineAt - Date.now())) : 0 };
+}
+function broadcastXmState() {
+  xmState.seq = (xmState.seq | 0) + 1;
+  var msg = xmPublicState();
+  msg.type = 'xm-state';
+  broadcast(msg);
+  applyXmState(msg);
+}
+function xmSanitizeTiles(arr, max) {
+  return (Array.isArray(arr) ? arr : []).filter(function (t) {
+    return typeof t === 'number' && t >= 0 && t <= 31;
+  }).map(function (t) { return t | 0; }).slice(0, max || 32);
+}
+function applyXmState(msg) {
+  if (!game || !isXmKind(game.kind)) return;
+  if (!xmState) xmState = newXmState();
+  var st = xmState;
+  if (typeof msg.seq === 'number' && msg.seq < (st.seq | 0)) return;
+  if (typeof msg.seq === 'number') st.seq = Math.max(st.seq | 0, msg.seq | 0);
+  var phases = { wait: 1, discard: 1, claim: 1, haidi: 1, handend: 1, done: 1 };
+  st.phase = phases[msg.phase] ? msg.phase : 'wait';
+  st.turnSeq = msg.turnSeq | 0;
+  st.roster = (Array.isArray(msg.roster) ? msg.roster : [])
+    .filter(function (id) { return typeof id === 'string' && id; }).slice(0, 40);
+  st.roster.forEach(function (id) {
+    if (game.players.indexOf(id) < 0) game.players.push(id);
+  });
+  st.seats = Array((msg.seats && msg.seats.length)
+    ? Math.min(XM_MAX_SEATS, msg.seats.length) : xmTableSize()).fill(null)
+    .map(function (_, i) {
+    var id = (msg.seats || [])[i];
+    return isGamePlayer(id) ? id : null;
+  });
+  st.turnIdx = clamp(msg.turnIdx | 0, 0, st.seats.length - 1);
+  if (game.spectators) {
+    game.spectators = game.spectators.filter(function (id) {
+      return st.seats.indexOf(id) < 0;
+    });
+  }
+  st.counts = {};
+  st.seats.forEach(function (id) {
+    if (id && msg.counts && msg.counts[id] != null) {
+      st.counts[id] = clamp(Math.round(msg.counts[id]), 0, 6);
+    }
+  });
+  st.melds = {};
+  Object.keys(msg.melds || {}).forEach(function (id) {
+    if (!isGamePlayer(id)) return;
+    st.melds[id] = (Array.isArray(msg.melds[id]) ? msg.melds[id] : [])
+      .slice(0, 1).map(function (m) {
+        return { kind: ['chi', 'pong', 'kong'].indexOf(m.kind) >= 0 ? m.kind : 'pong',
+          tiles: xmSanitizeTiles(m.tiles, 4),
+          from: isGamePlayer(m.from) ? m.from : null,
+          fromTile: (typeof m.fromTile === 'number' && m.fromTile >= 0 && m.fromTile <= 31)
+            ? m.fromTile | 0 : null,
+          concealed: !!m.concealed };
+      }).filter(function (m) { return m.tiles.length >= 3; });
+  });
+  st.river = (Array.isArray(msg.river) ? msg.river : []).slice(0, 32)
+    .filter(function (r) {
+      return r && typeof r.tile === 'number' && r.tile >= 0 && r.tile <= 31 &&
+        isGamePlayer(r.by);
+    }).map(function (r) {
+      return { tile: r.tile | 0, by: r.by, claimed: !!r.claimed, seq: r.seq | 0 };
+    });
+  st.drawLog = (Array.isArray(msg.drawLog) ? msg.drawLog : []).slice(0, 15)
+    .filter(function (id) { return isGamePlayer(id); });
+  st.wallCount = clamp(msg.wallCount | 0, 0, 15);
+  st.lastDiscard = (msg.lastDiscard && isGamePlayer(msg.lastDiscard.by) &&
+    typeof msg.lastDiscard.tile === 'number')
+    ? { tile: msg.lastDiscard.tile | 0, by: msg.lastDiscard.by,
+        seq: msg.lastDiscard.seq | 0 } : null;
+  st.claimEligible = (Array.isArray(msg.claimEligible) ? msg.claimEligible : [])
+    .filter(function (id) { return isGamePlayer(id); });
+  st.claimResponded = (Array.isArray(msg.claimResponded) ? msg.claimResponded : [])
+    .filter(function (id) { return isGamePlayer(id); });
+  if (st.phase === 'claim' && game.hostId !== myId) {
+    st.deadlineAt = Date.now() + clamp(msg.claimRemainMs || 0, 0, 15000);
+  }
+  var ev = msg.event;
+  if (ev && typeof ev.seq === 'number' && ev.seq > (st.event ? st.event.seq : 0)) {
+    st.event = { seq: ev.seq | 0, kind: String(ev.kind || ''),
+      by: isGamePlayer(ev.by) ? ev.by : null,
+      tile: (typeof ev.tile === 'number' && ev.tile >= 0 && ev.tile <= 31)
+        ? ev.tile | 0 : null };
+    st.eventSeq = Math.max(st.eventSeq | 0, ev.seq | 0);
+    if (ev.kind === 'discard') sfx('click');
+    else if (ev.kind === 'chi' || ev.kind === 'pong' || ev.kind === 'kong') sfx('reveal');
+    else if (ev.kind === 'start') sfx('vote');
+  }
+  st.left = {};
+  (Array.isArray(msg.leftIds) ? msg.leftIds : []).forEach(function (id) {
+    if (isGamePlayer(id)) st.left[id] = 1;
+  });
+  st.winner = isGamePlayer(msg.winner) ? msg.winner : null;
+  st.winInfo = msg.winInfo || null;
+  st.endReason = msg.endReason || null;
+  st.round = Math.max(1, msg.round | 0);
+  st.history = (Array.isArray(msg.history) ? msg.history : []).slice(0, 200)
+    .filter(function (h) { return h && typeof h === 'object'; })
+    .map(function (h) {
+      return { round: h.round | 0, type: String(h.type || 'draw'),
+        winner: isGamePlayer(h.winner) ? h.winner : null,
+        discarder: isGamePlayer(h.discarder) ? h.discarder : null,
+        tai: Math.max(0, Math.round(h.tai || 0)),
+        parts: Array.isArray(h.parts) ? h.parts : [],
+        nextDealer: isGamePlayer(h.nextDealer) ? h.nextDealer : null,
+        reason: String(h.reason || '') };
+    });
+  st.totals = xmTotalsFromHistory(st.history);
+  st.nextDealer = isGamePlayer(msg.nextDealer) ? msg.nextDealer : null;
+  st.nextDealerReason = String(msg.nextDealerReason || '');
+  st.dealerStreak = Math.max(0, msg.dealerStreak | 0);
+  st.haidiBy = isGamePlayer(msg.haidiBy) ? msg.haidiBy : null;
+  st.haidiPending = isGamePlayer(msg.haidiPending) ? msg.haidiPending : null;
+  st.lineupChanged = !!msg.lineupChanged;
+  st.redeals = Math.max(0, msg.redeals | 0);
+  st.final = !!msg.final || st.phase === 'done';
+  st.ended = st.final;
+  if ((st.phase === 'handend' || st.phase === 'done') && game.hostId !== myId) {
+    st.deadlineAt = Date.now() + clamp(msg.handRemainMs || 0, 0, 60000);
+  }
+  if (st.phase === 'handend' || st.phase === 'done') showXmEndPanel();
+  else showXmPanel();
+  if (!st.tick && !st.final) st.tick = setInterval(xmTick, 250);
+}
+function startXm() {
+  xmState = newXmState();
+  xmState.roster = game.players.slice();
+  xmSelTile = null;
+  if (game.players.length <= XM_MAX_SEATS) xmState.seats = game.players.slice();
+  showXmPanel();
+  if (game.hostId === myId) {
+    broadcastXmState();
+    if (demoMode || checkMode) {
+      xmState.seats = game.players.slice(0, XM_MAX_SEATS);
+      after(900, function () { hostXmBegin(); });
+    }
+  }
+  if (!xmState.tick) xmState.tick = setInterval(xmTick, 250);
+}
+function xmClaimMs() { return checkMode ? 2600 : 8000; }
+function xmTurnMs() { return checkMode ? 5000 : 30000; }
+function hostXmBegin() {
+  var st = xmState;
+  if (!game || !isXmKind(game.kind) || game.hostId !== myId || !st || st.final) return;
+  if (st.phase !== 'wait' || st.seats.some(function (id) { return !id; })) return;
+  xmDealHand();
+}
+function xmDealHand() {
+  var st = xmState;
+  st.seats = st.seats.filter(function (id) { return !!id; });
+  st.roster = st.roster || [];
+  st.seats.forEach(function (id) {
+    if (st.roster.indexOf(id) < 0) st.roster.push(id);
+    if (game.players.indexOf(id) < 0) game.players.push(id);
+  });
+  var deck = xmDeckOrder();
+  st.hostHands = {};
+  var pos = 0;
+  st.seats.forEach(function (id, i) {
+    var take = i === 0 ? 5 : 4;
+    st.hostHands[id] = deck.slice(pos, pos + take);
+    pos += take;
+  });
+  st.hostWall = deck.slice(pos);
+  st.wallCount = st.hostWall.length;
+  st.melds = {}; st.river = []; st.drawLog = [];
+  st.winner = null; st.winInfo = null; st.endReason = null;
+  st.lastDiscard = null; st.claimEligible = []; st.claimResponded = [];
+  st.hostClaims = {}; st.haidiBy = null; st.haidiPending = null;
+  st.nextDealer = null; st.nextDealerReason = '';
+  st.lineupChanged = false;
+  st.totals = xmTotalsFromHistory(st.history);
+  st.seats.forEach(function (id) {
+    st.melds[id] = [];
+    st.counts[id] = st.hostHands[id].length;
+  });
+  st.phase = 'discard';
+  st.turnIdx = 0;
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  st.deadlineAt = Date.now() + xmTurnMs();
+  xmEvent('start', st.seats[0], null);
+  broadcastXmState();
+}
+function xmSyncCounts() {
+  var st = xmState;
+  if (!st.hostHands) return;
+  st.seats.forEach(function (id) {
+    if (id) st.counts[id] = (st.hostHands[id] || []).length;
+  });
+  st.wallCount = st.hostWall ? st.hostWall.length : st.wallCount;
+}
+function xmHostEnsureHands() {
+  var st = xmState;
+  if (st.hostHands) return true;
+  var rec = xmReconstruct();
+  if (!rec) return false;
+  st.hostHands = rec.hands;
+  st.hostWall = rec.wall;
+  xmSyncCounts();
+  return true;
+}
+function xmDrawFor(id) {
+  var st = xmState;
+  if (!st.hostWall || !st.hostWall.length) return null;
+  var tile = st.hostWall.shift();
+  st.hostHands[id].push(tile);
+  st.drawLog.push(id);
+  if (!st.hostWall.length) st.haidiBy = id; /* drew the last tile */
+  xmSyncCounts();
+  return tile;
+}
+function hostXmEnd(winner, winInfo, reason, haidiPassed) {
+  var st = xmState;
+  if (!st || st.final || st.phase === 'handend' || game.hostId !== myId) return;
+  winInfo = winInfo || { tai: 0, parts: [] };
+  var nd = xmNextDealerFor(winner, winInfo, st.seats, !!haidiPassed);
+  st.nextDealer = nd.id;
+  st.nextDealerReason = nd.reason;
+  st.phase = 'handend';
+  st.winner = winner || null;
+  st.winInfo = winInfo;
+  st.endReason = reason;
+  st.haidiPending = null;
+  /* append exactly once per round to the ledger */
+  if (!st.history.some(function (h) { return h.round === st.round; })) {
+    st.history.push({ round: st.round,
+      type: winner ? (winInfo.selfDraw ? 'self' : 'discard') : 'draw',
+      winner: winner || null,
+      discarder: winInfo.discarder || null,
+      tai: winner ? Math.max(0, Math.round(winInfo.tai || 0)) : 0,
+      parts: winInfo.parts || [],
+      nextDealer: nd.id, reason: nd.reason });
+  }
+  st.totals = xmTotalsFromHistory(st.history);
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  /* continuous: auto next hand unless organizer ends first;
+     demo/check settle after one hand so the run can finish */
+  st.deadlineAt = Date.now() + ((demoMode || checkMode) ? 2500 : 12000);
+  xmEvent(reason === 'hu' ? 'hu' : 'drawgame', winner,
+    winInfo.tile != null ? winInfo.tile : null);
+  st.seq = (st.seq | 0) + 1;
+  var msg = xmPublicState();
+  msg.type = 'xm-end';
+  broadcast(msg);
+  showXmEndPanel();
+}
+function hostXmNextRound() {
+  var st = xmState;
+  if (!st || st.final || st.phase !== 'handend' || game.hostId !== myId) return;
+  var seated = st.seats.filter(function (id) { return !!id; });
+  if (seated.length < 4) {
+    st.deadlineAt = Date.now() + 12000; /* wait for re-seat */
+    broadcastXmState();
+    return;
+  }
+  var oldOrder = st.seats.slice();
+  var ndIdx = oldOrder.indexOf(st.nextDealer);
+  var dealer = null;
+  if (ndIdx >= 0) {
+    for (var k = 0; k < oldOrder.length; k++) {
+      var cand = oldOrder[(ndIdx + k) % oldOrder.length];
+      if (cand) { dealer = cand; break; }
+    }
+  }
+  if (!dealer) dealer = seated[0];
+  var dIdx = seated.indexOf(dealer);
+  st.seats = seated.slice(dIdx).concat(seated.slice(0, dIdx));
+  st.dealerStreak = dealer === oldOrder[0]
+    ? (st.dealerStreak | 0) + 1 : 0; /* 連莊 */
+  st.round = (st.round | 0) + 1;
+  xmSelTile = null;
+  xmDealHand();
+}
+function hostXmFinal() {
+  var st = xmState;
+  if (!st || st.final || game.hostId !== myId) return;
+  st.final = true;
+  st.ended = true;
+  st.phase = 'done';
+  st.totals = xmTotalsFromHistory(st.history);
+  st.turnSeq++;
+  xmEvent('final', null, null);
+  st.seq = (st.seq | 0) + 1;
+  var msg = xmPublicState();
+  msg.type = 'xm-end';
+  broadcast(msg);
+  showXmEndPanel();
+}
+function xmPtsMap() { return xmTotalsFromHistory(xmState ? xmState.history : []); }
+function xmRanked() {
+  var pts = xmPtsMap();
+  return game.players.slice().sort(function (a, b) {
+    return ((pts[b] || 0) - (pts[a] || 0)) ||
+      (game.players.indexOf(a) - game.players.indexOf(b));
+  });
+}
+function xmValue(id) { return xmPtsMap()[id] || 0; }
+function xmLedgerLine(h) {
+  if (h.type === 'discard' && h.winner) {
+    return '第 ' + h.round + ' 局：' + esc(playerLabel(h.discarder)) +
+      ' 放炮給 ' + esc(playerLabel(h.winner)) + '，<b>' + h.tai + ' 分</b>';
+  }
+  if (h.type === 'self' && h.winner) {
+    return '第 ' + h.round + ' 局：' + esc(playerLabel(h.winner)) +
+      ' 自摸，<b>' + h.tai + ' 分</b>';
+  }
+  return '第 ' + h.round + ' 局：流局，0 分';
+}
+function showXmEnd(msg) {
+  if (!xmState) xmState = newXmState();
+  var st = xmState;
+  if (msg && typeof msg.seq === 'number' && msg.seq < (st.seq | 0)) return;
+  if (msg) applyXmState(msg);
+  else showXmEndPanel();
+}
+function showXmEndPanel() {
+  var st = xmState;
+  if (!st) return;
+  var pts = xmPtsMap();
+  var ranked = xmRanked();
+  var medals = ['🥇', '🥈', '🥉'];
+  var rows = ranked.map(function (id, idx) {
+    var seat = xmSeatIdx(id);
+    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
+      esc(playerLabel(id)) + (seat >= 0 ? '（' + (seat === 0 ? '頭家' : '座位' + (seat + 1)) + '）' : '（觀戰）') +
+      ' <b style="color:#ffd76a">累計 ' + (pts[id] || 0) + ' 分</b></div>';
+  }).join('');
+  var ledger = (st.history || []).map(function (h) {
+    return '<div>' + xmLedgerLine(h) +
+      '<span style="opacity:.75">（下一局頭家 ' +
+      esc(playerLabel(h.nextDealer)) + '）</span></div>';
+  }).join('');
+  var head;
+  if (st.final) {
+    head = '🏁 主辦人結束，結算排名（共 ' + st.history.length + ' 局）';
+  } else if (st.endReason === 'draw' || !st.winner) {
+    head = '🤝 第 ' + st.round + ' 局流局，0 分';
+  } else {
+    var wi = st.winInfo || {};
+    var parts = (wi.parts || []).map(function (pp) {
+      return pp[0] + ' ' + pp[1] + '分';
+    }).join('＋');
+    head = '🀄 第 ' + st.round + ' 局：' + (wi.selfDraw
+      ? esc(playerLabel(st.winner)) + ' 自摸 ' + (wi.tai || 0) + ' 分'
+      : esc(playerLabel(wi.discarder)) + ' 放炮給 ' +
+        esc(playerLabel(st.winner)) + ' ' + (wi.tai || 0) + ' 分') +
+      '<br><span style="font-size:15px">' + esc(parts) + '</span>' +
+      '<div class="xmWinTiles">' + xmSortTiles(wi.tiles || []).map(function (t) {
+        return xmPieceHtml(t, 'xmWin');
+      }).join('') + '</div>';
+  }
+  if (!st.final && st.nextDealer) {
+    head += '<div class="pSub">下一局頭家：' + esc(playerLabel(st.nextDealer)) +
+      '（' + esc(st.nextDealerReason) + '）' +
+      (st.nextDealer === st.seats[0] ? '，連莊' : '') + '</div>';
+  }
+  var body = head +
+    '<div class="pSub" style="text-align:left">📒 每局明細<br>' +
+    (ledger || '尚無紀錄') + '</div>';
+  if (st.final) {
+    if (st.tick) { clearInterval(st.tick); st.tick = null; }
+    if (!st.scored && !isDisplay && !amSpectator() &&
+        !hasScored(scoredKeyFor(game.kind), myId)) {
+      st.scored = true;
+      if (pts[myId]) addScore(pts[myId], scoredKeyFor(game.kind));
+      else markScored(scoredKeyFor(game.kind), myId);
+    }
+    showGameEndPanel(game.kind,
+      '🀄 ' + (xmKing() ? '象棋麻將·雙王頭版' : '象棋麻將·一般版'), body, rows);
+    return;
+  }
+  sfx('win'); confetti();
+  var org = amOrganizer();
+  showPanel('<div class="pTitle">🀄 ' +
+    (xmKing() ? '象棋麻將·雙王頭版' : '象棋麻將·一般版') +
+    ' · 第 ' + st.round + ' 局結果（未結算）</div>' +
+    '<div class="pBody">' + body + '</div>' +
+    '<div class="revealList compactList">' + rows + '</div>' +
+    '<div class="pSub">' + (demoMode || checkMode
+      ? '示範／自動檢查：一局後結算'
+      : '連續打下一局，<span id="xmCount">' +
+        Math.max(0, Math.ceil((st.deadlineAt - Date.now()) / 1000)) +
+        '</span> 秒後自動開下一局；主辦人按結束才結算排名') + '</div>' +
+    '<div class="pSub">下一局座位（局間可離桌／重新上桌，分數保留）：' +
+    st.seats.map(function (id, i) {
+      return id ? esc(playerLabel(id)) + (id === st.nextDealer ? '👑' : '')
+        : '空位';
+    }).join('、') + '（' +
+    st.seats.filter(function (id) { return !!id; }).length +
+    ' 人上桌，至少 4 人）</div>' +
+    (!isDisplay && !demoMode && !checkMode
+      ? '<div class="pRow">' +
+        (xmSeatIdx(myId) >= 0
+          ? (xmLeaveBlockReason(myId) === 'last-winner'
+            ? '<button class="pBtn" type="button" disabled>🔒 上一把胡牌，不能跑</button>'
+            : xmLeaveBlockReason(myId) === 'min-4'
+            ? '<button class="pBtn" type="button" disabled>🔒 只剩 4 人，不能跑</button>'
+            : '<button class="pBtn" id="xmUnseatNextBtn" type="button">🚪 離桌（分數保留）</button>')
+          : '<button class="pBtn primary" id="xmSeatNextBtn" type="button">🪑 下一局上桌</button>') +
+        '</div>' : '') +
+    (org && !demoMode && !checkMode
+      ? '<div class="pRow"><button class="pBtn primary" id="xmNextBtn" type="button">▶️ 立即下一局</button>' +
+        '<button class="pBtn" id="xmFinalBtn" type="button">🏁 結束結算（主辦人）</button></div>'
+      : '<div class="pSub">等主辦人決定結束，或自動下一局</div>') +
+    lobbyBtnHtml());
+  bindLobbyBtn();
+  var nb = $('xmNextBtn'), fb = $('xmFinalBtn');
+  if (nb) nb.addEventListener('click', function () { xmSendAct('next-round'); });
+  if (fb) fb.addEventListener('click', function () { xmSendAct('final'); });
+  var snb = $('xmSeatNextBtn'), usb = $('xmUnseatNextBtn');
+  if (snb) snb.addEventListener('click', function () { xmSendAct('seat-next'); });
+  if (usb) usb.addEventListener('click', function () { xmSendAct('unseat-next'); });
+  if (!st.tick) st.tick = setInterval(xmTick, 250);
+}
+function xmAdvanceAfterPass() {
+  var st = xmState;
+  var nextIdx = (xmSeatIdx(st.lastDiscard.by) + 1) % st.seats.length;
+  st.lastDiscard = null;
+  st.claimEligible = [];
+  st.claimResponded = [];
+  st.hostClaims = {};
+  if (!st.hostWall || !st.hostWall.length) {
+    hostXmEnd(null, { tai: 0, parts: [] }, 'draw', false);
+    return;
+  }
+  var nextId = st.seats[nextIdx];
+  if (st.hostWall.length === 1) {
+    /* last tile = 海底: that player chooses to draw it or not */
+    st.haidiPending = nextId;
+    st.turnIdx = nextIdx;
+    st.phase = 'haidi';
+    st.turnSeq++;
+    st.turnSince = Date.now();
+    st.deadlineAt = Date.now() + xmTurnMs();
+    xmSyncCounts();
+    xmEvent('haidi', nextId, null);
+    broadcastXmState();
+    return;
+  }
+  xmDrawFor(nextId);
+  st.turnIdx = nextIdx;
+  st.phase = 'discard';
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  st.deadlineAt = Date.now() + xmTurnMs();
+  xmEvent('draw', nextId, null);
+  broadcastXmState();
+}
+function xmResolveClaims() {
+  var st = xmState;
+  if (st.phase !== 'claim' || !st.lastDiscard) return;
+  var tile = st.lastDiscard.tile, fromId = st.lastDiscard.by;
+  var fromIdx = xmSeatIdx(fromId);
+  function dist(id) { return (xmSeatIdx(id) - fromIdx + st.seats.length) % st.seats.length; }
+  var claims = Object.keys(st.hostClaims).map(function (id) {
+    return { id: id, act: st.hostClaims[id] };
+  }).filter(function (c) { return c.act !== 'pass'; });
+  var prio = { hu: 0, kong: 1, pong: 1, chi: 2 };
+  claims.sort(function (a, b) {
+    return (prio[a.act] - prio[b.act]) || (dist(a.id) - dist(b.id));
+  });
+  if (!claims.length) { xmAdvanceAfterPass(); return; }
+  var win = claims[0], id = win.id, hand = st.hostHands[id];
+  if (win.act === 'hu') {
+    var info = xmTai(hand.concat([tile]), st.melds[id], {
+      selfDraw: false, dealer: xmSeatIdx(id) === 0,
+      playerCount: xmSeatedCount() });
+    var tiles = hand.concat([tile]);
+    (st.melds[id] || []).forEach(function (m) { tiles = tiles.concat(m.tiles); });
+    hostXmEnd(id, { tai: info.tai, parts: info.parts, selfDraw: false,
+      discarder: fromId, tile: tile, tiles: tiles }, 'hu');
+    return;
+  }
+  var take = [];
+  if (win.act === 'pong' || win.act === 'kong') {
+    var need = win.act === 'kong' ? 3 : 2;
+    hand.slice().forEach(function (t) {
+      if (take.length < need && xmMatch(t, tile)) take.push(t);
+    });
+  } else { /* chi */
+    outer:
+    for (var i = 0; i < hand.length; i++) {
+      for (var j = i + 1; j < hand.length; j++) {
+        if (xmSeqRanks([xmRank(tile), xmRank(hand[i]), xmRank(hand[j])]) &&
+            xmMeldOk([tile, hand[i], hand[j]])) {
+          take = [hand[i], hand[j]]; break outer;
+        }
+      }
+    }
+  }
+  take.forEach(function (t) {
+    var ix = hand.indexOf(t);
+    if (ix >= 0) hand.splice(ix, 1);
+  });
+  st.melds[id] = [{ kind: win.act, tiles: take.concat([tile]),
+    from: fromId, fromTile: tile, concealed: false }];
+  st.river.forEach(function (r) {
+    if (r.seq === st.lastDiscard.seq) r.claimed = true;
+  });
+  if (win.act === 'kong') xmDrawFor(id);
+  st.lastDiscard = null;
+  st.claimEligible = [];
+  st.claimResponded = [];
+  st.hostClaims = {};
+  st.turnIdx = xmSeatIdx(id);
+  st.phase = 'discard';
+  st.turnSeq++;
+  st.turnSince = Date.now();
+  st.deadlineAt = Date.now() + xmTurnMs();
+  xmSyncCounts();
+  xmEvent(win.act, id, tile);
+  broadcastXmState();
+}
+function xmLastWinnerId() {
+  var h = xmState && xmState.history && xmState.history.length
+    ? xmState.history[xmState.history.length - 1] : null;
+  return h && h.winner ? h.winner : null;
+}
+function xmLeaveBlockReason(id) {
+  /* v111 跑人規則：上一把自摸／胡牌的人不能跑；離桌後最少留 4 人
+     （7 人可跑 3 人、6 人可跑 2 人、5 人可跑 1 人、4 人不能跑） */
+  if (!xmState || xmSeatIdx(id) < 0) return 'not-seated';
+  if (xmLastWinnerId() === id) return 'last-winner';
+  if (xmSeatedNow() <= 4) return 'min-4';
+  return '';
+}
+function xmSeatChange(by, act) {
+  var st = xmState;
+  var peer = peers.get(by);
+  if (by !== myId && (!peer || peer.display)) return;
+  if (act === 'unseat-next') {
+    var si = xmSeatIdx(by);
+    if (si < 0) return;
+    if (xmLeaveBlockReason(by)) return; /* host authoritative block */
+    st.seats[si] = null;
+  } else {
+    if (xmSeatIdx(by) >= 0) return;
+    var open = st.seats.indexOf(null);
+    if (open >= 0) st.seats[open] = by;
+    else if (st.seats.length < XM_MAX_SEATS) st.seats.push(by);
+    else return;
+    st.roster = st.roster || [];
+    if (st.roster.indexOf(by) < 0) st.roster.push(by);
+    if (game.players.indexOf(by) < 0) game.players.push(by);
+    if (game.spectators) {
+      game.spectators = game.spectators.filter(function (id) { return id !== by; });
+    }
+  }
+  if (paused) st.lineupChanged = true;
+  else st.deadlineAt = Date.now() + 12000;
+  xmEvent(act === 'seat-next' ? 'seat' : 'unseat', by, null);
+  broadcastXmState();
+  refreshPauseLabels();
+}
+function xmSeatedNow() {
+  return xmState ? xmState.seats.filter(function (id) { return !!id; }).length : 0;
+}
+function xmRedealAfterPause() {
+  var st = xmState;
+  if (!st || game.hostId !== myId || !st.lineupChanged) return;
+  var seated = st.seats.filter(function (id) { return !!id; });
+  if (seated.length < 4) return;
+  /* dealer stays if still seated, else next seated in old order */
+  var dealer = st.seats[0] || seated[0];
+  var dIdx = seated.indexOf(dealer);
+  if (dIdx < 0) dIdx = 0;
+  st.seats = seated.slice(dIdx).concat(seated.slice(0, dIdx));
+  st.redeals = (st.redeals | 0) + 1;
+  xmSelTile = null;
+  xmDealHand(); /* same round, scores/history retained */
+}
+function processXmAct(by, msg) {
+  var st = xmState;
+  if (!game || !isXmKind(game.kind) || game.hostId !== myId || !st || st.final) return;
+  var act = msg.act;
+  if ((act === 'seat-next' || act === 'unseat-next') &&
+      (st.phase === 'handend' || paused)) {
+    xmSeatChange(by, act);
+    return;
+  }
+  if (paused) return;
+  /* organizer-only session controls (organizer may not be host) */
+  if (act === 'final' || act === 'next-round') {
+    if (!isOrganizerId(by)) return;
+    if (act === 'final') hostXmFinal();
+    else hostXmNextRound();
+    return;
+  }
+  if (!isGamePlayer(by)) return;
+  if (st.phase === 'haidi') {
+    if (by !== st.haidiPending || (msg.tseq | 0) !== st.turnSeq) return;
+    if (act === 'haidi-pass') {
+      hostXmEnd(null, { tai: 0, parts: [] }, 'draw', true);
+    } else if (act === 'haidi-draw') {
+      if (!xmHostEnsureHands()) return;
+      st.haidiPending = null;
+      xmDrawFor(by);
+      st.phase = 'discard';
+      st.turnIdx = xmSeatIdx(by);
+      st.turnSeq++;
+      st.turnSince = Date.now();
+      st.deadlineAt = Date.now() + xmTurnMs();
+      xmSyncCounts();
+      xmEvent('draw', by, null);
+      broadcastXmState();
+    }
+    return;
+  }
+  if (st.phase === 'handend') return;
+  if (st.phase === 'wait') {
+    if (act === 'seat' && xmSeatIdx(by) < 0) {
+      var open = st.seats.indexOf(null);
+      if (open < 0) return;
+      st.seats[open] = by;
+      if (st.seats.every(function (id) { return !!id; })) {
+        st.waitFullSince = Date.now();
+      }
+      xmEvent('seat', by, null);
+      broadcastXmState();
+    } else if (act === 'unseat' && xmSeatIdx(by) >= 0) {
+      st.seats[xmSeatIdx(by)] = null;
+      st.waitFullSince = 0;
+      broadcastXmState();
+    } else if (act === 'autofill' && by === myId) {
+      xmAutoFillSeats();
+    }
+    return;
+  }
+  if (!xmHostEnsureHands()) return;
+  if (st.phase === 'discard') {
+    if (by !== xmTurnId() || (msg.tseq | 0) !== st.turnSeq) return;
+    var hand = st.hostHands[by];
+    if (act === 'hu') {
+      var isTianhu = xmSeatIdx(by) === 0 && !st.river.length && !st.drawLog.length;
+      var info = xmTai(hand, st.melds[by], { selfDraw: true,
+        dealer: xmSeatIdx(by) === 0, tianhu: isTianhu,
+        haidi: !isTianhu && st.wallCount === 0 && st.drawLog.length > 0,
+        playerCount: xmSeatedCount() });
+      if (!info) return;
+      var tiles = hand.slice();
+      (st.melds[by] || []).forEach(function (m) { tiles = tiles.concat(m.tiles); });
+      hostXmEnd(by, { tai: info.tai, parts: info.parts, selfDraw: true,
+        discarder: null, tile: null, tiles: tiles }, 'hu');
+      return;
+    }
+    if (act === 'kong') {
+      var kt = xmSelfKongTile(by, hand, st.melds[by]);
+      if (kt == null) return;
+      if (st.melds[by].length === 1) { /* added kong */
+        var ix = hand.indexOf(kt);
+        hand.splice(ix, 1);
+        st.melds[by][0].kind = 'kong';
+        st.melds[by][0].tiles.push(kt);
+      } else { /* concealed kong */
+        var take = hand.filter(function (t) { return xmMatch(t, kt); }).slice(0, 4);
+        take.forEach(function (t) { hand.splice(hand.indexOf(t), 1); });
+        st.melds[by] = [{ kind: 'kong', tiles: take, from: null,
+          fromTile: null, concealed: true }];
+      }
+      xmDrawFor(by);
+      st.turnSeq++;
+      st.turnSince = Date.now();
+      st.deadlineAt = Date.now() + xmTurnMs();
+      xmSyncCounts();
+      xmEvent('kong', by, kt);
+      broadcastXmState();
+      return;
+    }
+    if (act !== 'discard') return;
+    var tile = msg.tile | 0;
+    var ti = hand.indexOf(tile);
+    if (ti < 0) return;
+    hand.splice(ti, 1);
+    st.turnSeq++;
+    var dseq = st.turnSeq;
+    st.river.push({ tile: tile, by: by, claimed: false, seq: dseq });
+    st.lastDiscard = { tile: tile, by: by, seq: dseq };
+    st.hostClaims = {};
+    st.claimResponded = [];
+    st.claimEligible = st.seats.filter(function (id) {
+      return id && id !== by &&
+        xmClaimOptions(id, tile, by, st.hostHands[id], st.melds[id]).length > 0;
+    });
+    st.phase = 'claim';
+    st.turnSince = Date.now();
+    st.deadlineAt = Date.now() + (st.claimEligible.length ? xmClaimMs() : 700);
+    xmSyncCounts();
+    xmEvent('discard', by, tile);
+    broadcastXmState();
+    return;
+  }
+  if (st.phase === 'claim') {
+    if (!st.lastDiscard || (msg.tseq | 0) !== st.lastDiscard.seq) return;
+    if (st.claimEligible.indexOf(by) < 0) return;
+    if (st.claimResponded.indexOf(by) >= 0) return;
+    var opts = xmClaimOptions(by, st.lastDiscard.tile, st.lastDiscard.by,
+      st.hostHands[by], st.melds[by]);
+    if (act !== 'pass' && opts.indexOf(act) < 0) return;
+    st.hostClaims[by] = act;
+    st.claimResponded.push(by);
+    if (st.claimResponded.length >= st.claimEligible.length) xmResolveClaims();
+    else broadcastXmState();
+  }
+}
+function xmAutoFillSeats() {
+  var st = xmState;
+  if (!st || st.phase !== 'wait' || game.hostId !== myId) return;
+  var present = presentPlayers();
+  game.players.forEach(function (id) {
+    if (st.seats.indexOf(null) >= 0 && xmSeatIdx(id) < 0 &&
+        present.indexOf(id) >= 0) {
+      st.seats[st.seats.indexOf(null)] = id;
+    }
+  });
+  game.players.forEach(function (id) {
+    if (st.seats.indexOf(null) >= 0 && xmSeatIdx(id) < 0) {
+      st.seats[st.seats.indexOf(null)] = id;
+    }
+  });
+  if (st.seats.every(function (id) { return !!id; })) {
+    st.waitFullSince = Date.now() - 2000;
+  }
+  broadcastXmState();
+}
+function xmTick() {
+  if (!game || !isXmKind(game.kind) || !xmState || xmState.final || paused) return;
+  var st = xmState;
+  var el = $('xmCount');
+  if (el && st.deadlineAt) {
+    el.textContent = Math.max(0, Math.ceil((st.deadlineAt - Date.now()) / 1000));
+  }
+  if (game.hostId !== myId) return;
+  var now = Date.now();
+  if (st.phase === 'wait') {
+    if (st.seats.every(function (id) { return !!id; })) {
+      if (!st.waitFullSince) st.waitFullSince = now;
+      if (now - st.waitFullSince > 1500) hostXmBegin();
+    } else if (now - st.waitSince > 25000) {
+      xmAutoFillSeats();
+    }
+    return;
+  }
+  if (st.phase === 'handend') {
+    if (now > st.deadlineAt) {
+      if (demoMode || checkMode) hostXmFinal();
+      else hostXmNextRound();
+    }
+    return;
+  }
+  if (!xmHostEnsureHands()) return;
+  if (st.phase === 'haidi') {
+    var hp = st.haidiPending;
+    var hpOffline = presentPlayers().indexOf(hp) < 0 || st.left[hp];
+    if (now > st.deadlineAt || (hpOffline && now - st.turnSince > 2500)) {
+      processXmAct(hp, { act: 'haidi-pass', tseq: st.turnSeq });
+    }
+    return;
+  }
+  if (st.phase === 'claim' && now > st.deadlineAt) {
+    xmResolveClaims();
+    return;
+  }
+  if (st.phase === 'discard') {
+    var turnId = xmTurnId();
+    var offline = presentPlayers().indexOf(turnId) < 0 || st.left[turnId];
+    if (now > st.deadlineAt || (offline && now - st.turnSince > 2500)) {
+      var hand = st.hostHands[turnId] || [];
+      if (xmWinning(hand, st.melds[turnId])) {
+        processXmAct(turnId, { act: 'hu', tseq: st.turnSeq });
+      } else if (hand.length) {
+        processXmAct(turnId, { act: 'discard', tseq: st.turnSeq,
+          tile: xmBotDiscard(hand, st.melds[turnId]) });
+      }
+    }
+  }
+}
+function xmHostCheckPresent() {
+  if (game && isXmKind(game.kind) && game.hostId === myId && xmState &&
+      !xmState.final) xmTick();
+}
+function xmResumeAsHost() {
+  var st = xmState;
+  if (!st || st.final) return;
+  if (st.phase === 'handend') {
+    st.deadlineAt = Date.now() + ((demoMode || checkMode) ? 2500 : 12000);
+    broadcastXmState();
+    return;
+  }
+  if (st.phase === 'wait') {
+    st.waitSince = Date.now();
+    st.waitFullSince = st.seats.every(function (id) { return !!id; })
+      ? Date.now() : 0;
+    broadcastXmState();
+    return;
+  }
+  if (!xmHostEnsureHands()) return;
+  st.hostClaims = {};
+  st.claimResponded = [];
+  st.turnSince = Date.now();
+  st.deadlineAt = Date.now() + (st.phase === 'claim' ? xmClaimMs() : xmTurnMs());
+  broadcastXmState();
+}
+function xmSendAct(act, tile, tseq) {
+  var msg = { type: 'xm-act', act: act, tile: tile, tseq: tseq };
+  sfx('click');
+  if (game.hostId === myId) processXmAct(myId, msg);
+  else broadcast(msg);
+}
+function xmPieceHtml(tile, cls) {
+  var x = xmTile(tile);
+  return '<span class="xmPiece ' + (x.color ? 'red' : 'black') + ' ' + (cls || '') +
+    '" role="img" aria-label="' + xmLabel(tile) + '"><span class="xmChar">' +
+    x.ch + '</span></span>';
+}
+function xmBackHtml(cls) {
+  return '<span class="xmPiece xmBack ' + (cls || '') + '"><span class="xmChar">象</span></span>';
+}
+function xmRulesHtml() {
+  var king = xmKing();
+  return '<div class="xmRules"><b>規則（' + (king ? '雙王頭版' : '一般版') +
+    '，手機投影同步）</b>：32 顆（紅黑各 16：將帥1、士仕2、象相2、車俥2、馬傌2、炮包2、兵卒5）。' +
+    '最多 7 人上桌，超過觀戰；頭家 5 張、閒家 4 張（牌牆 4人15張／5人11張／6人7張／7人3張）；輪流摸打，胡牌＝一組面子＋一對將眼。' +
+    (king
+      ? '紅黑等價（將＝帥、士＝仕、象＝相、車＝俥、馬＝傌、包＝炮、卒＝兵），順子將士象／車馬包、刻子三張同階、將眼一對同階，<b>雙王頭（將＋帥）可當將眼</b>。'
+      : '順子必須同色（帥仕相／將士象／俥傌炮／車馬包），刻子三張同色同字，將眼兩張同色同字，<b>將＋帥不算將眼</b>。') +
+    '吃只有下家、碰槓任何一家、胡優先於碰槓、碰槓優先於吃；槓後補一張。' +
+    '連續打下一局、主辦人按結束才結算排名；每局明細記錄誰放炮給誰／誰自摸與金額，累計分數由明細加總。局間可離桌再加入，下一局重新上桌，分數保留；跑人規則：上一把自摸／胡牌的人不能跑，其他人可離桌，但離桌後最少留 4 人（7 人可跑 3 人）。' +
+    '頭家輪替：放炮者做下一局頭家；自摸由胡牌者上家做頭家；海底剩一張可選不摸（流局、頭家不變連莊）或摸海底（流局換頭家下家做頭家）。' +
+    '計分：不同花色100分、同花色150分、五兵／五卒500分、天胡500分；自摸+50、門清+50、頭家+50、雙王頭將眼+100、槓+50、海底撈月加一台+50；上桌5人以上（含5人）總分雙倍。</div>';
+}
+function showXmPanel() {
+  var st = xmState;
+  if (!st || st.ended) return;
+  var king = xmKing();
+  var title = '🀄 ' + (king ? '象棋麻將·雙王頭版' : '象棋麻將·一般版') +
+    ' · 第 ' + (st.round | 0) + ' 局';
+  var mySeat = xmSeatIdx(myId);
+  var iAmSeated = mySeat >= 0 && !isDisplay && !amSpectator();
+  var html = '<div class="pTitle">' + title + ' · ' + game.players.length + ' 人</div>';
+  if (st.phase === 'wait') {
+    var seated = st.seats.filter(function (id) { return !!id; }).length;
+    html += '<div class="xmTurnBig">' +
+      (game.players.length > XM_MAX_SEATS
+        ? '👉 超過 7 人：選座上桌（' + seated + ' / 7），其餘觀戰'
+        : '🪑 ' + st.seats.length + ' 人上桌，馬上開局') + '</div>' +
+      '<div class="pSub">' + (seated >= st.seats.length ? '桌上到齊，馬上發牌…' :
+        '想打的按「上桌」，先到先坐；沒坐到的觀戰看牌河。25 秒沒坐滿主持人自動補滿。') + '</div>' +
+      '<div class="xmSeats">' + st.seats.map(function (id, i) {
+        return '<div class="xmSeat' + (id ? ' filled' : '') + '">' +
+          '<div class="xmSeatName">' + (i === 0 ? '👑 頭家' : '座位' + (i + 1)) + '</div>' +
+          (id ? '<div>' + dotHtml(id) + esc(playerLabel(id)) + '</div>'
+            : '<div class="xmEmpty">空位</div>') + '</div>';
+      }).join('') + '</div>' + xmRulesHtml() +
+      '<div class="xmActions">' +
+      (!isDisplay && !amSpectator() && mySeat < 0 && seated < st.seats.length
+        ? '<button class="pBtn primary" id="xmSeatBtn" type="button">🪑 上桌</button>' : '') +
+      (iAmSeated ? '<button class="pBtn" id="xmUnseatBtn" type="button">起身讓位</button>' : '') +
+      (game.hostId === myId && seated < st.seats.length
+        ? '<button class="pBtn" id="xmFillBtn" type="button">主持人補滿開局</button>' : '') +
+      '</div>';
+  } else {
+    var turnId = xmTurnId();
+    var myTurn = st.phase === 'discard' && turnId === myId && iAmSeated;
+    var turnBig, status;
+    if (st.phase === 'haidi') {
+      turnBig = '🌊 海底剩最後一張，輪到 ' +
+        esc(playerLabel(st.haidiPending)) + ' 選擇摸不摸';
+      status = '摸海底：摸起來打，流局換頭家下家做頭家；不摸海底：直接流局，頭家不變連莊。剩 <span id="xmCount">' +
+        Math.max(0, Math.ceil((st.deadlineAt - Date.now()) / 1000)) + '</span> 秒';
+    } else if (st.phase === 'claim' && st.lastDiscard) {
+      turnBig = '🀄 ' + esc(playerLabel(st.lastDiscard.by)) + ' 打出 ' +
+        xmLabel(st.lastDiscard.tile);
+      status = '吃碰槓胡考慮中…剩 <span id="xmCount">' +
+        Math.max(0, Math.ceil((st.deadlineAt - Date.now()) / 1000)) + '</span> 秒';
+    } else if (myTurn) {
+      turnBig = '👉 輪到你打牌';
+      status = '點一張棋子選好，再按「打出」；能胡／槓會出現按鈕。剩 <span id="xmCount">' +
+        Math.max(0, Math.ceil((st.deadlineAt - Date.now()) / 1000)) + '</span> 秒';
+    } else {
+      turnBig = '👉 輪到 ' + esc(playerLabel(turnId)) + ' 打牌';
+      status = '牌牆剩 ' + st.wallCount + ' 張' +
+        (iAmSeated ? '' : '（你觀戰看牌河，不露手牌）');
+    }
+    html += '<div class="xmTurnBig' + (myTurn ? ' mine' : '') + '">' + turnBig + '</div>' +
+      '<div class="pSub">' + status + '</div>' +
+      '<div class="xmSeats">' + st.seats.map(function (id, i) {
+        var melds = (st.melds[id] || []).map(function (m) {
+          return '<span class="xmMeld">' + xmSortTiles(m.tiles).map(function (t) {
+            return xmPieceHtml(t, 'xmSmall');
+          }).join('') + '<span class="xmMeldKind">' +
+            ({ chi: '吃', pong: '碰', kong: '槓' })[m.kind] + '</span></span>';
+        }).join('');
+        var backs = '';
+        for (var k = 0; k < (st.counts[id] || 0); k++) backs += xmBackHtml('xmTiny');
+        return '<div class="xmSeat' + (id === turnId && st.phase === 'discard' ? ' turn' : '') +
+          (st.left[id] ? ' left' : '') + '">' +
+          '<div class="xmSeatName">' + (i === 0 ? '👑 ' : '') + dotHtml(id) +
+          esc(playerLabel(id)) + '</div>' +
+          '<div class="xmBacks">' + backs + '</div>' +
+          (melds ? '<div class="xmMelds">' + melds + '</div>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="xmRiverLabel">牌河（公開）· 牌牆剩 ' + st.wallCount + ' 張</div>' +
+      '<div class="xmRiver">' + (st.river.length ? st.river.map(function (r) {
+        var isLast = st.lastDiscard && r.seq === st.lastDiscard.seq;
+        return xmPieceHtml(r.tile, 'xmRiverPiece' + (r.claimed ? ' claimed' : '') +
+          (isLast ? ' last' : ''));
+      }).join('') : '<span class="xmEmpty">還沒人打牌</span>') + '</div>';
+    if (iAmSeated) {
+      var hand = xmMyHand();
+      if (xmSelTile != null && hand.indexOf(xmSelTile) < 0) xmSelTile = null;
+      html += '<div class="xmHandLabel">你的棋（只有你看得到）</div>' +
+        '<div class="xmHand">' + hand.map(function (t) {
+          return '<button class="xmHandBtn' + (t === xmSelTile ? ' sel' : '') +
+            '" type="button" data-xmtile="' + t + '" aria-label="' + xmLabel(t) + '">' +
+            xmPieceHtml(t, 'xmBig') + '</button>';
+        }).join('') + '</div><div class="xmActions">';
+      if (st.phase === 'haidi' && st.haidiPending === myId && !paused) {
+        html += '<button class="pBtn primary" id="xmHaidiDrawBtn" type="button">🌊 摸海底</button>' +
+          '<button class="pBtn" id="xmHaidiPassBtn" type="button">不摸海底（流局連莊）</button>';
+      }
+      if (myTurn && !paused) {
+        if (xmWinning(hand, st.melds[myId])) {
+          html += '<button class="pBtn primary xmHuBtn" id="xmHuBtn" type="button">🀄 胡！</button>';
+        }
+        if (xmSelfKongTile(myId, hand, st.melds[myId]) != null) {
+          html += '<button class="pBtn" id="xmKongBtn" type="button">槓</button>';
+        }
+        html += '<button class="pBtn primary" id="xmDiscardBtn" type="button"' +
+          (xmSelTile == null ? ' disabled' : '') + '>打出' +
+          (xmSelTile == null ? '' : ' ' + xmLabel(xmSelTile)) + '</button>';
+      }
+      if (st.phase === 'claim' && st.lastDiscard &&
+          st.claimEligible.indexOf(myId) >= 0 &&
+          st.claimResponded.indexOf(myId) < 0 && !paused) {
+        var opts = xmClaimOptions(myId, st.lastDiscard.tile, st.lastDiscard.by,
+          hand, st.melds[myId]);
+        var labels = { hu: '🀄 胡！', kong: '槓', pong: '碰', chi: '吃' };
+        opts.forEach(function (o) {
+          html += '<button class="pBtn' + (o === 'hu' ? ' primary xmHuBtn' : '') +
+            '" type="button" data-xmclaim="' + o + '">' + labels[o] + '</button>';
+        });
+        html += '<button class="pBtn" type="button" data-xmclaim="pass">過</button>';
+      } else if (st.phase === 'claim' &&
+          st.claimResponded.indexOf(myId) >= 0) {
+        html += '<span class="pSub">已回應，等其他人…</span>';
+      }
+      html += '</div>';
+    }
+    html += xmRulesHtml();
+    if (amOrganizer() && !demoMode && !checkMode) {
+      html += '<div class="xmActions"><button class="pBtn" id="xmFinalBtn2" type="button">🏁 結束結算（主辦人）</button></div>';
+    }
+  }
+  html += spectatorNote() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  var seatBtn = $('xmSeatBtn'), unseatBtn = $('xmUnseatBtn'), fillBtn = $('xmFillBtn');
+  if (seatBtn) seatBtn.addEventListener('click', function () { xmSendAct('seat'); });
+  if (unseatBtn) unseatBtn.addEventListener('click', function () { xmSendAct('unseat'); });
+  if (fillBtn) fillBtn.addEventListener('click', function () { xmSendAct('autofill'); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-xmtile]'), function (b) {
+    b.addEventListener('click', function () {
+      var t = Number(b.getAttribute('data-xmtile'));
+      xmSelTile = xmSelTile === t ? null : t;
+      sfx('click');
+      showXmPanel();
+    });
+  });
+  var discardBtn = $('xmDiscardBtn'), huBtn = $('xmHuBtn'), kongBtn = $('xmKongBtn');
+  if (discardBtn) discardBtn.addEventListener('click', function () {
+    if (xmSelTile == null) return;
+    var t = xmSelTile;
+    xmSelTile = null;
+    xmSendAct('discard', t, xmState.turnSeq);
+  });
+  if (huBtn) huBtn.addEventListener('click', function () {
+    xmSendAct('hu', null, xmState.turnSeq);
+  });
+  if (kongBtn) kongBtn.addEventListener('click', function () {
+    xmSendAct('kong', null, xmState.turnSeq);
+  });
+  var hdBtn = $('xmHaidiDrawBtn'), hpBtn = $('xmHaidiPassBtn'),
+    finBtn2 = $('xmFinalBtn2');
+  if (hdBtn) hdBtn.addEventListener('click', function () {
+    xmSendAct('haidi-draw', null, xmState.turnSeq);
+  });
+  if (hpBtn) hpBtn.addEventListener('click', function () {
+    xmSendAct('haidi-pass', null, xmState.turnSeq);
+  });
+  if (finBtn2) finBtn2.addEventListener('click', function () {
+    xmSendAct('final');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-xmclaim]'), function (b) {
+    b.addEventListener('click', function () {
+      xmSendAct(b.getAttribute('data-xmclaim'), null,
+        xmState.lastDiscard ? xmState.lastDiscard.seq : 0);
+    });
+  });
+}
+/* ===== XM END ===== */
+
 /* v40 audio choreography. Every device applies the auto switch locally
    on game entry (no broadcast, so one phone's automation can never
    override another phone's manual choice); manual choices broadcast
@@ -11917,6 +13430,14 @@ function wwEnterGameAudio() {
   }
   updateWwVoiceButtons();
   if (isDisplay) ytSuspendForWerewolf();
+}
+function heartsEnterGameAudio() {
+  /* v107: like werewolf -- projector music auto-pauses for the whole
+     hearts game (so the spoken numbers are heard) and auto-resumes
+     in the lobby / next non-pause game via wwExitGameAudio. */
+  wwCancelVoice();
+  updateWwVoiceButtons();
+  if (isDisplay) ytSuspendForGame('hearts');
 }
 function wwExitGameAudio() {
   wwCancelVoice();
@@ -13204,7 +14725,7 @@ function botScoreTick() {
     (trafficState && trafficState.ended) || (moleState && moleState.ended) ||
     (bombState && bombState.ended) || (arrowState && arrowState.ended) ||
     (memState && memState.ended) || (diceState && diceState.ended) ||
-    (heartsState && heartsState.ended);
+    (heartsState && heartsState.ended) || (xmState && xmState.ended);
   if (!ended) return;
   var ranked = null, valueFn = null;
   if (game.kind === 'race' && raceState) {
@@ -13264,6 +14785,9 @@ function botScoreTick() {
       return liarRankValue(b2) - liarRankValue(a);
     });
     valueFn = liarRankValue;
+  } else if (isXmKind(game.kind) && xmState) {
+    valueFn = xmValue;
+    ranked = xmRanked();
   } else if (game.kind === 'hearts' && heartsState) {
     valueFn = heartsValue;
     ranked = heartsRanked();
@@ -13274,7 +14798,8 @@ function botScoreTick() {
     }
   }
   if (ranked && valueFn) {
-    var ptsMap = tiePointsMap(ranked, valueFn);
+    /* v110 xmaj: final award = cumulative ledger total per player */
+    var ptsMap = isXmKind(game.kind) ? xmPtsMap() : tiePointsMap(ranked, valueFn);
     bots.forEach(function (b) {
       if (game.players.indexOf(b.id) >= 0) {
         botAward(b.id, ptsMap[b.id], seedKey + 'end:' + b.id);
@@ -13608,6 +15133,60 @@ function botActTick() {
           botEmit(id, { type: 'hearts-slap', seq: hSt.topSeq });
         }
       }
+    } else if (isXmKind(kind) && xmState && !xmState.final) {
+      var xSt = xmState;
+      if (xSt.phase === 'haidi' && xSt.haidiPending === id) {
+        if (botDue(keyBase + 'xmHaidi' + xSt.turnSeq,
+            checkMode ? 150 : 700)) {
+          botEmit(id, { type: 'xm-act', act: 'haidi-draw', tseq: xSt.turnSeq });
+        }
+      } else if (xSt.phase === 'wait') {
+        if (xmSeatIdx(id) < 0 && xSt.seats.indexOf(null) >= 0 &&
+            botDue(keyBase + 'xmSeat', 500 + bIdx * 400)) {
+          botEmit(id, { type: 'xm-act', act: 'seat' });
+        }
+      } else {
+        var xRec = xmReconstruct();
+        var xHand = xRec && xRec.hands[id] ? xRec.hands[id] : null;
+        if (xHand && xSt.phase === 'discard' && xmTurnId() === id) {
+          var xKey = keyBase + 'xmTurn' + xSt.turnSeq;
+          if (botMem[xKey] == null) {
+            botMem[xKey] = Date.now() +
+              (checkMode ? 150 + Math.random() * 350 : 800 + Math.random() * 1200);
+          }
+          if (Date.now() >= botMem[xKey] &&
+              botEvery(keyBase + 'xmTurnRetry' + xSt.turnSeq, 900)) {
+            if (xmWinning(xHand, xSt.melds[id])) {
+              botEmit(id, { type: 'xm-act', act: 'hu', tseq: xSt.turnSeq });
+            } else if (xmSelfKongTile(id, xHand, xSt.melds[id]) != null &&
+                Math.random() < 0.85) {
+              botEmit(id, { type: 'xm-act', act: 'kong', tseq: xSt.turnSeq });
+            } else {
+              botEmit(id, { type: 'xm-act', act: 'discard', tseq: xSt.turnSeq,
+                tile: xmBotDiscard(xHand, xSt.melds[id]) });
+            }
+          }
+        } else if (xHand && xSt.phase === 'claim' && xSt.lastDiscard &&
+            xSt.claimEligible.indexOf(id) >= 0 &&
+            xSt.claimResponded.indexOf(id) < 0) {
+          var cKey = keyBase + 'xmClaim' + xSt.lastDiscard.seq;
+          if (botMem[cKey] == null) {
+            botMem[cKey] = Date.now() +
+              (checkMode ? 120 + Math.random() * 300 : 600 + Math.random() * 1100);
+          }
+          if (Date.now() >= botMem[cKey] &&
+              botEvery(keyBase + 'xmClaimRetry' + xSt.lastDiscard.seq, 800)) {
+            var xOpts = xmClaimOptions(id, xSt.lastDiscard.tile,
+              xSt.lastDiscard.by, xHand, xSt.melds[id]);
+            var xAct = 'pass';
+            if (xOpts.indexOf('hu') >= 0) xAct = 'hu';
+            else if (xOpts.indexOf('kong') >= 0) xAct = 'kong';
+            else if (xOpts.indexOf('pong') >= 0 && Math.random() < 0.9) xAct = 'pong';
+            else if (xOpts.indexOf('chi') >= 0 && Math.random() < 0.85) xAct = 'chi';
+            botEmit(id, { type: 'xm-act', act: xAct, tseq: xSt.lastDiscard.seq });
+          }
+        }
+      }
     } else if (kind === 'werewolf' && wwState && !wwState.winner) {
       botWerewolfAct(b, keyBase);
     }
@@ -13848,7 +15427,7 @@ function checkSignature() {
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, reactState, pwState, diceState, ucState,
     drawState, raceState, trafficState, moleState, bombState,
-    arrowState, memState, wwState, heartsState];
+    arrowState, memState, wwState, heartsState, xmState];
   states.forEach(function (s) {
     if (!s) return;
     parts.push([s.phase || '', s.round || 0, s.turn || 0, s.seq || 0,
@@ -13881,7 +15460,7 @@ function checkGameDone() {
       ucState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [raceState, trafficState, moleState, bombState,
-    arrowState, memState, diceState, heartsState];
+    arrowState, memState, diceState, heartsState, xmState];
   return endedStates.some(function (s) { return s && s.ended; });
 }
 function checkBadgeUpdate() {
@@ -14200,6 +15779,16 @@ var MUSIC_TRACKS = [
 var ytState = -1; /* 1 playing, 2 paused, 3 loading, 0 ended */
 var ytWantPlay = false, ytManualPause = false;
 var ytWwAutoPaused = false, ytResumeAfterWw = false, ytPendingAdvance = false;
+var ytAutoPauseKind = null; /* v107: 'werewolf' | 'hearts' -- music auto-pauses for both */
+function ytAutoPauseText() {
+  return ytAutoPauseKind === 'hearts'
+    ? '♥️ 紙牌心臟病中 · 音樂已自動暫停，回大廳自動繼續'
+    : '🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續';
+}
+function ytAutoPauseShort() {
+  return ytAutoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
+    : '🐺 狼人殺中 · 音樂自動暫停';
+}
 var remoteYt = null, pendingYtRemote = null;
 var musicAudio = null;
 var musicGen = 0, musicRetryTimer = null; /* v100: stale play()/pause from a previous src must not pause the new track */
@@ -14221,7 +15810,7 @@ function setYtStatus(text, playing) {
 function ytSyncStatusUI() {
   var lbl = $('ytLabel'); if (lbl) lbl.textContent = ytLabel();
   if (!ytOn) { setYtStatus('⏸ 音樂未播放 · 點畫面播放', false); return; }
-  if (ytWwAutoPaused) { setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false); return; }
+  if (ytWwAutoPaused) { setYtStatus(ytAutoPauseText(), false); return; }
   if (ytIsActuallyPlaying()) {
     setYtStatus('🎧 音樂播放中 · ' + ytLabel(), true);
     var h = $('musicHint'); if (h) h.classList.add('done');
@@ -14234,7 +15823,8 @@ function ytStatePayload() {
     label: ytLabel(), total: MUSIC_TRACKS.length, ad: false,
     cur: musicAudio ? Math.round(musicAudio.currentTime || 0) : 0,
     dur: musicAudio && isFinite(musicAudio.duration) ? Math.round(musicAudio.duration) : 0,
-    wwPaused: !!ytWwAutoPaused, wantPlay: !!ytWantPlay, at: Date.now() };
+    wwPaused: !!ytWwAutoPaused, autoPauseKind: ytAutoPauseKind,
+    wantPlay: !!ytWantPlay, at: Date.now() };
 }
 function broadcastYtState(extra) {
   if (!isDisplay) return;
@@ -14244,7 +15834,8 @@ function broadcastYtState(extra) {
 }
 function ytRemoteLabel() {
   if (!remoteYt) return displayOnline() ? '🎵 投影音樂（狀態同步中…）' : '▶ 播放投影音樂（等投影連線）';
-  if (remoteYt.wwPaused) return '🐺 狼人殺中 · 音樂自動暫停';
+  if (remoteYt.wwPaused) return remoteYt.autoPauseKind === 'hearts'
+    ? '♥️ 紙牌心臟病中 · 音樂自動暫停' : '🐺 狼人殺中 · 音樂自動暫停';
   if (remoteYt.state === 1) return '⏸ 暫停投影音樂' + (remoteYt.label ? ' · ' + remoteYt.label : '');
   if (remoteYt.state === 3) return '⏳ 投影音樂載入中…';
   if (remoteYt.state === 0) return '⏭ 投影播完，自動下一首…';
@@ -14262,13 +15853,15 @@ function applyRemoteYtState(yt, msg) {
   if (!yt || typeof yt !== 'object') return;
   remoteYt = { on: !!yt.on, state: (typeof yt.state === 'number' ? yt.state : -1),
     idx: yt.idx | 0, label: String(yt.label || ''), wwPaused: !!yt.wwPaused,
+    autoPauseKind: yt.autoPauseKind === 'hearts' ? 'hearts' : (yt.wwPaused ? 'werewolf' : null),
     wantPlay: !!yt.wantPlay, ad: false, at: Date.now() };
   updateYtRemoteButtons();
   if (msg && msg.ackUid && pendingYtRemote && msg.ackUid === pendingYtRemote.uid) {
     var cmd = pendingYtRemote.cmd;
     pendingYtRemote.timers.forEach(clearTimeout);
     pendingYtRemote = null;
-    if (remoteYt.wwPaused) showToast('🐺 狼人殺中<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
+    if (remoteYt.wwPaused) showToast((remoteYt.autoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中' : '🐺 狼人殺中') +
+      '<span class="sub">投影音樂自動暫停，回大廳自動繼續</span>', 3000);
     else if (cmd === 'next') { /* v104 no toast on track change */ }
     else if (cmd === 'pause') showToast('⏸ 投影音樂已暫停', 2200);
     else if (remoteYt.state === 1) showToast('🎧 投影音樂播放中 · ' + esc(remoteYt.label), 2600);
@@ -14282,7 +15875,7 @@ function ytHintShow(text) {
   h.classList.remove('done');
 }
 function ytWwHint() {
-  ytHintShow('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續');
+  ytHintShow(ytAutoPauseText());
 }
 function musicEnsureAudio() {
   if (musicAudio) return musicAudio;
@@ -14363,18 +15956,28 @@ function ytAdvanceTrack(auto) {
   ytWantPlay = true; ytManualPause = false; ytPendingAdvance = false;
   musicLoadTrack(true);
 }
-function ytSuspendForWerewolf() {
-  if (!isDisplay || ytWwAutoPaused) return;
+function ytSuspendForGame(kind) {
+  if (!isDisplay) return;
+  if (ytWwAutoPaused) {
+    /* direct werewolf<->hearts transition: keep the original
+       resume intent, only the reason label changes */
+    ytAutoPauseKind = kind;
+    ytSyncStatusUI(); ytWwHint(); broadcastYtState();
+    return;
+  }
   ytWwAutoPaused = true;
+  ytAutoPauseKind = kind;
   ytResumeAfterWw = !!(ytOn && ytWantPlay && !ytManualPause);
   if (musicAudio && musicAudio.ended) ytPendingAdvance = true;
   ytWantPlay = false;
   if (musicAudio) musicAudio.pause();
   ytSyncStatusUI(); ytWwHint(); broadcastYtState();
 }
-function ytResumeAfterWerewolf() {
+function ytSuspendForWerewolf() { ytSuspendForGame('werewolf'); }
+function ytResumeAfterGame() {
   if (!isDisplay || !ytWwAutoPaused) return;
   ytWwAutoPaused = false;
+  ytAutoPauseKind = null;
   var shouldResume = ytResumeAfterWw;
   ytResumeAfterWw = false;
   if (shouldResume && ytOn && ytPendingAdvance) {
@@ -14384,6 +15987,7 @@ function ytResumeAfterWerewolf() {
   }
   ytSyncStatusUI(); broadcastYtState();
 }
+function ytResumeAfterWerewolf() { ytResumeAfterGame(); }
 /* ---- projector fullscreen (display mode only) ----
    Browsers only allow fullscreen from a user gesture, so the first local
    interaction (tap / remote OK / space) requests it. A phone 🎵 remote
@@ -14426,6 +16030,7 @@ function firstInteractionFullscreen(ev) {
     wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
   } else {
     wwSilentUnlock(); /* v63: one tap in the lobby authorizes voice */
+    heartsPrimeSpeech(); /* v107: same tap authorizes hearts numbers */
   }
   if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
   /* v81: a tap on the music hint is ONE action handled by its click
@@ -14489,7 +16094,7 @@ function ytCommand(cmd, ack) {
   if (!isDisplay) return;
   function done() { broadcastYtState(ack || null); }
   if (ytWwAutoPaused) {
-    setYtStatus('🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續', false);
+    setYtStatus(ytAutoPauseText(), false);
     ytWwHint(); done(); return;
   }
   if (cmd === 'toggle') cmd = ytToggleAction();
@@ -14692,6 +16297,9 @@ pauseWrap.innerHTML =
   '<button class="pBtn primary" id="pauseResume" type="button" style="min-height:56px;border-radius:15px;font-size:17px;cursor:pointer">▶ 繼續遊戲</button>' +
   '<button class="pBtn" id="pauseRestart" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer">🔄 重新開始</button>' +
   '<button class="pBtn" id="pauseEnd" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer">🏠 結束遊戲（回大廳）</button>' +
+  '<div id="pauseXm" style="display:none;gap:10px">' +
+  '<div id="pauseXmInfo" style="font-size:14px;color:rgba(208,224,255,.92)"></div>' +
+  '<button class="pBtn" id="pauseXmSeat" type="button" style="min-height:52px;border-radius:15px;font-size:16px;cursor:pointer"></button></div>' +
   '<button class="pBtn" id="pauseSfx" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer"></button>' +
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
   '<button class="pBtn" id="pauseYtToggle" type="button" style="min-height:50px;border-radius:15px;font-size:15px;cursor:pointer">▶ 播放投影音樂</button>' +
@@ -14705,6 +16313,24 @@ function updatePauseBtn() {
 }
 function refreshPauseLabels() {
   updateOrganizerControls();
+  var xmBox = $('pauseXm');
+  if (xmBox) {
+    var showXm = !!(game && isXmKind(game.kind) && xmState && !xmState.final && !isDisplay);
+    xmBox.style.display = showXm ? 'grid' : 'none';
+    if (showXm) {
+      var seatedN = xmSeatedNow();
+      $('pauseXmInfo').textContent = '🀄 象棋麻將暫停換人：目前 ' + seatedN +
+        ' 人上桌（最少 4 人、最多 7 人）' +
+        (seatedN < 4 ? '，不足 4 人等加入' :
+          '，5 人以上也可跑') + '；換人後本局重新發牌，分數保留';
+      var xmBlock = xmSeatIdx(myId) >= 0 ? xmLeaveBlockReason(myId) : '';
+      $('pauseXmSeat').disabled = !!xmBlock;
+      $('pauseXmSeat').textContent = xmSeatIdx(myId) >= 0
+        ? (xmBlock === 'last-winner' ? '🔒 上一把胡牌，不能跑'
+          : xmBlock === 'min-4' ? '🔒 只剩 4 人，不能跑'
+          : '🚪 離桌（分數保留）') : '🪑 上桌加入';
+    }
+  }
   $('pauseSfx').textContent = '🔊 音效 ' + (sfxOn ? '開' : '關');
   $('pauseEnd').textContent = canEndWholeGame()
     ? '🏠 結束遊戲（全房間回大廳）'
@@ -14718,7 +16344,7 @@ function setPaused(on, byId, ts) {
     freezeTimers();
     $('pauseBy').innerHTML = dotHtml(byId || myId) + esc(playerLabel(byId || myId)) + ' 按了暫停 · 全房間同步凍結';
     refreshPauseLabels();
-    if (isDisplay || amSpectator()) {
+    if (isDisplay || (amSpectator() && !(game && isXmKind(game.kind)))) {
       pauseWrap.style.display = 'none';
       showToast('⏸ 已暫停<span class="sub">' + esc(playerLabel(byId || myId)) + ' 按了暫停，等玩家繼續</span>', 3000);
     } else {
@@ -14727,6 +16353,12 @@ function setPaused(on, byId, ts) {
     sfx('pause');
     wwCancelVoice();
   } else if (!on && paused) {
+    if (game && isXmKind(game.kind) && xmState && xmState.lineupChanged &&
+        xmSeatedNow() < 4) {
+      showToast('🀄 不足 4 人<span class="sub">等有人上桌加入，滿 4 人才能繼續</span>', 3200);
+      refreshPauseLabels();
+      return;
+    }
     var duration = Math.max(0, Date.now() - pauseStartedAt);
     paused = false;
     pauseById = null;
@@ -14771,6 +16403,12 @@ function setPaused(on, byId, ts) {
     if (reactState && reactState.resultAt) reactState.resultAt += duration;
     if (drawState && drawState.revealAt) drawState.revealAt += duration;
     if (memState && memState.resolvingAt) memState.resolvingAt += duration;
+    if (typeof xmState !== 'undefined' && xmState && !xmState.final) {
+      if (xmState.deadlineAt) xmState.deadlineAt += duration;
+      if (xmState.turnSince) xmState.turnSince += duration;
+      if (xmState.waitSince) xmState.waitSince += duration;
+      if (xmState.waitFullSince) xmState.waitFullSince += duration;
+    }
     if (typeof heartsState !== 'undefined' && heartsState && !heartsState.ended) {
       if (heartsState.slapDeadlineAt) heartsState.slapDeadlineAt += duration;
       if (heartsState.phaseDeadlineAt) heartsState.phaseDeadlineAt += duration;
@@ -14795,6 +16433,8 @@ function setPaused(on, byId, ts) {
       else if (diceState.phase === 'roll') liarCheckCommits();
     }
     sfx('click');
+    if (game && isXmKind(game.kind) && xmState && xmState.lineupChanged &&
+        game.hostId === myId) xmRedealAfterPause();
     if (game && game.kind === 'werewolf') wwAnnouncePhase(true);
   }
 }
@@ -14805,9 +16445,22 @@ pauseBtn.addEventListener('click', function () {
   broadcast({ type: 'pause', ts: ts });
   setPaused(true, myId, ts);
 });
+$('pauseXmSeat').addEventListener('click', function () {
+  if (!game || !isXmKind(game.kind) || !xmState || isDisplay) return;
+  xmSendAct(xmSeatIdx(myId) >= 0 ? 'unseat-next' : 'seat-next');
+  setTimeout(refreshPauseLabels, 350);
+});
 $('pauseResume').addEventListener('click', function () {
-  if (isDisplay || amSpectator() || !game ||
-      game.players.indexOf(myId) < 0) return;
+  if (isDisplay || !game) return;
+  if (game && isXmKind(game.kind) && xmState && xmState.lineupChanged &&
+      xmSeatedNow() < 4) {
+    showToast('🀄 不足 4 人<span class="sub">等有人上桌加入，滿 4 人才能繼續</span>', 3200);
+    return;
+  }
+  if (amSpectator() && !(game && isXmKind(game.kind) &&
+      xmState && xmSeatIdx(myId) >= 0)) return;
+  if (game.players.indexOf(myId) < 0 &&
+      !(game && isXmKind(game.kind) && xmState && xmSeatIdx(myId) >= 0)) return;
   var ts = Date.now();
   broadcast({ type: 'resume', ts: ts });
   setPaused(false, myId, ts);
@@ -15005,6 +16658,14 @@ $('settingsBtn').addEventListener('click', function () {
   setSettingsOpen(!$('settingsPanel').classList.contains('show'));
 });
 $('settingsClose').addEventListener('click', function () { setSettingsOpen(false); });
+$('xmUnlockBtn').addEventListener('click', function () {
+  if (!amOrganizer()) return;
+  setXmUnlocked(!xmUnlocked);
+  showToast(xmUnlocked
+    ? '🀄 象棋麻將已開啟<span class="sub">全房間大廳都看得到兩款象棋麻將</span>'
+    : '🀄 象棋麻將已隱藏<span class="sub">大廳不再顯示這兩款</span>', 3200);
+});
+updateXmUnlockBtn();
 $('botFill6').addEventListener('click', function () { addBotsTo(6); });
 $('botFill12').addEventListener('click', function () { addBotsTo(12); });
 $('botFill25').addEventListener('click', function () { addBotsTo(25); });
@@ -15103,6 +16764,7 @@ function sendPresence() {
     })() : undefined,
     scoredMarks: game ? scoredMarksForGame() : undefined,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked,
+    xmUnlocked: xmUnlocked,
     yt: isDisplay ? ytStatePayload() : undefined });
 }
 function updateRoomPill() {
@@ -15292,7 +16954,7 @@ function gameSnapshot() {
   snap.botOwner = botOwnerId;
   /* who already got end points (incl. me, from my own state flag) */
   var myState = { traffic: trafficState, mole: moleState, bomb: bombState,
-    arrow: arrowState, memory: memState, race: raceState, hearts: heartsState,
+    arrow: arrowState, memory: memState, race: raceState, hearts: heartsState, xmaj: xmState, xmajking: xmState,
     undercover: ucState, werewolf: wwState }[game.kind];
   if (myState && myState.scored && !isDisplay && game.players.indexOf(myId) >= 0) {
     markScored(scoredKeyFor(game.kind), myId);
@@ -15413,6 +17075,9 @@ function gameSnapshot() {
     snap.ended = !!memState.ended;
     snap.turnRemainMs = memState.phase === 'play'
       ? Math.max(0, Math.round(memState.turnDeadlineAt - performance.now())) : 0;
+  } else if (isXmKind(game.kind) && xmState) {
+    /* public state only: seats/counts/melds/river, never hands */
+    snap.xmaj = xmPublicState();
   } else if (game.kind === 'hearts' && heartsState) {
     /* public state only: top card + counts, never unflipped piles */
     snap.hearts = heartsPublicState();
@@ -15499,6 +17164,11 @@ function initLateJoin(msg) {
   updateQrCard();
   updatePauseBtn();
   updateFeedVisibility();
+  /* v107: a projector joining mid-hearts also pauses music (and a
+     finished/other game releases a stale auto-pause); werewolf keeps
+     its own branch below. */
+  if (game.kind === 'hearts' && !snap.finished) heartsEnterGameAudio();
+  else if (game.kind !== 'werewolf') wwExitGameAudio();
   var meta = gameMeta(game.kind);
   var spectating = msg.role === 'spectator';
   if (snap.finished && !(game.kind === 'werewolf' && snap.ww)) {
@@ -15724,6 +17394,13 @@ function initLateJoin(msg) {
     } else showMemPanel();
     if (memState) memState.scored = spectating ||
       hasScored(scoredKeyFor('memory'), myId);
+  } else if (isXmKind(game.kind)) {
+    xmState = newXmState();
+    xmState.scored = spectating || hasScored(scoredKeyFor(game.kind), myId);
+    if (snap.xmaj) applyXmState(snap.xmaj);
+    else showXmPanel();
+    if (xmState) xmState.scored = spectating ||
+      hasScored(scoredKeyFor(game.kind), myId);
   } else if (game.kind === 'hearts') {
     heartsState = newHeartsState();
     heartsState.scored = spectating || hasScored(scoredKeyFor('hearts'), myId);
@@ -15732,7 +17409,7 @@ function initLateJoin(msg) {
         centerCount: snap.hearts.centerCount, flips: snap.hearts.flips,
         cap: snap.hearts.cap, winner: snap.hearts.winner,
         reason: snap.hearts.endReason });
-    } else if (snap.hearts) applyHeartsState(snap.hearts);
+    } else if (snap.hearts) applyHeartsState(snap.hearts, { snapshot: true });
     else showHeartsPanel();
     if (heartsState) heartsState.scored = spectating ||
       hasScored(scoredKeyFor('hearts'), myId);
@@ -15845,6 +17522,9 @@ function handleMessage(msg) {
           msg.gameSeed === game.seed && bombState.left) delete bombState.left[msg.id];
       if (msg.display) votes.delete(msg.id);
       if (isOrganizerId(msg.id) && Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
+      if (isOrganizerId(msg.id) && typeof msg.xmUnlocked === 'boolean') {
+        setXmUnlocked(msg.xmUnlocked, true);
+      }
       if (msg.botVotes && !game && !settling) {
         Object.keys(msg.botVotes).forEach(function (bid) {
           if (isBot(bid) && gameMeta(msg.botVotes[bid])) votes.set(bid, msg.botVotes[bid]);
@@ -16193,6 +17873,12 @@ function handleMessage(msg) {
           if (game.hostId === myId) heartsHostCheckPresent();
           else if (!heartsState.ended) showHeartsPanel();
         }
+        if (isXmKind(game.kind) && xmState) {
+          xmState.left = xmState.left || {};
+          xmState.left[msg.id] = 1;
+          if (game.hostId === myId) xmHostCheckPresent();
+          else if (!xmState.ended) showXmPanel();
+        }
       }
       break;
     }
@@ -16306,6 +17992,20 @@ function handleMessage(msg) {
     case 'hearts-end':
       if (game && game.kind === 'hearts' && heartsState && !heartsState.ended && msg.id === game.hostId) showHeartsEnd(msg);
       break;
+    case 'xm-unlock':
+      if (isOrganizerId(msg.id)) setXmUnlocked(!!msg.on, true);
+      break;
+    case 'xm-act':
+      if (game && isXmKind(game.kind)) processXmAct(msg.id, msg);
+      break;
+    case 'xm-state':
+      if (game && isXmKind(game.kind) && xmState && !xmState.final && msg.id === game.hostId) {
+        applyXmState(msg);
+      }
+      break;
+    case 'xm-end':
+      if (game && isXmKind(game.kind) && xmState && msg.id === game.hostId) showXmEnd(msg);
+      break;
     case 'check-status': applyCheckStatus(msg); break;
     case 'bots':
       if (isOrganizerId(msg.id) && Array.isArray(msg.bots)) applyBots(msg.bots, msg.owner || msg.id);
@@ -16315,7 +18015,7 @@ function handleMessage(msg) {
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'react-click', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
            'uc-to-vote', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
-           'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
+           'race-progress', 'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap', 'xm-act',
            'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
       }
@@ -16524,6 +18224,8 @@ function electNewHost() {
       liarResumeAsHost();
     } else if (kind === 'hearts' && heartsState && !heartsState.ended) {
       heartsResumeAsHost();
+    } else if (isXmKind(kind) && xmState && !xmState.ended) {
+      xmResumeAsHost();
     } else if (kind === 'memory' && memState && !memState.ended) {
       if (memState.phase === 'wait') hostStartMemory();
       else if (memState.phase === 'resolving') {
@@ -16597,6 +18299,7 @@ function removePeer(id) {
       if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
       if (game.kind === 'memory' && memState) memTick();
       if (game.kind === 'hearts' && heartsState) heartsHostCheckPresent();
+      if (isXmKind(game.kind) && xmState) xmHostCheckPresent();
       if (game.kind === 'dice' && diceState && !diceState.ended) {
         if (diceState.phase === 'roll') liarCheckCommits();
         else if (diceState.phase === 'reveal') liarCheckReveals();
