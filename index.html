@@ -3131,6 +3131,39 @@
   body.manyPlayers:not(.display) #panel .pBtn.rpsPick { min-height: 72px; font-size: 38px; }
   body.display #panel .pBtn.rpsPick { min-height: calc(96px * var(--ds, 1)); font-size: calc(52px * var(--ds, 1)); }
   body.display.manyPlayers #panel .pBtn.rpsPick { min-height: calc(76px * var(--ds, 1)); font-size: calc(44px * var(--ds, 1)); }
+
+  /* v105: arrow buttons much bigger on phones (user screenshot: 56px
+     was too small to tap fast). Sized by both vw and dvh so small
+     phones, large phones and iPad all fit without panel overflow;
+     projector keeps the v103 fit sizes above. */
+  body:not(.display) #panel .arrowPad {
+    grid-template-columns: repeat(3, min(27vw, 11.5dvh, 108px));
+    gap: min(2.5vw, 10px); margin: 8px auto 12px; }
+  body:not(.display) #panel .arrowBtn {
+    width: min(27vw, 11.5dvh, 108px); height: min(27vw, 11.5dvh, 108px);
+    font-size: min(15vw, 6.5dvh, 58px); border-radius: 24px; }
+  body:not(.display) #panel .arrowCenter { font-size: min(9vw, 4dvh, 40px); }
+  body.manyPlayers:not(.display) #panel .arrowPad {
+    grid-template-columns: repeat(3, min(23vw, 9.5dvh, 84px)); }
+  body.manyPlayers:not(.display) #panel .arrowBtn {
+    width: min(23vw, 9.5dvh, 84px); height: min(23vw, 9.5dvh, 84px);
+    font-size: min(13vw, 5.5dvh, 48px); }
+  /* short phones (<=700px tall): keep the whole arrow panel on screen */
+  @media (max-height: 700px) {
+    body:not(.display) #panel .arrowBig { font-size: 44px; margin: 0 0 2px; }
+    body:not(.display) #panel .arrowPad {
+      grid-template-columns: repeat(3, min(27vw, 10dvh, 108px)); margin: 4px auto 8px; }
+    body:not(.display) #panel .arrowBtn {
+      width: min(27vw, 10dvh, 108px); height: min(27vw, 10dvh, 108px);
+      font-size: min(15vw, 5.8dvh, 58px); }
+    body.manyPlayers:not(.display) #panel .arrowPad {
+      grid-template-columns: repeat(3, min(23vw, 8.5dvh, 84px)); }
+    body.manyPlayers:not(.display) #panel .arrowBtn {
+      width: min(23vw, 8.5dvh, 84px); height: min(23vw, 8.5dvh, 84px);
+      font-size: min(13vw, 5dvh, 48px); }
+    body:not(.display) #panel #arrowList {
+      max-height: 18dvh; overflow-y: auto; margin-bottom: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -3238,7 +3271,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v104 · 2026-12-17</div>
+<div id="version">v105 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
