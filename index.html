@@ -3031,7 +3031,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v97 · 2026-12-17</div>
+<div id="version">v98 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -12954,33 +12954,32 @@ function sfx(name) {
    mix instead of switching to any built-in music. Autoplay may
    still be refused by YouTube — the strip stays visible so the host can tap
    YouTube's own play button. Volume is YouTube's default (not controllable). */
-/* v97: ads appeared even on track 1 (Nostalgia), so the track list
-   was never the cause — all 6 tracks stay. The embed itself is
-   reverted to the pre-ads form (see ytSrc / ytLoadApiScript). */
+/* v98: restore the exact v79 music setup that ran ad-free dozens
+   of times — 4-item list with the Top 50 as a videoseries playlist
+   embed, loop=1&playlist=<same>&origin in ytSrc. Later fixes
+   (status sync, buffering/autoplay watchdogs, werewolf suspend,
+   phone remote) are kept. */
 var YT_MIXES = [
   { id: 'S3wH92v3A3k', label: '🌌 Nostalgia', dur: 177 },
   { id: '3nQNiWdeH2Q', label: '🦸 Heroes Tonight', dur: 209 },
   { id: 'dsA11cy0OMI', label: '🏆 NCS Top 10 合輯（約39分）', dur: 2340 },
-  { id: 'B4EkwueekvI', label: '📈 NCS Top 50 合輯（約3小時）', dur: 11097 },
-  { id: '96hyQ6bt-b8', label: '🔥 NCS 1小時熱門合輯', dur: 3720 },
-  { id: 'BN3w6vqmVU8', label: '🎵 Best of NCS 合輯', dur: 3120 }
+  { id: 'PLRBp0Fe2Gpgn8Y9qI-p0aTxVtw8onBSFj', label: '📈 NCS Top 50 播放清單', playlist: true, dur: 0 }
 ];
 function ytLabel() {
   var mix = YT_MIXES[ytIdx];
   return mix ? mix.label + '（' + (ytIdx + 1) + '/' + YT_MIXES.length + '）' : '';
 }
 function ytSrc(mix) {
-  /* v97 pre-ads embed form: plain youtube.com iframe, autoplay +
-     playsinline + rel only, plus enablejsapi so the raw postMessage
-     listening/infoDelivery channel can report ENDED for
-     auto-advance. NO origin param and NO official IFrame API
-     takeover (v85): the API object re-loaded the same video via
-     loadVideoById on ready — a second programmatic playback
-     session on top of the iframe's own load, which is when ads
-     started appearing despite Premium. One load per track, exactly
-     like the version that ran ad-free dozens of times. */
+  /* v98 = v79 embed form: loop=1&playlist=<same id>&origin, exactly
+     as it was when no ads appeared. Playlist item uses videoseries. */
+  var origin = '';
+  try { origin = '&origin=' + encodeURIComponent(location.origin); } catch (e) {}
+  if (mix.playlist) {
+    return 'https://www.youtube.com/embed/videoseries?list=' + mix.id +
+      '&autoplay=1&playsinline=1&rel=0&enablejsapi=1&loop=1' + origin;
+  }
   return 'https://www.youtube.com/embed/' + mix.id +
-    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
+    '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&loop=1&playlist=' + mix.id + origin;
 }
 var ytPaused = false;
 var ytState = -1; /* -1 unknown, 1 playing, 2 paused (YouTube playerState) */
@@ -13075,7 +13074,7 @@ function ytNoteVideoId(id) {
   }
   ytVideoId = id;
   var mix = YT_MIXES[ytIdx];
-  if (mix && id === mix.id) {
+  if (mix && (id === mix.id || mix.playlist)) {
     if (!ytTrackConfirmed) { ytTrackConfirmed = true; ytLastCur = -1; }
     ytAdPlaying = false;
   } else if (id === ytPrevVideoId && ytPrevVideoId && !ytTrackConfirmed) {
