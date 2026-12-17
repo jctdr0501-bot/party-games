@@ -3281,8 +3281,138 @@
      Voted players get a green frame + check (who they voted for is
      still only revealed in the result). */
   #panel .pBtn.voteRoster { opacity: 1; cursor: default; }
+
+  /* v123: scoreboard shows EVERY player (user: projector scoreboard
+     clipped names). Root causes: portrait many-player cap 96px +
+     overflow-y:auto with hidden scrollbar; landscape flex-wrap row
+     count depended on name length and panel reserve was fixed, so
+     wrapped rows slid under the panel. Fix: deterministic grid
+     (column count set in JS by player count/orientation), no height
+     cap anywhere, JS measures the real height into --sbH and the
+     panel/lobby/feed reserve exactly that. Same audit removed the
+     remaining hidden caps that clipped 25-player lists on the
+     projector (arrow list, quiz rank, who-answered) and phone
+     scoreboard caps. */
+  body.manyPlayers #scoreboard, body.display.manyPlayers #scoreboard {
+    max-height: none; overflow: visible; }
+  #scoreboard .sbItem { max-width: none; }
+  #scoreboard .sbName { min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  body.display #scoreboard.show { display: grid;
+    grid-template-columns: repeat(var(--sbCols, 7), minmax(0, 1fr));
+    align-items: center; justify-items: center;
+    white-space: normal; overflow: visible; max-height: none;
+    max-width: none; width: auto; transform: none; }
+  body.display #scoreboard .sbTitle, body.display #scoreboard .sbItem {
+    min-width: 0; max-width: 100%; justify-content: center; }
+  @media (orientation: landscape) {
+    body.display #scoreboard {
+      top: calc(86px * var(--ds, 1) + env(safe-area-inset-top, 0px));
+      left: calc(10px * var(--ds, 1) + env(safe-area-inset-left, 0px));
+      right: calc(10px * var(--ds, 1) + env(safe-area-inset-right, 0px));
+      font-size: calc(14.5px * var(--ds, 1));
+      padding: calc(6px * var(--ds, 1)) calc(10px * var(--ds, 1));
+      gap: calc(3px * var(--ds, 1)) calc(8px * var(--ds, 1));
+      border-radius: calc(18px * var(--ds, 1)); }
+    body.display #scoreboard .sbScore { font-size: calc(16px * var(--ds, 1)); }
+    body.display:has(#scoreboard.show) #panelWrap {
+      padding-top: calc(96px * var(--ds, 1) + var(--sbH, 40px)); }
+    body.display:has(#scoreboard.show) #panel,
+    body.display.feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 124px * var(--ds, 1) - var(--sbH, 40px)); }
+    body.display:has(#scoreboard.show) #lobby,
+    body.display:has(#scoreboard.show) #lobby:has(#grid.votedOnly) {
+      padding-top: calc(100px * var(--ds, 1) + var(--sbH, 40px)); }
+    body.display:has(#scoreboard.show) #liveFeed:not(.feedLobby) {
+      top: calc(96px * var(--ds, 1) + var(--sbH, 40px));
+      max-height: calc(100dvh - 520px * var(--ds, 1) - var(--sbH, 40px)); }
+  }
+  @media (orientation: portrait) {
+    body.display #scoreboard {
+      top: calc(92px + env(safe-area-inset-top, 0px));
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      font-size: 14px; padding: 7px 10px; gap: 3px 8px;
+      border-radius: 18px; }
+    body.display #scoreboard .sbScore { font-size: 16px; }
+    body.display:has(#scoreboard.show) #panelWrap {
+      padding-top: calc(104px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body.display:has(#scoreboard.show) #panel,
+    body.display.feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 470px - var(--sbH, 44px)
+        - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body.display:has(#scoreboard.show) #lobby {
+      padding-top: calc(108px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+  }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) #scoreboard {
+      max-height: none; overflow: visible; }
+    body:not(.display):has(#scoreboard.show) #panelWrap {
+      padding-top: calc(70px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body:not(.display):has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 134px - var(--sbH, 44px)
+        - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body:not(.display).feedOn:has(#scoreboard.show) #panel {
+      max-height: calc(100dvh - 222px - var(--sbH, 44px)
+        - env(safe-area-inset-top, 0px)
+        - env(safe-area-inset-bottom, 0px)); }
+    body:not(.display):has(#scoreboard.show) #lobby {
+      padding-top: calc(76px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+    body:not(.display):has(#scoreboard.show) #toast {
+      top: calc(76px + var(--sbH, 44px)
+        + env(safe-area-inset-top, 0px)); }
+  }
+  /* 16-game occlusion audit: no hidden clipping caps on lists.
+     Projector cannot scroll, so lists go multi-column instead. */
+  body.display #panel #arrowList, body.display.manyPlayers #panel #arrowList {
+    max-height: none; overflow: visible; }
+  body.display.manyPlayers #panel #arrowList {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: calc(12.5px * var(--ds, 1)); line-height: 1.5; }
+  body.display #panel .quizRank, body.display.manyPlayers #panel .quizRank {
+    max-height: none; overflow: visible; }
+  body.display.manyPlayers #panel .quizRank {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: calc(14px * var(--ds, 1));
+    font-size: calc(12.5px * var(--ds, 1)); line-height: 1.5; }
+  body.manyPlayers #panel #quizWho { max-height: none; overflow: visible;
+    font-size: 12.5px; line-height: 1.5; }
+  body.display .compactList, body.display .revealList,
+  body.display .rankList, body.display .liarRevealList,
+  body.display .rpsTally, body.display .wwOpts,
+  body.display .raceLanes {
+    max-height: none; overflow: visible; }
+  .podium .podName { white-space: normal; overflow: visible;
+    text-overflow: clip; word-break: break-all; line-height: 1.25; }
+  .heartsChip .hChipName { white-space: normal; overflow: visible;
+    text-overflow: clip; word-break: break-all; line-height: 1.25; }
   #panel .pBtn.voteRoster.voted { border-color: #4dff9d;
     background: rgba(14,96,58,.85); box-shadow: 0 0 14px rgba(77,255,157,.35); }
+
+  /* v123b: scoreboard as bar chart, not a pile of text -- each cell
+     is name+score over a proportional bar (leader = full bar). */
+  #scoreboard .sbBar { display: block; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,.16); overflow: hidden; }
+  #scoreboard .sbBarFill { display: block; height: 100%;
+    border-radius: 999px; background: linear-gradient(90deg,#00d1ff,#4dff9d);
+    transition: width .45s ease; }
+  #scoreboard .sbItem.leader .sbBarFill {
+    background: linear-gradient(90deg,#ff9a3d,#ffd76a); }
+  body.display #scoreboard .sbItem { display: flex; flex-direction: column;
+    align-items: stretch; gap: 2px; width: 100%; }
+  body.display #scoreboard .sbTop { display: flex; align-items: center;
+    justify-content: center; gap: 5px; min-width: 0; }
+  body.display #scoreboard .sbBar { height: calc(7px * var(--ds, 1)); }
+  @media (orientation: portrait) {
+    body.display #scoreboard .sbBar { height: 7px; } }
+  body:not(.display) #scoreboard .sbBar { width: 42px; flex: none; }
+  body.manyPlayers:not(.display) #scoreboard .sbBar { width: 30px; }
 </style>
 </head>
 <body>
@@ -3390,7 +3520,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v122 · 2026-12-17</div>
+<div id="version">v123 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4059,22 +4189,44 @@ function scoreEntries() {
 var scoreboardHtml = '';
 function updateScoreboard() {
   var sb = $('scoreboard');
-  if (!game) { sb.classList.remove('show'); return; }
+  if (!game) {
+    sb.classList.remove('show');
+    document.documentElement.style.removeProperty('--sbH');
+    return;
+  }
   var meta = gameMeta(game.kind);
+  var entries = scoreEntries();
   var html = '<span class="sbTitle">' + (meta ? meta.emoji + ' ' + meta.name : '🏆 比賽') + '</span>';
-  scoreEntries().forEach(function (e, idx) {
-    html += '<span class="sbItem' + (e.id === myId ? ' sbMe' : '') + '">' +
+  var maxScore = entries.length ? Math.max.apply(null,
+    entries.map(function (e) { return e.score; })) : 0;
+  entries.forEach(function (e, idx) {
+    var pct = maxScore > 0 ? Math.round(e.score / maxScore * 100) : 0;
+    html += '<span class="sbItem' + (e.id === myId ? ' sbMe' : '') +
+      (idx === 0 && e.score > 0 ? ' leader' : '') + '">' +
+      '<span class="sbTop">' +
       (idx === 0 && e.score > 0 ? '👑 ' : '') +
       '<span class="sbDot" style="background:' + playerColor(e.id) + '"></span>' +
-      esc(playerLabel(e.id)) + ' <span class="sbScore">' + e.score + '</span></span>';
+      '<span class="sbName">' + esc(playerLabel(e.id)) + '</span>' +
+      ' <span class="sbScore">' + e.score + '</span></span>' +
+      '<span class="sbBar"><span class="sbBarFill" style="width:' +
+      pct + '%"></span></span></span>';
   });
+  /* v123: deterministic projector grid -- title + every player is a
+     cell, columns chosen so 25 players = 3 rows landscape / 6 rows
+     portrait and nobody wraps under the panel. */
+  var n = entries.length + 1;
+  var cols = window.innerWidth > window.innerHeight
+    ? (n <= 7 ? n : n <= 14 ? 7 : 9)
+    : (n <= 5 ? n : 5);
+  sb.style.setProperty('--sbCols', cols);
   if (html !== scoreboardHtml) {
-    var keepScroll = sb.scrollLeft;
     sb.innerHTML = html;
-    sb.scrollLeft = keepScroll;
     scoreboardHtml = html;
   }
   sb.classList.add('show');
+  /* reserve the measured height so panel/lobby/feed never cover it */
+  var h = sb.offsetHeight;
+  if (h) document.documentElement.style.setProperty('--sbH', h + 'px');
 }
 /* 已計分標記: end-of-game points are awarded locally by each phone, so a
    refreshed original player re-showing the result must not be paid twice.
@@ -4185,7 +4337,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v122'];
+    'v123'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -17167,7 +17319,7 @@ function connectNet() {
     });
   }, 2500);
 }
-window.addEventListener('resize', function () { fitDisplayScale(); });
+window.addEventListener('resize', function () { fitDisplayScale(); updateScoreboard(); });
 window.addEventListener('orientationchange', function () {
   setTimeout(function () { fitDisplayScale(); }, 120);
 });
