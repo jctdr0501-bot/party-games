@@ -2620,6 +2620,50 @@
     .memCard.justMatched .memBack, .memSpark { animation: none; }
   }
 
+
+  /* ===== v115: 誰是間諜 / 找不同 animations ===== */
+  .svCoverArt { animation: svFloat 2.2s ease-in-out infinite; }
+  @keyframes svFloat { 0%,100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-5px) rotate(3deg); } }
+  .svCard .ucWordInner { transition: transform .46s cubic-bezier(.3,1.35,.45,1); }
+  .svCard.is-held .ucWordInner { transform: rotateY(180deg) scale(1.03); }
+  .svSceneCard, .svSceneCard .ucWordInner { min-height: 216px; height: 216px; }
+  body.manyPlayers:not(.display) .svSceneCard,
+  body.manyPlayers:not(.display) .svSceneCard .ucWordInner { min-height: 184px; height: 184px; }
+  .svScene { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    width: min(300px, 82vw); margin: 2px auto; }
+  .svCell { display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 1; font-size: clamp(26px, 8vw, 38px); line-height: 1;
+    background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,240,200,.9));
+    border: 1.5px solid rgba(190,130,30,.35); border-radius: 14px;
+    box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(90,55,5,.18);
+    animation: svPop .5s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes svPop { 0% { transform: scale(0) rotate(-24deg); opacity: 0; }
+    60% { transform: scale(1.18) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; } }
+  .svCell.svDiff { border: 3px solid #ff4d7e; background: #ffe3ec;
+    animation: svPop .5s cubic-bezier(.3,1.6,.5,1) both, svDiffPulse 1s ease-in-out .55s infinite; }
+  @keyframes svDiffPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,77,126,.55); }
+    50% { box-shadow: 0 0 0 8px rgba(255,77,126,0); transform: scale(1.1); } }
+  .svCompare { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 8px auto; }
+  .svCompareBox { text-align: center; animation: svRevealIn .6s cubic-bezier(.3,1.4,.5,1) both; }
+  .svCompareBox:nth-child(2) { animation-delay: .18s; }
+  .svCompareBox .svScene { width: min(240px, 42vw); }
+  .svCompareBox .svCell { font-size: clamp(20px, 6vw, 30px); }
+  @keyframes svRevealIn { 0% { transform: translateY(22px) scale(.9); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; } }
+  .svHeadPop { animation: svHeadPop .65s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes svHeadPop { 0% { transform: scale(.6); opacity: 0; }
+    60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+  .svRowIn { animation: svRowIn .45s ease-out both; }
+  @keyframes svRowIn { 0% { transform: translateX(-16px); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; } }
+  #panel .ucOpts .pBtn { transition: transform .14s ease, box-shadow .14s ease; }
+  #panel .ucOpts .pBtn:active { transform: scale(.94); }
+  @media (prefers-reduced-motion: reduce) {
+    .svCoverArt, .svCell, .svCompareBox, .svHeadPop, .svRowIn { animation: none; }
+  }
+
   /* Memory cards: festive card-back, glossy symbol face, true 3D flip
      both ways. Only the flipped/matched cards animate (transform and
      opacity only); the 72/100/120-card board itself stays static. */
@@ -3311,7 +3355,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v114 · 2026-12-17</div>
+<div id="version">v115 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3384,6 +3428,8 @@ var GAMES = [
   { id: 'password', min: 2, emoji: '🔢', name: '終極密碼',     desc: '輪流猜範圍內的數字（上下界不能猜），引線燒到炸彈就爆' },
   { id: 'dice', min: 2,     emoji: '🎲', name: '吹牛骰子',     desc: '自己點按骰骰子；4 人以上自動 2–3 人一組，隊友看得到彼此骰子，輪到你們組誰都可以喊；贏組 +3 分、輸組 −3 分' },
   { id: 'undercover', min: 4, emoji: '🕵️', name: '誰是臥底',   desc: '不淘汰比積分：現場發言投票，投中臥底 +2、臥底騙成功 +3（至少 4 人）' },
+  { id: 'spy', min: 4,    emoji: '🎭', name: '誰是間諜',     desc: '大家同一個詞，間諜什麼都沒有，靠聽描述混進去；不淘汰比積分，抓到間諜 +2、間諜騙成功 +3（至少 4 人）' },
+  { id: 'spotdiff', min: 4, emoji: '🔍', name: '找不同',     desc: '大家手機看同一張圖，只有一個人有一格不一樣；描述投票找他，不淘汰比積分（至少 4 人）' },
   { id: 'werewolf', min: 6, emoji: '🐺', name: '狼人殺',       desc: '夜晚狼人襲擊、預言家查驗、女巫救毒，白天發言投票（至少 6 人）' },
   { id: 'draw', min: 2,     emoji: '🎨', name: '你畫我猜',     desc: '畫家即時作畫（筆粗/橡皮擦/填色/復原），其他人四選一，第一人猜對立即結束' },
   { id: 'traffic', min: 1,  emoji: '🚦', name: '紅綠燈木頭人', desc: '綠燈狂點前進，紅燈停！紅燈還點退回一大段，距離時間依人數' },
@@ -3417,7 +3463,7 @@ function setupLine(extra) {
 
 /* v16: game starts locked. Latecomers only spectate (synced screen, no
    answering/scoring/pausing) and become normal players back in the lobby. */
-var SPECTATE_KINDS = { password: 1, undercover: 1 };
+var SPECTATE_KINDS = { password: 1, undercover: 1, spy: 1, spotdiff: 1 };
 function isSpectator(id) { return !!(game && game.spectators && game.spectators.indexOf(id) >= 0); }
 function amSpectator() { return isSpectator(myId); }
 function rosterWith(id) {
@@ -3773,6 +3819,56 @@ function feedFromMessage(msg) {
     case 'uc-phase': addFeed('🕵️ 發言結束，進入投票', null, 'ucp:' + Date.now()); break;
     case 'uc-vote': addFeed(name + ' 已投票', id, 'ucv:' + id + ':' + Date.now()); break;
     case 'uc-result': addFeed('🕵️ 臥底投票結果公布', null, 'ucr:' + Date.now()); break;
+    case 'sv-phase': addFeed('🎤 發言結束，進入投票', null, 'svp:' + Date.now()); break;
+    case 'sv-vote': addFeed(name + ' 已投票', id, 'svv:' + id + ':' + Date.now()); break;
+    case 'sv-result': addFeed('🎉 投票結果公布', null, 'svr:' + Date.now()); break;
+    case 'sv-to-vote':
+      if (game && (game.kind === 'spy' || game.kind === 'spotdiff') &&
+          game.hostId === myId && svState && svState.kind === game.kind &&
+          svState.phase === 'describe' && !paused &&
+          msg.round === svState.round &&
+          game.players.indexOf(msg.id) >= 0) svStartVote();
+      break;
+    case 'sv-phase':
+      if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+          svState.kind === game.kind && msg.id === game.hostId &&
+          msg.phase === 'vote' && svState.phase === 'describe' &&
+          msg.round === svState.round) {
+        svState.votes = {}; svState.voted = false; svState.pick = null;
+        showSvVote();
+      }
+      break;
+    case 'sv-vote':
+      if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+          svState.kind === game.kind && svState.phase === 'vote' &&
+          msg.round === svState.round &&
+          game.players.indexOf(msg.id) >= 0 &&
+          game.players.indexOf(msg.target) >= 0 && msg.target !== msg.id &&
+          svState.votes[msg.id] == null) {
+        svState.votes[msg.id] = msg.target;
+        updateSvVoteStatus();
+        if (game.hostId === myId) svMaybeReveal();
+      }
+      break;
+    case 'sv-result':
+      if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+          svState.kind === game.kind && msg.id === game.hostId) {
+        showSvResult(msg.result || { votes: msg.votes || {} });
+      }
+      break;
+    case 'sv-next':
+      if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+          svState.kind === game.kind && msg.id === game.hostId &&
+          Number.isInteger(msg.round) && msg.round === svState.round + 1 &&
+          msg.round <= svState.totalRounds &&
+          (msg.scores == null || (typeof msg.scores === 'object' &&
+            Object.keys(msg.scores).every(function (id) {
+              return game.players.indexOf(id) >= 0 &&
+                Number.isFinite(msg.scores[id]);
+            })))) {
+        svNextRound(msg.round, msg.scores);
+      }
+      break;
     case 'draw-start': addFeed('🎨 ' + feedName(msg.drawer) + ' 正在畫畫，大家猜', msg.drawer,
       'draws:' + msg.round); break;
     case 'draw-claim': addFeed(name + ' 猜對了！', id, 'drawc:' + msg.round + ':' + id); break;
@@ -4113,7 +4209,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v114'];
+    'v115'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -4470,7 +4566,8 @@ function initGame(kind, hostId, seed, players, opts) {
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
     password: startPassword, dice: startLiarDice,
-    undercover: startUndercover, werewolf: startWerewolf, draw: startDraw,
+    undercover: startUndercover, spy: function () { startSv('spy'); },
+    spotdiff: function () { startSv('spotdiff'); }, werewolf: startWerewolf, draw: startDraw,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts
   };
   requestClockSync(hostId);
@@ -7556,6 +7653,562 @@ function showUcResult(result) {
     sfx('reveal');
   }
 }
+/* ================= 🎭 誰是間諜 / 🔍 找不同 (v115) =================
+   Light party games sharing the 誰是臥底 flow: live speaking in the
+   room, pick-then-confirm voting, no elimination, points per round.
+   Spy: everyone shares one word, the spy(s) get nothing and bluff.
+   Spot-the-difference: everyone sees the same emoji scene on their
+   own phone, exactly one player has one cell different.
+   Secrets are derived from the seed on each device (same trust model
+   as undercover); projector/spectator screens never render the word,
+   the scene, or who is different until the result reveal. */
+var SPY_WORDS = [
+  '夜市', '露營', '海邊', '學校', '醫院', '機場', '動物園', '水族館',
+  '電影院', '圖書館', '火鍋店', '咖啡廳', '遊樂園', '溫泉', '滑雪場', '農場',
+  '市場', '便利商店', '火車站', '游泳池', '健身房', '美容院', '寵物店', '花店',
+  '麵包店', '冰淇淋店', 'ktv', '婚禮', '生日派對', '畢業典禮', '廟會', '演唱會',
+  '足球場', '籃球場', '棒球場', '釣魚', '爬山', '野餐', '烤肉', '放風箏',
+  '聖誕派對', '跨年煙火', '燈會', '夜釣', '採草莓', '賞櫻', '泡茶', '下棋',
+  '太空站', '海盜船', '城堡', '樹屋', '燈塔', '摩天輪', '雲霄飛車', '旋轉木馬',
+  '潛水艇', '熱氣球', '直升機', '消防車', '救護車', '垃圾車', '校車', '郵輪',
+  '廚房', '浴室', '陽台', '車庫', '辦公室', '教室', '操場', '電梯'
+];
+var SD_THEMES = [
+  ['露營', '⛺','🔥','🌲','🏕️','🔦','🎒','🍳','🪵','🌙','⭐','🦉','🍄','🛶','🎣','🧭','🪓'],
+  ['海邊', '🏖️','🌊','🐚','🦀','⛱️','🍦','🐠','🚤','⚓','🩴','🦩','🌴','🐙','🪸','🏄','🧴'],
+  ['聖誕', '🎄','🎅','🦌','⛄','🎁','🔔','🕯️','🧦','🍬','❄️','🌟','🎀','🦉','🍪','🛷','🧣'],
+  ['動物園', '🦁','🐘','🦒','🐼','🦓','🐵','🦛','🐯','🦘','🐧','🦩','🐢','🦜','🐺','🦊','🐻'],
+  ['夜市', '🍢','🧋','🍗','🌽','🍧','🥟','🍜','🦑','🍡','🥞','🍟','🌭','🍩','🧀','🍓','🥤'],
+  ['太空', '🚀','🪐','🌕','⭐','☄️','🛸','👨‍🚀','🔭','🌎','🌙','💫','🛰️','🌌','☀️','🌠','🪨'],
+  ['農場', '🐄','🐷','🐔','🚜','🌽','🥕','🍎','🌻','🐑','🦆','🥚','🍯','🌾','🐴','🧺','🪣'],
+  ['派對', '🎈','🎉','🎂','🎵','🎤','🪩','🍕','🥳','🎁','📸','🎲','🃏','🍹','🧁','🎸','💃']
+];
+var svState = null;
+function svMeta(kind) {
+  return kind === 'spy'
+    ? { emoji: '🎭', name: '誰是間諜', oddLabel: '間諜', coverArt: '🎭🕵️✦',
+        describeHint: '一句話描述你的詞，不能說出詞本身；間諜沒有詞，會靠聽大家的話混進去',
+        voteHint: '誰好像根本不知道大家在講什麼？',
+        scoreHint: '抓到間諜 +2 分 · 間諜沒被抓到最高票 +3 分，被抓到 0 分' }
+    : { emoji: '🔍', name: '找不同', oddLabel: '不同的人', coverArt: '🔍🎨✦',
+        describeHint: '描述你圖裡有什麼，不要一次全說完；只有一個人的圖有一格不一樣',
+        voteHint: '誰的圖跟大家不一樣？',
+        scoreHint: '抓到不同的人 +2 分 · 不同的人沒被抓到最高票 +3 分，被抓到 0 分' };
+}
+function svOddCountFor(kind, n) {
+  if (kind === 'spotdiff') return 1;
+  return n <= 7 ? 1 : (n <= 14 ? 2 : 3);
+}
+function svSetup(players, seed, round, kind) {
+  round = round || 1;
+  var rnd = mulberry32((seed ^ (kind === 'spy' ? 0x51f15e : 0x5d1ff3)) + round * 104729);
+  var order = shuffled(players, rnd);
+  var setup = { odds: order.slice(0, svOddCountFor(kind, players.length)) };
+  if (kind === 'spy') {
+    var idx = (rnd() * SPY_WORDS.length) | 0;
+    if (round > 1 && idx === svSetup(players, seed, round - 1, kind).wordIdx) {
+      idx = (idx + 1) % SPY_WORDS.length;
+    }
+    setup.wordIdx = idx;
+  } else {
+    setup.themeIdx = (rnd() * SD_THEMES.length) | 0;
+    var pool = SD_THEMES[setup.themeIdx].slice(1);
+    var picked = shuffled(pool, rnd);
+    setup.scene = picked.slice(0, 12);
+    setup.diffPos = (rnd() * 12) | 0;
+    setup.diffItem = picked[12 + ((rnd() * (picked.length - 12)) | 0)];
+  }
+  return setup;
+}
+function newSvState(kind, round) {
+  var setup = svSetup(game.players, game.seed, round || 1, kind);
+  return { kind: kind, odds: setup.odds, wordIdx: setup.wordIdx,
+    themeIdx: setup.themeIdx, scene: setup.scene, diffPos: setup.diffPos,
+    diffItem: setup.diffItem, phase: 'describe', round: round || 1,
+    totalRounds: ucRoundsFor(game.players.length), scores: {},
+    votes: {}, voted: false, pick: null, lastResult: null,
+    tick: null, describeTimer: null, voteTimer: null, countRemainMs: 0 };
+}
+function startSv(kind) {
+  var meta = svMeta(kind);
+  if (game.players.length < 4) {
+    showPanel('<div class="pTitle">' + meta.emoji + ' ' + meta.name + '</div>' +
+      '<div class="pBody">至少需要 4 位玩家</div>' +
+      '<div class="pSub">目前只有 ' + game.players.length + ' 人；邀朋友進房間後再開局</div>' +
+      lobbyBtnHtml());
+    bindLobbyBtn();
+    return;
+  }
+  if (svState && svState.tick) clearInterval(svState.tick);
+  svState = newSvState(kind, 1);
+  showSvDescribe();
+}
+function svIsOdd(id) { return !!(svState && svState.odds.indexOf(id) >= 0); }
+function svSetupText() {
+  var meta = svMeta(svState.kind);
+  return setupLine('第 ' + svState.round + ' / ' + svState.totalRounds + ' 輪 · ' +
+    meta.oddLabel + ' ' + svState.odds.length + ' 人 · 共 ' + game.players.length +
+    ' 人 · 不淘汰比積分');
+}
+function svScoreLineHtml() {
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (svState.scores[b] || 0) - (svState.scores[a] || 0);
+  });
+  return '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
+    return esc(playerLabel(id)) + ' ' + (svState.scores[id] || 0) + ' 分';
+  }).join(' · ') + '</div>';
+}
+function svClearTimers() {
+  if (!svState) return;
+  if (svState.describeTimer) { cancelAfter(svState.describeTimer); svState.describeTimer = null; }
+  if (svState.voteTimer) { cancelAfter(svState.voteTimer); svState.voteTimer = null; }
+  if (svState.tick) { clearInterval(svState.tick); svState.tick = null; }
+}
+function svStartCountdown(secs, label) {
+  if (!svState) return;
+  if (svState.tick) { clearInterval(svState.tick); svState.tick = null; }
+  svState.countRemainMs = secs * 1000;
+  var st = svState, last = Date.now();
+  var paint = function () {
+    var el = $('svTimer');
+    if (el && svState === st) el.innerHTML = label + ' <b>' +
+      Math.max(0, Math.ceil(st.countRemainMs / 1000)) + '</b> 秒' + (paused ? '（已暫停）' : '');
+  };
+  paint();
+  var myTick = setInterval(function () {
+    if (svState !== st) { clearInterval(myTick); return; }
+    var now = Date.now();
+    if (!paused) st.countRemainMs = Math.max(0, st.countRemainMs - (now - last));
+    last = now;
+    paint();
+    if (st.countRemainMs <= 0 && !paused) {
+      clearInterval(myTick); if (st.tick === myTick) st.tick = null;
+      /* watchdog: host advances even if the after() phase timer was lost */
+      if (game && game.kind === st.kind && game.hostId === myId && svState === st) {
+        if (st.phase === 'describe') svStartVote();
+        else if (st.phase === 'vote') svReveal();
+      }
+    }
+  }, 250);
+  svState.tick = myTick;
+}
+function svSceneHtml(items, diffPos) {
+  return '<div class="svScene">' + items.map(function (it, i) {
+    return '<span class="svCell' + (i === diffPos ? ' svDiff' : '') +
+      '" style="animation-delay:' + (i * 45) + 'ms">' + it + '</span>';
+  }).join('') + '</div>';
+}
+function svMyScene() {
+  var items = (svState.scene || []).slice();
+  if (svIsOdd(myId)) items[svState.diffPos] = svState.diffItem;
+  return items;
+}
+/* Hold-to-peek secret card: identical cover for everyone, secret is
+   only inserted into the DOM while held and removed on release. */
+function svCardHtml() {
+  if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) return '';
+  var meta = svMeta(svState.kind);
+  var isScene = svState.kind === 'spotdiff';
+  return '<div class="ucWordWrap">' +
+    '<button class="ucWordCard svCard' + (isScene ? ' svSceneCard' : '') +
+    '" id="svCard" type="button" aria-label="按住查看' +
+    (isScene ? '你的圖' : '你的詞') + '，放開就遮住">' +
+    '<span class="ucWordInner">' +
+    '<span class="ucWordFace ucWordCover">' +
+    '<span class="ucCoverArt svCoverArt">' + meta.coverArt + '</span>' +
+    '<b>按住查看' + (isScene ? '你的圖' : '你的詞') + '</b>' +
+    '<small>放開就遮住 · 不要給別人看</small></span>' +
+    '<span class="ucWordFace ucWordReveal"><small>' +
+    (isScene ? '你的圖（記住有什麼）' : '你的詞') + '</small>' +
+    '<span id="svSecret">已遮住</span>' +
+    '<small>放開立刻遮住</small></span>' +
+    '</span></button></div>';
+}
+function bindSvCard() {
+  var card = $('svCard'), secret = $('svSecret');
+  if (!card || !secret) return;
+  var activePointer = null;
+  function show() {
+    if (svState.kind === 'spy') {
+      secret.innerHTML = '<span class="ucWordText">' +
+        (svIsOdd(myId) ? '❓❓❓' : esc(SPY_WORDS[svState.wordIdx] || '神秘詞')) + '</span>' +
+        (svIsOdd(myId) ? '<br><small>你沒有詞，聽大家描述混進去！</small>' : '');
+    } else {
+      secret.innerHTML = svSceneHtml(svMyScene(), -1);
+    }
+    card.classList.add('is-held');
+  }
+  function hide() {
+    activePointer = null;
+    secret.textContent = '已遮住';
+    card.classList.remove('is-held');
+  }
+  card.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (activePointer !== null) return;
+    activePointer = ev.pointerId;
+    show();
+  });
+  card.addEventListener('pointermove', function (ev) {
+    if (activePointer === null || ev.pointerId !== activePointer) return;
+    var r = card.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right ||
+        ev.clientY < r.top || ev.clientY > r.bottom) hide();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']
+    .forEach(function (name) {
+      card.addEventListener(name, function (ev) {
+        if (activePointer !== null && ev.pointerId !== undefined &&
+            ev.pointerId !== activePointer) return;
+        hide();
+      });
+    });
+  card.addEventListener('click', function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+  });
+  card.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  card.addEventListener('selectstart', function (ev) { ev.preventDefault(); });
+  card.addEventListener('keydown', function (ev) {
+    if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) {
+      ev.preventDefault(); show();
+    }
+  });
+  card.addEventListener('keyup', function (ev) {
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); hide(); }
+  });
+  card.addEventListener('blur', hide);
+}
+function showSvDescribe() {
+  if (!svState) return;
+  svState.phase = 'describe';
+  var meta = svMeta(svState.kind);
+  if (amSpectator() || isDisplay) {
+    showPanel('<div class="pTitle">' + meta.emoji + ' ' + meta.name + ' · 發言階段</div>' +
+      svSetupText() +
+      '<div class="pBody">🗣️ 現場輪流發言</div>' +
+      '<div class="pSub">照下面順序，' + meta.describeHint + '</div>' +
+      '<div class="pSub">' + meta.scoreHint + '</div>' +
+      ucOrderChipsHtml(game.players) +
+      '<div class="pSub" id="svTimer"></div>' + svScoreLineHtml() +
+      (amSpectator() ? '<div class="pSub">👀 觀戰中（看不到秘密），這局結束回大廳自動一起玩</div>' : ''));
+    svScheduleDescribe();
+    return;
+  }
+  var html = '<div class="pTitle">' + meta.emoji + ' ' + meta.name + ' · 發言階段</div>' +
+    svSetupText() + svCardHtml() +
+    '<div class="pSub">🗣️ 現場照順序發言：' + meta.describeHint + '</div>' +
+    '<div class="pSub">' + meta.scoreHint + '</div>' +
+    ucOrderChipsHtml(game.players);
+  if (game.players.indexOf(myId) >= 0) {
+    html += '<div class="pRow"><button class="pBtn primary" id="svToVote" type="button">' +
+      '🗳️ 發言完畢，開始投票</button></div>' +
+      '<div class="pSub">大家都發言完再按，任一玩家按都可以</div>';
+  }
+  html += '<div class="pSub" id="svTimer"></div>' + svScoreLineHtml() + lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  bindSvCard();
+  panelBtn('svToVote', function () {
+    if (paused || !svState || svState.phase !== 'describe') return;
+    sfx('click');
+    if (game.hostId === myId) { svStartVote(); return; }
+    broadcast({ type: 'sv-to-vote', round: svState.round });
+    var b = $('svToVote');
+    if (b) { b.disabled = true; b.textContent = '⏳ 已送出，等主持人開始投票…'; }
+  });
+  svScheduleDescribe();
+}
+function svScheduleDescribe() {
+  if (!svState || svState.phase !== 'describe') return;
+  var secs = ucDescribeSecs(game.players.length);
+  svStartCountdown(secs, '⏱️ 發言時間（不催促，發言完按開始投票）剩');
+  if (game.hostId !== myId) return;
+  if (svState.describeTimer) { cancelAfter(svState.describeTimer); svState.describeTimer = null; }
+  var roundAt = svState.round, kindAt = svState.kind;
+  svState.describeTimer = after(secs * 1000, function () {
+    if (!game || game.kind !== kindAt || game.hostId !== myId || !svState ||
+        svState.phase !== 'describe' || svState.round !== roundAt) return;
+    showToast('⏰ 發言時間到<span class="sub">開始投票</span>', 1800);
+    svStartVote();
+  });
+}
+function svStartVote() {
+  if (!svState || paused || svState.phase !== 'describe') return;
+  if (svState.describeTimer) { cancelAfter(svState.describeTimer); svState.describeTimer = null; }
+  svState.phase = 'vote';
+  svState.votes = {}; svState.voted = false; svState.pick = null;
+  broadcast({ type: 'sv-phase', phase: 'vote', round: svState.round });
+  showSvVote();
+}
+function svScheduleVoteTimeout() {
+  if (!svState || svState.phase !== 'vote') return;
+  svStartCountdown(60, '⏱️ 投票倒數');
+  if (game.hostId !== myId) return;
+  if (svState.voteTimer) { cancelAfter(svState.voteTimer); svState.voteTimer = null; }
+  var roundAt = svState.round, kindAt = svState.kind;
+  svState.voteTimer = after(60000, function () {
+    if (!game || game.kind !== kindAt || game.hostId !== myId || !svState ||
+        svState.phase !== 'vote' || svState.round !== roundAt) return;
+    showToast('⏰ 投票時間到<span class="sub">公布結果</span>', 1800);
+    svReveal();
+  });
+}
+function showSvVote() {
+  if (!svState) return;
+  svState.phase = 'vote';
+  var meta = svMeta(svState.kind);
+  if (svState.votes[myId]) { svState.voted = true; svState.pick = svState.votes[myId]; }
+  if (amSpectator() || isDisplay) {
+    showPanel('<div class="pTitle">' + meta.emoji + ' ' + meta.name + ' · 投票階段</div>' +
+      svSetupText() +
+      '<div class="pBody">' + meta.voteHint + '</div>' +
+      '<div class="pSub">📱 手機選好懷疑的人，按「確定投票」才送出；不淘汰，比積分</div>' +
+      '<div class="pOpts ucOpts">' + game.players.map(function (id) {
+        return '<button class="pBtn" type="button" disabled>' + dotHtml(id) +
+          esc(playerLabel(id)) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pSub" id="svTimer"></div><div class="pSub" id="svVoteStatus"></div>' +
+      svScoreLineHtml() +
+      (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : ''));
+    updateSvVoteStatus();
+    svScheduleVoteTimeout();
+    return;
+  }
+  var inGame = game.players.indexOf(myId) >= 0;
+  var html = '<div class="pTitle">' + meta.emoji + ' ' + meta.name + ' · 投票階段</div>' +
+    svSetupText() +
+    '<div class="pBody">' + meta.voteHint + '</div>' + svCardHtml() +
+    '<div class="pSub">' +
+    (inGame ? '點你懷疑的人（可改選），選好按確定才送出' : '旁觀投票') + '</div>';
+  if (inGame) {
+    html += '<div class="pOpts ucOpts">' +
+      game.players.map(function (id) {
+        if (id === myId) {
+          return '<button class="pBtn" type="button" disabled>' + dotHtml(id) +
+            esc(playerLabel(id)) + '</button>';
+        }
+        var sel = svState.pick === id;
+        return '<button class="pBtn' + (sel ? ' ucPickSel' : '') + '" type="button" ' +
+          'aria-pressed="' + (sel ? 'true' : 'false') + '"' +
+          (svState.voted ? ' disabled' : '') +
+          ' data-sv-suspect="' + id + '">' + dotHtml(id) + esc(playerLabel(id)) +
+          (sel ? ' ✓' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pSub" id="svPickHint"></div>' +
+      '<div class="pRow"><button class="pBtn primary" id="svConfirmVote" type="button">' +
+      (svState.voted ? '✅ 已投票' : '🗳️ 確定投票') + '</button></div>';
+  }
+  html += '<div class="pSub" id="svTimer"></div><div class="pSub" id="svVoteStatus"></div>' +
+    svScoreLineHtml();
+  if (game.hostId === myId) {
+    html += '<div><button class="pClose" id="svRevealBtn" type="button">📢 公布結果（主持人）</button></div>';
+  }
+  html += lobbyBtnHtml();
+  showPanel(html);
+  bindLobbyBtn();
+  bindSvCard();
+  function paintPick() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sv-suspect]'), function (x) {
+      var on = x.getAttribute('data-sv-suspect') === svState.pick;
+      x.classList.toggle('ucPickSel', on);
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var id = x.getAttribute('data-sv-suspect');
+      x.innerHTML = dotHtml(id) + esc(playerLabel(id)) + (on ? ' ✓' : '');
+      x.disabled = !!svState.voted;
+    });
+    var hint = $('svPickHint'), btn = $('svConfirmVote');
+    if (hint) {
+      hint.innerHTML = svState.voted
+        ? '✅ 已送出，不能改票，等其他人投票…'
+        : (svState.pick
+          ? '已選 <b>' + esc(playerLabel(svState.pick)) + '</b>，按「確定投票」才送出（還可以改選）'
+          : '還沒選，先點一個你懷疑的人');
+    }
+    if (btn) {
+      btn.disabled = !!svState.voted || !svState.pick;
+      btn.textContent = svState.voted ? '✅ 已投票' : '🗳️ 確定投票';
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sv-suspect]'), function (b) {
+    b.addEventListener('click', function () {
+      if (amSpectator() || isDisplay || svState.voted || paused) return;
+      svState.pick = b.getAttribute('data-sv-suspect');
+      sfx('click');
+      paintPick();
+    });
+  });
+  panelBtn('svConfirmVote', function () {
+    if (amSpectator() || isDisplay || svState.voted || paused) return;
+    var target = svState.pick;
+    if (!target || target === myId || game.players.indexOf(target) < 0) return;
+    svState.voted = true;
+    svState.votes[myId] = target;
+    sfx('click');
+    paintPick();
+    broadcast({ type: 'sv-vote', round: svState.round, target: target });
+    updateSvVoteStatus();
+    if (game.hostId === myId) svMaybeReveal();
+  });
+  paintPick();
+  panelBtn('svRevealBtn', function () { if (!paused && game.hostId === myId) svReveal(); });
+  updateSvVoteStatus();
+  svScheduleVoteTimeout();
+}
+function updateSvVoteStatus() {
+  var el = $('svVoteStatus');
+  if (el && svState) {
+    var voters = Object.keys(svState.votes).filter(function (id) {
+      return game.players.indexOf(id) >= 0 && ucPresent(id);
+    });
+    var presentN = game.players.filter(ucPresent).length;
+    el.innerHTML = '已投票 <b>' + voters.length + ' / ' + presentN + '</b> 人' +
+      (voters.length ? '<br>已投：' + voters.map(function (id) {
+        return dotHtml(id) + esc(playerLabel(id));
+      }).join('　') + '（投給誰揭曉才公布）' : '');
+  }
+}
+function svMaybeReveal() {
+  if (!svState || svState.phase !== 'vote' || paused) return;
+  var n = Object.keys(svState.votes).filter(function (id) {
+    return game.players.indexOf(id) >= 0 && ucPresent(id);
+  }).length;
+  var presentN = game.players.filter(ucPresent).length;
+  if (presentN && n >= presentN) svReveal();
+}
+function svReveal() {
+  if (!svState || svState.phase !== 'vote') return;
+  svClearTimers();
+  var scored = ucPointsFor(game.players, svState.odds, svState.votes);
+  var scoresAfter = {};
+  game.players.forEach(function (id) {
+    scoresAfter[id] = (svState.scores[id] || 0) + (scored.points[id] || 0);
+  });
+  var result = { votes: Object.assign({}, svState.votes), tally: scored.tally,
+    max: scored.max, points: scored.points, scores: scoresAfter,
+    odds: svState.odds.slice(), round: svState.round,
+    totalRounds: svState.totalRounds,
+    final: svState.round >= svState.totalRounds };
+  var msg = { type: 'sv-result', result: result };
+  broadcast(msg);
+  var seedAt = game.seed, roundAt = result.round, kindAt = svState.kind;
+  [700, 1800].forEach(function (ms) {
+    setTimeout(function () {
+      if (game && game.kind === kindAt && game.seed === seedAt &&
+          game.hostId === myId && svState && svState.round === roundAt &&
+          (svState.phase === 'result' || svState.phase === 'done')) {
+        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+      }
+    }, ms);
+  });
+  showSvResult(result);
+}
+function svNextRound(round, scores) {
+  if (!svState) return;
+  if (svState.phase !== 'result' || round !== svState.round + 1) return;
+  svClearTimers();
+  var kind = svState.kind;
+  var keepScores = (scores && typeof scores === 'object') ? Object.assign({}, scores) : svState.scores;
+  var total = svState.totalRounds;
+  svState = newSvState(kind, round);
+  svState.totalRounds = total;
+  svState.scores = keepScores;
+  showSvDescribe();
+}
+function showSvResult(result) {
+  if (!svState || !result) return;
+  if (result.round != null && result.round < (svState.round | 0)) return;
+  svClearTimers();
+  var already = svState.lastResult && svState.lastResult.round === result.round &&
+    (svState.phase === 'result' || svState.phase === 'done');
+  svState.lastResult = result;
+  svState.round = result.round || svState.round;
+  if (result.totalRounds) svState.totalRounds = result.totalRounds;
+  if (result.odds) svState.odds = result.odds.slice();
+  if (result.scores) svState.scores = Object.assign({}, result.scores);
+  svState.phase = result.final ? 'done' : 'result';
+  var meta = svMeta(svState.kind);
+  var tally = result.tally || {}, points = result.points || {};
+  var ranked = game.players.slice().sort(function (a, b) {
+    return ((svState.scores[b] || 0) - (svState.scores[a] || 0)) ||
+      ((tally[b] || 0) - (tally[a] || 0));
+  });
+  var rows = ranked.map(function (id, idx) {
+    var odd = svState.odds.indexOf(id) >= 0;
+    return '<div class="svRowIn' + (odd ? ' ucElimRow' : '') +
+      '" style="animation-delay:' + (idx * 70) + 'ms">' +
+      (idx + 1) + '. ' + dotHtml(id) + esc(playerLabel(id)) +
+      (odd ? ' ' + meta.emoji + ' <b style="color:#ff8fa3">' + meta.oddLabel + '</b>' : '') +
+      ' — ' + (tally[id] || 0) + ' 票 · 本輪 +' + (points[id] || 0) +
+      ' 分 · 累計 <b>' + (svState.scores[id] || 0) + '</b> 分</div>';
+  }).join('');
+  var oddNames = svState.odds.map(function (id) { return playerLabel(id); }).join('、');
+  var head, sub = '', extra = '';
+  if (svState.kind === 'spy') {
+    sub = '大家的詞是「' + (SPY_WORDS[svState.wordIdx] || '神秘詞') + '」，間諜什麼都沒有';
+  } else {
+    var theme = SD_THEMES[svState.themeIdx] || ['主題'];
+    sub = '主題「' + theme[0] + '」，紅框那格不一樣';
+    var oddScene = (svState.scene || []).slice();
+    oddScene[svState.diffPos] = svState.diffItem;
+    extra = '<div class="svCompare">' +
+      '<div class="svCompareBox"><div class="pSub">大家的圖</div>' +
+      svSceneHtml(svState.scene || [], svState.diffPos) + '</div>' +
+      '<div class="svCompareBox"><div class="pSub">' + esc(oddNames) + ' 的圖</div>' +
+      svSceneHtml(oddScene, svState.diffPos) + '</div></div>';
+  }
+  if (result.final) {
+    var topScore = svState.scores[ranked[0]] || 0;
+    var champs = ranked.filter(function (id) {
+      return (svState.scores[id] || 0) === topScore;
+    }).map(function (id) { return playerLabel(id); }).join('、');
+    head = '🏆 最終排名，冠軍：' + champs + '（' + topScore + ' 分）';
+    sub += ' · 本輪' + meta.oddLabel + '：' + oddNames;
+  } else {
+    head = meta.emoji + ' 本輪' + meta.oddLabel + '是：' + oddNames;
+    sub += ' · 不淘汰，下一輪換新' + (svState.kind === 'spy' ? '詞' : '圖') + '、重新分配';
+  }
+  var action = '';
+  if (amSpectator()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
+  else if (result.final && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="svAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
+  else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="svContinue" type="button">▶ 下一輪</button></div>';
+  else action = '<div class="pSub">等主持人開始下一輪…</div>';
+  if (!result.final && game.hostId === myId &&
+      (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
+       (typeof demoMode !== 'undefined' && demoMode))) {
+    var roundAt = svState.round, kindAt = svState.kind;
+    after(3500, function () {
+      if (!game || game.kind !== kindAt || !svState || svState.phase !== 'result' ||
+          svState.round !== roundAt || game.hostId !== myId) return;
+      broadcast({ type: 'sv-next', round: roundAt + 1, scores: svState.scores });
+      svNextRound(roundAt + 1, svState.scores);
+    });
+  }
+  showPanel('<div class="pTitle">' + meta.emoji + ' ' + meta.name + ' · 第 ' +
+    svState.round + ' / ' + svState.totalRounds + ' 輪結果</div>' + svSetupText() +
+    '<div class="pBody svHeadPop">' + esc(head) + '</div>' +
+    '<div class="pSub">' + esc(sub) + '</div>' + extra +
+    '<div class="pSub">' + meta.scoreHint + '</div>' +
+    '<div class="revealList">' + rows + '</div>' + action + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('svAgain', function () { startGameBroadcast(svState.kind); });
+  panelBtn('svContinue', function () {
+    broadcast({ type: 'sv-next', round: svState.round + 1, scores: svState.scores });
+    svNextRound(svState.round + 1, svState.scores);
+  });
+  if (!already && !amSpectator() && !isDisplay &&
+      game.players.indexOf(myId) >= 0) {
+    var myPts = points[myId] || 0;
+    var key = scoredKeyFor(svState.kind, 'r' + result.round);
+    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
+    else if (!hasScored(key, myId)) {
+      markScored(key, myId); broadcastScore(key); sfx('reveal');
+    }
+  } else if (!already) {
+    sfx('reveal');
+  }
+}
+
 /* ================= 🎨 你畫我猜 ================= */
 var DRAW_WORDS = [
   '大象', '飛機', '雨傘', '香蕉', '眼鏡', '吉他', '城堡', '機器人', '冰淇淋', '火山',
@@ -11166,7 +11819,7 @@ var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey
 var WW_AUDIO = {
   voiceWait: ['audio/voice-wait.mp3'],
   role: ['audio/role.mp3'],
-  wolf: ['audio/wolf-howl.mp3', 'audio/wolf.mp3'],
+  wolf: ['audio/wolf-howl.mp3'], /* v115: 只留天黑狼叫，不播狼人語音 */
   seer: ['audio/seer.mp3'],
   witch: ['audio/witch.mp3'],
   guard: ['audio/guard.mp3'],
@@ -11180,7 +11833,7 @@ function wwSharedAudio() {
   return wwAudioEl;
 }
 try {
-  ['unlock','voice-wait','role','wolf-howl','wolf','seer','witch','guard',
+  ['unlock','voice-wait','role','wolf-howl','seer','witch','guard',
    'wake-yawn','birds','dawn-peace','dawn-death','speech','next-speech',
    'vote','vote-tie','vote-elim','hunter','end-good','end-wolf'].forEach(function (n) {
     var a = new Audio('audio/' + n + '.mp3'); a.preload = 'auto';
@@ -12626,6 +13279,11 @@ function botAward(botId, pts, key) {
       var uKey = scoredKeyFor('undercover', 'r' + (um ? um[1] : 0));
       if (hasScored(uKey, botId)) return;
       markScored(uKey, botId);
+    } else if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && key.indexOf(':svr') >= 0) {
+      var sm = key.match(/:svr(\d+):/);
+      var sKey = scoredKeyFor(game.kind, 'r' + (sm ? sm[1] : 0));
+      if (hasScored(sKey, botId)) return;
+      markScored(sKey, botId);
     } else if (game && game.kind === 'draw' && key.indexOf(':draw') >= 0) {
       var dm = key.match(/:drawD?(\d+):/);
       var dKey = scoredKeyFor('draw', 'draw' + (dm ? dm[1] : 0));
@@ -12678,6 +13336,10 @@ function botScoreTick() {
         ucState.lastResult.points) {
       botAward(id, ucState.lastResult.points[id] || 0,
         seedKey + 'ucr' + ucState.lastResult.round + ':' + id);
+    } else if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+        svState.lastResult && svState.lastResult.points) {
+      botAward(id, svState.lastResult.points[id] || 0,
+        seedKey + 'svr' + svState.lastResult.round + ':' + id);
     } else if (game.kind === 'draw' && drawState && drawState.resolved && drawState.claims.length) {
       var win = drawState.claims.slice().sort(function (x, y) { return x.elapsed - y.elapsed; })[0];
       if (win && win.id === id) botAward(id,
@@ -12842,6 +13504,19 @@ function botActTick() {
         if (botDue(keyBase + 'ucv' + ucState.round, 800 + Math.random() * 2200)) {
           var targets = ucAlive().filter(function (x) { return x !== id; });
           if (targets.length) botEmit(id, { type: 'uc-vote', target: botPick(targets) });
+        }
+      }
+    } else if ((kind === 'spy' || kind === 'spotdiff') && svState) {
+      if (svState.phase === 'describe') {
+        if ((demoMode || checkMode) && game.players[0] === id &&
+            botDue(keyBase + 'svtovote' + svState.round, 1600)) {
+          botEmit(id, { type: 'sv-to-vote', round: svState.round });
+        }
+      } else if (svState.phase === 'vote' && !svState.votes[id]) {
+        if (botDue(keyBase + 'svv' + svState.round, 800 + Math.random() * 2200)) {
+          var svTargets = game.players.filter(function (x) { return x !== id; });
+          if (svTargets.length) botEmit(id, { type: 'sv-vote', round: svState.round,
+            target: botPick(svTargets) });
         }
       }
     } else if (kind === 'draw' && drawState && !drawState.resolved &&
@@ -13306,7 +13981,7 @@ function applyCheckStatus(msg) {
 function checkSignature() {
   if (!game) return 'lobby';
   var parts = [game.kind, game.finished ? 'fin' : ''];
-  var states = [quizState, rpsState, pwState, diceState, ucState,
+  var states = [quizState, rpsState, pwState, diceState, ucState, svState,
     drawState, trafficState, moleState, bombState,
     arrowState, memState, wwState, heartsState];
   states.forEach(function (s) {
@@ -13339,6 +14014,8 @@ function checkGameDone() {
   if (game.kind === 'password' && pwState && pwState.over) return true;
   if (game.kind === 'undercover' && ucState && ucState.lastResult &&
       ucState.lastResult.final) return true;
+  if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+      svState.lastResult && svState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [trafficState, moleState, bombState,
     arrowState, memState, diceState, heartsState];
@@ -14526,14 +15203,14 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
      are filtered by seed/round on flush (queuedMsgStale) */
   'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1, 'quiz-q': 1,
   'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
-  'uc-result': 1, 'pw-end': 1, 'leave-game': 1 };
+  'uc-result': 1, 'sv-result': 1, 'pw-end': 1, 'leave-game': 1 };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
-  'uc-result': 1, 'pw-end': 1 };
+  'uc-result': 1, 'sv-result': 1, 'pw-end': 1 };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
-  'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'pw-end': 30000,
+  'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'sv-result': 30000, 'pw-end': 30000,
   'draw-stroke': 30000, 'draw-op': 30000, 'draw-clear': 30000 };
 function queuedMsgStale(obj) {
   if (!obj) return true;
@@ -14913,6 +15590,13 @@ function gameSnapshot() {
     snap.ucRound = ucState.round; snap.ucTotalRounds = ucState.totalRounds;
     snap.ucScores = ucState.scores || {};
     snap.ucResult = ucState.lastResult;
+  } else if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState) {
+    /* public state only: phase/round/votes/result; the secret word /
+       scene / odd player are re-derived from the seed on the client
+       and never rendered on projector/spectator screens */
+    snap.sv = { phase: svState.phase, round: svState.round,
+      totalRounds: svState.totalRounds, scores: svState.scores || {},
+      votes: svState.votes || {}, result: svState.lastResult };
   }
   snap.leftGameIds = Object.keys(game.leftIds || {});
   return snap;
@@ -15238,6 +15922,19 @@ function initLateJoin(msg) {
     if (ucState.phase === 'vote') showUcVote();
     else if ((ucState.phase === 'done' || ucState.phase === 'result') && snap.ucResult) showUcResult(snap.ucResult);
     else showUndercover();
+  } else if (game.kind === 'spy' || game.kind === 'spotdiff') {
+    var svSnap = snap.sv || {};
+    svState = newSvState(game.kind, svSnap.round || 1);
+    svState.totalRounds = svSnap.totalRounds || svState.totalRounds;
+    svState.scores = svSnap.scores || {};
+    svState.votes = svSnap.votes || {};
+    svState.voted = !!(svSnap.votes && svSnap.votes[myId]);
+    svState.pick = (svSnap.votes && svSnap.votes[myId]) || null;
+    svState.lastResult = svSnap.result || null;
+    svState.phase = svSnap.phase || 'describe';
+    if (svState.phase === 'vote') showSvVote();
+    else if ((svState.phase === 'done' || svState.phase === 'result') && svSnap.result) showSvResult(svSnap.result);
+    else showSvDescribe();
   } else {
     showJoinWait(spectating ? '👀 觀戰中' : '🎉 已加入遊戲');
   }
@@ -15279,6 +15976,7 @@ function applyPlayerJoin(msg) {
   if (qt) qt.textContent = game.players.length;
   if (game.kind === 'rps') updateRpsStatus();
   if (game.kind === 'undercover') updateUcVoteStatus();
+  if (game.kind === 'spy' || game.kind === 'spotdiff') updateSvVoteStatus();
   if (!already && msg.player !== myId) {
     showToast('🎉 ' + esc(playerLabel(msg.player)) + (role === 'spectator' ? ' 加入觀戰（等下一局）' : ' 加入遊戲') +
       '<span class="sub">現在 ' + playerCount() + ' 人</span>', 2800);
@@ -15769,7 +16467,7 @@ function handleMessage(msg) {
       if (msg.msg && isBot(msg.msg.id) &&
           ['vote', 'score', 'quiz-answer', 'rps-pick', 'rps-ready', 'pw-guess',
            'liar-rolling', 'liar-commit', 'liar-team-dice', 'liar-team-dice-request', 'liar-bid', 'liar-challenge', 'liar-reveal', 'liar-ready',
-           'uc-to-vote', 'uc-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
+           'uc-to-vote', 'uc-vote', 'sv-to-vote', 'sv-vote', 'draw-claim', 'draw-wrong', 'draw-stroke',
            'traffic-progress', 'mole-progress', 'bomb-pass', 'bomb-item', 'arrow-answer', 'memory-flip', 'hearts-flip', 'hearts-slap',
            'ww-act', 'ww-ready'].indexOf(msg.msg.type) >= 0) {
         handleMessage(msg.msg);
@@ -15890,6 +16588,10 @@ function electNewHost() {
       if (ucState.phase === 'vote') { showUcVote(); ucMaybeReveal(); }
       else if ((ucState.phase === 'result' || ucState.phase === 'done') && ucState.lastResult) showUcResult(ucState.lastResult);
       else showUndercover();
+    } else if ((kind === 'spy' || kind === 'spotdiff') && svState) {
+      if (svState.phase === 'vote') { showSvVote(); svMaybeReveal(); }
+      else if ((svState.phase === 'result' || svState.phase === 'done') && svState.lastResult) showSvResult(svState.lastResult);
+      else showSvDescribe();
     } else if (kind === 'traffic' && trafficState && !trafficState.ended) {
       if (trafficState.phase === 'wait') {
         var trAt = Date.now() + 3200;
@@ -16004,6 +16706,10 @@ function removePeer(id) {
       if (game.kind === 'rps') rpsMaybeReveal();
       if (game.kind === 'undercover' && ucState && ucState.phase === 'vote') {
         ucMaybeReveal();
+      }
+      if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
+          svState.phase === 'vote') {
+        svMaybeReveal();
       }
       if (game.kind === 'draw' && drawState && !drawState.resolved && drawState.round > 0) {
         if (drawState.drawer === id) {
