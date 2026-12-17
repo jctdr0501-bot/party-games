@@ -3355,7 +3355,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v119 · 2026-12-17</div>
+<div id="version">v120 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4209,7 +4209,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v119'];
+    'v120'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -8850,6 +8850,14 @@ function cancelAfter(t) {
   timers = timers.filter(function (x) { return x !== t; });
 }
 function isGamePlayer(id) { return !!(game && game.players.indexOf(id) >= 0); }
+/* v120: restored after race removal accidentally deleted it; tiePointsMap
+   (traffic/mole/bomb/arrow/memory/hearts/liar/auto-check) depends on it.
+   Same table as the original: 10/8/6/5/4/3/2, then 1; solo = 5. */
+function rankPoints(rank, total) {
+  if (total <= 1) return 5;
+  var table = [10, 8, 6, 5, 4, 3, 2];
+  return rank < table.length ? table[rank] : 1;
+}
 function tiePointsMap(ranked, valueFn) {
   var out = {};
   ranked.forEach(function (id, idx) {
