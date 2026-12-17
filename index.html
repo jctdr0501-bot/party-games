@@ -3355,7 +3355,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v115 · 2026-12-17</div>
+<div id="version">v117 · 2026-12-17</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4209,7 +4209,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v115'];
+    'v117'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -10787,38 +10787,82 @@ function newHeartsState() {
   game.players.forEach(function (id) { st.counts[id] = deal.per; });
   return st;
 }
-/* v107: projector speaks THIS card's say number in Chinese on the flip
-   event only. Phones never speak (no overlapping voices in the room);
-   the feint event deliberately says nothing, so a fake-out can never
-   announce a wrong/early number -- the real flip that follows speaks
-   its own say. Deduped by event seq; snapshots mark the event spoken
-   without speaking (late join must not replay a stale number). */
+/* v116: PRE-RECORDED number voice files (audio/num-1.mp3 .. num-13.mp3),
+   no speechSynthesis -- TTS on the projector (iPad/TV Bro) silently
+   never spoke. The projector plays the file on every flip event; if no
+   projector is online the flipper's own phone plays it inside the tap
+   gesture (always authorized), and the host phone covers bot flips.
+   Deduped by event seq; snapshots mark the event spoken without
+   playing (late join must not replay a stale number). The feint event
+   deliberately says nothing; the real flip that follows speaks. */
 var HEARTS_SAY_ZH = ['', '一', '二', '三', '四', '五', '六', '七', '八',
   '九', '十', '十一', '十二', '十三'];
-var heartsSpeechPrimed = false;
-function heartsPrimeSpeech() {
-  /* inside a projector tap: authorize TTS for later flip announcements */
-  if (!isDisplay || heartsSpeechPrimed) return;
+var heartsNumAudio = {}; /* say -> preloaded Audio element */
+var heartsVoiceUnlocked = false; /* a num file actually played here */
+function heartsNumEl(say) {
+  if (!heartsNumAudio[say]) {
+    var a = new Audio('audio/num-' + say + '.mp3');
+    a.preload = 'auto';
+    heartsNumAudio[say] = a;
+  }
+  return heartsNumAudio[say];
+}
+function heartsPreloadNums() {
+  try { for (var i = 1; i <= 13; i++) heartsNumEl(i).load(); } catch (e) {}
+}
+function heartsPlaySay(say) {
+  say = say | 0;
+  if (say < 1 || say > 13) return;
   try {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-      heartsSpeechPrimed = true; return;
-    }
-    var u = new SpeechSynthesisUtterance('一');
-    u.lang = 'zh-TW'; u.volume = 0; u.rate = 2;
-    speechSynthesis.speak(u);
-    heartsSpeechPrimed = true;
+    var a = heartsNumEl(say);
+    try { a.pause(); a.currentTime = 0; } catch (e) {}
+    a.muted = false; a.volume = 1;
+    var pr = a.play();
+    if (pr && pr.then) pr.then(function () {
+      if (!heartsVoiceUnlocked) { heartsVoiceUnlocked = true;
+        if (game && game.kind === 'hearts') showHeartsPanel(); }
+    }).catch(function () {
+      /* blocked (no tap yet on projector) or file missing: surface the
+         unlock button on the projector, TTS only as last resort */
+      heartsVoiceUnlocked = false;
+      if (isDisplay && game && game.kind === 'hearts') showHeartsPanel();
+      else if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+    });
+    else heartsVoiceUnlocked = true;
+  } catch (e) {
+    if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+  }
+}
+function heartsPrimeSpeech() {
+  /* inside a projector tap: preload + muted-play num-1 to authorize
+     later flip announcements on this element pool */
+  heartsPreloadNums();
+  if (!isDisplay || heartsVoiceUnlocked) return;
+  try {
+    var a = heartsNumEl(1);
+    a.muted = true; a.volume = 0;
+    var pr = a.play();
+    if (pr && pr.then) pr.then(function () {
+      try { a.pause(); a.currentTime = 0; } catch (e) {}
+      a.muted = false; a.volume = 1;
+      heartsVoiceUnlocked = true;
+      if (game && game.kind === 'hearts') showHeartsPanel();
+    }).catch(function () { a.muted = false; a.volume = 1; });
   } catch (e) {}
 }
 function heartsSpeakSay(ev) {
-  if (!isDisplay || !ev || ev.kind !== 'flip') return;
+  if (!ev || ev.kind !== 'flip') return;
   if (typeof paused !== 'undefined' && paused) return;
   var say = ev.say | 0;
   if (say < 1 || say > 13) return;
   if (!heartsState || (ev.seq | 0) <= (heartsState.lastSpokenEvent | 0)) return;
   heartsState.lastSpokenEvent = ev.seq | 0;
-  heartsSpeechPrimed = true;
-  if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, false, 1.1);
+  if (isDisplay) { heartsPlaySay(say); return; }
+  /* no projector: flipper phone already played it in the tap; the host
+     phone covers bot flips so the room still hears every number */
+  var byBot = ev.by && String(ev.by).indexOf('bot-') === 0;
+  if (byBot && game && game.hostId === myId &&
+      typeof displayOnline === 'function' && !displayOnline()) heartsPlaySay(say);
 }
 function heartsTurnId() {
   if (!heartsState || !game.players.length) return null;
@@ -10975,6 +11019,7 @@ function applyHeartsState(msg, opts) {
   heartsTick();
 }
 function startHearts() {
+  heartsPreloadNums();
   heartsState = newHeartsState();
   if (game.hostId === myId) heartsHostDeal();
   showHeartsPanel();
@@ -11521,6 +11566,9 @@ function showHeartsPanel() {
     '<div class="heartsRules">規則：牌面點數＝本張唸數就搶拍（3 秒）；全拍了拍最慢收牌，' +
     '有人沒拍由沒拍的人收牌（多人沒拍，依翻牌者順序第一個），拍錯立即收牌；' +
     '收牌後唸數從 1 開始。先出完牌贏，翻滿上限 ' + st.cap + ' 張以剩牌最少排名。</div>' +
+    (isDisplay && !heartsVoiceUnlocked
+      ? '<div class="heartsActions"><button class="pBtn" id="heartsVoiceBtn" type="button">' +
+        '🔊 點我開啟唸數字（會先唸「一」試聽）</button></div>' : '') +
     '<div class="heartsActions">' +
       '<button class="pBtn heartsFlip" id="heartsFlipBtn" type="button"' +
         (myTurn && !paused ? '' : ' disabled') + '>🂠 翻牌（唸 ' + st.sayNext + '）</button>' +
@@ -11531,6 +11579,10 @@ function showHeartsPanel() {
     '</div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
+  var voiceBtn = $('heartsVoiceBtn');
+  if (voiceBtn) voiceBtn.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); heartsPlaySay(1); /* audible test = proof of sound */
+  });
   var flipBtn = $('heartsFlipBtn'), slapBtn = $('heartsSlapBtn');
   if (flipBtn) flipBtn.addEventListener('pointerdown', function (e) {
     e.preventDefault(); heartsFlipTap();
@@ -11551,6 +11603,8 @@ function heartsFlipTap() {
         heartsState.turnSeq === sentSeq) heartsState.sentFlipSeq = -1;
   }, 1400); /* lost request: allow tapping again */
   sfx('click');
+  /* v116: no projector -> this phone speaks the number in the tap */
+  if (typeof displayOnline !== 'function' || !displayOnline()) heartsPlaySay(st.sayNext);
   if (game.hostId === myId) processHeartsFlip(myId, st.turnSeq);
   else broadcast({ type: 'hearts-flip', seq: st.turnSeq });
 }
@@ -11814,8 +11868,8 @@ var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey
 /* v46: prerecorded voice files (iPad Safari blocks speechSynthesis
    even after a tap). Fixed public prompts only; names are shown on
    screen, never spoken. TTS remains only as a fallback if a file
-   fails to load/play. Night starts with a wolf howl; dawn plays a
-   wake-up yawn + birdsong before the voice. */
+   fails to load/play. Night starts with a wolf howl; dawn plays
+   birdsong before the voice (v117: wake-up yawn removed). */
 var WW_AUDIO = {
   voiceWait: ['audio/voice-wait.mp3'],
   role: ['audio/role.mp3'],
@@ -11834,7 +11888,7 @@ function wwSharedAudio() {
 }
 try {
   ['unlock','voice-wait','role','wolf-howl','seer','witch','guard',
-   'wake-yawn','birds','dawn-peace','dawn-death','speech','next-speech',
+   'birds','dawn-peace','dawn-death','speech','next-speech',
    'vote','vote-tie','vote-elim','hunter','end-good','end-wolf'].forEach(function (n) {
     var a = new Audio('audio/' + n + '.mp3'); a.preload = 'auto';
   });
@@ -11843,7 +11897,7 @@ function wwAudioFilesForState() {
   if (!wwState) return null;
   var ph = wwState.phase;
   if (ph === 'dawn') {
-    var dawnFiles = ['audio/wake-yawn.mp3', 'audio/birds.mp3'];
+    var dawnFiles = ['audio/birds.mp3']; /* v117: 只留鳥叫+語音，拿掉哈欠 */
     var ln = wwState.lastNight;
     if (wwState.lastDeaths.length) dawnFiles.push('audio/dawn-death.mp3');
     else if (!ln || (!ln.kill && !ln.poison)) dawnFiles.push('audio/dawn-peace.mp3');
@@ -11869,7 +11923,7 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
     if (token !== wwSpeakToken) return;
     if (idx >= files.length) {
       /* v50: names cannot be prerecorded; TTS reads the dawn detail
-         after the yawn/birds/prerecorded line (display shows it too) */
+         after the birds/prerecorded line (display shows it too) */
       if (afterText) wwSpeakRaw(afterText, false, false);
       return; }
     var a = wwSharedAudio();
