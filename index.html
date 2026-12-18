@@ -4272,7 +4272,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v144 · 2026-12-18</div>
+<div id="version">v145 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4539,18 +4539,27 @@ function allPlayerIds() {
 function playerCount() { return allPlayerIds().length; }
 /* v101: organizer = earliest-joined human player (display/bots excluded);
    lobby music/voice/settings controls are organizer-only. */
+function organizerOrder(ids) {
+  /* v145: one ordering everywhere (lobby controls, game host,
+     takeover): earliest-joined human first; bots/display excluded
+     by callers. A missing joined stamp must never read as 0 =
+     earliest and steal organizer from the person who opened the
+     room. */
+  return (ids || []).slice().sort(function (a, b) {
+    var ja = a === myId ? joinedAt : (peers.get(a) && peers.get(a).joined);
+    var jb = b === myId ? joinedAt : (peers.get(b) && peers.get(b).joined);
+    ja = (typeof ja === 'number' && ja > 0) ? ja : Infinity;
+    jb = (typeof jb === 'number' && jb > 0) ? jb : Infinity;
+    return (ja - jb) || String(a).localeCompare(String(b));
+  });
+}
 function organizerId() {
-  var cand = [];
-  if (!isDisplay) cand.push({ id: myId, joined: joinedAt || 0 });
+  var cand = isDisplay ? [] : [myId];
   peers.forEach(function (peer, id) {
-    if (!peer.display && !peer.bot && String(id).indexOf('bot-') !== 0) {
-      cand.push({ id: id, joined: peer.joined || 0 });
-    }
+    if (!peer.display && !peer.bot && String(id).indexOf('bot-') !== 0) cand.push(id);
   });
-  cand.sort(function (a, b) {
-    return (a.joined - b.joined) || String(a.id).localeCompare(String(b.id));
-  });
-  return cand.length ? cand[0].id : null;
+  cand = organizerOrder(cand);
+  return cand.length ? cand[0] : null;
 }
 function isOrganizerId(id) { return !!id && organizerId() === id; }
 function amOrganizer() { return !isDisplay && isOrganizerId(myId); }
@@ -4980,11 +4989,12 @@ function canEndWholeGame(id) {
      whole game -- the game host is whoever settled the vote, which
      is often not the person running the party, and their lobby tap
      silently only removed themselves. */
-  return !!(game && (id === game.hostId || isOrganizerId(id)));
+  return !!(game && (id === game.hostId || id === game.organizerId ||
+    isOrganizerId(id)));
 }
 function lobbyBtnHtml() {
   return canEndWholeGame()
-    ? '<div><button class="pClose" data-act="lobby" type="button">🏠 結束遊戲回大廳重新投票（全房間）</button></div>'
+    ? '<div><button class="pClose" data-act="lobby" type="button">🏠 結束回大廳（全員）</button></div>'
     : '<div><button class="pClose" data-act="lobbySelf" type="button">🏠 回大廳（只影響自己，不結束本局）</button></div>';
 }
 function bindLobbyBtn() {
@@ -5166,7 +5176,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v144'];
+    'v145'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5413,7 +5423,7 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   bindLobbyBtn();
   if (!isDisplay) {
     /* if the settler vanished before starting, next players take over */
-    var rankIds = allPlayerIds().filter(function (id) { return !isBot(id); }).sort();
+    var rankIds = organizerOrder(allPlayerIds().filter(function (id) { return !isBot(id); }));
     var myRank = rankIds.indexOf(myId);
     if (myRank > 0) {
       setTimeout(function () {
@@ -5442,7 +5452,14 @@ function startGameBroadcast(kind, opts) {
   if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
   var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
-  var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
+  /* v145: the lobby organizer is the host of EVERY game, whoever
+     settled the vote / tapped again. Authority messages, snapshots,
+     settlement and whole-room lobby all run on the organizer's
+     device; demo/check keep the organizer as spectator host. Only
+     if no organizer is known (should not happen) fall back to me. */
+  var hostId = organizerId() || myId;
+  var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: hostId,
+    organizer: hostId,
     demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual };
   broadcast(startMsg);
@@ -5450,12 +5467,13 @@ function startGameBroadcast(kind, opts) {
      still joins the same game; receivers dedupe by kind+seed */
   setTimeout(function () {
     if (game && game.kind === kind && game.seed === seed) {
-      broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: myId,
+      broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: hostId,
+        organizer: hostId,
         demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
         wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual });
     }
   }, 900);
-  initGame(kind, myId, seed, players, opts);
+  initGame(kind, hostId, seed, players, opts);
 }
 function initGame(kind, hostId, seed, players, opts) {
   opts = opts || {};
@@ -5492,7 +5510,7 @@ function initGame(kind, hostId, seed, players, opts) {
     renderLobby();
     return;
   }
-  game = { kind: kind, hostId: hostId, players: players.slice(),
+  game = { kind: kind, hostId: hostId, organizerId: hostId, players: players.slice(),
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
     seed: seed, finished: false, startedAt: Date.now(), leftIds: {} };
   document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
@@ -18000,8 +18018,8 @@ function refreshPauseLabels() {
   updateOrganizerControls();
   $('pauseSfx').textContent = '🔊 音效 ' + (sfxOn ? '開' : '關');
   $('pauseEnd').textContent = canEndWholeGame()
-    ? '🏠 結束遊戲（全房間回大廳）'
-    : '🏠 離開本局回大廳（只影響自己）';
+    ? '🏠 結束回大廳（全員）'
+    : '🏠 回大廳（只影響自己，不結束本局）';
 }
 function setPaused(on, byId, ts) {
   if (on && !paused && game) {
@@ -18789,7 +18807,7 @@ document.addEventListener('keydown', function (e) {
    Applying player-join is idempotent, so duplicates never double-add. */
 var lastJoinSync = {};
 function gameSnapshot() {
-  var snap = { kind: game.kind, host: game.hostId, seed: game.seed, finished: !!game.finished,
+  var snap = { kind: game.kind, host: game.hostId, organizer: game.organizerId || game.hostId, seed: game.seed, finished: !!game.finished,
     paused: !!paused, pauseBy: pauseById,
     hostOnline: game.hostId === myId || peers.has(game.hostId), scores: {} };
   scoreEntries().forEach(function (e) { snap.scores[e.id] = e.score; });
@@ -18939,7 +18957,7 @@ function joinResponderId() {
   peers.forEach(function (peer, id) {
     if (!peer.display && !peer.bot && game.players.indexOf(id) >= 0) candidates.push(id);
   });
-  if (candidates.length) return candidates.sort()[0];
+  if (candidates.length) return organizerOrder(candidates)[0];
   return isDisplay ? myId : null;
 }
 function maybeSyncJoiner(id, force) {
@@ -18977,6 +18995,7 @@ function initLateJoin(msg) {
   votes.clear(); myVote = null; voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
   clearInterval(voteTick); voteTick = null;
   game = { kind: snap.kind, hostId: snap.host,
+    organizerId: snap.organizer || snap.host,
     players: (msg.players || []).slice(0, 40),
     spectators: (msg.spectators || []).slice(),
     seed: snap.seed | 0, finished: !!snap.finished, leftIds: {} };
@@ -19975,7 +19994,7 @@ function handleMessage(msg) {
 function electNewHost() {
   if (!game) return;
   if (game.finished) {
-    var finCandidates = presentPlayers().filter(function (id) { return !isBot(id); }).sort();
+    var finCandidates = organizerOrder(presentPlayers().filter(function (id) { return !isBot(id); }));
     if (!finCandidates.length) return;
     game.hostId = finCandidates[0];
     if (game.hostId === myId && !isDisplay && !$('againBtn')) {
@@ -19992,7 +20011,7 @@ function electNewHost() {
     updateScoreboard();
     return;
   }
-  var candidates = presentPlayers().filter(function (id) { return !isBot(id); }).sort();
+  var candidates = organizerOrder(presentPlayers().filter(function (id) { return !isBot(id); }));
   if (!candidates.length) return;
   game.hostId = candidates[0];
   showToast('👑 主持人離開，' + esc(playerLabel(game.hostId)) + ' 接任主持<span class="sub">遊戲繼續，不用回大廳</span>', 4200);
