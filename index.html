@@ -1367,10 +1367,10 @@
       justify-content: flex-start; }
     body.display #panel, body.display.feedOn #panel {
       width: min(920px, calc(100vw - 434px * var(--ds, 1) - 60px)); }
-    body.display #wwVoiceUnlockBtn { bottom: calc(14px * var(--ds, 1));
+    body.display #wwVoiceUnlockBtn { bottom: calc(118px * var(--ds, 1));
       font-size: calc(30px * var(--ds, 1)); padding: calc(14px * var(--ds, 1)) calc(34px * var(--ds, 1)); }
     body.display #wwVoiceSkipBtn { right: calc(184px * var(--ds, 1));
-      bottom: calc(18px * var(--ds, 1)); font-size: calc(17px * var(--ds, 1));
+      bottom: calc(122px * var(--ds, 1)); font-size: calc(17px * var(--ds, 1));
       padding: calc(10px * var(--ds, 1)) calc(18px * var(--ds, 1)); }
   }
   @media (orientation: portrait) {
@@ -4254,7 +4254,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v141 · 2026-12-18</div>
+<div id="version">v142 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5131,7 +5131,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v141'];
+    'v142'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -11964,11 +11964,12 @@ function newHeartsState() {
    deliberately says nothing; the real flip that follows speaks. */
 var HEARTS_SAY_ZH = ['', '一', '二', '三', '四', '五', '六', '七', '八',
   '九', '十', '十一', '十二', '十三'];
-/* v135: ONE shared number-voice element, kept in the DOM -- the same
-   pattern as the werewolf voice element. Before, each number had its
-   own detached Audio() and only num-1 was ever primed in a tap, so on
-   TV Bro (per-element autoplay grant + detached elements may stay
-   silent, cf. v128 music) flips saying 2..13 were refused silently. */
+/* v135: ONE shared number-voice element. Before, each number had its
+   own detached Audio() and only num-1 was ever primed in a tap, so
+   flips saying 2..13 were refused silently. v142: keep it OFF-DOM --
+   an in-DOM media element makes TV Bro pop its native website-player
+   overlay (progress bar over the game); the shared element + tap
+   priming is what authorizes playback, not DOM presence. */
 var heartsNumElShared = null;
 var heartsVoiceUnlocked = false; /* the shared element actually played here */
 var heartsSayToken = 0; /* stale play() rejections must not un-unlock */
@@ -11977,9 +11978,9 @@ function heartsNumEl() {
     var a = new Audio();
     a.preload = 'auto';
     a.setAttribute('playsinline', '');
-    a.style.display = 'none';
-    if (document.body) document.body.appendChild(a);
-    heartsNumElShared = a;
+    a.controls = false; a.removeAttribute('controls');
+    try { a.disableRemotePlayback = true; } catch (e) {}
+    heartsNumElShared = a; /* off-DOM: no TV Bro player overlay */
   }
   return heartsNumElShared;
 }
@@ -13120,7 +13121,10 @@ var WW_AUDIO = {
 };
 var wwAudioEl = null;
 function wwSharedAudio() {
-  if (!wwAudioEl) { wwAudioEl = new Audio(); wwAudioEl.preload = 'auto'; }
+  if (!wwAudioEl) { wwAudioEl = new Audio(); wwAudioEl.preload = 'auto';
+    wwAudioEl.setAttribute('playsinline', ''); wwAudioEl.controls = false;
+    wwAudioEl.removeAttribute('controls');
+    try { wwAudioEl.disableRemotePlayback = true; } catch (e) {} } /* off-DOM */
   return wwAudioEl;
 }
 try {
@@ -17286,13 +17290,20 @@ function musicEnsureAudio() {
   musicAudio = new Audio();
   musicAudio.preload = 'auto';
   musicAudio.volume = 0.68;
-  /* v128 TV Bro / Android TV WebView: a detached Audio() may never
-     become audible there. Keep the element in the DOM (hidden). */
+  /* v142: OFF-DOM. v128 put it in the DOM (hidden) fearing detached
+     elements stay silent on TV Bro, but an in-DOM playing media
+     element makes TV Bro show its native website-player overlay
+     (title + progress bar, screenshot 00:25/02:56 = Nostalgia)
+     over the game. Playback starts inside a tap on this same shared
+     element, which is the authorization that matters. */
   musicAudio.setAttribute('playsinline', '');
-  musicAudio.style.display = 'none';
-  if (document.body) document.body.appendChild(musicAudio);
+  musicAudio.controls = false; musicAudio.removeAttribute('controls');
+  try { musicAudio.disableRemotePlayback = true; } catch (e) {}
   musicAudio.addEventListener('playing', function () {
     musicErrorStreak = 0; musicCircuitOpen = false; musicBlocked = false;
+    if (isDisplay && !wwVoiceEverUnlocked && typeof wwSilentUnlock === 'function') {
+      wwSilentUnlock(); heartsPrimeSpeech();
+    }
     ytState = 1; ytSyncStatusUI(); broadcastYtState();
   });
   musicAudio.addEventListener('waiting', function () {
@@ -17457,11 +17468,16 @@ function firstInteractionFullscreen(ev) {
   if (game && game.kind === 'werewolf' && wwVoiceMode === 'display' && !wwVoiceUnlocked) {
     wwUnlockVoice(true); /* speak synchronously in this tap (iPad) */
   } else if (!musicTap) {
-    /* v128: TV Bro may grant only the first play() in a gesture.
-       On a music tap, music must be that first/only play; voice and
-       hearts priming wait for any other tap. */
     wwSilentUnlock(); /* v63: one tap in the lobby authorizes voice */
     heartsPrimeSpeech(); /* v107: same tap authorizes hearts numbers */
+  }
+  /* v142: music taps prime voice too, AFTER the music handler runs
+     (this capture listener fires first, so defer a tick): v128 skipped
+     priming on music taps, so lobby music tap -> werewolf still asked
+     to tap '開啟狼人殺語音' at the bottom. Music play() goes first,
+     then the silent voice/hearts prime in the same activation. */
+  if (musicTap && isDisplay && !wwVoiceEverUnlocked) {
+    setTimeout(function () { wwSilentUnlock(); heartsPrimeSpeech(); }, 60);
   }
   if (ytWwAutoPaused) ytWwHint(); /* tap = voice authorization, not music */
   /* v81: a tap on the music hint is ONE action handled by its click
