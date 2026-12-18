@@ -2989,7 +2989,7 @@
     text-shadow: 0 0 20px rgba(0,209,255,.55); }
   .heartsCenterSub { font-size: 12px; font-weight: 800; color: rgba(208,224,255,.9); line-height: 1.5; }
   .heartsCardSlot { position: relative; display: flex; justify-content: center; perspective: 900px; }
-  .hCardWrap { position: relative; width: 118px; height: 165px; }
+  .hCardWrap { --hcw: 118px; position: relative; width: var(--hcw); height: calc(var(--hcw) * 1.4); }
   .hCardWrap.stack2::before, .hCardWrap.stack3::before, .hCardWrap.stack3::after {
     content: ''; position: absolute; inset: 0; border-radius: 14px;
     background: linear-gradient(160deg, #fffdf6, #e8e2d2);
@@ -3010,21 +3010,24 @@
   .hCardEmpty { display: flex; align-items: center; justify-content: center; text-align: center;
     color: rgba(208,224,255,.85); font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1.6;
     background: rgba(16,20,54,.55); border: 2px dashed rgba(150,170,255,.5); box-shadow: none; }
-  .hCorner { position: absolute; width: 30px; text-align: center; line-height: .92; font-weight: 900; }
-  .hCorner .hRank { display: block; font-size: 23px; letter-spacing: -.02em; }
-  .hCorner .hSuit { display: block; font-size: 19px; }
-  .hCorner.tl { top: 7px; left: 6px; }
-  .hCorner.br { bottom: 7px; right: 6px; transform: rotate(180deg); }
-  .hPips { position: absolute; inset: 16px 26px; }
-  .hPip { position: absolute; transform: translate(-50%, -50%); font-size: 27px; line-height: 1; }
+  /* v135: corner/pip/face sizes all derive from --hcw (the card width).
+     Fixed px insets + font did not shrink with the landscape projector
+     card (132px), so the pip columns collapsed into each other on TV. */
+  .hCorner { position: absolute; width: calc(var(--hcw, 118px) * .26); text-align: center; line-height: .92; font-weight: 900; }
+  .hCorner .hRank { display: block; font-size: calc(var(--hcw, 118px) * .195); letter-spacing: -.02em; }
+  .hCorner .hSuit { display: block; font-size: calc(var(--hcw, 118px) * .155); }
+  .hCorner.tl { top: calc(var(--hcw, 118px) * .055); left: calc(var(--hcw, 118px) * .045); }
+  .hCorner.br { bottom: calc(var(--hcw, 118px) * .055); right: calc(var(--hcw, 118px) * .045); transform: rotate(180deg); }
+  .hPips { position: absolute; inset: calc(var(--hcw, 118px) * .07) calc(var(--hcw, 118px) * .14); }
+  .hPip { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--hcw, 118px) * .185); line-height: 1; }
   .hPip.flip { transform: translate(-50%, -50%) rotate(180deg); }
-  .hPip.ace { font-size: 68px; }
-  .hFaceArt { position: absolute; inset: 24px 30px; border: 2px solid currentColor; border-radius: 10px;
+  .hPip.ace { font-size: calc(var(--hcw, 118px) * .56); }
+  .hFaceArt { position: absolute; inset: calc(var(--hcw, 118px) * .17) calc(var(--hcw, 118px) * .25); border: 2px solid currentColor; border-radius: 10px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     background: linear-gradient(170deg, rgba(255,215,106,.20), rgba(255,110,199,.10) 55%, rgba(0,209,255,.12)); }
-  .hFaceArt .hFaceLetter { font-size: 62px; line-height: 1; font-weight: 900; }
-  .hFaceArt .hFaceSuit { font-size: 34px; line-height: 1; }
-  .hFaceArt .hFaceCrown { font-size: 20px; line-height: 1; }
+  .hFaceArt .hFaceLetter { font-size: calc(var(--hcw, 118px) * .5); line-height: 1; font-weight: 900; }
+  .hFaceArt .hFaceSuit { font-size: calc(var(--hcw, 118px) * .27); line-height: 1; }
+  .hFaceArt .hFaceCrown { font-size: calc(var(--hcw, 118px) * .16); line-height: 1; }
   .hCardBack { position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
     background:
       repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, transparent 6px 12px),
@@ -3068,6 +3071,14 @@
   body.manyPlayers #panel .pBtn.heartsFlip { min-height: 64px; font-size: 17px; }
   body.manyPlayers #panel .pBtn.heartsSlap { min-height: 72px; font-size: 24px; }
   body.display .heartsActions { display: none; }
+  /* v135: the unlock-voice button lives in its own row -- it was inside
+     .heartsActions, which the projector hides, so it never appeared */
+  .heartsVoiceRow { display: flex; justify-content: center; max-width: 640px; margin: 0 auto 8px; }
+  #panel .pBtn.heartsVoiceBtn { min-height: 60px; font-size: 19px; font-weight: 900;
+    padding: 12px 26px; pointer-events: auto; }
+  body.display .heartsVoiceRow { max-width: 820px; }
+  body.display #panel .pBtn.heartsVoiceBtn { min-height: calc(64px * var(--ds, 1));
+    font-size: calc(22px * var(--ds, 1)); }
   .heartsList { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
     gap: 5px; max-width: 640px; margin: 0 auto 8px; text-align: left; }
   .heartsChip { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0;
@@ -3121,19 +3132,8 @@
   .hCollectFly i:nth-child(1) { transform: translate(7px, 6px) rotate(4deg); }
   .hCollectFly i:nth-child(2) { transform: translate(-6px, 5px) rotate(-4deg); }
   body.display .heartsStage { grid-template-columns: 150px 1fr 150px; min-height: 252px; max-width: 760px; }
-  body.display .hCardWrap { width: 168px; height: 235px; }
+  body.display .hCardWrap { --hcw: 168px; }
   body.display .hCard { border-radius: 18px; }
-  body.display .hCorner { width: 42px; }
-  body.display .hCorner .hRank { font-size: 33px; }
-  body.display .hCorner .hSuit { font-size: 27px; }
-  body.display .hCorner.tl { top: 10px; left: 9px; }
-  body.display .hCorner.br { bottom: 10px; right: 9px; }
-  body.display .hPips { inset: 24px 38px; }
-  body.display .hPip { font-size: 39px; }
-  body.display .hPip.ace { font-size: 98px; }
-  body.display .hFaceArt { inset: 34px 42px; }
-  body.display .hFaceArt .hFaceLetter { font-size: 90px; }
-  body.display .hFaceArt .hFaceSuit { font-size: 50px; }
   body.display .heartsSayNum { font-size: 88px; }
   body.display .heartsSayLabel, body.display .heartsCenterLabel { font-size: 17px; }
   body.display .heartsSayNext, body.display .heartsCenterSub { font-size: 17px; }
@@ -3161,14 +3161,11 @@
   body.display .heartsList { grid-template-columns: repeat(7, 1fr); }
   @media (orientation: landscape) {
     body.display .heartsStage { min-height: calc(196px * var(--ds, 1)); }
-    body.display .hCardWrap { width: calc(132px * var(--ds, 1)); height: calc(185px * var(--ds, 1)); }
+    body.display .hCardWrap { --hcw: calc(132px * var(--ds, 1)); }
     body.display .heartsSayNum { font-size: calc(72px * var(--ds, 1)); }
     body.display .heartsCenterNum { font-size: calc(48px * var(--ds, 1)); }
     body.display .heartsBanner { font-size: calc(20px * var(--ds, 1)); min-height: calc(30px * var(--ds, 1)); }
     body.display .heartsChip { font-size: calc(14px * var(--ds, 1)); padding: calc(5px * var(--ds, 1)) calc(8px * var(--ds, 1)); }
-    body.display .hPip { font-size: calc(33px * var(--ds, 1)); }
-    body.display .hPip.ace { font-size: calc(82px * var(--ds, 1)); }
-    body.display .hFaceArt .hFaceLetter { font-size: calc(76px * var(--ds, 1)); }
   }
   /* v102: projector music bar is a real toggle control */
   body.display #ytBar.show { pointer-events: auto; cursor: pointer; z-index: 58; }
@@ -3972,6 +3969,26 @@
     .relayChain { display: none; }
     #quizWho { max-height: 3.4em; overflow: hidden; }
   }
+
+  /* v135: projector panel bottom cut-off (nearly every game). The
+     display panel is pointer-events:none and cannot scroll, so any
+     content taller than its max-height was sliced -- the lobby button
+     showed as a sliver under the player chips. Two global fixes:
+     (1) personal-action buttons the projector can never press are
+     hidden outright on display (lobby/host close buttons, tap pads,
+     drawing tools); phones keep them all. Content buttons that ARE
+     the display (quiz options, rps picks, vote rosters) stay.
+     (2) fitDisplayPanel() scales the whole panel down to its height
+     budget instead of clipping, so necessary info always shows. */
+  body.display #panel .pClose,
+  body.display #trafficTapBtn, body.display #bombTapBtn,
+  body.display .drawTools,
+  body.display #ucConfirmVote, body.display #svConfirmVote,
+  body.display #liarBidBtn, body.display #liarOpenBtn,
+  body.display #liarRollBtn, body.display #relaySubmit,
+  body.display #rpsReadyBtn, body.display #rpsForceBtn,
+  body.display #liarReadyBtn, body.display #liarForceBtn { display: none !important; }
+  body.display #panel { overflow: visible; transform-origin: center center; }
 </style>
 </head>
 <body>
@@ -4079,7 +4096,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v134 · 2026-12-18</div>
+<div id="version">v135 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4732,8 +4749,36 @@ function confetti() {
 
 /* ================= panel ================= */
 function showPanel(html) { var p = $('panel'); p.innerHTML = html; p.scrollTop = 0;
-  document.body.classList.remove('memOpen'); $('panelWrap').classList.add('show'); }
-function hidePanel() { document.body.classList.remove('memOpen'); $('panelWrap').classList.remove('show'); }
+  document.body.classList.remove('memOpen'); $('panelWrap').classList.add('show');
+  fitDisplayPanel(); }
+function hidePanel() { document.body.classList.remove('memOpen'); $('panelWrap').classList.remove('show');
+  var p = $('panel'); if (p) { p.style.transform = ''; p.style.maxHeight = ''; } }
+/* v135: projector cannot scroll the panel, so scale it to fit its
+   height budget (the CSS max-height) instead of clipping the bottom.
+   Phones keep native size + scrolling. Runs on every panel render. */
+var fitPanelRaf = 0;
+function fitDisplayPanel() {
+  if (!isDisplay) return;
+  if (fitPanelRaf) cancelAnimationFrame(fitPanelRaf);
+  fitPanelRaf = requestAnimationFrame(function () {
+    fitPanelRaf = 0;
+    var p = $('panel'), wrap = $('panelWrap');
+    if (!p || !wrap || !wrap.classList.contains('show')) return;
+    p.style.transform = ''; p.style.maxHeight = '';
+    var budget = parseFloat(window.getComputedStyle(p).maxHeight);
+    if (!isFinite(budget) || budget <= 0) {
+      var cs = window.getComputedStyle(wrap);
+      budget = wrap.clientHeight - parseFloat(cs.paddingTop) -
+        parseFloat(cs.paddingBottom);
+    }
+    var content = p.scrollHeight;
+    if (content > budget + 2 && budget > 80) {
+      var k = Math.max(0.45, budget / content);
+      p.style.maxHeight = 'none';
+      p.style.transform = 'scale(' + k.toFixed(3) + ')';
+    }
+  });
+}
 /* Only the current host may end the whole game and pull everyone to
    the lobby. The demo/check operator IS that host (startGameBroadcast
    sets host=myId, players=bots), so they keep the whole-room label;
@@ -4928,7 +4973,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v134'];
+    'v135'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -11761,57 +11806,93 @@ function newHeartsState() {
    deliberately says nothing; the real flip that follows speaks. */
 var HEARTS_SAY_ZH = ['', '一', '二', '三', '四', '五', '六', '七', '八',
   '九', '十', '十一', '十二', '十三'];
-var heartsNumAudio = {}; /* say -> preloaded Audio element */
-var heartsVoiceUnlocked = false; /* a num file actually played here */
-function heartsNumEl(say) {
-  if (!heartsNumAudio[say]) {
-    var a = new Audio('audio/num-' + say + '.mp3');
+/* v135: ONE shared number-voice element, kept in the DOM -- the same
+   pattern as the werewolf voice element. Before, each number had its
+   own detached Audio() and only num-1 was ever primed in a tap, so on
+   TV Bro (per-element autoplay grant + detached elements may stay
+   silent, cf. v128 music) flips saying 2..13 were refused silently. */
+var heartsNumElShared = null;
+var heartsVoiceUnlocked = false; /* the shared element actually played here */
+var heartsSayToken = 0; /* stale play() rejections must not un-unlock */
+function heartsNumEl() {
+  if (!heartsNumElShared) {
+    var a = new Audio();
     a.preload = 'auto';
-    heartsNumAudio[say] = a;
+    a.setAttribute('playsinline', '');
+    a.style.display = 'none';
+    if (document.body) document.body.appendChild(a);
+    heartsNumElShared = a;
   }
-  return heartsNumAudio[say];
+  return heartsNumElShared;
 }
+var heartsNumsPreloaded = false;
 function heartsPreloadNums() {
-  try { for (var i = 1; i <= 13; i++) heartsNumEl(i).load(); } catch (e) {}
+  if (heartsNumsPreloaded) return;
+  heartsNumsPreloaded = true;
+  try {
+    for (var i = 1; i <= 13; i++) {
+      var a = new Audio('audio/num-' + i + '.mp3'); a.preload = 'auto';
+    }
+  } catch (e) {}
 }
-function heartsPlaySay(say) {
+function heartsPlaySay(say, retried) {
   say = say | 0;
   if (say < 1 || say > 13) return;
+  var token = ++heartsSayToken;
   try {
-    var a = heartsNumEl(say);
-    try { a.pause(); a.currentTime = 0; } catch (e) {}
-    a.muted = false; a.volume = 0.85; /* v130 balance: num files peak -1.5dB */
+    var a = heartsNumEl();
+    a.muted = false; a.volume = 0.9;
+    a.src = 'audio/num-' + say + '.mp3';
+    try { a.currentTime = 0; } catch (e) {}
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
+      if (token !== heartsSayToken) return;
       if (!heartsVoiceUnlocked) { heartsVoiceUnlocked = true;
         if (game && game.kind === 'hearts') showHeartsPanel(); }
-    }).catch(function () {
-      /* blocked (no tap yet on projector) or file missing: surface the
-         unlock button on the projector, TTS only as last resort */
-      heartsVoiceUnlocked = false;
-      if (isDisplay && game && game.kind === 'hearts') showHeartsPanel();
-      else if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+    }).catch(function (err) {
+      if (token !== heartsSayToken) return; /* a newer flip took over */
+      if (err && err.name === 'AbortError') return; /* src swap, not a refusal */
+      if (err && err.name === 'NotAllowedError') {
+        /* no tap yet on this device: surface the big unlock button */
+        heartsVoiceUnlocked = false;
+        if (game && game.kind === 'hearts') showHeartsPanel();
+        return;
+      }
+      /* file not ready / transient TV WebView refusal: one retry,
+         still only if this flip is the latest say */
+      if (!retried) {
+        setTimeout(function () {
+          if (token === heartsSayToken) heartsPlaySay(say, true);
+        }, 300);
+      } else if (!isDisplay && typeof wwSpeakRaw === 'function') {
+        wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+      }
     });
     else heartsVoiceUnlocked = true;
   } catch (e) {
-    if (typeof wwSpeakRaw === 'function') wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+    if (!isDisplay && typeof wwSpeakRaw === 'function') {
+      wwSpeakRaw(HEARTS_SAY_ZH[say], false, true, 1.1);
+    }
   }
 }
 function heartsPrimeSpeech() {
-  /* inside a projector tap: preload + muted-play num-1 to authorize
-     later flip announcements on this element pool */
+  /* inside a projector tap: muted-play on the SHARED element authorizes
+     every later number (src swaps keep the grant, as in werewolf) */
   heartsPreloadNums();
   if (!isDisplay || heartsVoiceUnlocked) return;
+  if (game && game.kind === 'hearts') return; /* button handles it audibly */
   try {
-    var a = heartsNumEl(1);
+    var a = heartsNumEl();
     a.muted = true; a.volume = 0;
+    a.src = 'audio/num-1.mp3';
+    var token = heartsSayToken;
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
+      if (token !== heartsSayToken) return; /* a real say took the element */
       try { a.pause(); a.currentTime = 0; } catch (e) {}
-      a.muted = false; a.volume = 0.85;
+      a.muted = false; a.volume = 0.9;
       heartsVoiceUnlocked = true;
-      if (game && game.kind === 'hearts') showHeartsPanel();
-    }).catch(function () { a.muted = false; a.volume = 0.85; });
+    }).catch(function () { a.muted = false; a.volume = 0.9; });
   } catch (e) {}
 }
 function heartsSpeakSay(ev) {
@@ -12381,15 +12462,15 @@ function heartsResumeAsHost() {
 var HEARTS_PIPS = {
   2: [[50, 16, 0], [50, 84, 1]],
   3: [[50, 16, 0], [50, 50, 0], [50, 84, 1]],
-  4: [[30, 16, 0], [70, 16, 0], [30, 84, 1], [70, 84, 1]],
-  5: [[30, 16, 0], [70, 16, 0], [50, 50, 0], [30, 84, 1], [70, 84, 1]],
-  6: [[30, 16, 0], [70, 16, 0], [30, 50, 0], [70, 50, 0], [30, 84, 1], [70, 84, 1]],
-  7: [[30, 16, 0], [70, 16, 0], [50, 33, 0], [30, 50, 0], [70, 50, 0], [30, 84, 1], [70, 84, 1]],
-  8: [[30, 16, 0], [70, 16, 0], [50, 33, 0], [30, 50, 0], [70, 50, 0], [50, 67, 1], [30, 84, 1], [70, 84, 1]],
-  9: [[30, 14, 0], [70, 14, 0], [30, 38, 0], [70, 38, 0], [50, 50, 0],
-      [30, 62, 1], [70, 62, 1], [30, 86, 1], [70, 86, 1]],
-  10: [[30, 14, 0], [70, 14, 0], [50, 26, 0], [30, 38, 0], [70, 38, 0],
-       [30, 62, 1], [70, 62, 1], [50, 74, 1], [30, 86, 1], [70, 86, 1]]
+  4: [[26, 16, 0], [74, 16, 0], [26, 84, 1], [74, 84, 1]],
+  5: [[26, 16, 0], [74, 16, 0], [50, 50, 0], [26, 84, 1], [74, 84, 1]],
+  6: [[26, 16, 0], [74, 16, 0], [26, 50, 0], [74, 50, 0], [26, 84, 1], [74, 84, 1]],
+  7: [[26, 16, 0], [74, 16, 0], [50, 33, 0], [26, 50, 0], [74, 50, 0], [26, 84, 1], [74, 84, 1]],
+  8: [[26, 16, 0], [74, 16, 0], [50, 33, 0], [26, 50, 0], [74, 50, 0], [50, 67, 1], [26, 84, 1], [74, 84, 1]],
+  9: [[26, 14, 0], [74, 14, 0], [26, 38, 0], [74, 38, 0], [50, 50, 0],
+      [26, 62, 1], [74, 62, 1], [26, 86, 1], [74, 86, 1]],
+  10: [[26, 14, 0], [74, 14, 0], [50, 26, 0], [26, 38, 0], [74, 38, 0],
+       [26, 62, 1], [74, 62, 1], [50, 74, 1], [26, 86, 1], [74, 86, 1]]
 };
 function heartsCardHtml(card, extraCls) {
   if (card == null || card < 0 || card > 51) {
@@ -12531,7 +12612,7 @@ function showHeartsPanel() {
     '有人沒拍由沒拍的人收牌（多人沒拍，依翻牌者順序第一個），拍錯立即收牌；' +
     '收牌後唸數從 1 開始。先出完牌贏，翻滿上限 ' + st.cap + ' 張以剩牌最少排名。</div>' +
     (isDisplay && !heartsVoiceUnlocked
-      ? '<div class="heartsActions"><button class="pBtn" id="heartsVoiceBtn" type="button">' +
+      ? '<div class="heartsVoiceRow"><button class="pBtn heartsVoiceBtn" id="heartsVoiceBtn" type="button">' +
         '🔊 點我開啟唸數字（會先唸「一」試聽）</button></div>' : '') +
     '<div class="heartsActions">' +
       '<button class="pBtn heartsFlip" id="heartsFlipBtn" type="button"' +
@@ -12544,9 +12625,24 @@ function showHeartsPanel() {
   showPanel(html);
   bindLobbyBtn();
   var voiceBtn = $('heartsVoiceBtn');
-  if (voiceBtn) voiceBtn.addEventListener('pointerdown', function (e) {
-    e.preventDefault(); heartsPlaySay(1); /* audible test = proof of sound */
-  });
+  if (voiceBtn) {
+    var voiceTapAt = 0;
+    var voiceTap = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      voiceTapAt = Date.now();
+      heartsPlaySay(1); /* audible test = proof of sound, unlocks the rest */
+    };
+    voiceBtn.addEventListener('pointerdown', voiceTap);
+    voiceBtn.addEventListener('click', function (e) {
+      if (Date.now() - voiceTapAt < 800) return;
+      voiceTap(e);
+    });
+    voiceBtn.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (e.repeat) return;
+      voiceTap(e);
+    });
+  }
   var flipBtn = $('heartsFlipBtn'), slapBtn = $('heartsSlapBtn');
   if (flipBtn) flipBtn.addEventListener('pointerdown', function (e) {
     e.preventDefault(); heartsFlipTap();
@@ -12625,6 +12721,7 @@ function heartsAnimateEvent() {
   fly.style.left = (cardRect.left - stageRect.left) + 'px';
   fly.style.top = (cardRect.top - stageRect.top) + 'px';
   fly.style.width = cardRect.width + 'px';
+  fly.style.setProperty('--hcw', cardRect.width + 'px'); /* v135 pip scale */
   fly.style.height = cardRect.height + 'px';
   stage.appendChild(fly);
   var inner = fly.querySelector('.hFlyInner');
@@ -19464,7 +19561,7 @@ function connectNet() {
     });
   }, 2500);
 }
-window.addEventListener('resize', function () { fitDisplayScale(); updateScoreboard(); });
+window.addEventListener('resize', function () { fitDisplayScale(); updateScoreboard(); fitDisplayPanel(); });
 window.addEventListener('orientationchange', function () {
   setTimeout(function () { fitDisplayScale(); }, 120);
 });
