@@ -4254,7 +4254,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v142 · 2026-12-18</div>
+<div id="version">v143 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4338,7 +4338,7 @@ var GAMES = [
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
   { id: 'rhythm', min: 1,   emoji: '🥁', name: '跟拍子點',     desc: '五段變化：熱身→切分→雙擊→停頓陷阱→終曲衝刺；⭐雙倍拍、✋停頓不要點，圓圈縮到金圈就點，本機判定不延遲' },
   { id: 'rhythmrelay', min: 3, emoji: '👏', name: '節奏傳遞',  desc: '一人拍 3 下，下一人聽完複誦再加 1 下，越傳越長；接住加分、拍錯 −30 分換新鏈（至少 3 人）' },
-  { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌後從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
+  { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌者重新翻牌從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -4819,9 +4819,21 @@ function feedFromMessage(msg) {
         else if (hev.kind === 'slap') hText = '✋ ' + feedName(hev.by) + ' 拍了（第 ' + hev.order + ' 個）';
         else if (hev.kind === 'collect') hText = '🫳 ' + feedName(hev.by) +
           (hev.reason === 'wrong' ? ' 拍錯' : hev.reason === 'timeout' ? ' 沒拍到' : ' 拍最慢') +
-          '，收走中央 ' + hev.n + ' 張，唸數從 1 開始';
+          '，收走中央 ' + hev.n + ' 張，由他重新翻牌唸 1';
         else if (hev.kind === 'start') hText = '♥️ 紙牌心臟病開始，輪到 ' + feedName(hev.by) + ' 先翻';
-        if (hText) feedStateOnce('hearts', hev.seq + ':' + hev.kind, hText, hev.by);
+        if (hText) {
+          /* v143: feed must not name the card/collector before the
+             shared reveal moment on phones/projector */
+          var feedWait = (hev.revealAt && (hev.kind === 'flip' || hev.kind === 'collect'))
+            ? Math.max(0, hostToLocal(hev.revealAt, msg.id) - Date.now()) : 0;
+          if (feedWait > 0) {
+            (function (txt, seq, kind, by, waitMs) {
+              setTimeout(function () {
+                feedStateOnce('hearts', seq + ':' + kind, txt, by);
+              }, waitMs);
+            })(hText, hev.seq, hev.kind, hev.by, feedWait);
+          } else feedStateOnce('hearts', hev.seq + ':' + hev.kind, hText, hev.by);
+        }
       }
       break;
     }
@@ -5131,7 +5143,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v142'];
+    'v143'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -11918,8 +11930,9 @@ function showMemEnd(msg) {
    Deal: 52 shuffled, floor(52/n) each, remainder face-down at center bottom.
    Say 1..13 cycling; rank == say -> everyone slaps (3s), slowest collects
    the whole center pile; no-slap collects (first missing in say order,
-   starting at the flipper); wrong slap collects immediately. Collector's
-   next player flips next, say restarts at 1. Empty pile (outside a pending
+   starting at the flipper); wrong slap collects immediately. The
+   collector flips next, say restarts at 1 (v143: collector+1 made the
+   previous flipper repeat 13->1 whenever the collector sat before them). Empty pile (outside a pending
    slap) wins; flip cap by player count ends by fewest remaining.
    ~18% of flips are preceded by a feint (hand shadow + card-back shake,
    0.4-0.8s) before the card is revealed; it never changes the say number
@@ -11950,7 +11963,8 @@ function newHeartsState() {
     event: null, left: {}, ended: false, scored: false, tick: null,
     hostPiles: null, hostCenter: null, pendingEnd: null, winner: null,
     endReason: null, phaseDeadlineAt: 0, turnSince: Date.now(),
-    lastAnimatedEvent: 0, lastSpokenEvent: 0, sentFlipSeq: -1, sentSlapSeq: -1 };
+    lastAnimatedEvent: 0, lastSpokenEvent: 0, sentFlipSeq: -1, sentSlapSeq: -1,
+    revealAt: 0, revealedEventSeq: 0, revealTimer: null };
   game.players.forEach(function (id) { st.counts[id] = deal.per; });
   return st;
 }
@@ -11985,12 +11999,18 @@ function heartsNumEl() {
   return heartsNumElShared;
 }
 var heartsNumsPreloaded = false;
+var heartsNumPreloadEls = []; /* retained: unretained preloaders get GC'd
+   before the file lands, so the first say of each number lagged (v143) */
 function heartsPreloadNums() {
   if (heartsNumsPreloaded) return;
   heartsNumsPreloaded = true;
   try {
     for (var i = 1; i <= 13; i++) {
-      var a = new Audio('audio/num-' + i + '.mp3'); a.preload = 'auto';
+      var a = new Audio('audio/num-' + i + '.mp3');
+      a.preload = 'auto'; a.controls = false;
+      try { a.disableRemotePlayback = true; } catch (e) {}
+      heartsNumPreloadEls.push(a); /* off-DOM, cache only */
+      if (a.load) a.load();
     }
   } catch (e) {}
 }
@@ -12062,11 +12082,67 @@ function heartsSpeakSay(ev) {
   if (!heartsState || (ev.seq | 0) <= (heartsState.lastSpokenEvent | 0)) return;
   heartsState.lastSpokenEvent = ev.seq | 0;
   if (isDisplay) { heartsPlaySay(say); return; }
-  /* no projector: flipper phone already played it in the tap; the host
-     phone covers bot flips so the room still hears every number */
+  /* v143: no projector -> the flipper's phone speaks at the shared
+     reveal moment (not in the tap, which ran ahead of the projector);
+     the host phone covers bot flips so the room hears every number */
+  if (typeof displayOnline === 'function' && displayOnline()) return;
   var byBot = ev.by && String(ev.by).indexOf('bot-') === 0;
-  if (byBot && game && game.hostId === myId &&
-      typeof displayOnline === 'function' && !displayOnline()) heartsPlaySay(say);
+  if (ev.by === myId || (byBot && game && game.hostId === myId)) heartsPlaySay(say);
+}
+/* v143 synced reveal: flip/collect events carry the host's revealAt
+   timestamp. Every device (host phone, other phones, projector) keeps
+   rendering the pre-event table until that moment (converted through
+   the v64 clock offset), then flips the card, plays the animation and
+   speaks the number together. Before, the host phone applied the flip
+   instantly while the projector waited on MQTT, so the card was out
+   on phones before the projector spoke. Slaps before revealAt are
+   ignored by the host, so nobody can slap a card not yet shown. */
+function heartsRevealDelayMs() {
+  return (typeof checkMode !== 'undefined' && checkMode) ? 220 : 500;
+}
+function heartsRevealLocalAt(ev) {
+  if (!ev || !ev.revealAt) return 0;
+  return (typeof hostToLocal === 'function')
+    ? hostToLocal(ev.revealAt, game && game.hostId) : ev.revealAt;
+}
+function heartsRevealPending() {
+  var st = heartsState, ev = st && st.event;
+  if (!ev || (ev.kind !== 'flip' && ev.kind !== 'collect') || !ev.revealAt) return false;
+  if ((st.revealedEventSeq | 0) >= (ev.seq | 0)) return false;
+  if (typeof paused !== 'undefined' && paused) return true;
+  return Date.now() < heartsRevealLocalAt(ev);
+}
+function heartsScheduleReveal(ev) {
+  var st = heartsState;
+  if (!st || !ev) return;
+  if (st.revealTimer) { clearTimeout(st.revealTimer); st.revealTimer = null; }
+  var localAt = heartsRevealLocalAt(ev);
+  var wait = localAt - Date.now();
+  if (wait <= 0) { heartsRevealEvent(ev, -wait); return; }
+  /* after() freezes with pause; compensate its check-mode scaling so
+     the reveal still lands on the host timestamp */
+  var armMs = (typeof checkMode !== 'undefined' && checkMode) ? wait / 0.35 : wait;
+  st.revealTimer = after(armMs, function () {
+    if (heartsState) heartsState.revealTimer = null;
+    heartsRevealEvent(ev, 0);
+  });
+}
+function heartsRevealEvent(ev, lateMs) {
+  var st = heartsState;
+  if (!st || !ev || !st.event || st.event.seq !== ev.seq) return;
+  if ((st.revealedEventSeq | 0) >= (ev.seq | 0)) return;
+  st.revealedEventSeq = ev.seq | 0;
+  /* arrived far past the reveal moment: show the card at once but do
+     not replay a stale number/animation out of sync with the table */
+  var stale = lateMs > 900;
+  if (stale) st.lastAnimatedEvent = Math.max(st.lastAnimatedEvent | 0, ev.seq | 0);
+  if (!st.ended && !stale) {
+    if (ev.kind === 'flip') { sfx(ev.match ? 'reveal' : 'click'); heartsSpeakSay(ev); }
+    else if (ev.kind === 'collect') sfx(ev.reason === 'wrong' ? 'wrong' : 'right');
+  } else if (ev.kind === 'flip') {
+    st.lastSpokenEvent = Math.max(st.lastSpokenEvent | 0, ev.seq | 0);
+  }
+  showHeartsPanel();
 }
 function heartsTurnId() {
   if (!heartsState || !game.players.length) return null;
@@ -12140,8 +12216,9 @@ function heartsPublicState() {
     flips: st.flips, cap: st.cap, slapOrder: st.slapOrder.slice(),
     slapParticipants: st.slapParticipants.slice(),
     slapRemainMs: st.phase === 'slap'
-      ? Math.max(0, Math.round(st.slapDeadlineAt - performance.now())) : 0,
+      ? Math.min(3000, Math.max(0, Math.round(st.slapDeadlineAt - performance.now()))) : 0,
     event: st.event ? Object.assign({}, st.event) : null,
+    revealAt: st.revealAt || 0,
     leftIds: Object.keys(st.left || {}), ended: !!st.ended,
     winner: st.winner, endReason: st.endReason };
 }
@@ -12162,7 +12239,11 @@ function heartsSanitizeEvent(ev) {
     say: clamp(ev.say | 0, 0, 13), match: !!ev.match,
     n: clamp(ev.n | 0, 0, 52), order: clamp(ev.order | 0, 0, 40),
     reason: ['slowest', 'timeout', 'wrong', 'empty', 'cap'].indexOf(ev.reason) >= 0 ? ev.reason : null,
-    feintMs: clamp(ev.feintMs | 0, 0, 1200) };
+    feintMs: clamp(ev.feintMs | 0, 0, 1200),
+    revealAt: (typeof ev.revealAt === 'number' && ev.revealAt > 0) ? ev.revealAt : 0,
+    prevCenter: clamp(ev.prevCenter | 0, 0, 52),
+    prevTopCard: (typeof ev.prevTopCard === 'number' && ev.prevTopCard >= 0 &&
+      ev.prevTopCard <= 51) ? ev.prevTopCard | 0 : null };
 }
 function applyHeartsState(msg, opts) {
   if (!game || game.kind !== 'hearts') return;
@@ -12197,18 +12278,22 @@ function applyHeartsState(msg, opts) {
       st.slapDeadlineAt = performance.now() + clamp(msg.slapRemainMs || 0, 0, 3000);
     }
   } else st.slapDeadlineAt = 0;
+  st.revealAt = (typeof msg.revealAt === 'number' && msg.revealAt > 0) ? msg.revealAt : 0;
   var ev = heartsSanitizeEvent(msg.event);
   if (ev && ev.seq >= (st.event ? st.event.seq : 0)) {
     var isNewEvent = !st.event || ev.seq > st.event.seq;
     st.event = ev;
     st.eventSeq = Math.max(st.eventSeq | 0, ev.seq);
     if (isNewEvent && opts && opts.snapshot) {
-      /* late join / refresh: never replay the snapshot's flip number */
+      /* late join / refresh: never replay the snapshot's flip number
+         or its collect/flip animation (v143: snapshot collect events
+         re-flew the pile on every refresh/spectator join) */
       st.lastSpokenEvent = Math.max(st.lastSpokenEvent | 0, ev.seq | 0);
+      st.lastAnimatedEvent = Math.max(st.lastAnimatedEvent | 0, ev.seq | 0);
+      st.revealedEventSeq = Math.max(st.revealedEventSeq | 0, ev.seq | 0);
     } else if (isNewEvent && !st.ended) {
-      if (ev.kind === 'flip') { sfx(ev.match ? 'reveal' : 'click'); heartsSpeakSay(ev); }
+      if (ev.kind === 'flip' || ev.kind === 'collect') heartsScheduleReveal(ev);
       else if (ev.kind === 'slap') sfx('click');
-      else if (ev.kind === 'collect') sfx(ev.reason === 'wrong' ? 'wrong' : 'right');
       else if (ev.kind === 'feint') sfx('count');
     }
   }
@@ -12270,6 +12355,7 @@ function processHeartsFlip(by, turnSeq) {
   if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
   var st = heartsState;
   if (st.phase !== 'play' || by !== heartsTurnId()) return;
+  if (st.revealAt && Date.now() < st.revealAt) return; /* v143: previous card not shown yet */
   if ((turnSeq | 0) !== (st.turnSeq | 0)) return; /* stale / duplicate request */
   if (!isGamePlayer(by) || st.left[by] || (st.counts[by] || 0) <= 0) return;
   if (!st.hostPiles) heartsRebuildHostPiles();
@@ -12297,6 +12383,7 @@ function hostHeartsFlipNow(by) {
   if (!st.hostPiles) heartsRebuildHostPiles();
   var pile = st.hostPiles[by] || [];
   if (!pile.length) { heartsAdvanceTurnToPlayable(1); broadcastHeartsState(); return; }
+  var prevTopCard = st.topCard, prevCenter = st.hostCenter.length;
   var card = pile.shift();
   st.hostCenter.push(card);
   st.flips++;
@@ -12307,7 +12394,10 @@ function hostHeartsFlipNow(by) {
   st.turnSeq++;
   heartsSyncCountsFromHost();
   var match = heartsRank(card) === st.lastSay;
-  heartsEvent('flip', by, { card: card, say: st.lastSay, match: match });
+  var revealDelay = heartsRevealDelayMs();
+  st.revealAt = Date.now() + revealDelay;
+  heartsEvent('flip', by, { card: card, say: st.lastSay, match: match,
+    revealAt: st.revealAt, prevCenter: prevCenter, prevTopCard: prevTopCard });
   if (match) {
     st.phase = 'slap';
     st.slapOrder = [];
@@ -12317,11 +12407,13 @@ function hostHeartsFlipNow(by) {
     });
     if (!st.slapParticipants.length) st.slapParticipants = game.players.slice();
     var slapMs = (typeof checkMode !== 'undefined' && checkMode) ? 1050 : 3000;
-    st.slapDeadlineAt = performance.now() + slapMs;
-    st.phaseDeadlineAt = Date.now() + slapMs;
+    /* v143: the 3s slap window starts at the shared reveal moment,
+       not when the host created the flip */
+    st.slapDeadlineAt = performance.now() + revealDelay + slapMs;
+    st.phaseDeadlineAt = st.revealAt + slapMs;
     var topSeqAt = st.topSeq;
     broadcastHeartsState();
-    after(3000, function () {
+    after(revealDelay + slapMs + 80, function () {
       if (!game || game.kind !== 'hearts' || game.hostId !== myId || !heartsState || heartsState.ended) return;
       if (heartsState.phase !== 'slap' || heartsState.topSeq !== topSeqAt) return;
       hostResolveHeartsSlap('timeout');
@@ -12356,6 +12448,7 @@ function processHeartsSlap(by, topSeq) {
   var st = heartsState;
   if (!isGamePlayer(by) || st.left[by]) return; /* spectators/display cannot slap */
   if ((topSeq | 0) !== (st.topSeq | 0)) return; /* stale slap for an old top card */
+  if (st.revealAt && Date.now() < st.revealAt) return; /* v143: card not shown yet */
   if (st.phase === 'slap') {
     if (st.slapParticipants.indexOf(by) < 0) return;
     if (st.slapOrder.indexOf(by) >= 0) return;
@@ -12402,7 +12495,7 @@ function hostResolveHeartsSlap(reason) {
 }
 function hostCollectHearts(collector, reason) {
   var st = heartsState;
-  if (!st || st.ended) return;
+  if (!st || st.ended || st.phase === 'collect' || st.phase === 'done') return;
   if (!st.hostPiles) heartsRebuildHostPiles();
   var taken = st.hostCenter.slice();
   if (!taken.length) return;
@@ -12414,17 +12507,23 @@ function hostCollectHearts(collector, reason) {
   st.sayNext = 1;
   st.topSeq++; /* invalidate slaps aimed at the collected pile */
   st.turnSeq++;
-  st.turnIdx = (game.players.indexOf(collector) + 1) % game.players.length;
-  heartsEvent('collect', collector, { n: taken.length, reason: reason, card: top, say: st.lastSay });
+  /* v143: the collector flips next and restarts at 1. Collector+1
+     made the flipper repeat (13 then 1) whenever the collector was
+     the player seated before the flipper. */
+  st.turnIdx = Math.max(0, game.players.indexOf(collector));
+  st.revealAt = Date.now() + ((typeof checkMode !== 'undefined' && checkMode) ? 150 : 350);
+  heartsEvent('collect', collector, { n: taken.length, reason: reason, card: top,
+    say: st.lastSay, revealAt: st.revealAt, prevCenter: taken.length, prevTopCard: top });
   var zero = game.players.filter(function (id) {
     return (st.counts[id] || 0) <= 0 && id !== collector;
   });
   if (zero.length) st.pendingEnd = { winner: zero[0], reason: 'empty' };
   else if (st.flips >= st.cap) st.pendingEnd = { winner: heartsRanked()[0], reason: 'cap' };
   else st.pendingEnd = null;
-  st.phaseDeadlineAt = Date.now() + 900;
+  var collectMs = (typeof checkMode !== 'undefined' && checkMode) ? 800 : 1250;
+  st.phaseDeadlineAt = Date.now() + collectMs;
   broadcastHeartsState();
-  after(900, function () { hostAdvanceAfterCollect(); });
+  after(collectMs, function () { hostAdvanceAfterCollect(); });
 }
 function hostAdvanceAfterCollect() {
   var st = heartsState;
@@ -12660,6 +12759,11 @@ function heartsCardHtml(card, extraCls) {
 }
 function heartsBannerText() {
   var st = heartsState, ev = st.event;
+  if (heartsRevealPending() && ev) {
+    return ev.kind === 'flip'
+      ? '🂠 ' + esc(playerLabel(ev.by)) + ' 翻牌，唸 ' + ev.say + '…'
+      : '🫳 收牌中…';
+  }
   if (st.phase === 'wait') return '🂠 洗牌發牌中…';
   if (st.phase === 'slap') {
     return '💥 相同！' + heartsCardLabel(st.topCard) + ' ＝ 本張唸 ' + st.lastSay +
@@ -12669,7 +12773,7 @@ function heartsBannerText() {
   if (st.phase === 'collect' && ev && ev.kind === 'collect') {
     var why = ev.reason === 'wrong' ? '拍錯了' : ev.reason === 'timeout' ? '沒拍到' : '拍最慢';
     return '🫳 ' + esc(playerLabel(ev.by)) + ' ' + why + '，收走中央 ' + ev.n +
-      ' 張！唸數從 1 開始，下一張唸 1';
+      ' 張（現在 ' + (st.counts[ev.by] || 0) + ' 張）！由他重新翻牌，唸 1';
   }
   if (st.phase === 'done') {
     return st.pendingEnd && st.pendingEnd.reason === 'empty'
@@ -12683,28 +12787,34 @@ function heartsBannerText() {
   }
   if (ev && ev.kind === 'collect') {
     return '🫳 ' + esc(playerLabel(ev.by)) + ' 收走中央 ' + ev.n +
-      ' 張，唸數從 1 開始，下一張唸 1，輪到 ' + esc(playerLabel(heartsTurnId()));
+      ' 張（現在 ' + (st.counts[ev.by] || 0) + ' 張），由他重新翻牌，唸 1';
   }
   return '輪到 ' + esc(playerLabel(heartsTurnId())) + ' 翻牌，下一張唸 ' + st.sayNext;
 }
 function showHeartsPanel() {
   var st = heartsState;
   if (!st || st.ended) return;
-  var turnId = heartsTurnId();
-  var myTurn = st.phase === 'play' && turnId === myId && !isDisplay && !amSpectator();
+  var pendingReveal = heartsRevealPending();
+  var turnId = pendingReveal && st.event ? st.event.by : heartsTurnId();
+  var myTurn = !pendingReveal && st.phase === 'play' && turnId === myId &&
+    !isDisplay && !amSpectator();
   var iAmPlayer = !isDisplay && !amSpectator() && isGamePlayer(myId);
-  var match = st.phase === 'slap';
+  var match = st.phase === 'slap' && !pendingReveal;
   var alreadySlapped = st.slapOrder.indexOf(myId) >= 0;
-  var canSlap = iAmPlayer && !paused && st.centerCount > 0 &&
+  var canSlap = iAmPlayer && !paused && !pendingReveal && st.centerCount > 0 &&
     (st.phase === 'play' || st.phase === 'feint' || (match && !alreadySlapped));
   var status;
-  if (st.phase === 'wait') status = '♥️ 52 張均分，餘牌放中央底；輪流翻牌唸 1→13，牌面＝本張唸數就 3 秒搶拍，' +
+  if (pendingReveal && st.event && st.event.kind === 'flip') {
+    status = '🂠 <b>' + esc(playerLabel(st.event.by)) + '</b> 翻牌，這張唸 <b>' +
+      st.event.say + '</b>，看清楚再拍';
+  } else if (pendingReveal) status = '🫳 收牌中…';
+  else if (st.phase === 'wait') status = '♥️ 52 張均分，餘牌放中央底；輪流翻牌唸 1→13，牌面＝本張唸數就 3 秒搶拍，' +
     '拍最慢/沒拍/拍錯收中央牌，收牌後從 1 開始；先出完贏，翻滿上限 ' + st.cap + ' 張剩牌最少贏';
   else if (match) status = alreadySlapped ? '✋ 你拍了！等其他人…全拍了拍最慢收牌，3 秒到沒拍的人收牌'
     : (iAmPlayer ? '💥 快按「拍！」3 秒內沒拍收牌，全拍了拍最慢收牌'
       : '💥 全員搶拍中：沒拍的人收牌，全拍了拍最慢收牌');
-  else if (st.phase === 'collect') status = '🫳 收牌後唸數從 1 開始，下一張由 <b>' +
-    esc(playerLabel(turnId)) + '</b> 翻，唸 1';
+  else if (st.phase === 'collect') status = '🫳 收牌者 <b>' +
+    esc(playerLabel(turnId)) + '</b> 重新翻牌，唸 1';
   else if (st.phase === 'feint') status = '🂠 要翻了，這張唸 <b>' + st.sayNext + '</b>，看清楚再拍';
   else if (st.phase === 'done') status = '🏁 結算中…翻牌上限 ' + st.cap + ' 張，剩牌最少贏';
   else if (myTurn) status = '👉 輪到你翻下一張，唸 <b>' + st.sayNext + '</b>，按翻牌';
@@ -12718,19 +12828,28 @@ function showHeartsPanel() {
     var order = st.slapOrder.indexOf(id);
     var cls = 'heartsChip' +
       (id === turnId && st.phase !== 'slap' && st.phase !== 'done' ? ' turn' : '') +
-      (ev && ev.kind === 'collect' && ev.by === id && st.phase === 'collect' ? ' collector' : '') +
+      (!pendingReveal && ev && ev.kind === 'collect' && ev.by === id &&
+        st.phase === 'collect' ? ' collector' : '') +
       (order >= 0 ? ' slapped' : '') +
       (st.phase === 'feint' && ev && ev.by === id ? ' feinting' : '');
+    var shownCount = st.counts[id] || 0;
+    if (pendingReveal && ev && ev.by === id) {
+      /* render the pre-event table until the shared reveal moment */
+      shownCount += ev.kind === 'flip' ? 1 : -(ev.n || 0);
+      if (shownCount < 0) shownCount = 0;
+    }
     return '<div class="' + cls + '" data-hplayer="' + esc(id) + '">' +
       (order >= 0 ? '<span class="hSlapOrder">' + (order + 1) + '</span>' : '') +
       dotHtml(id) + '<span class="hChipName">' + esc(playerLabel(id)) + '</span>' +
-      '<span class="hChipCount">🂠' + (st.counts[id] || 0) + '</span></div>';
+      '<span class="hChipCount">🂠' + shownCount + '</span></div>';
   }).join('');
   /* v106: big number is always THIS card's say (so it can be compared
      with the center card); small line is the NEXT card's say. During
      slap/collect the next card restarts at 1 after the collect. */
   var sayLabel, sayShown, sayNextText;
-  if (st.phase === 'wait') { sayLabel = '第一張唸'; sayShown = 1; sayNextText = '下一張唸 2'; }
+  if (pendingReveal && ev && ev.kind === 'flip') { sayLabel = '本張唸';
+    sayShown = ev.say; sayNextText = '看清楚再拍'; }
+  else if (st.phase === 'wait') { sayLabel = '第一張唸'; sayShown = 1; sayNextText = '下一張唸 2'; }
   else if (st.phase === 'feint') { sayLabel = '這張唸'; sayShown = st.sayNext;
     sayNextText = '下一張唸 ' + ((st.sayNext % 13) + 1); }
   else if (st.phase === 'slap' || st.phase === 'collect') { sayLabel = '本張唸';
@@ -12744,7 +12863,10 @@ function showHeartsPanel() {
   var turnFocus = st.phase === 'wait' || st.phase === 'play' ||
     st.phase === 'feint' || st.phase === 'collect';
   var turnBig, turnBigCls = 'heartsTurnBig';
-  if (match) { turnBig = '💥 全員搶拍！'; turnBigCls += ' slapAll'; }
+  if (pendingReveal && ev && ev.kind === 'flip') {
+    turnBig = '🂠 ' + esc(playerLabel(ev.by)) + ' 翻牌中…';
+  } else if (pendingReveal) turnBig = '🫳 收牌中…';
+  else if (match) { turnBig = '💥 全員搶拍！'; turnBigCls += ' slapAll'; }
   else if (st.phase === 'done') turnBig = '🏁 結算中…';
   else if (myTurn) { turnBig = '👉 輪到你翻牌！'; turnBigCls += ' mine'; }
   else {
@@ -12752,6 +12874,10 @@ function showHeartsPanel() {
       esc(playerLabel(turnId)) + ' 翻牌' + '';
     if (turnId === myId && iAmPlayer) turnBigCls += ' mine';
   }
+  var shownTopCard = pendingReveal && ev ? ev.prevTopCard : st.topCard;
+  var shownCenter = pendingReveal && ev ? (ev.prevCenter || 0) : st.centerCount;
+  var shownFlips = pendingReveal && ev && ev.kind === 'flip'
+    ? Math.max(0, st.flips - 1) : st.flips;
   var html = '<div class="pTitle">♥️ 紙牌心臟病 · ' + game.players.length + ' 人</div>' +
     '<div class="' + turnBigCls + '" id="heartsTurnBig">' + turnBig + '</div>' +
     '<div class="pSub" id="heartsStatus">' + status + '</div>' +
@@ -12761,15 +12887,15 @@ function showHeartsPanel() {
         '<div class="heartsSayNum">' + sayShown + '</div>' +
         '<div class="heartsSayNext">' + sayNextText + '</div></div>' +
       '<div class="heartsCardSlot"><div class="hCardWrap' + stackCls + '" id="heartsCardWrap">' +
-        heartsCardHtml(st.topCard, match ? ' matchGlow' : '') + '</div>' + feintHtml + '</div>' +
+        heartsCardHtml(shownTopCard, match ? ' matchGlow' : '') + '</div>' + feintHtml + '</div>' +
       '<div class="heartsCenterInfo"><div class="heartsCenterLabel">中央牌堆</div>' +
-        '<div class="heartsCenterNum">' + st.centerCount + '</div>' +
-        '<div class="heartsCenterSub">張<br>已翻 ' + st.flips + ' / 上限 ' + st.cap + ' 張</div></div>' +
+        '<div class="heartsCenterNum">' + shownCenter + '</div>' +
+        '<div class="heartsCenterSub">張<br>已翻 ' + shownFlips + ' / 上限 ' + st.cap + ' 張</div></div>' +
     '</div>' +
     '<div class="heartsBanner' + (match ? ' match' : '') + '">' + heartsBannerText() + '</div>' +
     '<div class="heartsRules">規則：牌面點數＝本張唸數就搶拍（3 秒）；全拍了拍最慢收牌，' +
     '有人沒拍由沒拍的人收牌（多人沒拍，依翻牌者順序第一個），拍錯立即收牌；' +
-    '收牌後唸數從 1 開始。先出完牌贏，翻滿上限 ' + st.cap + ' 張以剩牌最少排名。</div>' +
+    '收牌者重新翻牌，唸數從 1 開始。先出完牌贏，翻滿上限 ' + st.cap + ' 張以剩牌最少排名。</div>' +
     (isDisplay && !heartsVoiceUnlocked
       ? '<div class="heartsVoiceRow"><button class="pBtn heartsVoiceBtn" id="heartsVoiceBtn" type="button">' +
         '🔊 點我開啟唸數字（會先唸「一」試聽）</button></div>' : '') +
@@ -12822,8 +12948,8 @@ function heartsFlipTap() {
         heartsState.turnSeq === sentSeq) heartsState.sentFlipSeq = -1;
   }, 1400); /* lost request: allow tapping again */
   sfx('click');
-  /* v116: no projector -> this phone speaks the number in the tap */
-  if (typeof displayOnline !== 'function' || !displayOnline()) heartsPlaySay(st.sayNext);
+  /* v143: number is spoken at the shared reveal moment on every
+     device (heartsSpeakSay), not in this tap ahead of the projector */
   if (game.hostId === myId) processHeartsFlip(myId, st.turnSeq);
   else broadcast({ type: 'hearts-flip', seq: st.turnSeq });
 }
@@ -12856,6 +12982,10 @@ function heartsAnimateEvent() {
   var ev = st.event;
   if (ev.seq <= (st.lastAnimatedEvent || 0)) return;
   if (ev.kind !== 'flip' && ev.kind !== 'collect') { st.lastAnimatedEvent = ev.seq; return; }
+  if (heartsRevealPending()) return; /* v143: fly at the reveal moment */
+  if (ev.revealAt && Date.now() - heartsRevealLocalAt(ev) > 900) {
+    st.lastAnimatedEvent = ev.seq; return; /* stale: do not re-fly */
+  }
   st.lastAnimatedEvent = ev.seq;
   if (heartsReducedMotion() || typeof document === 'undefined') return;
   var stage = $('heartsStage'), wrap = $('heartsCardWrap');
@@ -16518,7 +16648,8 @@ function botActTick() {
       }
     } else if (kind === 'hearts' && heartsState && !heartsState.ended) {
       var hSt = heartsState;
-      if (hSt.phase === 'play' && heartsTurnId() === id) {
+      if (hSt.phase === 'play' && !(hSt.revealAt && Date.now() < hSt.revealAt) &&
+          heartsTurnId() === id) {
         var flipAtKey = keyBase + 'heartsFlipAt' + hSt.turnSeq;
         if (botMem[flipAtKey] == null) {
           botMem[flipAtKey] = Date.now() +
@@ -16530,7 +16661,8 @@ function botActTick() {
             botEvery(keyBase + 'heartsFlipRetry' + hSt.turnSeq, 800)) {
           botEmit(id, { type: 'hearts-flip', seq: hSt.turnSeq });
         }
-      } else if (hSt.phase === 'slap' && hSt.slapParticipants.indexOf(id) >= 0 &&
+      } else if (hSt.phase === 'slap' && !(hSt.revealAt && Date.now() < hSt.revealAt) &&
+          hSt.slapParticipants.indexOf(id) >= 0 &&
           hSt.slapOrder.indexOf(id) < 0) {
         var missKey = keyBase + 'heartsMiss' + hSt.topSeq;
         if (botMem[missKey] == null) {
@@ -16546,6 +16678,7 @@ function botActTick() {
           botEmit(id, { type: 'hearts-slap', seq: hSt.topSeq });
         }
       } else if ((hSt.phase === 'play' || hSt.phase === 'feint') &&
+          !(hSt.revealAt && Date.now() < hSt.revealAt) &&
           hSt.centerCount > 0 && hSt.topCard != null &&
           heartsRank(hSt.topCard) !== hSt.lastSay) {
         var wrongKey = keyBase + 'heartsWrong' + hSt.topSeq;
@@ -17843,6 +17976,10 @@ function setPaused(on, byId, ts) {
     if (typeof heartsState !== 'undefined' && heartsState && !heartsState.ended) {
       if (heartsState.slapDeadlineAt) heartsState.slapDeadlineAt += duration;
       if (heartsState.phaseDeadlineAt) heartsState.phaseDeadlineAt += duration;
+      if (heartsState.revealAt) heartsState.revealAt += duration;
+      if (heartsState.event && heartsState.event.revealAt) {
+        heartsState.event.revealAt += duration;
+      }
       if (heartsState.turnSince) heartsState.turnSince += duration;
     }
     if (typeof rhythmState !== 'undefined' && rhythmState && !rhythmState.ended) {
