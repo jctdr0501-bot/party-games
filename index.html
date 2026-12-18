@@ -4314,7 +4314,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v150 · 2026-12-19</div>
+<div id="version">v151 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4399,7 +4399,7 @@ var GAMES = [
   { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次，每翻限時 15 秒；對數依人數 8/12/18/24 對' },
   { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌者重新翻牌從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
   { id: 'truthlie', emoji: '🤥', name: '真假話', desc: '講兩件事一真一假，大家投票猜哪件假', min: 3 },
-  { id: 'charades', emoji: '🎭', name: '比手畫腳猜詞', desc: '表演者比動作不能出聲，大家四選一搶答', min: 3 },
+  { id: 'charades', emoji: '🤸', name: '比手畫腳猜詞', desc: '表演者比動作不能出聲，大家四選一搶答', min: 3 },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -4841,7 +4841,7 @@ function feedFromMessage(msg) {
     }
     case 'tl-phase': addFeed('🤥 真假話開始投票，猜哪件是假的', null, 'tlp:' + msg.round); break;
     case 'tl-result': addFeed('🤥 真假話第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'tlr:' + (msg.result ? msg.result.round : '')); break;
-    case 'ca-result': addFeed('🎭 比手畫腳第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'car:' + (msg.result ? msg.result.round : '')); break;
+    case 'ca-result': addFeed('🤸 比手畫腳第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'car:' + (msg.result ? msg.result.round : '')); break;
     case 'bomb-state': {
       feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
         '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
@@ -5220,7 +5220,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v150'];
+    'v151'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -15296,7 +15296,7 @@ function wwResumeAsHost() {
 
 
 
-/* ================= 🤥 真假話 / 🎭 比手畫腳猜詞 (v148) =================
+/* ================= 🤥 真假話 / 🤸 比手畫腳猜詞 (v148) =================
    Light party games. Secrets (which story is fake / the charades
    word) are never rendered on projector, spectator, feed or other
    players' phones before reveal. Host-authoritative scoring. */
@@ -15691,7 +15691,7 @@ function showCaPanel() {
     return;
   }
   var performer = caState.performer, mine = performer === myId;
-  var head = '<div class="pTitle">🎭 比手畫腳猜詞 · 第 ' + caState.round + ' / ' +
+  var head = '<div class="pTitle">🤸 比手畫腳猜詞 · 第 ' + caState.round + ' / ' +
     caState.totalRounds + ' 輪</div>' +
     setupLine('表演者 ' + playerLabel(performer) + ' · 類別：' + caState.cat +
       ' · 共 ' + game.players.length + ' 人') +
@@ -15703,9 +15703,9 @@ function showCaPanel() {
       '<span class="ucWordInner">' +
       '<span class="ucWordFace ucWordCover"><b>按住查看你的詞</b><small>放開就遮住 · 不要給別人看</small></span>' +
       '<span class="ucWordFace ucWordReveal"><small>你要比的詞</small>' +
-      '<b id="caWord"></b></span></span></button></div>';
+      '<b class="ucWordText" id="caWord">已遮住</b></span></span></button></div>';
   } else if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) {
-    body = '<div class="pSub">🎭 ' + esc(playerLabel(performer)) + ' 表演中，大家猜猜看！</div>' +
+    body = '<div class="pSub">🤸 ' + esc(playerLabel(performer)) + ' 表演中，大家猜猜看！</div>' +
       '<div class="pOpts">' + caState.options.map(function (w) {
         return '<button class="pBtn" type="button" disabled>' + esc(w) + '</button>';
       }).join('') + '</div>';
@@ -15729,21 +15729,55 @@ function showCaPanel() {
   });
   var card = $('caCard');
   if (card) {
+    /* v151: CSS flips on .is-held (same as uc/sv cards); the old code
+       added .held so the card never flipped and the word stayed hidden.
+       Mirror bindUcWordCard: track the active pointer, hide on release,
+       slide-off, cancel, blur; keyboard hold works too. */
     var wordEl = $('caWord');
-    var show = function (ev) {
-      ev.preventDefault();
+    var activePointer = null, keyHeld = false;
+    var show = function () {
       if (wordEl) wordEl.textContent = caState.word;
-      card.classList.add('held');
+      card.classList.add('is-held');
     };
     var hide = function () {
-      if (wordEl) wordEl.textContent = '';
-      card.classList.remove('held');
+      activePointer = null; keyHeld = false;
+      if (wordEl) wordEl.textContent = '已遮住';
+      card.classList.remove('is-held');
     };
-    card.addEventListener('pointerdown', show);
-    card.addEventListener('pointerup', hide);
-    card.addEventListener('pointerleave', hide);
-    card.addEventListener('pointercancel', hide);
+    card.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (activePointer !== null) return;
+      activePointer = ev.pointerId;
+      show();
+    });
+    card.addEventListener('pointermove', function (ev) {
+      if (activePointer === null || ev.pointerId !== activePointer) return;
+      var r = card.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right ||
+          ev.clientY < r.top || ev.clientY > r.bottom) hide();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']
+      .forEach(function (name) {
+        card.addEventListener(name, function (ev) {
+          if (activePointer !== null && ev.pointerId !== undefined &&
+              ev.pointerId !== activePointer) return;
+          hide();
+        });
+      });
+    card.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+    });
     card.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    card.addEventListener('selectstart', function (ev) { ev.preventDefault(); });
+    card.addEventListener('keydown', function (ev) {
+      if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) {
+        ev.preventDefault(); keyHeld = true; show();
+      }
+    });
+    card.addEventListener('keyup', function (ev) {
+      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); hide(); }
+    });
+    card.addEventListener('blur', hide);
   }
 }
 function caAnswer(idx) {
@@ -15811,7 +15845,7 @@ function showCaResult(result) {
   else if (!result.final && game.hostId === myId)
     action = '<div class="pRow"><button class="pBtn primary" id="caNext" type="button">▶ 下一位表演者</button></div>';
   else action = '<div class="pSub">等主持人' + (result.final ? '按再來一局，或回大廳重新投票' : '開始下一輪…') + '</div>';
-  showPanel('<div class="pTitle">🎭 比手畫腳猜詞 · 第 ' + result.round + ' / ' +
+  showPanel('<div class="pTitle">🤸 比手畫腳猜詞 · 第 ' + result.round + ' / ' +
     caState.totalRounds + ' 輪結果</div>' +
     '<div class="pBody">' + head + '</div>' +
     '<div class="revealList compactList">' + rows + '</div>' + action +
@@ -16336,10 +16370,16 @@ function botActTick() {
     } else if (kind === 'charades' && caState && caState.phase === 'perform' &&
         caState.performer !== id && caState.answers[id] == null &&
         !(caState.hostVoters && caState.hostVoters.indexOf(id) >= 0)) {
-      if (botDue(keyBase + 'ca' + caState.round, 1200 + bIdx * 500 + Math.random() * 2500)) {
+      /* v151: bots wait 8-15s+ (staggered) so a human performer has
+         time to act; correct rate lowered to ~20% (wrong picks are
+         chosen from the wrong options, not random-with-right). */
+      if (botDue(keyBase + 'ca' + caState.round,
+          checkMode ? 2000 + bIdx * 400 + Math.random() * 3000
+                    : 8000 + bIdx * 1200 + Math.random() * 7000)) {
         var rightIdx = caState.options.indexOf(caState.word);
-        var guessIdx = Math.random() < 0.4 ? rightIdx
-          : (Math.random() * caState.options.length) | 0;
+        var wrongIdxs = caState.options.map(function (w, i) { return i; })
+          .filter(function (i) { return i !== rightIdx; });
+        var guessIdx = Math.random() < 0.2 ? rightIdx : botPick(wrongIdxs);
         botEmit(id, { type: 'ca-answer', round: caState.round, idx: guessIdx });
       }
     } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
