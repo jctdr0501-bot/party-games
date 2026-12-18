@@ -4254,7 +4254,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v140 · 2026-12-18</div>
+<div id="version">v141 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5131,7 +5131,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v140'];
+    'v141'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -13506,7 +13506,7 @@ function newWwState() {
     night: 1, seq: 0, actions: {}, votes: {}, witch: { save: 1, poison: 1 },
     guardLast: null, lastDeaths: [], lastNight: null, voteResult: null, speechOrder: [], speechIdx: 0,
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
-    myTarget: undefined, myAct: null, mySaveSel: null, myPoisonSel: null, nightActions: {}, phaseStartedAt: 0,
+    myTarget: undefined, myAct: null, myVoteSel: false, mySaveSel: null, myPoisonSel: null, nightActions: {}, phaseStartedAt: 0,
     seerNote: '', seerChecks: [], seerCheckedNight: 0,
     hunterReturn: null, pendingHunter: null, announced: '', tutorialReady: {}, history: [],
     voiceWait: false, voiceSkipped: false };
@@ -13630,7 +13630,7 @@ function wwSetPhase(phase) {
   wwState.voiceWait = phase === 'voiceWait';
   wwState.seq++;
   wwState.myActed = false;
-  wwState.myTarget = undefined; wwState.myAct = null;
+  wwState.myTarget = undefined; wwState.myAct = null; wwState.myVoteSel = false;
   wwState.mySaveSel = null; wwState.myPoisonSel = null;
   if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; wwState.votes = {}; } /* v62: clear daytime votes or bots stall night 2+ */
   wwState.actions = {};
@@ -13693,7 +13693,7 @@ function applyWwState(msg, local) {
       wwState.deadlineAt > nextDeadline) nextDeadline = wwState.deadlineAt;
   wwState.deadlineAt = nextDeadline;
   if (phaseChanged) { wwState.myActed = false; wwState.myTarget = undefined;
-    wwState.myAct = null; wwState.mySaveSel = null; wwState.myPoisonSel = null;
+    wwState.myAct = null; wwState.myVoteSel = false; wwState.mySaveSel = null; wwState.myPoisonSel = null;
     wwState.phaseStartedAt = Date.now();
     if (msg.phase === 'wolf' || msg.phase === 'role') { wwState.seerNote = ''; wwState.votes = {}; } }
   showWerewolf();
@@ -14084,16 +14084,17 @@ function wwDawn() {
   wwSetPhase('dawn');
 }
 function wwResolveVote() {
-  var tally = {};
+  var tally = {}, validVotes = 0;
   Object.keys(wwState.votes).forEach(function (voter) {
     if (!wwIsAlive(voter)) return;
     var t = wwState.votes[voter];
-    if (t && wwIsAlive(t)) tally[t] = (tally[t] || 0) + 1;
+    if (t && wwIsAlive(t)) { tally[t] = (tally[t] || 0) + 1; validVotes++; }
   });
+  var abstain = wwState.alive.length - validVotes; /* locked abstain + not voted by timeout */
   var max = Math.max.apply(null, [0].concat(Object.keys(tally).map(function (k) { return tally[k]; })));
   var top = Object.keys(tally).filter(function (k) { return tally[k] === max && max > 0; });
   var elim = top.length === 1 ? top[0] : null;
-  wwState.voteResult = { tally: tally, elim: elim, tie: !elim };
+  wwState.voteResult = { tally: tally, elim: elim, tie: !elim, abstain: abstain };
   wwLog({ key: 'vote-' + wwState.night, kind: 'vote', night: wwState.night, elim: elim });
   wwState.pendingHunter = elim && wwState.roles[elim] === 'hunter' ? true : null;
   if (elim) wwKill([{ id: elim, cause: 'vote' }]);
@@ -14127,7 +14128,11 @@ function wwProcessAct(by, msg) {
       : wantPoison ? 'poison' : 'none';
   }
   if (wwState.phase === 'vote') {
-    wwState.votes[by] = target; /* v49: can change until phase ends */
+    /* v141 user rule: confirm = locked. A second vote / change
+       message from the same voter is ignored on every client
+       (host included), so seeing a tie can never flip a vote. */
+    if (wwState.votes[by] !== undefined) return;
+    wwState.votes[by] = target;
   } else {
     wwState.actions[by] = { target: target, act: act };
     if (!wwState.nightActions) wwState.nightActions = {};
@@ -14139,18 +14144,24 @@ function wwProcessAct(by, msg) {
   if (game.hostId === myId) {
     /* keep everyone's mirror fresh for host takeover, without re-render spam:
        only the acted count is public */
-    var actedMsg = { type: 'ww-acted', seq: wwState.seq,
-      count: Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length };
-    if (wwState.phase === 'vote') {
-      var liveT = wwLiveTally();
-      actedMsg.tally = liveT.tally; actedMsg.abstain = liveT.abstain;
-    }
-    broadcast(actedMsg);
+    /* v141: count only -- never tally/targets while voting */
+    broadcast({ type: 'ww-acted', seq: wwState.seq,
+      count: Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length });
   }
   var el = $('wwActed');
   if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
-  if (wwState.phase === 'vote') wwUpdateVoteTally(); /* v61: instant tally */
+  if (wwState.phase === 'vote') wwUpdateVoteProgress(); /* v141: names progress, no tally */
   if (wwState.phase === 'wolf') wwUpdateWolfPicks(); /* v63: mates' picks, wolves only */
+  if (game.hostId === myId && wwState.phase === 'vote' && !wwState.winner &&
+      Object.keys(wwState.votes).length >= wwState.alive.length) {
+    /* v141: everyone locked -> reveal now, no waiting out the clock.
+       (Night phases still run full length, v137.) */
+    var seqVoteDone = wwState.seq;
+    setTimeout(function () {
+      if (game && game.kind === 'werewolf' && wwState && wwState.seq === seqVoteDone &&
+          wwState.phase === 'vote' && game.hostId === myId && !wwState.winner) wwAdvance();
+    }, 800);
+  }
   if (game.hostId === myId && wwFastMode() && !wwState.winner) { /* v137 */
     var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
     /* v90: hunter phase early-advance must wait for the hunter's own
@@ -14194,42 +14205,21 @@ function wwUpdateWolfPicks() {
   if (isDisplay || amSpectator() || wwRoleOf(myId) !== 'wolf') return;
   el.innerHTML = wwWolfPicksInnerHtml();
 }
-/* v61: live vote tally from the votes mirror every client keeps.
-   Counts per candidate only -- who voted for whom is never shown. */
-function wwLiveTally() {
-  var tally = {}, abstain = 0;
-  Object.keys(wwState.votes || {}).forEach(function (voter) {
-    if (!wwIsAlive(voter)) return;
-    var t = wwState.votes[voter];
-    if (t && wwIsAlive(t)) tally[t] = (tally[t] || 0) + 1;
-    else abstain++;
-  });
-  return { tally: tally, abstain: abstain };
+/* v141: while voting, phones + projector show only WHO has voted
+   (progress names), never counts or targets. Tallies are revealed
+   in voteResult after everyone locked or time runs out. */
+function wwVoteProgressHtml() {
+  var voted = wwState.alive.filter(function (id) { return wwState.votes[id] !== undefined; });
+  var waiting = wwState.alive.filter(function (id) { return wwState.votes[id] === undefined; });
+  return '🗳️ 已投票 <b>' + voted.length + ' / ' + wwState.alive.length + '</b> 人' +
+    (voted.length ? '<br>✅ ' + voted.map(function (id) { return esc(playerLabel(id)); }).join('、') : '') +
+    (waiting.length ? '<br>⏳ 還沒投：' + waiting.map(function (id) { return esc(playerLabel(id)); }).join('、') : '') +
+    '<br>全部投完才公布票數';
 }
-function wwTallyInnerHtml(tally, abstain) {
-  var max = 0;
-  wwState.alive.forEach(function (id) { max = Math.max(max, tally[id] || 0); });
-  var ids = wwState.alive.slice().sort(function (a, b) {
-    return (tally[b] || 0) - (tally[a] || 0);
-  });
-  var votedIds = ids.filter(function (id) { return (tally[id] || 0) > 0; });
-  return '<div class="wwTallyHead">🗳️ 即時票數' +
-    (abstain ? ' · 棄票 ' + abstain + ' 人' : '') + '</div>' +
-    (votedIds.length
-      ? '<div class="wwTallyGrid">' + votedIds.map(function (id) {
-      var n = tally[id] || 0;
-      return '<span class="wwTallyChip' + (max > 0 && n === max ? ' lead' : '') +
-        '" style="border-color:' + playerColor(id) + '">' +
-        '<span class="wwTallyName">' + esc(playerLabel(id)) + '</span><b>' + n + ' 票</b></span>';
-      }).join('') + '</div>'
-      : '<div class="pSub">還沒有人投票</div>');
-}
-function wwUpdateVoteTally(tally, abstain) {
-  if (!isDisplay) return; /* v131: live tally is projector-only */
-  var el = $('wwVoteTally');
+function wwUpdateVoteProgress() {
+  var el = $('wwVoteProgress');
   if (!el || !wwState || wwState.phase !== 'vote') return;
-  if (!tally) { var live = wwLiveTally(); tally = live.tally; abstain = live.abstain; }
-  el.innerHTML = wwTallyInnerHtml(tally, abstain | 0);
+  el.innerHTML = wwVoteProgressHtml();
 }
 function wwSceneHtml() {
   var phase = wwState.phase;
@@ -14350,7 +14340,8 @@ function wwTutorialHtml(cfg) {
   return '<div class="wwTutGrid">' + cards + '</div>' +
     '<div class="wwTutFlow">' + order + '<br>' +
     '🏆 好人淘汰所有狼人就贏；狼人數量 ≥ 好人數量，狼人贏。<br>' +
-    '🤝 白天投票平票：沒有人出局，直接進下一晚。</div>' +
+    '🤝 白天投票平票：沒有人出局，直接進下一晚。<br>' +
+    '🗳️ 投票選好按確定就鎖定不能改；全部投完才公布票數。</div>' +
     '<div class="pSub">已準備 <b>' + readyN + ' / ' + game.players.length +
     '</b> 人 · 全員準備自動開始（時間到也會自動開始，不會卡住）</div>' +
     (btns ? '<div class="pRow">' + btns + '</div>' : '') + readyList;
@@ -14387,7 +14378,7 @@ function showWerewolf() {
       }).join(' → ');
   } else if (phase === 'vote') {
     head = '🗳️ 投票淘汰';
-    sub = '點你懷疑的狼人（可棄票），平票沒人出局。';
+    sub = '點你懷疑的狼人（可棄票），選好按「確定投票」送出就鎖定不能改；全部投完才公布票數，平票沒人出局。';
   } else if (phase === 'voteResult') {
     var vr = wwState.voteResult || {};
     head = vr.elim ? '🚪 ' + esc(playerLabel(vr.elim)) + ' 被投票淘汰'
@@ -14410,9 +14401,8 @@ function showWerewolf() {
         Object.keys(phase === 'vote' ? wwState.votes : wwState.actions).length +
         '</b> 人' : '') + '</div>' +
     wwIdentityHtml() +
-    (phase === 'vote' && isDisplay
-      ? '<div class="wwTally" id="wwVoteTally">' +
-        wwTallyInnerHtml(wwLiveTally().tally, wwLiveTally().abstain) + '</div>'
+    (phase === 'vote'
+      ? '<div class="pSub" id="wwVoteProgress">' + wwVoteProgressHtml() + '</div>'
       : '');
   var meAlive = wwIsAlive(myId);
   var canAct = !isDisplay && !amSpectator() && game.players.indexOf(myId) >= 0 &&
@@ -14449,9 +14439,12 @@ function showWerewolf() {
     html += '<div class="pOpts wwOpts ' + optsTier + '">' + wwState.alive.map(function (id) {
       /* anti-peek: wolf teammates are NOT greyed/disabled; clicking
          one looks identical and the host simply ignores it */
-      var chosen = wwState.myTarget === id;
+      var chosen = phase === 'vote'
+        ? (wwState.myVoteSel && wwState.myTarget === id)
+        : wwState.myTarget === id;
       return '<button class="pBtn' + (chosen ? ' sel' : '') +
-        '" type="button" data-ww-target="' + id + '">' +
+        '" type="button" data-ww-target="' + id + '"' +
+        (phase === 'vote' && wwState.myActed ? ' disabled' : '') + '>' +
         (chosen ? '✅ ' : '') + dotHtml(id) + esc(playerLabel(id)) + '</button>';
     }).join('') + '</div>';
     if (phase === 'witch') {
@@ -14503,7 +14496,11 @@ function showWerewolf() {
         '<button class="pBtn' + (wwState.myAct === 'none' ? ' wwActSel' : '') + '" type="button" data-ww-act="none">' + (wwState.myAct === 'none' ? '✅ ' : '') + '⏭️ 不用藥</button></div>' +
         '<div class="pSub" id="wwWitchHint">' + witchHint + '</div>';
     } else if (phase === 'vote') {
-      html += '<div class="pRow"><button class="pBtn' + (wwState.myActed && !wwState.myTarget ? ' sel' : '') + '" type="button" data-ww-target="">' + (wwState.myActed && !wwState.myTarget ? '✅ ' : '') + '🙊 棄票</button></div>';
+      var abstSel = wwState.myVoteSel && !wwState.myTarget;
+      html += '<div class="pRow"><button class="pBtn' + (abstSel ? ' sel' : '') + '" type="button" data-ww-target=""' + (wwState.myActed ? ' disabled' : '') + '>' + (abstSel ? '✅ ' : '') + '🙊 棄票</button>' +
+        '<button class="pBtn primary" type="button" id="wwVoteConfirm"' +
+        ((wwState.myActed || !wwState.myVoteSel) ? ' disabled' : '') + '>' +
+        (wwState.myActed ? '✅ 已投票（鎖定）' : '🗳️ 確定投票') + '</button></div>';
     } else if (phase === 'hunter') {
       html += '<div class="pRow"><button class="pBtn' + (wwState.myActed && !wwState.myTarget ? ' sel' : '') + '" type="button" data-ww-target="">' + (wwState.myActed && !wwState.myTarget ? '✅ ' : '') + '⏭️ 不開槍</button></div>';
     }
@@ -14514,13 +14511,22 @@ function showWerewolf() {
           : '🐺 狼人正在選今晚的目標…點一位玩家確認，時間到前可以改選其他人（全員畫面相同）') + '</div>';
     }
     html += '<div class="pSub" id="wwMyStatus">' +
-      (wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人'
+      (phase === 'vote'
+        ? (wwState.myActed ? '✅ 已投票，全部投完才公布票數'
+          : wwState.myVoteSel ? '已選好，按「確定投票」才送出（送出後不能改）'
+          : '點一位玩家，或選棄票，再按確定投票')
+        : wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人'
         : phase === 'witch' ? '開關選好（可救又毒）按確認，或點不用藥'
         : phase === 'seer' ? '點一位玩家查驗（每晚只能查一位，選定後鎖定；長按身分看結果）'
         : '點一位玩家確認') + '</div>';
+  } else if (phase === 'vote' && !isDisplay && game.players.indexOf(myId) >= 0 && !meAlive) {
+    /* v141: dead players do not vote -- spectator view only, no
+       target grid / confirm button (progress line is above) */
+    html += '<div class="pBody">💀 你已死亡，觀戰投票</div>' +
+      '<div class="pSub">不用投票，等待投票結果公布（看不到別人的身分與投給誰）</div>';
   } else if (nightAct || phase === 'vote') {
-    /* v68: same target grid/order on projector, spectator and dead
-       players (disabled, no selection shown = no role leak) */
+    /* v68: same target grid/order on projector and spectators
+       (disabled, no selection shown = no role leak) */
     var optsTier2 = wwState.alive.length <= 9 ? 'wwOptsSm'
       : wwState.alive.length <= 16 ? 'wwOptsMd' : 'wwOptsLg';
     html += '<div class="pOpts wwOpts ' + optsTier2 + '">' + wwState.alive.map(function (id) {
@@ -14533,7 +14539,8 @@ function showWerewolf() {
         '<button class="pBtn" type="button" disabled>⏭️ 不用藥</button></div>' +
         '<div class="pSub">解藥、毒藥是兩個開關，可以只開一個、兩個都開，或都不用；毒人要先點一位玩家，選好按確認（全員介面相同）</div>';
     } else if (phase === 'vote') {
-      html += '<div class="pRow"><button class="pBtn" type="button" disabled>🙊 棄票</button></div>';
+      html += '<div class="pRow"><button class="pBtn" type="button" disabled>🙊 棄票</button>' +
+        '<button class="pBtn primary" type="button" disabled>🗳️ 確定投票</button></div>';
     } else if (phase === 'hunter') {
       html += '<div class="pRow"><button class="pBtn" type="button" disabled>⏭️ 不開槍</button></div>';
     }
@@ -14552,11 +14559,16 @@ function showWerewolf() {
   }
   if (phase === 'voteResult' && wwState.voteResult) {
     var tally = wwState.voteResult.tally || {};
-    html += '<div class="revealList">' + wwState.alive.concat(
-      wwState.voteResult.elim ? [wwState.voteResult.elim] : []).map(function (id) {
+    var resultIds = wwState.alive.concat(
+      wwState.voteResult.elim ? [wwState.voteResult.elim] : [])
+      .sort(function (a, b) { return (tally[b] || 0) - (tally[a] || 0); });
+    html += '<div class="revealList">' + resultIds.map(function (id) {
       return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' +
         (tally[id] || 0) + ' 票</div>';
-    }).join('') + '</div>';
+    }).join('') +
+      (wwState.voteResult.abstain
+        ? '<div>🙊 棄票／未投票 — ' + wwState.voteResult.abstain + ' 人</div>' : '') +
+      '</div>';
   }
   if (phase === 'speech' && game.hostId === myId && !isDisplay) {
     html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
@@ -14627,6 +14639,12 @@ function showWerewolf() {
     b.addEventListener('click', function () {
       if (paused) return;
       var t = b.getAttribute('data-ww-target') || null;
+      if (phase === 'vote') {
+        /* v141: tap only selects; 確定投票 sends + locks */
+        if (wwState.myActed) return;
+        wwState.myVoteSel = true; wwState.myTarget = t;
+        sfx('click'); showWerewolf(); return;
+      }
       /* wolf-on-wolf clicks look identical; host records no target */
       if (phase === 'witch') {
         selTarget = t; wwState.myTarget = t;
@@ -14642,6 +14660,10 @@ function showWerewolf() {
       }
       wwConfirm(t, null);
     });
+  });
+  panelBtn('wwVoteConfirm', function () {
+    if (paused || phase !== 'vote' || wwState.myActed || !wwState.myVoteSel) return;
+    wwConfirm(wwState.myTarget || null, null);
   });
   /* v136 witch toggles: save and poison are independent switches
      (same night both allowed); confirm sends one combined act:
@@ -19703,9 +19725,8 @@ function handleMessage(msg) {
     case 'ww-acted': {
       var wwEl = $('wwActed');
       if (wwEl && wwState && msg.seq === wwState.seq) wwEl.textContent = msg.count | 0;
-      /* v61: host's authoritative live tally (counts only) */
-      if (wwState && msg.seq === wwState.seq && msg.tally &&
-          typeof msg.tally === 'object') wwUpdateVoteTally(msg.tally, msg.abstain);
+      /* v141: count/progress only, tally revealed at voteResult */
+      if (wwState && msg.seq === wwState.seq) wwUpdateVoteProgress();
       break;
     }
   }
