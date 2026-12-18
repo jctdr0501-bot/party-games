@@ -4314,7 +4314,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v149 · 2026-12-19</div>
+<div id="version">v150 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5220,7 +5220,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v149'];
+    'v150'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -15386,13 +15386,18 @@ function tlArmTimer() {
     });
   }
 }
-function tlScoreLine() {
+function tlCaScoreGrid(scores) {
+  /* v150: 25 players in a capped grid, never pushes the panel long */
   var ranked = game.players.slice().sort(function (a, b) {
-    return (tlState.scores[b] || 0) - (tlState.scores[a] || 0); });
-  return '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
-    return esc(playerLabel(id)) + ' ' + (tlState.scores[id] || 0) + ' 分';
-  }).join(' · ') + '</div>';
+    return (scores[b] || 0) - (scores[a] || 0); });
+  return '<div class="pSub">🏆 目前積分</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));' +
+    'gap:4px 10px;max-height:18dvh;overflow-y:auto;text-align:left;font-size:14px">' +
+    ranked.map(function (id) {
+      return '<div>' + esc(playerLabel(id)) + ' <b>' + (scores[id] || 0) + '</b> 分</div>';
+    }).join('') + '</div>';
 }
+function tlScoreLine() { return tlCaScoreGrid(tlState.scores); }
 function tlVoters() {
   return presentPlayers().filter(function (id) { return id !== tlState.speaker; });
 }
@@ -15466,7 +15471,7 @@ function tlPickLie(lie) {
   showTlPanel();
 }
 function processTlPick(by, round, lie) {
-  if (!game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return;
+  if (paused || !game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return; /* v150: in-flight during pause; resend after resume */
   if (tlState.phase !== 'pick' || round !== tlState.round || by !== tlState.speaker) return;
   if (lie !== 'A' && lie !== 'B') return;
   tlState.lie = lie;
@@ -15478,7 +15483,7 @@ function processTlPick(by, round, lie) {
   sendPresence();
 }
 function processTlVote(by, round, choice) {
-  if (!game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return;
+  if (paused || !game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return; /* v150 */
   if (tlState.phase !== 'vote' || round !== tlState.round) return;
   if (by === tlState.speaker || game.players.indexOf(by) < 0) return;
   if (choice !== 'A' && choice !== 'B') return;
@@ -15602,7 +15607,7 @@ function tlResumeAsHost() {
 
 var CA_WORDS = {
   '動物': ['大象','猴子','企鵝','兔子','老虎','獅子','長頸鹿','熊貓','青蛙','袋鼠','貓頭鷹','鯊魚','海豚','蝴蝶','蜜蜂','烏龜','馬','豬','雞','蛇'],
-  '動作': ['刷牙','洗頭','游泳','跑步','跳舞','唱歌','畫畫','煮飯','掃地','騎腳踏車','打籃球','踢足球','彈鋼琴','吹氣球','洗澡','睡覺','吃麵','喝水','看書','拍照'],
+  '動作': ['刷牙','洗頭','伸懶腰','搬東西','跳舞','唱歌','畫畫','煮飯','掃地','騎腳踏車','打籃球','踢足球','彈鋼琴','吹氣球','洗澡','睡覺','吃麵','喝水','看書','拍照'],
   '職業': ['醫生','老師','消防員','警察','廚師','司機','農夫','歌手','畫家','郵差','理髮師','工程師','護士','裁判','魔術師','漁夫','麵包師','攝影師','運動員','園丁'],
   '食物': ['漢堡','披薩','壽司','冰淇淋','西瓜','香蕉','草莓','蛋糕','麵條','餃子','玉米','蘋果','葡萄','鳳梨','巧克力','餅乾','湯圓','薯條','雞腿','布丁'],
   '運動': ['游泳','籃球','足球','棒球','桌球','羽球','網球','跳繩','溜冰','滑雪','拳擊','舉重','射箭','划船','爬山','瑜伽','體操','跑步','騎馬','衝浪']
@@ -15629,7 +15634,7 @@ function newCaState(round, keepScores) {
     order: order, performer: order[(round || 1) - 1],
     word: setup.word, cat: setup.cat, options: setup.options,
     answers: {}, myAnswer: -1, scores: keepScores || {}, lastResult: null,
-    hostVoters: [], tick: null, timer: null, countRemainMs: 0 };
+    hostVoters: [], tick: null, timer: null, countRemainMs: null, lastAnswerSentAt: 0 };
 }
 function startCharades() {
   if (caState && caState.tick) clearInterval(caState.tick);
@@ -15646,7 +15651,7 @@ function caDurationMs() { return checkMode ? 15000 : 60000; }
 function caArmTimer() {
   if (!caState || caState.phase !== 'perform') return;
   caClearTimers();
-  if (!caState.countRemainMs) caState.countRemainMs = caDurationMs();
+  if (caState.countRemainMs == null) caState.countRemainMs = caDurationMs(); /* v150: snapshot 0 stays 0 */
   var st = caState, last = Date.now();
   st.tick = setInterval(function () {
     if (caState !== st) { clearInterval(st.tick); return; }
@@ -15655,6 +15660,13 @@ function caArmTimer() {
     last = now;
     var el = $('caTimer');
     if (el) el.innerHTML = '⏱️ <b>' + Math.ceil(st.countRemainMs / 1000) + '</b> 秒' + (paused ? '（已暫停）' : '');
+    /* v150: resend my answer until host roster confirms (like tl vote) */
+    if (!paused && game.hostId !== myId && st.myAnswer >= 0 &&
+        (st.hostVoters || []).indexOf(myId) < 0 && now - st.lastAnswerSentAt > 1800) {
+      st.lastAnswerSentAt = now;
+      broadcast({ type: 'ca-answer', round: st.round, idx: st.myAnswer });
+    }
+    if (!paused && game.hostId === myId && caMaybeReveal()) return;
     if (st.countRemainMs <= 0 && !paused && game.hostId === myId) {
       clearInterval(st.tick); st.tick = null;
       caReveal(null);
@@ -15709,11 +15721,7 @@ function showCaPanel() {
         return '<button class="pBtn" id="caOpt' + i + '" type="button">' + esc(w) + '</button>';
       }).join('') + '</div>';
   }
-  var ranked = game.players.slice().sort(function (a, b) {
-    return (caState.scores[b] || 0) - (caState.scores[a] || 0); });
-  body += '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
-    return esc(playerLabel(id)) + ' ' + (caState.scores[id] || 0) + ' 分';
-  }).join(' · ') + '</div>';
+  body += tlCaScoreGrid(caState.scores);
   showPanel(head + body + spectatorNote() + lobbyBtnHtml());
   bindLobbyBtn();
   caState.options.forEach(function (w, i) {
@@ -15742,13 +15750,14 @@ function caAnswer(idx) {
   if (!caState || caState.phase !== 'perform' || paused) return;
   if (caState.performer === myId || caState.myAnswer >= 0) return;
   caState.myAnswer = idx;
+  caState.lastAnswerSentAt = Date.now();
   sfx('click');
   if (game.hostId === myId) processCaAnswer(myId, caState.round, idx);
   else broadcast({ type: 'ca-answer', round: caState.round, idx: idx });
   showCaPanel();
 }
 function processCaAnswer(by, round, idx) {
-  if (!game || game.kind !== 'charades' || game.hostId !== myId || !caState) return;
+  if (paused || !game || game.kind !== 'charades' || game.hostId !== myId || !caState) return; /* v150 */
   if (caState.phase !== 'perform' || round !== caState.round) return;
   if (by === caState.performer || game.players.indexOf(by) < 0) return;
   if (caState.answers[by] != null) return;
@@ -15835,9 +15844,27 @@ function showCaResult(result) {
 function caNextRound(round, scores) {
   var keep = scores || (caState && caState.scores) || {};
   caState = newCaState(round, keep);
+  if (game.hostId === myId && caMaybeReveal()) return; /* performer already gone */
   showCaPanel();
   caArmTimer();
   if (game.hostId === myId) sendPresence();
+}
+function caMaybeReveal() {
+  /* v150: host takeover / denominator recheck */
+  if (!caState || caState.phase !== 'perform' || game.hostId !== myId || paused) return false;
+  var correctBy = null;
+  Object.keys(caState.answers).forEach(function (id) {
+    if (!correctBy && caState.options[caState.answers[id]] === caState.word) correctBy = id;
+  });
+  if (correctBy) { caReveal(correctBy); return true; }
+  if (presentPlayers().indexOf(caState.performer) < 0) { caReveal(null); return true; }
+  var guessers = caGuessers();
+  if (guessers.length && guessers.every(function (id) {
+    return caState.answers[id] != null; })) { caReveal(null); return true; }
+  if (caState.countRemainMs != null && caState.countRemainMs <= 0) {
+    caReveal(null); return true;
+  }
+  return false;
 }
 function caResumeAsHost() {
   if (!caState) { startCharades(); return; }
@@ -15845,6 +15872,7 @@ function caResumeAsHost() {
     if (caState.lastResult) showCaResult(caState.lastResult);
     return;
   }
+  if (caMaybeReveal()) return;
   showCaPanel();
   caArmTimer();
   sendPresence();
@@ -18473,6 +18501,12 @@ function reconcileHostSync(gs) {
     if ((gs.r | 0) === caState.round) {
       caState.hostVoters = Array.isArray(gs.v) ? gs.v.slice() : [];
       if (gs.sc) caState.scores = gs.sc;
+      if (!paused && caState.phase === 'perform' && caState.myAnswer >= 0 &&
+          caState.hostVoters.indexOf(myId) < 0 &&
+          Date.now() - (caState.lastAnswerSentAt || 0) > 1800) {
+        caState.lastAnswerSentAt = Date.now();
+        broadcast({ type: 'ca-answer', round: caState.round, idx: caState.myAnswer });
+      }
       if ((gs.ph === 'result' || gs.ph === 'done') && caState.phase !== gs.ph)
         requestGameResync();
     } else if ((gs.r | 0) > caState.round) requestGameResync();
@@ -19255,7 +19289,7 @@ function initLateJoin(msg) {
     caState.myAnswer = caSnap.answers && caSnap.answers[myId] != null
       ? caSnap.answers[myId] : -1;
     caState.lastResult = caSnap.result || null;
-    caState.countRemainMs = caSnap.remainMs || caDurationMs();
+    caState.countRemainMs = caSnap.remainMs != null ? caSnap.remainMs : caDurationMs(); /* v150 */
     if ((caState.phase === 'result' || caState.phase === 'done') && caSnap.result)
       showCaResult(caSnap.result);
     else { showCaPanel(); caArmTimer(); }
@@ -20076,9 +20110,7 @@ function hostRecheckDenominators(leftId) {
     else if (tlState.phase === 'pick' &&
         presentPlayers().indexOf(tlState.speaker) < 0) tlSkipSpeaker();
   } else if (game.kind === 'charades' && caState && caState.phase === 'perform') {
-    var caG = caGuessers();
-    if (caG.length && caG.every(function (id) { return caState.answers[id] != null; }))
-      caReveal(null);
+    caMaybeReveal(); /* v150: all guessed / performer offline */
   }
 }
 function electNewHost() {
