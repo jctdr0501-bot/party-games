@@ -4272,7 +4272,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v145 · 2026-12-18</div>
+<div id="version">v146 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5176,7 +5176,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v145'];
+    'v146'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -8193,7 +8193,7 @@ function ucPointsFor(players, undercovers, votes) {
   return { tally: tally, max: max, points: points };
 }
 function ucIsUnder(id) { return !!(ucState && ucState.undercovers.indexOf(id) >= 0); }
-function ucPresent(id) { return !(typeof gameLeft === 'function' && gameLeft(id)) && (id === myId || peers.has(id) || (typeof isBot === 'function' && isBot(id))); } /* v134: left players out of vote denominator */
+function ucPresent(id) { return id === myId || (!(typeof gameLeft === 'function' && gameLeft(id)) && (peers.has(id) || (typeof isBot === 'function' && isBot(id)))); } /* v146: self always counts */ /* v134: left players out of vote denominator */
 function ucClearPhaseTimers() {
   if (!ucState) return;
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
@@ -8408,8 +8408,17 @@ function ucStartVote() {
   if (ucState.describeTimer) { cancelAfter(ucState.describeTimer); ucState.describeTimer = null; }
   ucState.phase = 'vote';
   ucState.votes = {}; ucState.voted = false; ucState.pick = null;
+  /* v146: votes that arrived while we were still in describe
+     (phase desync) were buffered, not dropped */
+  if (ucState.earlyVotes) {
+    Object.keys(ucState.earlyVotes).forEach(function (id) {
+      if (ucAlive().indexOf(id) >= 0) ucState.votes[id] = ucState.earlyVotes[id];
+    });
+    ucState.earlyVotes = null;
+  }
   broadcast({ type: 'uc-phase', phase: 'vote', round: ucState.round }); /* v83: round stamp vs stale reorder */
   showUcVote();
+  ucMaybeReveal();
   sendPresence(); /* v122: round/phase sync rides presence immediately */
 }
 function ucScheduleVoteTimeout() {
@@ -8510,16 +8519,53 @@ function showUcVote() {
     if (!target || target === myId || ucAlive().indexOf(target) < 0) return;
     ucState.voted = true;
     ucState.votes[myId] = target;
-    sfx('click');
-    paintPick();
     broadcast({ type: 'uc-vote', round: ucState.round, target: target });
     updateUcVoteStatus();
+    scheduleVoteRetry('undercover'); /* v146 */
+    paintPick();
+    sfx('click');
     if (game.hostId === myId) ucMaybeReveal();
   });
   paintPick();
   panelBtn('ucReveal', function () { if (!paused && game.hostId === myId) ucReveal(); });
   updateUcVoteStatus();
   ucScheduleVoteTimeout();
+}
+
+/* v146: human votes retry until the host roster (presence gs.v)
+   includes us — same guarantee bots got in v122. A single lost
+   sv-vote/uc-vote (broker hiccup, phase desync) used to leave the
+   voter showing voted while the host waited on them forever. */
+function scheduleVoteRetry(kind) {
+  var state = kind === 'undercover' ? ucState : svState;
+  if (!state || !game || game.hostId === myId || isDisplay) return;
+  if (state.voteRetryTimer) return;
+  var roundAt = state.round, seedAt = game.seed;
+  state.voteRetryTimer = setTimeout(function tick() {
+    var st = kind === 'undercover' ? ucState : svState;
+    if (!game || game.seed !== seedAt || !st || st.phase !== 'vote' ||
+        st.round !== roundAt || !st.voted || !st.votes[myId] ||
+        st.votes[myId] === '?') { if (st) st.voteRetryTimer = null; return; }
+    if (st.hostVoters && st.hostVoters.indexOf(myId) >= 0) {
+      st.voteRetryTimer = null; return; /* host recorded us */
+    }
+    broadcast({ type: kind === 'undercover' ? 'uc-vote' : 'sv-vote',
+      round: roundAt, target: st.votes[myId] });
+    st.voteRetryTimer = setTimeout(tick, 1800);
+  }, 1800);
+}
+function resendMyVoteNow(kind) {
+  var state = kind === 'undercover' ? ucState : svState;
+  if (!state || !game || game.hostId === myId || isDisplay) return;
+  if (state.phase !== 'vote' || !state.voted || !state.votes[myId] ||
+      state.votes[myId] === '?') return;
+  if (state.hostVoters && state.hostVoters.indexOf(myId) >= 0) return;
+  var now = Date.now();
+  if (state.lastVoteResendAt && now - state.lastVoteResendAt < 1500) return;
+  state.lastVoteResendAt = now;
+  broadcast({ type: kind === 'undercover' ? 'uc-vote' : 'sv-vote',
+    round: state.round, target: state.votes[myId] });
+  scheduleVoteRetry(kind);
 }
 function paintVoteRoster(votes) {
   Array.prototype.forEach.call(document.querySelectorAll('[data-vote-roster]'), function (x) {
@@ -9046,8 +9092,15 @@ function svStartVote() {
   if (svState.describeTimer) { cancelAfter(svState.describeTimer); svState.describeTimer = null; }
   svState.phase = 'vote';
   svState.votes = {}; svState.voted = false; svState.pick = null;
+  if (svState.earlyVotes) { /* v146: buffered early votes */
+    Object.keys(svState.earlyVotes).forEach(function (id) {
+      if (game.players.indexOf(id) >= 0) svState.votes[id] = svState.earlyVotes[id];
+    });
+    svState.earlyVotes = null;
+  }
   broadcast({ type: 'sv-phase', phase: 'vote', round: svState.round });
   showSvVote();
+  svMaybeReveal();
   sendPresence(); /* v122: round/phase sync rides presence immediately */
 }
 function svScheduleVoteTimeout() {
@@ -9153,10 +9206,11 @@ function showSvVote() {
     if (!target || target === myId || game.players.indexOf(target) < 0) return;
     svState.voted = true;
     svState.votes[myId] = target;
-    sfx('click');
-    paintPick();
     broadcast({ type: 'sv-vote', round: svState.round, target: target });
     updateSvVoteStatus();
+    scheduleVoteRetry(svState.kind); /* v146 */
+    paintPick();
+    sfx('click');
     if (game.hostId === myId) svMaybeReveal();
   });
   paintPick();
@@ -18596,6 +18650,8 @@ function reconcileVoteSync(kind, gs) {
   }
   if (state.phase === 'vote') {
     if (kind === 'undercover') updateUcVoteStatus(); else updateSvVoteStatus();
+    /* v146: host roster doesn't have my vote yet -> resend it */
+    resendMyVoteNow(kind);
   }
 }
 function reconcileHostSync(gs) {
@@ -19642,20 +19698,39 @@ function handleMessage(msg) {
       break;
     case 'uc-phase':
       if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
-          msg.phase === 'vote' && ucState.phase === 'describe' &&
+          msg.phase === 'vote' &&
           (msg.round == null || msg.round === ucState.round)) {
-        ucState.votes = {}; ucState.voted = false; ucState.pick = null;
-        showUcVote();
+        if (ucState.phase === 'describe') {
+          var ucEarly = ucState.earlyVotes;
+          ucState.votes = {}; ucState.voted = false; ucState.pick = null;
+          if (ucEarly) Object.keys(ucEarly).forEach(function (id) {
+            ucState.votes[id] = ucEarly[id];
+          });
+          ucState.earlyVotes = null;
+          showUcVote();
+        } else if (ucState.phase === 'vote') {
+          /* v146: duplicate/late phase must not wipe votes already cast */
+          updateUcVoteStatus();
+          resendMyVoteNow('undercover');
+        }
       }
       break;
     case 'uc-vote':
-      if (game && game.kind === 'undercover' && ucState && ucState.phase === 'vote' &&
+      if (game && game.kind === 'undercover' && ucState &&
           (msg.round == null || msg.round === ucState.round) &&
-          ucAlive().indexOf(msg.id) >= 0 && ucAlive().indexOf(msg.target) >= 0 && msg.target !== msg.id &&
-          (ucState.votes[msg.id] == null || ucState.votes[msg.id] === '?')) {
-        ucState.votes[msg.id] = msg.target;
-        updateUcVoteStatus();
-        if (game.hostId === myId) { sendPresence(); ucMaybeReveal(); }
+          ucAlive().indexOf(msg.id) >= 0 && ucAlive().indexOf(msg.target) >= 0 && msg.target !== msg.id) {
+        if (ucState.phase === 'vote' &&
+            (ucState.votes[msg.id] == null || ucState.votes[msg.id] === '?')) {
+          ucState.votes[msg.id] = msg.target;
+          updateUcVoteStatus();
+          if (game.hostId === myId) { sendPresence(); ucMaybeReveal(); }
+        } else if (ucState.phase === 'describe') {
+          /* v146: sender already voting, we lag in describe — buffer
+             instead of dropping; host starts vote to heal the desync */
+          ucState.earlyVotes = ucState.earlyVotes || {};
+          if (ucState.earlyVotes[msg.id] == null) ucState.earlyVotes[msg.id] = msg.target;
+          if (game.hostId === myId && !paused) ucStartVote();
+        }
       }
       break;
     case 'uc-result':
@@ -19683,22 +19758,36 @@ function handleMessage(msg) {
     case 'sv-phase':
       if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
           svState.kind === game.kind && msg.id === game.hostId &&
-          msg.phase === 'vote' && svState.phase === 'describe' &&
-          msg.round === svState.round) {
-        svState.votes = {}; svState.voted = false; svState.pick = null;
-        showSvVote();
+          msg.phase === 'vote' && msg.round === svState.round) {
+        if (svState.phase === 'describe') {
+          var svEarly = svState.earlyVotes;
+          svState.votes = {}; svState.voted = false; svState.pick = null;
+          if (svEarly) Object.keys(svEarly).forEach(function (id) {
+            svState.votes[id] = svEarly[id];
+          });
+          svState.earlyVotes = null;
+          showSvVote();
+        } else if (svState.phase === 'vote') {
+          updateSvVoteStatus(); /* v146: never wipe cast votes */
+          resendMyVoteNow(svState.kind);
+        }
       }
       break;
     case 'sv-vote':
       if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
-          svState.kind === game.kind && svState.phase === 'vote' &&
-          msg.round === svState.round &&
+          svState.kind === game.kind && msg.round === svState.round &&
           game.players.indexOf(msg.id) >= 0 &&
-          game.players.indexOf(msg.target) >= 0 && msg.target !== msg.id &&
-          (svState.votes[msg.id] == null || svState.votes[msg.id] === '?')) {
-        svState.votes[msg.id] = msg.target;
-        updateSvVoteStatus();
-        if (game.hostId === myId) { sendPresence(); svMaybeReveal(); }
+          game.players.indexOf(msg.target) >= 0 && msg.target !== msg.id) {
+        if (svState.phase === 'vote' &&
+            (svState.votes[msg.id] == null || svState.votes[msg.id] === '?')) {
+          svState.votes[msg.id] = msg.target;
+          updateSvVoteStatus();
+          if (game.hostId === myId) { sendPresence(); svMaybeReveal(); }
+        } else if (svState.phase === 'describe') {
+          svState.earlyVotes = svState.earlyVotes || {};
+          if (svState.earlyVotes[msg.id] == null) svState.earlyVotes[msg.id] = msg.target;
+          if (game.hostId === myId && !paused) svStartVote();
+        }
       }
       break;
     case 'sv-result':
