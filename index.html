@@ -4314,7 +4314,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v151 · 2026-12-19</div>
+<div id="version">v152 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4839,7 +4839,7 @@ function feedFromMessage(msg) {
           : '👏 ' + feedName(rrActor) + ' 複誦節奏中', rrActor);
       break;
     }
-    case 'tl-phase': addFeed('🤥 真假話開始投票，猜哪件是假的', null, 'tlp:' + msg.round); break;
+    case 'tl-phase': addFeed(msg.phase === 'speak' ? '🎤 真假話講者講 A、B 兩件事，仔細聽' : '🤥 真假話開始投票，猜哪件是假的', null, 'tlp:' + msg.round + ':' + msg.phase); break;
     case 'tl-result': addFeed('🤥 真假話第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'tlr:' + (msg.result ? msg.result.round : '')); break;
     case 'ca-result': addFeed('🤸 比手畫腳第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'car:' + (msg.result ? msg.result.round : '')); break;
     case 'bomb-state': {
@@ -5220,7 +5220,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v151'];
+    'v152'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -15331,7 +15331,8 @@ function newTlState(round, keepScores) {
     order: order, speaker: order[(round || 1) - 1], topicIdx: tlTopicIdx(round || 1),
     lie: null, myLie: null, votes: {}, voted: false, pick: null,
     scores: keepScores || {}, lastResult: null, hostVoters: [],
-    tick: null, timer: null, countRemainMs: 0, lastVoteSentAt: 0, lastPickSentAt: 0 };
+    tick: null, timer: null, countRemainMs: 0, lastVoteSentAt: 0, lastPickSentAt: 0,
+    speakDone: false, lastSpeakSentAt: 0, renderKey: '' };
 }
 function startTruthLie() {
   if (tlState && tlState.tick) clearInterval(tlState.tick);
@@ -15345,8 +15346,8 @@ function tlClearTimers() {
   if (tlState.tick) { clearInterval(tlState.tick); tlState.tick = null; }
 }
 function tlPhaseMs() {
-  if (checkMode) return 9000;
-  return tlState.phase === 'pick' ? 45000 : 60000;
+  if (checkMode) return tlState.phase === 'speak' ? 4000 : 9000;
+  return tlState.phase === 'pick' ? 45000 : tlState.phase === 'speak' ? 90000 : 60000;
 }
 function tlArmTimer() {
   if (!tlState || tlState.phase === 'result' || tlState.phase === 'done') return;
@@ -15366,6 +15367,11 @@ function tlArmTimer() {
       st.lastPickSentAt = now;
       broadcast({ type: 'tl-pick', round: st.round, lie: st.myLie });
     }
+    if (!paused && game.hostId !== myId && st.phase === 'speak' &&
+        st.speaker === myId && st.speakDone && now - st.lastSpeakSentAt > 1800) {
+      st.lastSpeakSentAt = now;
+      broadcast({ type: 'tl-speak-done', round: st.round });
+    }
     if (!paused && game.hostId !== myId && st.phase === 'vote' && st.voted &&
         (st.hostVoters || []).indexOf(myId) < 0 && now - st.lastVoteSentAt > 1800) {
       st.lastVoteSentAt = now;
@@ -15374,6 +15380,7 @@ function tlArmTimer() {
     if (st.countRemainMs <= 0 && !paused && game.hostId === myId) {
       clearInterval(st.tick); st.tick = null;
       if (st.phase === 'pick') tlSkipSpeaker();
+      else if (st.phase === 'speak') tlStartVote();
       else if (st.phase === 'vote') tlReveal();
     }
   }, 250);
@@ -15382,7 +15389,8 @@ function tlArmTimer() {
     st.timer = after(tlPhaseMs() + 600, function () {
       if (!game || game.kind !== 'truthlie' || game.hostId !== myId ||
           !tlState || tlState.round !== roundAt || tlState.phase !== phaseAt) return;
-      if (phaseAt === 'pick') tlSkipSpeaker(); else tlReveal();
+      if (phaseAt === 'pick') tlSkipSpeaker();
+      else if (phaseAt === 'speak') tlStartVote(); else tlReveal();
     });
   }
 }
@@ -15401,6 +15409,23 @@ function tlScoreLine() { return tlCaScoreGrid(tlState.scores); }
 function tlVoters() {
   return presentPlayers().filter(function (id) { return id !== tlState.speaker; });
 }
+function tlTimerHtml() {
+  var ms = tlState.countRemainMs > 0 ? tlState.countRemainMs : tlPhaseMs();
+  return '⏱️ <b>' + Math.ceil(ms / 1000) + '</b> 秒' + (paused ? '（已暫停）' : '');
+}
+function tlVoteDoneCount() {
+  return tlVoters().filter(function (id) {
+    return tlState.votes[id] || (tlState.hostVoters || []).indexOf(id) >= 0; }).length;
+}
+function tlUpdateVoteStatus() {
+  /* v152: presence/vote updates touch only this line -- a full panel
+     re-render every presence (4s) reset scroll and made the screen
+     jump up and down, and the empty timer div changed panel height. */
+  var el = $('tlVoteStatus');
+  if (el && tlState && tlState.phase === 'vote')
+    el.textContent = '已投 ' + tlVoteDoneCount() + ' / ' + tlVoters().length +
+      ' 人，全部投完才公布';
+}
 function showTlPanel() {
   if (!tlState) return;
   if (tlState.phase === 'result' || tlState.phase === 'done') {
@@ -15413,7 +15438,7 @@ function showTlPanel() {
     tlState.totalRounds + ' 輪</div>' +
     setupLine('講者 ' + playerLabel(speaker) + ' · 共 ' + game.players.length + ' 人') +
     '<div class="pBody">主題：「' + esc(topic) + '」</div>' +
-    '<div class="pSub" id="tlTimer"></div>';
+    '<div class="pSub" id="tlTimer" style="min-height:1.4em">' + tlTimerHtml() + '</div>';
   var body = '';
   if (tlState.phase === 'pick') {
     if (mine && !isDisplay && !amSpectator()) {
@@ -15426,27 +15451,43 @@ function showTlPanel() {
       body = '<div class="pSub">🎤 ' + esc(playerLabel(speaker)) +
         ' 正在準備，準備好會現場講 A、B 兩件事，一真一假</div>';
     }
+  } else if (tlState.phase === 'speak') {
+    if (mine && !isDisplay && !amSpectator()) {
+      body = '<div class="pSub">🎤 先講 A，再講 B（一真一假），講完按開始投票</div>' +
+        '<div class="pRow"><button class="pBtn primary" id="tlSpeakDone" type="button"' +
+        (tlState.speakDone ? ' disabled' : '') + '>✅ 講完了，開始投票</button></div>' +
+        (tlState.speakDone ? '<div class="pSub">已通知大家投票…</div>' : '');
+    } else {
+      body = '<div class="pSub">🎤 ' + esc(playerLabel(speaker)) +
+        ' 正在講 A、B 兩件事，仔細聽，講完才投票</div>';
+    }
   } else { /* vote */
     var voters = tlVoters();
-    var done = voters.filter(function (id) {
-      return tlState.votes[id] || (tlState.hostVoters || []).indexOf(id) >= 0; }).length;
+    var done = tlVoteDoneCount();
+    var status = '<div class="pSub" id="tlVoteStatus" style="min-height:1.4em">已投 ' +
+      done + ' / ' + voters.length + ' 人，全部投完才公布</div>';
     if (mine || isDisplay || amSpectator()) {
-      body = '<div class="pSub">🗳️ 大家投票猜哪件是假的（已投 ' + done + ' / ' +
-        voters.length + ' 人，全部投完才公布）</div>';
+      body = '<div class="pSub">🗳️ 大家投票猜哪件是假的</div>' + status;
     } else if (tlState.voted) {
-      body = '<div class="pSub">✅ 已投票（鎖定），等其他人投票…（已投 ' + done +
-        ' / ' + voters.length + ' 人）</div>';
+      body = '<div class="pSub">✅ 已投票（鎖定），等其他人投票…</div>' + status;
     } else {
       body = '<div class="pSub">聽完兩件事，猜哪件是假的？選好按確定就鎖定</div>' +
         '<div class="pRow">' +
         '<button class="pBtn' + (tlState.pick === 'A' ? ' primary' : '') + '" id="tlVoteA" type="button">🅰️ A 是假的</button>' +
         '<button class="pBtn' + (tlState.pick === 'B' ? ' primary' : '') + '" id="tlVoteB" type="button">🅱️ B 是假的</button></div>' +
         '<div class="pRow"><button class="pBtn primary" id="tlConfirm" type="button"' +
-        (tlState.pick ? '' : ' disabled') + '>✅ 確定投票</button></div>';
+        (tlState.pick ? '' : ' disabled') + '>✅ 確定投票</button></div>' + status;
     }
   }
+  /* v152: same phase/round re-render keeps scroll position */
+  var renderKey = tlState.round + ':' + tlState.phase;
+  var panelEl = $('panel');
+  var keepScroll = tlState.renderKey === renderKey && panelEl ? panelEl.scrollTop : 0;
+  tlState.renderKey = renderKey;
   showPanel(head + body + tlScoreLine() + spectatorNote() + lobbyBtnHtml());
+  if (keepScroll && panelEl) panelEl.scrollTop = keepScroll;
   bindLobbyBtn();
+  panelBtn('tlSpeakDone', function () { tlSpeakDone(); });
   panelBtn('tlLieA', function () { tlPickLie('A'); });
   panelBtn('tlLieB', function () { tlPickLie('B'); });
   panelBtn('tlVoteA', function () { if (!tlState.voted) { tlState.pick = 'A'; sfx('click'); showTlPanel(); } });
@@ -15470,14 +15511,38 @@ function tlPickLie(lie) {
   else broadcast({ type: 'tl-pick', round: tlState.round, lie: lie });
   showTlPanel();
 }
+function tlSpeakDone() {
+  if (!tlState || tlState.phase !== 'speak' || tlState.speaker !== myId ||
+      tlState.speakDone || paused) return;
+  tlState.speakDone = true;
+  tlState.lastSpeakSentAt = Date.now();
+  sfx('click');
+  if (game.hostId === myId) processTlSpeakDone(myId, tlState.round);
+  else { broadcast({ type: 'tl-speak-done', round: tlState.round }); showTlPanel(); }
+}
+function processTlSpeakDone(by, round) {
+  if (paused || !game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return;
+  if (tlState.phase !== 'speak' || round !== tlState.round || by !== tlState.speaker) return;
+  tlStartVote();
+}
+function tlStartVote() {
+  if (!tlState || game.hostId !== myId || tlState.phase !== 'speak') return;
+  tlState.phase = 'vote';
+  tlState.votes = {};
+  broadcast({ type: 'tl-phase', phase: 'vote', round: tlState.round });
+  showTlPanel();
+  tlArmTimer();
+  sendPresence();
+}
 function processTlPick(by, round, lie) {
   if (paused || !game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return; /* v150: in-flight during pause; resend after resume */
   if (tlState.phase !== 'pick' || round !== tlState.round || by !== tlState.speaker) return;
   if (lie !== 'A' && lie !== 'B') return;
   tlState.lie = lie;
-  tlState.phase = 'vote';
+  /* v152: speak phase -- speaker tells A then B onsite before voting */
+  tlState.phase = 'speak';
   tlState.votes = {};
-  broadcast({ type: 'tl-phase', phase: 'vote', round: tlState.round });
+  broadcast({ type: 'tl-phase', phase: 'speak', round: tlState.round });
   showTlPanel();
   tlArmTimer();
   sendPresence();
@@ -15490,7 +15555,7 @@ function processTlVote(by, round, choice) {
   if (tlState.votes[by]) return; /* locked */
   tlState.votes[by] = choice;
   sendPresence();
-  showTlPanel();
+  tlUpdateVoteStatus(); /* v152: no full re-render per vote */
   tlMaybeReveal();
 }
 function tlMaybeReveal() {
@@ -15603,6 +15668,8 @@ function tlResumeAsHost() {
   tlArmTimer();
   sendPresence();
   if (tlState.phase === 'vote') tlMaybeReveal();
+  else if (tlState.phase === 'speak' &&
+      presentPlayers().indexOf(tlState.speaker) < 0) tlStartVote();
 }
 
 var CA_WORDS = {
@@ -15695,7 +15762,9 @@ function showCaPanel() {
     caState.totalRounds + ' 輪</div>' +
     setupLine('表演者 ' + playerLabel(performer) + ' · 類別：' + caState.cat +
       ' · 共 ' + game.players.length + ' 人') +
-    '<div class="pSub" id="caTimer"></div>';
+    '<div class="pSub" id="caTimer" style="min-height:1.4em">⏱️ <b>' +
+      Math.ceil((caState.countRemainMs != null ? caState.countRemainMs : caDurationMs()) / 1000) +
+      '</b> 秒' + (paused ? '（已暫停）' : '') + '</div>';
   var body = '';
   if (mine && !isDisplay && !amSpectator()) {
     body = '<div class="pSub">按住看你的詞，現場比動作、不能出聲！</div>' +
@@ -15722,7 +15791,12 @@ function showCaPanel() {
       }).join('') + '</div>';
   }
   body += tlCaScoreGrid(caState.scores);
+  var caPanelEl = $('panel');
+  var caKeepScroll = caState.renderKey === caState.round && caPanelEl
+    ? caPanelEl.scrollTop : 0;
+  caState.renderKey = caState.round;
   showPanel(head + body + spectatorNote() + lobbyBtnHtml());
+  if (caKeepScroll && caPanelEl) caPanelEl.scrollTop = caKeepScroll;
   bindLobbyBtn();
   caState.options.forEach(function (w, i) {
     panelBtn('caOpt' + i, function () { caAnswer(i); });
@@ -16360,6 +16434,10 @@ function botActTick() {
         if (botDue(keyBase + 'tlpick' + tlState.round, 900 + Math.random() * 900))
           botEmit(id, { type: 'tl-pick', round: tlState.round,
             lie: Math.random() < 0.5 ? 'A' : 'B' });
+      } else if (tlState.phase === 'speak' && tlState.speaker === id) {
+        if (botDue(keyBase + 'tlspeak' + tlState.round,
+            checkMode ? 1200 : 3500 + Math.random() * 2500))
+          botEmit(id, { type: 'tl-speak-done', round: tlState.round });
       } else if (tlState.phase === 'vote' && tlState.speaker !== id &&
           !(tlState.hostVoters && tlState.hostVoters.indexOf(id) >= 0) &&
           !(game.hostId === myId && tlState.votes[id])) {
@@ -18264,7 +18342,7 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-speak-done': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
   'uc-result': 1, 'sv-result': 1, 'pw-end': 1,
@@ -18272,7 +18350,7 @@ var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-speak-done': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
@@ -18529,9 +18607,11 @@ function reconcileHostSync(gs) {
     if ((gs.r | 0) === tlState.round) {
       tlState.hostVoters = Array.isArray(gs.v) ? gs.v.slice() : [];
       if (gs.sc) tlState.scores = gs.sc;
-      if (gs.ph === 'vote' && tlState.phase === 'pick') {
+      if (gs.ph === 'speak' && tlState.phase === 'pick') {
+        tlState.phase = 'speak'; showTlPanel(); tlArmTimer();
+      } else if (gs.ph === 'vote' && (tlState.phase === 'pick' || tlState.phase === 'speak')) {
         tlState.phase = 'vote'; showTlPanel(); tlArmTimer();
-      } else if (tlState.phase === 'vote') showTlPanel();
+      } else if (tlState.phase === 'vote') tlUpdateVoteStatus(); /* v152: no re-render */
       if ((gs.ph === 'result' || gs.ph === 'done') && tlState.phase !== gs.ph)
         requestGameResync();
     } else if ((gs.r | 0) > tlState.round) requestGameResync();
@@ -19815,10 +19895,15 @@ function handleMessage(msg) {
     case 'tl-vote':
       if (game && game.kind === 'truthlie') processTlVote(msg.id, msg.round, msg.choice);
       break;
+    case 'tl-speak-done':
+      if (game && game.kind === 'truthlie') processTlSpeakDone(msg.id, msg.round);
+      break;
     case 'tl-phase':
       if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
-          msg.round === tlState.round && tlState.phase === 'pick') {
-        tlState.phase = 'vote'; showTlPanel(); tlArmTimer();
+          msg.round === tlState.round &&
+          ((msg.phase === 'speak' && tlState.phase === 'pick') ||
+           (msg.phase === 'vote' && (tlState.phase === 'pick' || tlState.phase === 'speak')))) {
+        tlState.phase = msg.phase; showTlPanel(); tlArmTimer();
       }
       break;
     case 'tl-result':
@@ -20147,6 +20232,8 @@ function hostRecheckDenominators(leftId) {
     memTick();
   } else if (game.kind === 'truthlie' && tlState) {
     if (tlState.phase === 'vote') tlMaybeReveal();
+    else if (tlState.phase === 'speak' &&
+        presentPlayers().indexOf(tlState.speaker) < 0) tlStartVote();
     else if (tlState.phase === 'pick' &&
         presentPlayers().indexOf(tlState.speaker) < 0) tlSkipSpeaker();
   } else if (game.kind === 'charades' && caState && caState.phase === 'perform') {
