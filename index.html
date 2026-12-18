@@ -4063,6 +4063,90 @@
     body.display #liveFeed:not(.feedLobby) .feedItem:nth-last-child(n+4) {
       display: none; }
   }
+  /* v139 werewolf end screen bigger (user TV screenshot: panel was
+     small in a sea of blank screen and the one-cell-per-player list
+     ellipsised every identity). Grouped-by-role name rows instead,
+     big type using the blank height; names wrap, never truncate.
+     fitDisplayPanel() still scales the whole panel if it ever
+     exceeds its budget, so nothing clips. */
+  #panel:has(.wwEndList) .setupLine,
+  #panel:has(.wwEndList) .wwIdWrap { display:none; }
+  #panel .wwEndList { display:flex; flex-direction:column; gap:8px;
+    margin:6px auto 12px; max-width:560px; text-align:left; }
+  #panel .wwEndRow { display:flex; align-items:flex-start; gap:6px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16);
+    border-radius:14px; padding:9px 14px; font-size:17px; line-height:1.55;
+    white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+  #panel .wwEndRole { flex:none; font-weight:900; color:#ffd76a; }
+  #panel .wwEnd-wolf .wwEndRole { color:#ff9db0; }
+  #panel .wwEndNames { min-width:0; font-weight:700;
+    white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+  #panel .wwEndHead { font-size:34px; }
+  #panel .wwEndSub { font-size:16px; }
+  body.display #panel:has(.wwEndList) {
+    padding:calc(22px * var(--ds,1)) calc(34px * var(--ds,1)) calc(18px * var(--ds,1)); }
+  body.display #panel .wwEndHead { font-size:calc(58px * var(--ds,1)); line-height:1.2;
+    margin-bottom:calc(6px * var(--ds,1)); }
+  body.display #panel .wwEndSub { font-size:calc(23px * var(--ds,1));
+    margin-bottom:calc(10px * var(--ds,1)); }
+  body.display #panel:has(.wwEndList) .pTitle { font-size:calc(21px * var(--ds,1)); }
+  body.display #panel:has(.wwEndList) .wwScene {
+    height:calc(76px * var(--ds,1)); margin-bottom:calc(10px * var(--ds,1)); }
+  body.display #panel .wwEndList { gap:calc(10px * var(--ds,1));
+    max-width:none; margin-bottom:calc(8px * var(--ds,1)); }
+  body.display #panel .wwEndRow { font-size:calc(27px * var(--ds,1)); line-height:1.5;
+    padding:calc(12px * var(--ds,1)) calc(20px * var(--ds,1));
+    border-radius:calc(18px * var(--ds,1)); }
+  @media (orientation: landscape) {
+    /* end screen may use the blank vertical space: no scoreboard in
+       werewolf, feed/music stay in the left column, QR on the right */
+    body.display #panelWrap:has(.wwEndList) {
+      padding-top:calc(48px * var(--ds,1));
+      padding-bottom:calc(24px * var(--ds,1)); }
+    body.display #panel:has(.wwEndList),
+    body.display.feedOn #panel:has(.wwEndList) {
+      max-height:calc(100dvh - 72px * var(--ds,1)); }
+  }
+  @media (orientation: portrait) {
+    body.display #panel .wwEndHead { font-size:44px; }
+    body.display #panel .wwEndRow { font-size:22px; padding:10px 16px; }
+  }
+  /* v140 werewolf end review: identity groups + full-game recap.
+     Projector landscape uses the blank width (left identities,
+     right review); phones stack and scroll. Review markup is only
+     ever rendered in the end phase (see showWerewolf). */
+  #panel .wwEndCols { display:flex; flex-direction:column; gap:10px;
+    margin:6px auto 12px; max-width:560px; text-align:left; }
+  #panel .wwEndCols .wwEndList { margin:0; max-width:none; }
+  #panel .wwReview { background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.16); border-radius:14px;
+    padding:10px 14px; text-align:left; }
+  #panel .wwReviewTitle { font-weight:900; color:#ffd76a; font-size:17px;
+    margin-bottom:6px; }
+  #panel .wwReviewRow { font-size:14.5px; line-height:1.6; font-weight:600;
+    white-space:normal; overflow-wrap:anywhere; padding:3px 0;
+    border-top:1px dashed rgba(255,255,255,.14); }
+  #panel .wwReviewRow:first-of-type { border-top:none; }
+  #panel .wwReviewWhen { font-weight:900; color:#9be7ff; }
+  body.display #panel .wwEndCols { max-width:none; }
+  body.display #panel .wwReview { border-radius:calc(18px * var(--ds,1));
+    padding:calc(12px * var(--ds,1)) calc(20px * var(--ds,1)); }
+  body.display #panel .wwReviewTitle { font-size:calc(24px * var(--ds,1)); }
+  body.display #panel .wwReviewRow { font-size:calc(20px * var(--ds,1));
+    line-height:1.55; }
+  @media (orientation: landscape) {
+    body.display #panel .wwEndCols { flex-direction:row; align-items:flex-start;
+      gap:calc(18px * var(--ds,1)); }
+    body.display #panel .wwEndCols .wwEndList { flex:0 0 36%; }
+    body.display #panel .wwEndCols .wwReview { flex:1 1 auto; min-width:0; }
+    body.display #panel .wwEndRow { font-size:calc(24px * var(--ds,1)); }
+    body.display #panel .wwEndHead { font-size:calc(44px * var(--ds,1)); }
+    body.display #panel:has(.wwReview) .wwScene { height:calc(54px * var(--ds,1)); }
+  }
+  @media (orientation: portrait) {
+    body.display #panel .wwReviewRow { font-size:19px; }
+    body.display #panel .wwReviewTitle { font-size:23px; }
+  }
 </style>
 </head>
 <body>
@@ -4170,7 +4254,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v138 · 2026-12-18</div>
+<div id="version">v140 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5047,7 +5131,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v138'];
+    'v140'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -13424,7 +13508,7 @@ function newWwState() {
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
     myTarget: undefined, myAct: null, mySaveSel: null, myPoisonSel: null, nightActions: {}, phaseStartedAt: 0,
     seerNote: '', seerChecks: [], seerCheckedNight: 0,
-    hunterReturn: null, pendingHunter: null, announced: '', tutorialReady: {},
+    hunterReturn: null, pendingHunter: null, announced: '', tutorialReady: {}, history: [],
     voiceWait: false, voiceSkipped: false };
 }
 function wwSaveSeerLocal() {
@@ -13533,7 +13617,7 @@ function wwPublicState() {
     lastNight: wwState.lastNight,
     voteResult: wwState.voteResult, speechOrder: wwState.speechOrder.slice(),
     speechIdx: wwState.speechIdx, winner: wwState.winner,
-    pendingHunter: !!wwState.pendingHunter,
+    pendingHunter: !!wwState.pendingHunter, history: (wwState.history || []).slice(),
     hunterReturn: wwState.hunterReturn,
     voiceWait: wwState.phase === 'voiceWait', voiceSkipped: !!wwState.voiceSkipped,
     tutorialReady: Object.keys(wwState.tutorialReady || {}),
@@ -13595,6 +13679,7 @@ function applyWwState(msg, local) {
   wwState.winner = msg.winner || null;
   if (wwState.winner) game.finished = true;
   wwState.pendingHunter = msg.pendingHunter ? true : null;
+  if (Array.isArray(msg.history)) wwState.history = wwSanitizeHistory(msg.history);
   wwState.hunterReturn = msg.hunterReturn || null;
   wwState.voiceWait = msg.phase === 'voiceWait' || !!msg.voiceWait;
   if (Array.isArray(msg.tutorialReady)) { wwState.tutorialReady = {};
@@ -13850,6 +13935,9 @@ if (phase === 'tutorial') { wwSetPhase('role'); return; }
         if (t && wwIsAlive(t)) shot = t;
       }
     });
+    wwLog({ key: 'hunter-' + wwState.night + '-' + (wwState.hunterReturn || ''),
+      kind: 'hunter', night: wwState.night, hunter: wwRoleId('hunter'),
+      shot: shot, hunterNote: '' });
     if (shot) wwKill([{ id: shot, cause: 'hunter' }]);
     else wwState.lastDeaths = [];
     if (wwCheckWin()) return;
@@ -13857,6 +13945,131 @@ if (phase === 'tutorial') { wwSetPhase('role'); return; }
     else { wwState.night++; wwSetPhase('wolf'); }
     return;
   }
+}
+
+/* v140 end-game review log. Host records each resolved event once
+   (dedupe key per night/day/kind); the log rides ww-state/snapshot
+   for host takeover, but is ONLY rendered in the end phase --
+   panel/feed/toast/identity/roster/vote UI never read it mid-game
+   (audited: the only reader is wwReviewHtml, called from the
+   phase==='end' branch of showWerewolf). */
+function wwLog(entry) {
+  if (!wwState) return;
+  if (!Array.isArray(wwState.history)) wwState.history = [];
+  if (wwState.history.some(function (e) { return e.key === entry.key; })) return;
+  wwState.history.push(entry);
+}
+function wwSanitizeHistory(list) {
+  var kinds = { night: 1, vote: 1, hunter: 1 };
+  return (list || []).filter(function (e) {
+    return e && kinds[e.kind] && typeof e.key === 'string' && e.key.length <= 40;
+  }).slice(0, 60).map(function (e) {
+    function pid(v) { return isGamePlayer(v) ? v : null; }
+    return { key: e.key, kind: e.kind, night: e.night | 0,
+      kill: pid(e.kill), killOutcome: typeof e.killOutcome === 'string' ? e.killOutcome.slice(0, 24) : '',
+      seer: pid(e.seer), seerTarget: pid(e.seerTarget), seerWolf: !!e.seerWolf,
+      witch: pid(e.witch), saved: pid(e.saved), poison: pid(e.poison),
+      guard: pid(e.guard), guardTarget: pid(e.guardTarget),
+      guardInvalid: pid(e.guardInvalid),
+      elim: pid(e.elim), hunter: pid(e.hunter), shot: pid(e.shot),
+      hunterNote: typeof e.hunterNote === 'string' ? e.hunterNote.slice(0, 24) : '' };
+  });
+}
+function wwRoleId(role) {
+  var found = null;
+  game.players.forEach(function (id) { if (wwState.roles[id] === role) found = id; });
+  return found;
+}
+function wwRecordNight(res, actions) {
+  /* only roles alive during the night get a line (pre-kill alive list):
+     a seer/guard dead on an earlier night must not read as idle */
+  var seerId = wwRoleId('seer'), witchId = wwRoleId('witch'), guardId = wwRoleId('guard');
+  if (seerId && wwState.alive.indexOf(seerId) < 0) seerId = null;
+  if (witchId && wwState.alive.indexOf(witchId) < 0) witchId = null;
+  if (guardId && wwState.alive.indexOf(guardId) < 0) guardId = null;
+  var seerTarget = null;
+  if (seerId && actions[seerId] && isGamePlayer(actions[seerId].target)) seerTarget = actions[seerId].target;
+  var guardRaw = null;
+  if (guardId && actions[guardId] && isGamePlayer(actions[guardId].target)) guardRaw = actions[guardId].target;
+  var outcome = '';
+  if (res.kill) {
+    if (res.poison === res.kill) outcome = 'poisoned';
+    else if (res.save && res.guard === res.kill) outcome = 'savedGuarded';
+    else if (res.save) outcome = 'saved';
+    else if (res.guard === res.kill) outcome = 'guarded';
+    else outcome = 'died';
+  }
+  wwLog({ key: 'n' + wwState.night, kind: 'night', night: wwState.night,
+    kill: res.kill || null, killOutcome: outcome,
+    seer: seerId, seerTarget: seerTarget,
+    seerWolf: seerTarget ? wwState.roles[seerTarget] === 'wolf' : false,
+    witch: witchId, saved: res.savedId || null, poison: res.poison || null,
+    guard: guardId, guardTarget: res.guard || null,
+    guardInvalid: (guardRaw && !res.guard) ? guardRaw : null });
+  /* hunter poisoned tonight can never shoot: say so in the review */
+  res.deaths.forEach(function (d) {
+    if (wwState.roles[d.id] === 'hunter' && d.cause === 'poison') {
+      wwLog({ key: 'hunter-poison-' + wwState.night, kind: 'hunter',
+        night: wwState.night, hunter: d.id, shot: null, hunterNote: 'poisoned' });
+    }
+  });
+}
+function wwReviewHtml() {
+  var hist = wwState.history || [];
+  if (!hist.length) return '';
+  var cfg = wwConfig(game.players.length);
+  function nm(id) { return esc(playerLabel(id)); }
+  var rows = hist.map(function (e) {
+    var bits = [];
+    if (e.kind === 'night') {
+      if (e.kill) {
+        var oc = { died: '，被狼人殺死', saved: '，女巫用解藥救活',
+          guarded: '，被守衛擋下', savedGuarded: '，女巫解藥救活（守衛也守了他）',
+          poisoned: '，同時被女巫毒死' }[e.killOutcome] || '';
+        bits.push('🐺 狼人襲擊 ' + nm(e.kill) + oc);
+      } else bits.push('🐺 狼人沒有襲擊任何人');
+      if (e.seer) bits.push(e.seerTarget
+        ? '🔮 預言家查 ' + nm(e.seerTarget) + '（' + (e.seerWolf ? '🐺 狼人' : '好人') + '）'
+        : '🔮 預言家沒有查驗');
+      if (cfg.witch && e.witch) {
+        var w = [];
+        if (e.saved) w.push('救 ' + nm(e.saved));
+        if (e.poison) w.push('毒 ' + nm(e.poison));
+        if (w.length) bits.push('🧪 女巫' + w.join('、'));
+      }
+      if (cfg.guard && e.guard) {
+        if (e.guardTarget) bits.push('🛡️ 守衛守 ' + nm(e.guardTarget));
+        else if (e.guardInvalid) bits.push('🛡️ 守衛想守 ' + nm(e.guardInvalid) + '（不能連守同一人，無效）');
+        else bits.push('🛡️ 守衛沒有守護');
+      }
+      return '<div class="wwReviewRow"><span class="wwReviewWhen">第 ' + e.night +
+        ' 晚</span>：' + bits.join(' · ') + '</div>';
+    }
+    if (e.kind === 'vote') {
+      return '<div class="wwReviewRow"><span class="wwReviewWhen">第 ' + e.night +
+        ' 天</span>：🗳️ ' + (e.elim ? '投票淘汰 ' + nm(e.elim) : '投票平票，沒有人出局') + '</div>';
+    }
+    if (e.kind === 'hunter') {
+      var txt = e.hunterNote === 'poisoned'
+        ? '🏹 獵人 ' + nm(e.hunter) + ' 被毒死，不能開槍'
+        : e.shot ? '🏹 獵人 ' + nm(e.hunter) + ' 開槍帶走 ' + nm(e.shot)
+        : '🏹 獵人 ' + nm(e.hunter) + ' 沒有開槍';
+      return '<div class="wwReviewRow"><span class="wwReviewWhen">第 ' + e.night +
+        ' 天</span>：' + txt + '</div>';
+    }
+    return '';
+  }).join('');
+  /* witch never used a potion all game: one closing line */
+  if (cfg.witch) {
+    var usedSave = hist.some(function (e) { return e.saved; });
+    var usedPoison = hist.some(function (e) { return e.poison; });
+    if (!usedSave || !usedPoison) {
+      rows += '<div class="wwReviewRow"><span class="wwReviewWhen">整局</span>：🧪 女巫' +
+        (!usedSave && !usedPoison ? '解藥、毒藥都沒有使用'
+          : !usedSave ? '解藥沒有使用' : '毒藥沒有使用') + '</div>';
+    }
+  }
+  return '<div class="wwReview"><div class="wwReviewTitle">🎬 本局回顧</div>' + rows + '</div>';
 }
 function wwDawn() {
   var res = wwResolveNight(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles, wwState.witch, wwState.guardLast);
@@ -13866,6 +14079,7 @@ function wwDawn() {
   wwState.pendingHunter = wwHunterPending(res.deaths) ? true : null;
   wwState.lastNight = { kill: res.kill, saved: res.savedId,
     poison: res.poison, guardBlocked: res.guardBlocked };
+  wwRecordNight(res, wwState.nightActions || wwState.actions || {});
   wwKill(res.deaths);
   wwSetPhase('dawn');
 }
@@ -13880,6 +14094,7 @@ function wwResolveVote() {
   var top = Object.keys(tally).filter(function (k) { return tally[k] === max && max > 0; });
   var elim = top.length === 1 ? top[0] : null;
   wwState.voteResult = { tally: tally, elim: elim, tie: !elim };
+  wwLog({ key: 'vote-' + wwState.night, kind: 'vote', night: wwState.night, elim: elim });
   wwState.pendingHunter = elim && wwState.roles[elim] === 'hunter' ? true : null;
   if (elim) wwKill([{ id: elim, cause: 'vote' }]);
   else wwState.lastDeaths = [];
@@ -13918,7 +14133,7 @@ function wwProcessAct(by, msg) {
     if (!wwState.nightActions) wwState.nightActions = {};
     /* accumulate across wolf/seer/witch/guard (actions reset per phase,
        but dawn resolution + witch victim need the whole night) */
-    if (['wolf', 'witch', 'guard'].indexOf(wwState.phase) >= 0)
+    if (['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0)
       wwState.nightActions[by] = wwState.actions[by];
   }
   if (game.hostId === myId) {
@@ -14180,14 +14395,15 @@ function showWerewolf() {
     sub = '還剩 ' + wwState.alive.length + ' 人存活。';
   } else if (phase === 'end') {
     head = wwState.winner === 'wolf' ? '🐺 狼人獲勝！' : '🎉 好人獲勝！';
-    sub = '全員身分公布在下方。';
+    sub = '全員身分與本局回顧公布在下方。';
   }
   var html = '<div class="pTitle">' + title + '</div>' + setupLine(cfgText) +
     wwSceneHtml() + /* v136: scene icon every phase, day sun / night moon */
-    '<div class="pBody wwHead">' + head + '</div>' +
-    '<div class="pSub wwSub">' + sub + '</div>' +
+    '<div class="pBody wwHead' + (phase === 'end' ? ' wwEndHead' : '') + '">' + head + '</div>' +
+    '<div class="pSub wwSub' + (phase === 'end' ? ' wwEndSub' : '') + '">' + sub + '</div>' +
     (phase === 'voiceWait'
       ? '<div class="pSub">⏸️ 尚未開始 · 等待語音授權</div>'
+      : phase === 'end' ? ''
       : '<div class="pSub">⏱️ 剩 <b id="wwCount">--</b> 秒') +
     (nightAct || phase === 'vote'
       ? ' · 已操作 <b id="wwActed">' +
@@ -14202,11 +14418,22 @@ function showWerewolf() {
   var canAct = !isDisplay && !amSpectator() && game.players.indexOf(myId) >= 0 &&
     (meAlive || phase === 'hunter') && (nightAct || phase === 'vote');
   if (phase === 'end') {
-    html += '<div class="revealList">' + game.players.map(function (id) {
-      var meta = WW_ROLES[wwState.roles[id]] || WW_ROLES.villager;
-      return '<div>' + dotHtml(id) + esc(playerLabel(id)) + ' — ' + meta.emoji +
-        ' <b>' + meta.name + '</b>' + (wwIsAlive(id) ? '（存活）' : '（已出局）') + '</div>';
-    }).join('') + '</div>';
+    /* v139 user format: grouped by role, names listed in full
+       (🐺 狼人：Ben、阿布…), only roles present this game,
+       order wolf -> seer -> witch -> hunter -> guard -> villager */
+    html += '<div class="wwEndCols"><div class="wwEndList">' +
+      ['wolf', 'seer', 'witch', 'hunter', 'guard', 'villager'].map(function (r) {
+        var ids = game.players.filter(function (id) {
+          return (wwState.roles[id] || 'villager') === r;
+        });
+        if (!ids.length) return '';
+        var meta = WW_ROLES[r];
+        return '<div class="wwEndRow wwEnd-' + r + '">' +
+          '<span class="wwEndRole">' + meta.emoji + ' ' + meta.name + '：</span>' +
+          '<span class="wwEndNames">' + ids.map(function (id) {
+            return esc(playerLabel(id));
+          }).join('、') + '</span></div>';
+      }).join('') + '</div>' + wwReviewHtml() + '</div>';
     if (game.hostId === myId && !amSpectator()) {
       html += '<div class="pRow"><button class="pBtn primary" id="wwAgain" type="button">🔁 再來一局（主持人）</button></div>';
     }
@@ -14335,7 +14562,7 @@ function showWerewolf() {
     html += '<div><button class="pClose" id="wwSkipSpeech" type="button">⏭️ 下一位發言（主持人）</button></div>';
   }
   if (phase === 'tutorial') html += wwTutorialHtml(cfg);
-  else if (phase !== 'vote') html += wwChipsHtml();
+  else if (phase !== 'vote' && phase !== 'end') html += wwChipsHtml();
   if (phase === 'voiceWait' && !isDisplay && game.hostId === myId) {
     html += '<div class="pRow"><button class="pBtn primary" id="wwVoiceSkipHost" type="button">⏭️ 跳過語音直接開始</button></div>';
   }
