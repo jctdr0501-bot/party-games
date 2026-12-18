@@ -511,6 +511,24 @@
   #bombTapBtn { background: linear-gradient(160deg, #ff4d5e, #a3122a); box-shadow: 0 12px 36px rgba(255,77,94,.55);
     animation: bombWobble .4s ease-in-out infinite alternate; }
   .moleGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 4px auto 12px; }
+  /* v144: self-drawn SVG icons (same on Android/iOS/projector, no
+     system emoji font) + scoring legend before the start */
+  .moleIcon { width: 1em; height: 1em; display: block; }
+  .moleLegend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-width: 560px; margin: 6px auto 10px; }
+  .moleLegend .lgItem { background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,215,106,.45);
+    border-radius: 14px; padding: 8px 4px 6px; text-align: center; font-size: 15px; font-weight: 800; }
+  .moleLegend .lgItem .moleIcon { width: 44px; height: 44px; margin: 0 auto 2px; }
+  .moleLegend .lgPlus { color: #9dffb0; } .moleLegend .lgMinus { color: #ffb3b3; }
+  .moleLegend.compact { gap: 6px; margin: 2px auto 6px; }
+  .moleLegend.compact .lgItem { padding: 3px 2px; font-size: 12.5px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .moleLegend.compact .lgItem .moleIcon { width: 20px; height: 20px; margin: 0; }
+  body.display .moleLegend { max-width: min(720px, 92vw); }
+  body.display .moleLegend .lgItem { font-size: calc(19px * var(--ds, 1)); }
+  body.display .moleLegend .lgItem .moleIcon { width: calc(56px * var(--ds, 1)); height: calc(56px * var(--ds, 1)); }
+  body.display .moleLegend.compact .lgItem { font-size: calc(15px * var(--ds, 1)); }
+  body.display .moleLegend.compact .lgItem .moleIcon { width: calc(24px * var(--ds, 1)); height: calc(24px * var(--ds, 1)); }
   .moleCell { position: relative; min-height: 92px; padding: 0; border-radius: 18px; cursor: pointer;
     font-size: 52px; line-height: 1; overflow: hidden;
     background: linear-gradient(180deg, #7ed957 0%, #3da35d 55%, #22703f 100%);
@@ -533,7 +551,7 @@
     filter: drop-shadow(0 4px 5px rgba(0,0,0,.35)); }
   .moleCell.up .moleChar { animation: moleRise .75s ease-in-out both; }
   .moleChar.goldenChar { filter: drop-shadow(0 0 10px rgba(255,205,60,.95))
-    drop-shadow(0 4px 5px rgba(0,0,0,.35)) sepia(.65) saturate(2.4) hue-rotate(2deg) brightness(1.18); }
+    drop-shadow(0 4px 5px rgba(0,0,0,.35)); } /* v144: SVG already gold */
   .moleBadge { position: absolute; top: -6px; right: -14px; font-size: .42em; }
   .moleMound { position: absolute; left: 50%; bottom: -14%; width: 92%; height: 46%; z-index: 2;
     transform: translateX(-50%); border-radius: 50% 50% 0 0 / 100% 100% 0 0;
@@ -4254,7 +4272,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v143 · 2026-12-18</div>
+<div id="version">v144 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4290,6 +4308,7 @@ var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
 var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
 var lastLobbyAt = 0;   /* v43: when we last returned everyone to lobby */
+var lastLobbySeed = null; /* v144: seed of the game we ended for everyone */
 var leftGameSeed = null, leftGameKind = null; /* in-memory only: I chose
    to leave this game alone, so join-request/player-join for the same
    seed must not pull me back ~3s later. A refresh clears it, so a
@@ -4957,7 +4976,11 @@ function fitDisplayPanel() {
    leaving only affects themselves. */
 function canEndWholeGame(id) {
   id = id || myId;
-  return !!(game && id === game.hostId);
+  /* v144: the organizer (主辦人, earliest joined) may also end the
+     whole game -- the game host is whoever settled the vote, which
+     is often not the person running the party, and their lobby tap
+     silently only removed themselves. */
+  return !!(game && (id === game.hostId || isOrganizerId(id)));
 }
 function lobbyBtnHtml() {
   return canEndWholeGame()
@@ -5143,7 +5166,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v143'];
+    'v144'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5514,6 +5537,22 @@ function toLobby(remote, selfOnly) {
   /* v52 central guard: a non-host local "back to lobby" never broadcasts,
      whatever button/path called it (pause menu, dead player, spectator) */
   if (!remote && !selfOnly && game && !canEndWholeGame()) selfOnly = true;
+  /* v144: announce the whole-room return FIRST, before local teardown
+     or rendering can throw and swallow it; stamp the game seed so
+     receivers and the presence heal match this exact game (clock
+     skew between phone and TV must not veto the heal). */
+  var wholeRoom = !remote && !selfOnly && !isDisplay && !!game;
+  var endedSeed = wholeRoom ? game.seed : null;
+  var endedKind = wholeRoom ? game.kind : null;
+  if (wholeRoom) {
+    lastLobbyAt = Date.now();
+    lastLobbySeed = endedSeed;
+    var lobbyMsg = { type: 'lobby', lobbyAt: lastLobbyAt,
+      seed: endedSeed, kind: endedKind };
+    broadcast(lobbyMsg);
+    setTimeout(function () { if (!game) broadcast(lobbyMsg); }, 700);
+    setTimeout(function () { if (!game) broadcast(lobbyMsg); }, 1800);
+  }
   if (!remote && selfOnly && game && !isDisplay) {
     leftGameSeed = game.seed | 0; leftGameKind = game.kind;
     /* tell the room I left THIS game alone (still online in lobby):
@@ -5567,15 +5606,8 @@ function toLobby(remote, selfOnly) {
   renderLobby();
   updateQrCard();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
-  if (!remote && !isDisplay && !selfOnly) {
-    /* v43: one lobby message can be lost (broker hiccup); repeat it and
-       stamp presence so a projector that missed all three still heals */
-    lastLobbyAt = Date.now();
-    var lobbyAt = lastLobbyAt;
-    broadcast({ type: 'lobby', lobbyAt: lobbyAt });
-    setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 700);
-    setTimeout(function () { if (!game) broadcast({ type: 'lobby', lobbyAt: lobbyAt }); }, 1800);
-  }
+  /* v144: whole-room lobby already broadcast at entry (see above);
+     presence below carries lobbyAt+lobbySeed for the heal path */
   updateRoomPill(); /* v76: spectators become players again in the roster */
   sendPresence();
 }
@@ -10297,11 +10329,51 @@ function moleFor(seed, id, slot) {
   var skunk = !bomb && ((h >> 4) % 6) === 5;
   return { cell: h % 9, bomb: bomb, skunk: skunk, golden: !bomb && !skunk && (h % 7) === 0 };
 }
+/* v144: hand-drawn SVG icons so Android, iOS and the projector all
+   show the identical mole/golden/bomb/skunk (system emoji differ). */
+function moleIconHtml(kind) {
+  if (kind === 'bomb') return '<svg class="moleIcon" viewBox="0 0 64 64" aria-hidden="true">' +
+    '<circle cx="30" cy="38" r="21" fill="#23232e" stroke="#55556e" stroke-width="3"/>' +
+    '<ellipse cx="22" cy="30" rx="6" ry="4" fill="#8a8aa5" opacity=".8" transform="rotate(-30 22 30)"/>' +
+    '<rect x="38" y="12" width="10" height="8" rx="2" fill="#6b6b82" transform="rotate(35 43 16)"/>' +
+    '<path d="M46 12 Q54 4 58 8" fill="none" stroke="#c98a3d" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M58 2 L60 8 L64 6 L61 11 L65 14 L59 14 L58 19 L56 13 L51 15 L55 10 L51 6 L57 7 Z" fill="#ffd76a" stroke="#ff9d2e" stroke-width="1.5"/></svg>';
+  if (kind === 'skunk') return '<svg class="moleIcon" viewBox="0 0 64 64" aria-hidden="true">' +
+    '<path d="M44 52 Q62 48 60 26 Q59 12 48 8 Q56 22 50 34 Q44 44 38 46 Z" fill="#2b2b36"/>' +
+    '<path d="M50 44 Q58 38 56 24 Q55 16 50 12 Q54 24 49 34 Q46 40 43 43 Z" fill="#f4f6ff"/>' +
+    '<ellipse cx="28" cy="44" rx="19" ry="14" fill="#2b2b36"/>' +
+    '<path d="M14 36 Q28 28 42 36 L40 44 Q28 37 16 44 Z" fill="#f4f6ff"/>' +
+    '<circle cx="14" cy="40" r="10" fill="#2b2b36"/>' +
+    '<path d="M8 33 Q14 29 20 33 L18 39 Q14 36 10 39 Z" fill="#f4f6ff"/>' +
+    '<circle cx="11" cy="41" r="2" fill="#fff"/><circle cx="5" cy="45" r="2.6" fill="#ff9db0"/>' +
+    '<ellipse cx="20" cy="57" rx="5" ry="3" fill="#1c1c26"/><ellipse cx="38" cy="57" rx="5" ry="3" fill="#1c1c26"/></svg>';
+  var golden = kind === 'golden';
+  var fur = golden ? '#f2b63c' : '#a06a42', furD = golden ? '#c98a1d' : '#7c4f2c',
+      belly = golden ? '#ffe9a3' : '#e8c39a';
+  return '<svg class="moleIcon" viewBox="0 0 64 64" aria-hidden="true">' +
+    '<circle cx="16" cy="16" r="8" fill="' + furD + '"/><circle cx="48" cy="16" r="8" fill="' + furD + '"/>' +
+    '<circle cx="16" cy="16" r="4" fill="#ffb3c2"/><circle cx="48" cy="16" r="4" fill="#ffb3c2"/>' +
+    '<ellipse cx="32" cy="38" rx="23" ry="22" fill="' + fur + '"/>' +
+    '<ellipse cx="32" cy="48" rx="13" ry="10" fill="' + belly + '"/>' +
+    '<circle cx="23" cy="33" r="3.4" fill="#26202a"/><circle cx="41" cy="33" r="3.4" fill="#26202a"/>' +
+    '<circle cx="24.2" cy="31.8" r="1.1" fill="#fff"/><circle cx="42.2" cy="31.8" r="1.1" fill="#fff"/>' +
+    '<ellipse cx="32" cy="41" rx="5" ry="3.6" fill="#ff8fab"/>' +
+    '<rect x="28.5" y="46" width="7" height="7" rx="1.5" fill="#fff" stroke="#d8c8b8"/>' +
+    '<path d="M10 42 L2 40 M11 47 L3 48 M54 42 L62 40 M53 47 L61 48" stroke="' + furD + '" stroke-width="2" stroke-linecap="round"/>' +
+    (golden ? '<path d="M32 2 L34.5 8 L41 8.5 L36 12.5 L37.5 19 L32 15.5 L26.5 19 L28 12.5 L23 8.5 L29.5 8 Z" fill="#ffd76a" stroke="#ff9d2e" stroke-width="1.6"/>' : '') +
+    '</svg>';
+}
+function moleLegendHtml() {
+  return '<div class="moleLegend" id="moleLegend">' +
+    '<div class="lgItem">' + moleIconHtml('mole') + '地鼠<br><span class="lgPlus">+10~15 分</span></div>' +
+    '<div class="lgItem">' + moleIconHtml('golden') + '金地鼠<br><span class="lgPlus">+30 分</span></div>' +
+    '<div class="lgItem">' + moleIconHtml('bomb') + '炸彈<br><span class="lgMinus">−30 分 別敲</span></div>' +
+    '<div class="lgItem">' + moleIconHtml('skunk') + '臭鼬<br><span class="lgMinus">−15 分 別敲</span></div>' +
+    '</div>';
+}
 function moleSceneHtml(kind, sceneCls, ptsLabel) {
-  var ch = kind === 'bomb' ? '💣' : (kind === 'skunk' ? '🦨' : (kind ? '🐹' : ''));
-  var badge = kind === 'golden' ? '<span class="moleBadge">⭐</span>' : '';
   return '<span class="moleScene' + (sceneCls ? ' ' + sceneCls : '') + '">' +
-    (ch ? '<span class="moleChar' + (kind === 'golden' ? ' goldenChar' : '') + '">' + ch + badge + '</span>' : '') +
+    (kind ? '<span class="moleChar' + (kind === 'golden' ? ' goldenChar' : '') + '">' + moleIconHtml(kind) + '</span>' : '') +
     '<span class="moleMound"></span><span class="moleHole"></span>' +
     '<span class="moleDirt d1">🟤</span><span class="moleDirt d2">🟤</span>' +
     '<span class="moleStars">' + (kind === 'skunk' ? '💨🟢💨' : '✨⭐✨') + '</span>' +
@@ -10355,13 +10427,12 @@ function moleElapsed() {
 function showMolePanel() {
   var html = '<div class="pTitle">🔨 打地鼠</div>' +
     setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分') +
-    '<div class="pSub" id="moleStatus">準備中…</div>';
+    '<div class="pSub" id="moleStatus">準備中…</div>' + moleLegendHtml();
   html += '<div class="moleGrid" id="moleGrid">' +
     [0,1,2,3,4,5,6,7,8].map(function (c) {
       return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞"' +
         ((isDisplay || amSpectator()) ? ' disabled' : '') + '>' + moleSceneHtml('') + '</button>';
-    }).join('') + '</div>' +
-    '<div class="pSub">🐹 地鼠冒出來就敲！⭐ 金地鼠 30 分 · 💣 炸彈扣 30 分 · 🦨 臭鼬扣 15 分，別敲</div>';
+    }).join('') + '</div>';
   html += '<div class="revealList compactList" id="moleList"></div>' + spectatorNote() + lobbyBtnHtml();
   showPanel(html);
   bindLobbyBtn();
@@ -10401,6 +10472,8 @@ function moleTick() {
     return;
   }
   if (moleState.phase === 'count') { moleState.phase = 'go'; sfx('go'); }
+  var legendEl = $('moleLegend');
+  if (legendEl && !legendEl.classList.contains('compact')) legendEl.classList.add('compact');
   var remain = Math.max(0, moleState.durationMs - el);
   if (status) {
     var moleLeader = game.players.slice().sort(function (a, b) {
@@ -10477,7 +10550,8 @@ function moleTap(cell) {
     sfx('boom');
     if (navigator.vibrate) navigator.vibrate(120);
     if (b) {
-      b.innerHTML = '<span class="moleScene exploded"><span class="moleChar">💥</span>' +
+      b.innerHTML = '<span class="moleScene exploded"><span class="moleChar">' +
+        '<svg class="moleIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 2 L38 18 L54 8 L46 24 L62 26 L48 34 L60 46 L44 44 L46 60 L34 48 L26 62 L22 46 L6 52 L14 38 L0 30 L16 26 L8 12 L24 20 Z" fill="#ffb02e" stroke="#ff6a2e" stroke-width="2.5"/><circle cx="32" cy="33" r="9" fill="#ffe9a3"/></svg></span>' +
         '<span class="moleMound"></span><span class="moleHole"></span>' +
         '<span class="molePts minus">-30</span></span>';
       b.classList.remove('up', 'golden', 'bombCell', 'skunkCell');
@@ -10547,6 +10621,9 @@ function showMoleEnd(progress, hits) {
     return (moleState.progress[b] || 0) - (moleState.progress[a] || 0);
   });
   var pts = tiePointsMap(ranked, function (id) { return moleState.progress[id] || 0; });
+  /* v144: nothing tapped / net negative = no settlement points
+     (tiePointsMap's 1-point floor must not reward not playing) */
+  ranked.forEach(function (id) { if ((moleState.progress[id] || 0) <= 0) pts[id] = 0; });
   var medals = ['🥇', '🥈', '🥉'];
   var rows = ranked.map(function (id, idx) {
     return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) + esc(playerLabel(id)) +
@@ -12937,10 +13014,12 @@ function showHeartsPanel() {
   });
   heartsAnimateEvent();
 }
+var heartsLastFlipTapAt = 0; /* v144: my flip tap must never count as my slap */
 function heartsFlipTap() {
   var st = heartsState;
   if (!st || st.phase !== 'play' || paused || isDisplay || amSpectator()) return;
   if (heartsTurnId() !== myId || st.sentFlipSeq === st.turnSeq) return;
+  heartsLastFlipTapAt = Date.now();
   st.sentFlipSeq = st.turnSeq;
   var sentSeq = st.turnSeq;
   setTimeout(function () {
@@ -12956,6 +13035,12 @@ function heartsFlipTap() {
 function heartsSlapTap() {
   var st = heartsState;
   if (!st || paused || isDisplay || amSpectator() || !isGamePlayer(myId)) return;
+  /* v144: a slap tapped before the shared reveal (incl. the flipper's
+     own flip tap / thumb drift) must not count, even if its message
+     reaches the host after the reveal moment. Reveal is +500ms, so a
+     real slap after seeing the card is unaffected; tap again if early. */
+  if (typeof heartsRevealPending === 'function' && heartsRevealPending()) return;
+  if (Date.now() - heartsLastFlipTapAt < 450) return;
   if (st.centerCount <= 0) return;
   if (st.phase === 'slap' && st.slapOrder.indexOf(myId) >= 0) return;
   if (st.phase !== 'slap' && st.sentSlapSeq === st.topSeq) return;
@@ -18071,7 +18156,8 @@ $('pauseRestart').addEventListener('click', function () {
   startGameBroadcast(kind);
 });
 $('pauseEnd').addEventListener('click', function () {
-  if (isDisplay || amSpectator()) return;
+  if (isDisplay) return;
+  if (amSpectator() && !canEndWholeGame()) return; /* demo/check operator */
   var whole = canEndWholeGame();
   pauseWrap.style.display = 'none';
   /* toLobby broadcasts resume only if I am the one who paused and I am
@@ -18511,7 +18597,7 @@ function reconcileHostSync(gs) {
 function sendPresence() {
   broadcast({ type: 'presence', color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
-    lobbyAt: lastLobbyAt, gameKind: game ? game.kind : null,
+    lobbyAt: lastLobbyAt, lobbySeed: lastLobbySeed, gameKind: game ? game.kind : null,
     gameSeed: game ? game.seed : null,
     display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore,
     bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId,
@@ -19355,8 +19441,9 @@ function handleMessage(msg) {
          lobby after this game started, follow them even if every lobby
          message was lost — projector must never stay on a dead game */
       if (game && !msg.display && !msg.inGame && msg.lobbyAt &&
-          msg.lobbyAt > (game.startedAt || 0) &&
-          msg.id === game.hostId) {
+          canEndWholeGame(msg.id) &&
+          ((msg.lobbySeed != null && (msg.lobbySeed | 0) === (game.seed | 0)) ||
+           msg.lobbyAt > (game.startedAt || 0))) {
         toLobby(true);
         return;
       }
@@ -19474,7 +19561,8 @@ function handleMessage(msg) {
     case 'lobby':
       /* v52: ignore lobby from anyone but host/operator; also ignore
          when no game here (would wipe local votes/settling) */
-      if (game && canEndWholeGame(msg.id)) toLobby(true);
+      if (game && canEndWholeGame(msg.id) &&
+          (msg.seed == null || (msg.seed | 0) === (game.seed | 0))) toLobby(true);
       break;
     case 'pause':
       if (game && game.players.indexOf(msg.id) >= 0) setPaused(true, msg.id, msg.ts);
