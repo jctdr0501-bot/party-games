@@ -4166,6 +4166,45 @@
     body.display #panel .wwReviewRow { font-size:19px; }
     body.display #panel .wwReviewTitle { font-size:23px; }
   }
+  /* v148 memory fewer bigger cards + mole intro cards */
+  body:not(.display) .memBoard { height: min(52dvh, 520px); max-width: 640px; gap: 8px; }
+  .memBoard.memP8 .memCard { font-size: clamp(40px, 11vw, 58px); }
+  .memBoard.memP12 .memCard { font-size: clamp(34px, 9vw, 50px); }
+  .memBoard.memP18 .memCard { font-size: clamp(30px, 8vw, 44px); }
+  .memBoard.memP24 .memCard { font-size: clamp(26px, 7vw, 38px); }
+  body.display .memBoard { height: min(54dvh, calc(560px * var(--ds, 1))); max-width: calc(860px * var(--ds, 1)); gap: calc(8px * var(--ds, 1)); }
+  body.display .memBoard.memP8 .memCard { font-size: calc(68px * var(--ds, 1)); }
+  body.display .memBoard.memP12 .memCard { font-size: calc(58px * var(--ds, 1)); }
+  body.display .memBoard.memP18 .memCard { font-size: calc(50px * var(--ds, 1)); }
+  body.display .memBoard.memP24 .memCard { font-size: calc(44px * var(--ds, 1)); }
+  @media (max-width: 640px) {
+    body.memOpen.manyPlayers:not(.display) .memBoard { height: min(48dvh, 460px); gap: 6px; }
+    body.memOpen.manyPlayers:not(.display) .memBoard.memP18 .memCard { font-size: clamp(32px, 9vw, 42px); }
+    body.memOpen.manyPlayers:not(.display) .memBoard.memP24 .memCard { font-size: clamp(28px, 8vw, 38px); }
+    body.memOpen.manyPlayers:not(.display) #panel #memList { max-height: 12dvh; overflow-y: auto; }
+  }
+  @media (orientation: landscape) { body.display.manyPlayers .memBoard { height: min(46dvh, calc(460px * var(--ds, 1))); } }
+  @media (orientation: portrait) { body.display.manyPlayers .memBoard { height: min(46dvh, 520px); } }
+  .moleLegend.moleIntro { grid-template-columns: repeat(2, 1fr); max-width: 560px; gap: 12px; margin: 10px auto 14px; }
+  .moleLegend.moleIntro .lgItem { padding: 16px 8px 14px; font-size: 20px; border-radius: 18px; line-height: 1.45; }
+  .moleLegend.moleIntro .lgItem .moleIcon { width: 96px; height: 96px; margin: 0 auto 6px; }
+  .moleLegend.moleIntro .lgItem small { display: block; font-size: 14px; opacity: .85; }
+  body.display .moleLegend.moleIntro { max-width: min(760px, 92vw); }
+  body.display .moleLegend.moleIntro .lgItem { font-size: calc(26px * var(--ds, 1)); }
+  body.display .moleLegend.moleIntro .lgItem .moleIcon { width: calc(128px * var(--ds, 1)); height: calc(128px * var(--ds, 1)); }
+  @media (max-width: 640px) {
+    body.manyPlayers:not(.display) .moleLegend.moleIntro { gap: 8px; }
+    body.manyPlayers:not(.display) .moleLegend.moleIntro .lgItem { padding: 10px 4px 8px; font-size: 17px; }
+    body.manyPlayers:not(.display) .moleLegend.moleIntro .lgItem .moleIcon { width: 72px; height: 72px; }
+  }
+
+  /* v148 spotdiff: 9 cells must fit inside card, emoji metrics vary */
+  .svScene{width:min(238px,72vw);gap:6px}
+  .svCell{font-size:clamp(30px,9vw,42px);line-height:1.28;overflow:visible;padding:2px;box-sizing:border-box}
+  .svCompareBox .svScene{width:min(238px,44vw)}
+  .svCompareBox .svCell{font-size:clamp(26px,7vw,38px);line-height:1.28}
+  .svSceneCard .ucWordReveal{overflow:visible;padding:6px}
+  .svCell img{width:80%;height:80%;object-fit:contain;display:block;pointer-events:none}
 </style>
 </head>
 <body>
@@ -4273,7 +4312,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v147 · 2026-12-19</div>
+<div id="version">v148 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4355,10 +4394,10 @@ var GAMES = [
   { id: 'mole', min: 1,     emoji: '🔨', name: '打地鼠',       desc: '地鼠從洞冒出來快敲，敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分' },
   { id: 'bomb', min: 3,     emoji: '💣', name: '傳炸彈',       desc: '炸彈隨時會爆，拿到快點 3 下傳給下一位；有指定/反轉/假傳捉弄道具（至少 3 人）' },
   { id: 'arrow', min: 1,    emoji: '⬅️', name: '方向反應',     desc: '只看箭頭方向點，按鈕位置打亂、文字搗亂，越後面越快，點錯或太慢扣 1 顆心' },
-  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次；對數依人數 36/50/60 對' },
-  { id: 'rhythm', min: 1,   emoji: '🥁', name: '跟拍子點',     desc: '五段變化：熱身→切分→雙擊→停頓陷阱→終曲衝刺；⭐雙倍拍、✋停頓不要點，圓圈縮到金圈就點，本機判定不延遲' },
-  { id: 'rhythmrelay', min: 3, emoji: '👏', name: '節奏傳遞',  desc: '一人拍 3 下，下一人聽完複誦再加 1 下，越傳越長；接住加分、拍錯 −30 分換新鏈（至少 3 人）' },
+  { id: 'memory', min: 1,   emoji: '🃏', name: '記憶翻牌',     desc: '輪流翻兩張湊對，配對成功再翻一次，每翻限時 15 秒；對數依人數 8/12/18/24 對' },
   { id: 'hearts', min: 2,   emoji: '♥️', name: '紙牌心臟病',   desc: '輪流翻牌唸 1→13 循環（投影唸數字、音樂自動暫停），牌面點數＝本張唸數全員 3 秒搶拍；拍最慢/沒拍/拍錯收走中央牌，收牌者重新翻牌從 1 重數；先出完贏，翻滿上限（150/200/250 張依人數）剩牌最少贏（至少 2 人）' },
+  { id: 'truthlie', emoji: '🤥', name: '真假話', desc: '講兩件事一真一假，大家投票猜哪件假', min: 3 },
+  { id: 'charades', emoji: '🎭', name: '比手畫腳猜詞', desc: '表演者比動作不能出聲，大家四選一搶答', min: 3 },
 ];
 function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; })[0]; }
 /* v15: minimum players per game; below this the card is locked in the lobby
@@ -4798,7 +4837,9 @@ function feedFromMessage(msg) {
           : '👏 ' + feedName(rrActor) + ' 複誦節奏中', rrActor);
       break;
     }
-    case 'rhythmrelay-end': addFeed('👏 節奏傳遞結束，看分數', null, 'rre:' + msg.seq); break;
+    case 'tl-phase': addFeed('🤥 真假話開始投票，猜哪件是假的', null, 'tlp:' + msg.round); break;
+    case 'tl-result': addFeed('🤥 真假話第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'tlr:' + (msg.result ? msg.result.round : '')); break;
+    case 'ca-result': addFeed('🎭 比手畫腳第 ' + (msg.result ? msg.result.round : '') + ' 輪結果公布', null, 'car:' + (msg.result ? msg.result.round : '')); break;
     case 'bomb-state': {
       feedStateOnce('bomb', msg.round + ':' + msg.holder + ':' + msg.passes,
         '💣 炸彈在 ' + feedName(msg.holder) + ' 手上（已傳 ' + (msg.passes | 0) + ' 次）', msg.holder);
@@ -5177,7 +5218,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v147'];
+    'v148'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5314,7 +5355,10 @@ function maybeAdjustVoteDeadline() {
   }
 }
 function ensureVoteClock(deadline) {
-  if (validVoteDeadline(deadline) && (!voteEndsAt || deadline < voteEndsAt)) voteEndsAt = deadline;
+  if (validVoteDeadline(deadline) &&
+      (!voteEndsAt || deadline < voteEndsAt ||
+       (deadline > voteEndsAt && votes.size < playerCount())))
+    voteEndsAt = deadline; /* restored longer deadline propagates */
   if (!voteEndsAt) voteEndsAt = Date.now() + VOTE_MS;
   if (voteTick) { updateVoteInfo(); return; }
   voteTick = setInterval(function () {
@@ -5326,6 +5370,7 @@ function ensureVoteClock(deadline) {
 }
 function trySettleExpired() {
   if (isDisplay || game || settling || !votes.size || !voteEndsAt) return;
+  maybeAdjustVoteDeadline();
   if (Date.now() < voteEndsAt) return; /* v46: 30s window, shortened to 5s once everyone voted */
   if (voteWaitNeed() > 0) { updateVoteInfo(); return; } /* wait for minimum */
   /* smallest player id settles; fall through to next ids if it is gone */
@@ -5460,21 +5505,32 @@ function startGameBroadcast(kind, opts) {
      if no organizer is known (should not happen) fall back to me. */
   var hostId = organizerId() || myId;
   var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: hostId,
-    organizer: hostId,
+    organizer: hostId, epoch: 0,
     demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual };
   broadcast(startMsg);
-  /* retry once: a projector that missed the first copy (broker hiccup)
-     still joins the same game; receivers dedupe by kind+seed */
-  setTimeout(function () {
-    if (game && game.kind === kind && game.seed === seed) {
-      broadcast({ type: 'game-start', kind: kind, seed: seed, players: players, host: hostId,
-        organizer: hostId,
-        demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
-        wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual });
-    }
-  }, 900);
+  /* v148: resend until the host confirms in presence (host missing
+     game-start used to deadlock the room); receivers dedupe */
+  [900, 2500, 5000, 9000].forEach(function (ms) {
+    setTimeout(function () {
+      if (!game || game.kind !== kind || game.seed !== seed || game.finished) return;
+      var hp = peers.get(hostId);
+      if (hostId === myId || (hp && hp.inGame && (hp.gameSeed | 0) === seed)) return;
+      var again = Object.assign({}, startMsg);
+      delete again.uid; delete again.sentAt; delete again.id;
+      broadcast(again);
+    }, ms);
+  });
   initGame(kind, hostId, seed, players, opts);
+}
+function syncGameBodyClasses() {
+  if (!game) return;
+  document.body.classList.toggle('manyPlayers', game.players.length > 6);
+  document.body.classList.toggle('wwGame', game.kind === 'werewolf');
+  document.body.classList.toggle('wwMid', game.kind === 'werewolf' &&
+    game.players.length > 9 && game.players.length <= 16);
+  document.body.classList.toggle('wwBig', game.kind === 'werewolf' &&
+    game.players.length > 16);
 }
 function initGame(kind, hostId, seed, players, opts) {
   opts = opts || {};
@@ -5513,13 +5569,9 @@ function initGame(kind, hostId, seed, players, opts) {
   }
   game = { kind: kind, hostId: hostId, organizerId: hostId, players: players.slice(),
     spectators: (!isDisplay && players.indexOf(myId) < 0) ? [myId] : [],
-    seed: seed, finished: false, startedAt: Date.now(), leftIds: {} };
-  document.body.classList.toggle('manyPlayers', players.length > 6); /* v45: 8-bot check fits phone */
-  document.body.classList.toggle('wwGame', kind === 'werewolf'); /* v48 */
-  document.body.classList.toggle('wwMid', kind === 'werewolf' &&
-    players.length > 9 && players.length <= 16);
-  document.body.classList.toggle('wwBig', kind === 'werewolf' &&
-    players.length > 16);
+    seed: seed, finished: false, startedAt: Date.now(), leftIds: {},
+    hostEpoch: opts.epoch | 0 };
+  syncGameBodyClasses();
   updateQrCard();
   updateFeedVisibility();
   $('lobby').style.display = 'none';
@@ -5538,7 +5590,6 @@ function initGame(kind, hostId, seed, players, opts) {
   }
   if (kind === 'werewolf') wwEnterGameAudio();
   else if (kind === 'hearts') heartsEnterGameAudio();
-  else if (kind === 'rhythm' || kind === 'rhythmrelay') rhythmEnterGameAudio(kind);
   else wwExitGameAudio();
   var starters = {
     quiz: function () { startQuiz('quiz'); }, xmas: function () { startQuiz('xmas'); }, rps: startRps,
@@ -5546,7 +5597,7 @@ function initGame(kind, hostId, seed, players, opts) {
     undercover: startUndercover, spy: function () { startSv('spy'); },
     spotdiff: function () { startSv('spotdiff'); }, werewolf: startWerewolf, draw: startDraw,
     traffic: startTraffic, mole: startMole, bomb: startBomb, arrow: startArrow, memory: startMemory, hearts: startHearts,
-    rhythm: startRhythm, rhythmrelay: startRhythmRelay
+    truthlie: startTruthLie, charades: startCharades
   };
   requestClockSync(hostId);
   startPhaseWatchdog(); /* v83 */
@@ -5606,6 +5657,9 @@ function toLobby(remote, selfOnly) {
   voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
   quizState = rpsState = pwState = diceState = ucState = drawState = null;
   trafficState = moleState = bombState = arrowState = memState = heartsState = null;
+  if (typeof tlState !== 'undefined' && tlState && tlState.tick) clearInterval(tlState.tick);
+  if (typeof caState !== 'undefined' && caState && caState.tick) clearInterval(caState.tick);
+  tlState = caState = null;
   rhythmState = rhythmRelayState = null;
   if (typeof rhythmStopScheduled === 'function') rhythmStopScheduled();
   wwState = null;
@@ -6202,7 +6256,8 @@ function startRpsClock(round) {
 }
 function rpsPickedCount() {
   if (!rpsState) return 0;
-  return Object.keys(Object.assign({}, rpsState.pickedIds || {}, rpsState.picks || {})).length;
+  var picked = Object.assign({}, rpsState.pickedIds || {}, rpsState.picks || {});
+  return presentPlayers().filter(function (id) { return picked[id]; }).length;
 }
 function rpsMaybeReveal() {
   if (!rpsState || rpsState.revealed) return;
@@ -6425,7 +6480,15 @@ function showRpsReady(round, readyMap) {
         if (rpsState && rpsState.readyTick) { clearInterval(rpsState.readyTick); rpsState.readyTick = null; }
         return;
       }
-      if (!paused) rpsMaybeNextRound();
+      if (!paused) {
+        rpsMaybeNextRound();
+        if (game && game.kind === 'rps' && rpsState && rpsState.readyPhase &&
+            Date.now() - (rpsState.lastReadyWaitAt || 0) > 3000) {
+          rpsState.lastReadyWaitAt = Date.now();
+          broadcast({ type: 'rps-ready-wait', round: rpsState.round,
+            ready: rpsState.ready || {} });
+        }
+      }
     }, 600);
   }
 }
@@ -7070,6 +7133,8 @@ function applyLiarState(msg) {
   if (Array.isArray(msg.participants)) {
     diceState.participants = msg.participants.filter(function (id) { return isGamePlayer(id); });
   }
+  if (msg.commits && msg.commits[myId] != null)
+    diceState.commitAckRound = msg.round | 0;
   if (msg.commits) Object.keys(msg.commits).forEach(function (id) {
     if (isGamePlayer(id)) diceState.commits[id] = msg.commits[id] >>> 0;
   });
@@ -7152,7 +7217,7 @@ function applyLiarState(msg) {
   liarMaybeRequestTeamDice();
   liarMaybeReveal();
 }
-function liarMaybeRoll() {
+function liarMaybeRoll(force) {
   /* v70: no auto-roll. The player taps to roll/re-roll (crypto random
      each tap); 1.5s after the last tap the hand is decided and only
      then committed. A hand restored from sessionStorage was already
@@ -7161,8 +7226,9 @@ function liarMaybeRoll() {
   if (!liarIsParticipant(myId)) return;
   if (diceState.rolledRound === diceState.round && diceState.myDice) {
     var commit0 = liarCommitHash(game.seed, diceState.round, myId, diceState.myDice, diceState.mySalt);
-    if (diceState.commits[myId] !== commit0) {
+    if (force || diceState.commits[myId] !== commit0) {
       broadcast({ type: 'liar-commit', round: diceState.round, commit: commit0 });
+      diceState.lastCommitSentAt = Date.now();
       processLiarCommit(myId, diceState.round, commit0);
     }
     liarShareTeamDice();
@@ -7719,6 +7785,12 @@ function liarTick(displayOnly) {
     liarDecideRoll(diceState.round, game.seed);
   }
   liarMaybeRequestTeamDice();
+  if (diceState.phase === 'roll' && !isDisplay && !amSpectator() &&
+      liarIsParticipant(myId) && diceState.rolledRound === diceState.round &&
+      game.hostId !== myId && diceState.commitAckRound !== diceState.round &&
+      Date.now() - (diceState.lastCommitSentAt || 0) > 2500) {
+    liarMaybeRoll(true); /* host roster lacks my commit: resend */
+  }
   if (displayOnly || game.hostId !== myId) return;
   if (diceState.phase === 'roll') { liarCheckCommits(); return; }
   if (diceState.phase === 'reveal') { liarCheckReveals(); return; }
@@ -8435,7 +8507,7 @@ function ucScheduleVoteTimeout() {
     ucReveal();
   });
 }
-function showUcVote() {
+function showUcVote(keepTimer) {
   if (!ucState) return;
   ucState.phase = 'vote';
   var alive = ucAlive();
@@ -8451,7 +8523,7 @@ function showUcVote() {
       ucScoreLineHtml() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : ''));
     updateUcVoteStatus();
-    ucScheduleVoteTimeout();
+    if (!keepTimer || !ucState.tick) ucScheduleVoteTimeout();
     return;
   }
   var inGame = alive.indexOf(myId) >= 0;
@@ -8530,7 +8602,7 @@ function showUcVote() {
   paintPick();
   panelBtn('ucReveal', function () { if (!paused && game.hostId === myId) ucReveal(); });
   updateUcVoteStatus();
-  ucScheduleVoteTimeout();
+  if (!keepTimer || !ucState.tick) ucScheduleVoteTimeout();
 }
 
 /* v146: human votes retry until the host roster (presence gs.v)
@@ -8653,8 +8725,9 @@ function showUcResult(result) {
   /* v83: stale uc-result from an earlier round never rolls back */
   if (result.round != null && result.round < (ucState.round | 0)) return;
   ucClearPhaseTimers();
-  var already = ucState.lastResult && ucState.lastResult.round === result.round &&
+  var seenResult = ucState.lastResult && ucState.lastResult.round === result.round &&
     (ucState.phase === 'result' || ucState.phase === 'done');
+  var ucScoreKey = scoredKeyFor('undercover', 'r' + result.round);
   ucState.lastResult = result;
   ucState.round = result.round || ucState.round;
   if (result.totalRounds) ucState.totalRounds = result.totalRounds;
@@ -8722,15 +8795,16 @@ function showUcResult(result) {
     broadcast({ type: 'uc-next', round: ucState.round + 1, scores: ucState.scores });
     ucNextRound(ucState.round + 1, ucState.scores);
   });
-  if (!already && !amSpectator() && !isDisplay &&
+  /* v148: scoring keyed by scoredMarks, not seenResult -- snapshot
+     heal into result must still pay out exactly once */
+  if (!hasScored(ucScoreKey, myId) && !amSpectator() && !isDisplay &&
       game.players.indexOf(myId) >= 0) {
     var myPts = points[myId] || 0;
-    var key = scoredKeyFor('undercover', 'r' + result.round);
-    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
-    else if (!hasScored(key, myId)) {
-      markScored(key, myId); broadcastScore(key); sfx('reveal');
+    if (myPts > 0) { addScore(myPts, ucScoreKey); sfx('win'); confetti(); }
+    else {
+      markScored(ucScoreKey, myId); broadcastScore(ucScoreKey); sfx('reveal');
     }
-  } else if (!already) {
+  } else if (!seenResult) {
     sfx('reveal');
   }
 }
@@ -8803,14 +8877,14 @@ var SD_THEMES = [
   ['學校', '🏫', '🎒', '📚', '✏️', '📏', '🎨', '⚽', '🏀', '🎵', '🔬', '🧪', '🌍', '🖍️', '📐', '🎓', '🚌'],
   ['交通', '🚗', '🚌', '🚕', '🚲', '🛵', '🚂', '✈️', '🚁', '🚢', '⛵', '🚀', '🚑', '🚒', '🚓', '🚜', '🛻'],
   ['廚房', '🍳', '🥘', '🍲', '🔪', '🥄', '🍽️', '🧂', '🫖', '☕', '🧑‍🍳', '🥦', '🥕', '🍅', '🧄', '🧅', '🍞'],
-  ['花園', '🌻', '🌷', '🌹', '🌼', '🌸', '🪻', '🌺', '🦋', '🐝', '🐞', '🌿', '🍃', '🪴', '💐', '🌱', '🍄'],
+  ['花園', '🌻', '🌷', '🌹', '🌼', '🌸', '🪷', '🌺', '🦋', '🐝', '🐞', '🌿', '🍃', '🪴', '💐', '🌱', '🍄'],
   ['水果', '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍒', '🍑', '🥭', '🍍', '🥝', '🥥', '🍈'],
   ['甜點', '🍰', '🧁', '🍩', '🍪', '🍫', '🍬', '🍭', '🍮', '🍦', '🍨', '🍧', '🥧', '🍡', '🍯', '🧋', '🥞'],
   ['音樂', '🎵', '🎶', '🎤', '🎧', '🎸', '🎹', '🥁', '🎺', '🎻', '🪕', '🎷', '🪗', '📻', '🎼', '💿', '🪩'],
   ['運動', '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🏓', '🏸', '🥊', '🏆', '🏅', '🚴', '🏊', '🏃', '🧗', '🏋️'],
   ['冬天', '❄️', '⛄', '🧣', '🧤', '🧥', '🥶', '🌨️', '🏂', '⛷️', '🛷', '🧦', '☕', '🍲', '🔥', '🧊', '🦌'],
   ['春天', '🌸', '🌷', '🌱', '🦋', '🐝', '🌈', '☀️', '🍃', '🐣', '🌼', '🪺', '🐞', '💐', '🚲', '🧺', '🍓'],
-  ['海洋生物', '🐠', '🐙', '🦀', '🦐', '🦑', '🐳', '🐬', '🦈', '🐢', '🪸', '🐚', '🪼', '🦭', '🐡', '🦪', '🐋'],
+  ['海洋生物', '🐠', '🐙', '🦀', '🦐', '🦑', '🐳', '🐬', '🦈', '🐢', '🪸', '🐚', '🦞', '🦭', '🐡', '🦪', '🐋'],
   ['工具', '🔨', '🔧', '🪛', '🪚', '🧰', '🔩', '⚙️', '📏', '✂️', '🪜', '🧲', '🔦', '🔋', '🪓', '🧱', '🎨'],
   ['文具', '✏️', '🖊️', '🖍️', '📏', '📐', '✂️', '📚', '📓', '📒', '📎', '📌', '🗂️', '🧮', '🎨', '🖌️', '📝'],
   ['玩具', '🧸', '🪀', '🪁', '🎲', '🧩', '🎯', '🎳', '🏓', '🪅', '🎈', '🧱', '🚂', '🚗', '✈️', '🤖', '🎮']
@@ -8947,10 +9021,23 @@ function svStartCountdown(secs, label) {
   }, 250);
   svState.tick = myTick;
 }
+function twemojiUrl(emoji) {
+  /* v148: same image file on Android/Apple/projector. Twemoji naming:
+     drop FE0F unless the sequence contains ZWJ. */
+  var cps = Array.from(emoji).map(function (ch) {
+    return ch.codePointAt(0).toString(16);
+  });
+  if (cps.indexOf('200d') < 0)
+    cps = cps.filter(function (c) { return c !== 'fe0f'; });
+  return 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/' +
+    cps.join('-') + '.png';
+}
 function svSceneHtml(items, diffPos) {
   return '<div class="svScene">' + items.map(function (it, i) {
     return '<span class="svCell' + (i === diffPos ? ' svDiff' : '') +
-      '" style="animation-delay:' + (i * 45) + 'ms">' + it + '</span>';
+      '" style="animation-delay:' + (i * 45) + 'ms">' +
+      '<img src="' + twemojiUrl(it) + '" alt="' + esc(it) + '" draggable="false" ' +
+      'onerror="this.outerHTML=this.alt"></span>';
   }).join('') + '</div>';
 }
 function svMyScene() {
@@ -9118,7 +9205,7 @@ function svScheduleVoteTimeout() {
     svReveal();
   });
 }
-function showSvVote() {
+function showSvVote(keepTimer) {
   if (!svState) return;
   svState.phase = 'vote';
   var meta = svMeta(svState.kind);
@@ -9136,7 +9223,7 @@ function showSvVote() {
       svScoreLineHtml() +
       (amSpectator() ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>' : ''));
     updateSvVoteStatus();
-    svScheduleVoteTimeout();
+    if (!keepTimer || !svState.tick) svScheduleVoteTimeout();
     return;
   }
   var inGame = game.players.indexOf(myId) >= 0;
@@ -9218,7 +9305,7 @@ function showSvVote() {
   paintPick();
   panelBtn('svRevealBtn', function () { if (!paused && game.hostId === myId) svReveal(); });
   updateSvVoteStatus();
-  svScheduleVoteTimeout();
+  if (!keepTimer || !svState.tick) svScheduleVoteTimeout();
 }
 function updateSvVoteStatus() {
   if (svState) paintVoteRoster(svState.votes);
@@ -9288,8 +9375,9 @@ function showSvResult(result) {
   if (!svState || !result) return;
   if (result.round != null && result.round < (svState.round | 0)) return;
   svClearTimers();
-  var already = svState.lastResult && svState.lastResult.round === result.round &&
+  var seenResult = svState.lastResult && svState.lastResult.round === result.round &&
     (svState.phase === 'result' || svState.phase === 'done');
+  var svScoreKey = scoredKeyFor(svState.kind, 'r' + result.round);
   svState.lastResult = result;
   svState.round = result.round || svState.round;
   if (result.totalRounds) svState.totalRounds = result.totalRounds;
@@ -9367,15 +9455,14 @@ function showSvResult(result) {
     broadcast({ type: 'sv-next', round: svState.round + 1, scores: svState.scores });
     svNextRound(svState.round + 1, svState.scores);
   });
-  if (!already && !amSpectator() && !isDisplay &&
+  if (!hasScored(svScoreKey, myId) && !amSpectator() && !isDisplay &&
       game.players.indexOf(myId) >= 0) {
     var myPts = points[myId] || 0;
-    var key = scoredKeyFor(svState.kind, 'r' + result.round);
-    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
-    else if (!hasScored(key, myId)) {
-      markScored(key, myId); broadcastScore(key); sfx('reveal');
+    if (myPts > 0) { addScore(myPts, svScoreKey); sfx('win'); confetti(); }
+    else {
+      markScored(svScoreKey, myId); broadcastScore(svScoreKey); sfx('reveal');
     }
-  } else if (!already) {
+  } else if (!seenResult) {
     sfx('reveal');
   }
 }
@@ -9545,6 +9632,9 @@ function relayNextRound() {
   relayBroadcastState();
   showRelay();
 }
+function relayActorAbsent(id) {
+  return !id || gameLeft(id) || !drawPresent(id);
+}
 function relayArmStep() {
   var st = drawState;
   st.timeMs = st.phase === 'guess' ? RELAY_GUESS_MS : RELAY_DRAW_MS;
@@ -9553,6 +9643,19 @@ function relayArmStep() {
   st.submitted = false;
   st.myOps = [];
   if (game.hostId === myId) {
+    if ((st.phase === 'draw' || st.phase === 'guess') &&
+        relayActorAbsent(relayActorId())) {
+      /* v148: future relay legs absent: skip in 60ms, chain-skips */
+      var skipRound = st.round, skipStep = st.step, skipPhase = st.phase;
+      setTimeout(function () {
+        if (!game || game.kind !== 'draw' || game.hostId !== myId ||
+            !drawState || paused) return;
+        if (drawState.round !== skipRound || drawState.step !== skipStep ||
+            drawState.phase !== skipPhase) return;
+        relayHostTimeout();
+      }, 60);
+      return;
+    }
     var seqAt = (st.seq | 0) + 1, roundAt = st.round, stepAt = st.step,
       phaseAt = st.phase;
     after(st.timeMs, function () {
@@ -10437,13 +10540,94 @@ function moleIconHtml(kind) {
     (golden ? '<path d="M32 2 L34.5 8 L41 8.5 L36 12.5 L37.5 19 L32 15.5 L26.5 19 L28 12.5 L23 8.5 L29.5 8 Z" fill="#ffd76a" stroke="#ff9d2e" stroke-width="1.6"/>' : '') +
     '</svg>';
 }
-function moleLegendHtml() {
-  return '<div class="moleLegend" id="moleLegend">' +
-    '<div class="lgItem">' + moleIconHtml('mole') + '地鼠<br><span class="lgPlus">+10~15 分</span></div>' +
-    '<div class="lgItem">' + moleIconHtml('golden') + '金地鼠<br><span class="lgPlus">+30 分</span></div>' +
-    '<div class="lgItem">' + moleIconHtml('bomb') + '炸彈<br><span class="lgMinus">−30 分 別敲</span></div>' +
-    '<div class="lgItem">' + moleIconHtml('skunk') + '臭鼬<br><span class="lgMinus">−15 分 別敲</span></div>' +
+function moleIntroHtml() {
+  /* v148 dedicated pre-game card screen: same SVG set as the board */
+  return '<div class="moleLegend moleIntro" id="moleIntro">' +
+    '<div class="lgItem">' + moleIconHtml('mole') + '地鼠<br><span class="lgPlus">敲到 +10~15 分</span><small>敲越快分越高</small></div>' +
+    '<div class="lgItem">' + moleIconHtml('golden') + '金地鼠<br><span class="lgPlus">敲到 +30 分</span><small>稀有，快敲</small></div>' +
+    '<div class="lgItem">' + moleIconHtml('bomb') + '炸彈<br><span class="lgMinus">−30 分</span><small>別敲</small></div>' +
+    '<div class="lgItem">' + moleIconHtml('skunk') + '臭鼬<br><span class="lgMinus">−15 分</span><small>別敲</small></div>' +
     '</div>';
+}
+function moleIntroMinMs() { return checkMode ? 2100 : 6000; }
+function moleIntroMaxMs() { return checkMode ? 3500 : 10000; }
+function startMoleIntroTick() {
+  if (!moleState) return;
+  if (moleState.introTick) clearInterval(moleState.introTick);
+  moleState.introTick = setInterval(function () {
+    if (!game || game.kind !== 'mole' || !moleState || moleState.phase !== 'wait') {
+      if (moleState && moleState.introTick) { clearInterval(moleState.introTick); moleState.introTick = null; }
+      return;
+    }
+    if (paused) return;
+    updateMoleIntroUi(); moleIntroGate();
+  }, 250);
+}
+function moleIntroCounts() {
+  var present = presentPlayers();
+  var done = present.filter(function (id) {
+    return moleState.introReady && moleState.introReady[id]; }).length;
+  return { present: present, done: done };
+}
+function updateMoleIntroUi() {
+  if (!moleState || moleState.phase !== 'wait') return;
+  var c = moleIntroCounts();
+  var elapsed = Date.now() - (moleState.introAt || Date.now());
+  var el = $('moleIntroCount');
+  if (el) el.textContent = '已看懂 ' + c.done + ' / ' + c.present.length + ' 人';
+  var st = $('moleIntroStatus');
+  if (st) st.innerHTML = elapsed < moleIntroMinMs()
+    ? '👀 先看清楚圖卡，<b>' + Math.ceil((moleIntroMinMs() - elapsed) / 1000) + ' 秒</b>後全員看懂就開始'
+    : '⏳ 等全員看懂，最多再 <b>' + Math.max(0, Math.ceil((moleIntroMaxMs() - elapsed) / 1000)) + ' 秒</b>自動開始';
+  var btn = $('moleReadyBtn');
+  if (btn && moleState.myIntroReady) btn.textContent = '✅ 已看懂（可再按重送）';
+}
+function registerMoleReady(id) {
+  if (!game || game.kind !== 'mole' || !moleState || moleState.phase !== 'wait') return;
+  if (!isGamePlayer(id)) return;
+  moleState.introReady = moleState.introReady || {};
+  moleState.introReady[id] = true;
+  updateMoleIntroUi(); moleIntroGate();
+}
+function moleIntroGate() {
+  if (!game || game.kind !== 'mole' || game.hostId !== myId || !moleState ||
+      moleState.phase !== 'wait' || paused) return;
+  var elapsed = Date.now() - (moleState.introAt || Date.now());
+  var c = moleIntroCounts();
+  var allReady = c.present.length > 0 && c.done >= c.present.length;
+  if (elapsed >= moleIntroMaxMs() || (elapsed >= moleIntroMinMs() && allReady))
+    hostStartMoleNow();
+}
+function hostStartMoleNow() {
+  if (!game || game.kind !== 'mole' || game.hostId !== myId || !moleState ||
+      moleState.phase !== 'wait' || moleState.ended) return;
+  var startAt = Date.now() + 3200;
+  broadcast({ type: 'mole-start', startAt: startAt, durationMs: moleState.durationMs });
+  applyMoleStart(startAt, moleState.durationMs, true);
+}
+function showMoleIntroPanel() {
+  var controls = '';
+  if (!isDisplay && !amSpectator()) {
+    controls = '<div class="pRow"><button class="pBtn primary" id="moleReadyBtn" type="button">' +
+      (moleState.myIntroReady ? '✅ 已看懂（可再按重送）' : '✅ 看懂了') + '</button>' +
+      (game.hostId === myId
+        ? '<button class="pBtn" id="moleForceBtn" type="button">▶️ 直接開始</button>' : '') +
+      '</div>';
+  }
+  showPanel('<div class="pTitle">🔨 打地鼠 · 先看圖卡</div>' +
+    '<div class="pSub" id="moleIntroStatus">👀 先看清楚圖卡</div>' +
+    moleIntroHtml() + controls +
+    '<div class="pSub" id="moleIntroCount"></div>' +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('moleReadyBtn', function () {
+    if (!moleState || moleState.phase !== 'wait' || paused) return;
+    moleState.myIntroReady = true; sfx('click');
+    broadcast({ type: 'mole-ready' });
+    registerMoleReady(myId);
+  });
+  panelBtn('moleForceBtn', function () { if (!paused) hostStartMoleNow(); });
+  updateMoleIntroUi();
 }
 function moleSceneHtml(kind, sceneCls, ptsLabel) {
   return '<span class="moleScene' + (sceneCls ? ' ' + sceneCls : '') + '">' +
@@ -10466,18 +10650,12 @@ function startMole() {
   var cfg = moleCfg(game.players.length);
   moleState = { phase: 'wait', startAt: 0, durationMs: cfg.durationMs, slotMs: cfg.slotMs,
     progress: {}, hits: {}, seqs: {}, myPoints: 0, myHits: 0, seq: 0,
-    lastSlot: -1, doneSlot: -1, wrongCell: -1, scored: false, ended: false, tick: null, listSig: '' };
+    lastSlot: -1, doneSlot: -1, wrongCell: -1, scored: false, ended: false, tick: null, listSig: '',
+    introAt: Date.now(), introReady: {}, myIntroReady: false, introTick: null };
   game.players.forEach(function (id) { moleState.progress[id] = 0; moleState.hits[id] = 0; });
   showMolePanel();
   requestClockSync(game.hostId);
-  if (game.hostId === myId) {
-    after(1600, function () {
-      if (!game || game.kind !== 'mole' || !moleState || moleState.phase !== 'wait') return;
-      var startAt = Date.now() + 3200;
-      broadcast({ type: 'mole-start', startAt: startAt, durationMs: cfg.durationMs });
-      applyMoleStart(startAt, cfg.durationMs, true);
-    });
-  }
+  startMoleIntroTick();
 }
 /* startAt is host-clock unless localClock (host / snapshot relative) */
 function applyMoleStart(startAt, durationMs, localClock) {
@@ -10486,6 +10664,7 @@ function applyMoleStart(startAt, durationMs, localClock) {
       lastSlot: -1, doneSlot: -1, wrongCell: -1, scored: false, ended: false, tick: null, listSig: '' };
     game.players.forEach(function (id) { moleState.progress[id] = 0; moleState.hits[id] = 0; });
   }
+  if (moleState.introTick) { clearInterval(moleState.introTick); moleState.introTick = null; }
   moleState.phase = 'count';
   moleState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
   moleState.durationMs = durationMs || moleState.durationMs || 30000;
@@ -10499,9 +10678,10 @@ function moleElapsed() {
   return (paused ? pauseStartedAt : Date.now()) - moleState.startAt;
 }
 function showMolePanel() {
+  if (moleState.phase === 'wait') { showMoleIntroPanel(); return; }
   var html = '<div class="pTitle">🔨 打地鼠</div>' +
     setupLine(Math.round(moleState.durationMs / 1000) + ' 秒 · 敲越快分越高，稀有金地鼠 30 分，炸彈扣 30 分、臭鼬扣 15 分') +
-    '<div class="pSub" id="moleStatus">準備中…</div>' + moleLegendHtml();
+    '<div class="pSub" id="moleStatus">準備中…</div>';
   html += '<div class="moleGrid" id="moleGrid">' +
     [0,1,2,3,4,5,6,7,8].map(function (c) {
       return '<button class="moleCell" type="button" data-cell="' + c + '" aria-label="地鼠洞"' +
@@ -10546,8 +10726,6 @@ function moleTick() {
     return;
   }
   if (moleState.phase === 'count') { moleState.phase = 'go'; sfx('go'); }
-  var legendEl = $('moleLegend');
-  if (legendEl && !legendEl.classList.contains('compact')) legendEl.classList.add('compact');
   var remain = Math.max(0, moleState.durationMs - el);
   if (status) {
     var moleLeader = game.players.slice().sort(function (a, b) {
@@ -10709,7 +10887,7 @@ function showMoleEnd(progress, hits) {
     moleState.scored = true;
     addScore(pts[myId], scoredKeyFor('mole'));
   }
-  showGameEndPanel('mole', '🔨 打地鼠', '🏆 ' + esc(playerLabel(ranked[0])) + ' 敲最準！', rows);
+  showGameEndPanel('mole', '🔨 打地鼠', (moleState.progress[ranked[0]] || 0) > 0 ? '🏆 ' + esc(playerLabel(ranked[0])) + ' 敲最準！' : '🔨 本局沒人敲到地鼠', rows);
 }
 
 /* ---- 💣 傳炸彈 ----
@@ -11652,7 +11830,7 @@ var MEM_SYMBOLS = ['🍎','🍌','🍇','🍓','🍊','🍍','🍑','🍒','🥝
   '🍔','🍕','🌮','🍣','🍰','🧁','🍭','🍪','🏀','🏈','🎾','🏸',
   '🎤','🎧','🚗','✈️','🚀','🏠',
   '🐯','🦄','🐙','🦋','🐢','🦉','🦒','🦓','🐳','🦩'];
-function memPairsFor(n) { return n <= 6 ? 36 : (n <= 15 ? 50 : 60); }
+function memPairsFor(n) { return n <= 4 ? 8 : (n <= 8 ? 12 : (n <= 15 ? 18 : 24)); } /* v148 fewer bigger cards */
 function memDeckFor(seed, pairs) {
   var rnd = mulberry32((seed ^ 0x6d656d) | 0);
   var deck = [];
@@ -11662,9 +11840,9 @@ function memDeckFor(seed, pairs) {
 function memColsFor(pairs) {
   /* v68: columns depend ONLY on pair count — identical grid, order
      and 排-張 labels on every phone and the projector */
-  return pairs <= 36 ? 9 : (pairs <= 50 ? 10 : 12);
+  return pairs <= 8 ? 4 : (pairs <= 18 ? 6 : 8); /* 8:4x4 12:6x4 18:6x6 24:8x6 */
 }
-function memTurnMs() { return 30000; }
+function memTurnMs() { return 15000; } /* v148 per flip */
 function newMemState() {
   var pairs = memPairsFor(game.players.length);
   var st = { phase: 'wait', pairs: pairs, deck: memDeckFor(game.seed, pairs),
@@ -11805,6 +11983,9 @@ function showMemPanel() {
   if (existBoard && existCards.length === memState.deck.length &&
       $('memTitle') && $('memStatus') && $('memList') &&
       $('panelWrap').classList.contains('show')) {
+    existBoard.className = 'memBoard memP' + memState.pairs;
+    existBoard.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+    existBoard.style.gridTemplateRows = 'repeat(' + rows + ',1fr)';
     $('memTitle').textContent = '🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
       memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' +
       memState.pairs + ' 對';
@@ -11822,6 +12003,7 @@ function showMemPanel() {
       b.classList.toggle('sel', memState.sel === idx);
       b.classList.remove('justMatched', 'flipping', 'flipping-open', 'flipping-closed');
       var back = b.querySelector('.memBack');
+      var symbolEl = back ? back.querySelector('.memSymbol') : null;
       if (back) {
         Array.prototype.forEach.call(back.querySelectorAll('.memSpark'),
           function (sp) { sp.remove(); });
@@ -11833,9 +12015,11 @@ function showMemPanel() {
       }
       if (flipping) {
         b.classList.add('flipping', face ? 'flipping-open' : 'flipping-closed');
-        toFlip.push({ b: b, face: face });
+        toFlip.push({ b: b, face: face, symbolEl: symbolEl,
+          sym: MEM_SYMBOLS[memState.deck[idx]] });
       } else {
         b.classList.toggle('is-open', face);
+        if (symbolEl) symbolEl.textContent = face ? MEM_SYMBOLS[memState.deck[idx]] : '';
       }
       b.disabled = !(myTurn && !face && memState.open.length < 2);
       b.setAttribute('aria-label', face ? '已翻開' : '蓋著的牌');
@@ -11845,9 +12029,15 @@ function showMemPanel() {
       requestAnimationFrame(function () {
         toFlip.forEach(function (f) {
           if (!f.b.isConnected) return;
+          /* v148: write symbol same frame as flip-open (was blank);
+             backface-visibility hides it until face turns */
+          if (f.face && f.symbolEl) f.symbolEl.textContent = f.sym;
           f.b.classList.toggle('is-open', f.face);
           setTimeout(function () {
             f.b.classList.remove('flipping', 'flipping-open', 'flipping-closed');
+            if (!f.face && f.symbolEl && !f.b.classList.contains('is-open') &&
+                !f.b.classList.contains('flipping-open'))
+              f.symbolEl.textContent = '';
           }, 580);
         });
       });
@@ -11860,7 +12050,7 @@ function showMemPanel() {
   var html = '<div class="pTitle" id="memTitle">🃏 記憶翻牌 · ' + memState.pairs + ' 對（' +
     memState.deck.length + ' 張）· 已配 ' + memMatchedCount() + ' / ' + memState.pairs + ' 對</div>' +
     '<div class="pSub" id="memStatus">' + status + '</div>' +
-    '<div class="memBoard' + (memState.pairs >= 60 ? ' denser' : (memState.pairs >= 50 ? ' dense' : '')) +
+    '<div class="memBoard memP' + memState.pairs + '"' +
     '" style="grid-template-columns:repeat(' + cols + ',1fr);' +
     'grid-template-rows:repeat(' + rows + ',1fr)">' + cards + '</div>' +
     '<div class="revealList compactList" id="memList"></div>' +
@@ -11874,9 +12064,16 @@ function showMemPanel() {
     requestAnimationFrame(function () {
       Array.prototype.forEach.call(flipCards, function (b) {
         if (!b.isConnected) return;
-        if (b.getAttribute('data-flip-to') === 'open') b.classList.add('is-open');
-        else b.classList.remove('is-open');
-        setTimeout(function () { b.classList.remove('flipping'); }, 540);
+        var cidx = Number(b.getAttribute('data-card'));
+        var symEl = b.querySelector('.memSymbol');
+        var toOpen = b.getAttribute('data-flip-to') === 'open';
+        if (toOpen && symEl) symEl.textContent = MEM_SYMBOLS[memState.deck[cidx]];
+        b.classList.toggle('is-open', toOpen);
+        setTimeout(function () {
+          b.classList.remove('flipping', 'flipping-open', 'flipping-closed');
+          if (!toOpen && symEl && !b.classList.contains('is-open') &&
+              !b.classList.contains('flipping-open')) symEl.textContent = '';
+        }, 580);
       });
     });
   }
@@ -11939,17 +12136,6 @@ function memTap(idx) {
   if (!memState || memState.phase !== 'play' || memState.ended || paused || isDisplay || amSpectator()) return;
   if (memTurnId() !== myId) return;
   if (memState.matched[idx] || memState.open.indexOf(idx) >= 0 || memState.open.length >= 2) return;
-  /* dense boards (72/100/120 cards): first tap selects + magnifies the
-     magnified, second tap on the same card flips it,
-     so a fat-finger tap on a tiny cell cannot waste the turn */
-  if (memState.pairs >= 36 && memState.sel !== idx) {
-    memState.sel = idx;
-    sfx('click');
-    showMemPanel();
-    var st = $('memStatus');
-    if (st) st.innerHTML = '🔍 已選好一張牌（粉紅框），再點一次翻開（點別張改選）';
-    return;
-  }
   memState.sel = -1;
   sfx('click');
   if (game.hostId === myId) processMemFlip(myId, idx);
@@ -11966,9 +12152,9 @@ function processMemFlip(by, idx) {
   memSeenCards[idx] = memState.deck[idx];
   memState.flips[by] = (memState.flips[by] || 0) + 1;
   if (memState.open.length === 1) {
-    /* first card open: always leave at least 8s to find its mate */
-    memState.turnDeadlineAt = Math.max(memState.turnDeadlineAt,
-      performance.now() + 8000);
+    /* v148 per-flip clock: second flip gets a fresh 15s; the armed
+       timer sees the moved deadline and re-arms itself */
+    memState.turnDeadlineAt = performance.now() + memTurnMs();
   }
   if (memState.open.length === 2) {
     var a = memState.open[0], b = memState.open[1];
@@ -12432,20 +12618,27 @@ function applyHeartsState(msg, opts) {
   st.revealAt = (typeof msg.revealAt === 'number' && msg.revealAt > 0) ? msg.revealAt : 0;
   var ev = heartsSanitizeEvent(msg.event);
   if (ev && ev.seq >= (st.event ? st.event.seq : 0)) {
-    var isNewEvent = !st.event || ev.seq > st.event.seq;
+    var prevEventSeq = st.event ? (st.event.seq | 0) : 0;
+    var isNewEvent = !st.event || ev.seq > prevEventSeq;
+    /* v148: host created this event locally before broadcast, so
+       ev.seq === prevEventSeq here; it still needs its reveal timer
+       or the host phone never speaks/flips/slaps on time. */
+    var isLocalUnrevealed = ev.seq === prevEventSeq &&
+      (st.revealedEventSeq | 0) < (ev.seq | 0) &&
+      (ev.kind === 'flip' || ev.kind === 'collect');
     st.event = ev;
     st.eventSeq = Math.max(st.eventSeq | 0, ev.seq);
-    if (isNewEvent && opts && opts.snapshot) {
+    if ((isNewEvent || isLocalUnrevealed) && opts && opts.snapshot) {
       /* late join / refresh: never replay the snapshot's flip number
          or its collect/flip animation (v143: snapshot collect events
          re-flew the pile on every refresh/spectator join) */
       st.lastSpokenEvent = Math.max(st.lastSpokenEvent | 0, ev.seq | 0);
       st.lastAnimatedEvent = Math.max(st.lastAnimatedEvent | 0, ev.seq | 0);
       st.revealedEventSeq = Math.max(st.revealedEventSeq | 0, ev.seq | 0);
-    } else if (isNewEvent && !st.ended) {
+    } else if ((isNewEvent || isLocalUnrevealed) && !st.ended) {
       if (ev.kind === 'flip' || ev.kind === 'collect') heartsScheduleReveal(ev);
-      else if (ev.kind === 'slap') sfx('click');
-      else if (ev.kind === 'feint') sfx('count');
+      else if (isNewEvent && ev.kind === 'slap') sfx('click');
+      else if (isNewEvent && ev.kind === 'feint') sfx('count');
     }
   }
   st.left = {};
@@ -14431,7 +14624,14 @@ function wwProcessAct(by, msg) {
     if (!wwState.nightActions) wwState.nightActions = {};
     /* accumulate across wolf/seer/witch/guard (actions reset per phase,
        but dawn resolution + witch victim need the whole night) */
-    if (['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0)
+    /* v148: only the role matching the phase records a real action;
+       everyone taps every phase (anti-peek) and a later dummy tap
+       must never overwrite the true action (wolf kill/seer/witch/
+       guard) nor stand in for one never made. Seer first check locks. */
+    if (['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0 &&
+        wwState.roles[by] === wwState.phase &&
+        !(wwState.phase === 'seer' && wwState.nightActions[by] &&
+          wwState.nightActions[by].target))
       wwState.nightActions[by] = wwState.actions[by];
   }
   if (game.hostId === myId) {
@@ -15061,1074 +15261,559 @@ function wwResumeAsHost() {
 }
 
 
-/* ================= 🥁 跟拍子點 / 👏 節奏傳遞 (v126) =================
-   Synthesized beats only (WebAudio kick/hat/clap, no music files).
-   跟拍子點: judgement is 100% local -- pointerdown timestamp vs the
-   beat schedule rendered on THIS device (host startAt converted with
-   the clock-sync offset), never a network round trip, so there is no
-   input lag and no dropped beat from MQTT. Beats are scheduled ahead
-   on the WebAudio clock (lookahead) so interval jitter cannot make
-   the sound late; the shrinking ring is drawn with rAF from the same
-   elapsed clock, so ring, sound and judgement always agree. The
-   projector runs the identical schedule/ring and shows the live
-   leaderboard from throttled progress broadcasts.
-   節奏傳遞: host-authoritative turns. Creator taps 3, next player
-   hears/sees the pattern played back (synth + flashing dots on every
-   screen incl. projector), repeats it and adds one tap; success
-   grows the chain, failure breaks it (-30) and the next player
-   starts a new chain. Actor taps are broadcast live so the
-   projector flashes each tap in sync. */
-var rhythmState = null, rhythmRelayState = null;
-var rhythmScheduledNodes = [];
-function rhythmStopScheduled() {
-  rhythmScheduledNodes.forEach(function (n) {
-    try { n.stop(); } catch (e) {}
-    try { n.disconnect(); } catch (e) {}
-  });
-  rhythmScheduledNodes = [];
-}
-/* v130: synthesized drums rebuilt for TV/projector speakers.
-   The old kick was a 165->46Hz sine through the 0.22 sfx gain --
-   small TV speakers cannot reproduce that, so the beat was nearly
-   inaudible ("聲音不是很明顯"). Every hit now has a midrange
-   attack (click / clap body / melody note) and runs through its
-   own louder rhythm gain (see initAudio), still under the master
-   compressor so it stays clear instead of clipping. */
-var rhythmNoiseBuf = null;
-function rhythmDest() {
-  return (typeof rhythmGain !== 'undefined' && rhythmGain) ? rhythmGain : sfxGain;
-}
-function rhythmTone(freq, when, dur, type, gain, slideTo) {
-  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-  rhythmScheduledNodes.push(osc);
-  osc.type = type || 'sine';
-  osc.frequency.setValueAtTime(freq, when);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
-  g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(gain, when + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  osc.connect(g); g.connect(rhythmDest());
-  osc.start(when); osc.stop(when + dur + 0.05);
-}
-function rhythmNoise(when, dur, type, freq, gain, q) {
-  if (!rhythmNoiseBuf) {
-    var len = Math.floor(audioCtx.sampleRate * 0.5);
-    rhythmNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    var d = rhythmNoiseBuf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  }
-  var src = audioCtx.createBufferSource(); src.buffer = rhythmNoiseBuf;
-  rhythmScheduledNodes.push(src);
-  var filt = audioCtx.createBiquadFilter(); filt.type = type;
-  filt.frequency.value = freq; if (q) filt.Q.value = q;
-  var g = audioCtx.createGain();
-  g.gain.setValueAtTime(gain, when);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  src.connect(filt); filt.connect(g); g.connect(rhythmDest());
-  src.start(when, Math.random() * 0.2); src.stop(when + dur + 0.05);
-}
-var RHYTHM_SCALE = [523, 587, 659, 784, 880, 1047];
-var RHYTHM_MELODY = [0, 2, 4, 3, 5, 4, 2, 1, 0, 2, 3, 4, 2, 1, 2, 0];
-function rhythmMelody(noteIdx, t, gain) {
-  var f = RHYTHM_SCALE[RHYTHM_MELODY[(noteIdx || 0) % RHYTHM_MELODY.length]];
-  rhythmTone(f, t, 0.3, 'triangle', gain || 0.5);
-  rhythmTone(f * 2, t, 0.16, 'sine', (gain || 0.5) * 0.35);
-}
-function rhythmKick(t, big) {
-  rhythmTone(big ? 185 : 165, t, 0.26, 'sine', big ? 0.95 : 0.8, 48);
-  rhythmTone(950, t, 0.05, 'square', 0.2, 650); /* beater click: TV-audible */
-}
-function rhythmSnare(t) {
-  rhythmNoise(t, 0.17, 'bandpass', 1900, 0.75, 0.8);
-  rhythmTone(195, t, 0.11, 'triangle', 0.32, 150);
-}
-function rhythmHat(t, gain) {
-  rhythmNoise(t, 0.055, 'highpass', 7200, gain || 0.32);
-}
-/* one synthesized hit at an exact WebAudio time (when omitted: now).
-   accent/star = kick+clap+melody, normal = kick+melody,
-   double = tom+melody, off = cowbell, rest = shh, soft = hat+click
-   (count-in / relay), kick/snare/hat = backing groove. */
-function rhythmDrum(kind, when, noteIdx) {
-  if (!audioCtx || !sfxOn) return;
-  if (!isDisplay && displayDucked) return;
-  if (audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
-  var t = when != null ? when : audioCtx.currentTime + 0.005;
-  if (t < audioCtx.currentTime - 0.05) return;
-  try {
-    if (kind === 'accent') { rhythmKick(t, true); rhythmSnare(t); rhythmMelody(noteIdx, t, 0.52); }
-    else if (kind === 'star') {
-      rhythmKick(t, true); rhythmSnare(t); rhythmMelody(noteIdx, t, 0.55);
-      rhythmTone(1568, t + 0.05, 0.22, 'sine', 0.34);
-      rhythmTone(2093, t + 0.1, 0.26, 'sine', 0.3);
-    }
-    else if (kind === 'double') {
-      rhythmTone(340, t, 0.18, 'triangle', 0.65, 185);
-      rhythmTone(1100, t, 0.04, 'square', 0.16, 800);
-      rhythmMelody(noteIdx, t, 0.38);
-    }
-    else if (kind === 'off') {
-      rhythmTone(840, t, 0.14, 'square', 0.3);
-      rhythmTone(1320, t, 0.1, 'square', 0.17);
-      rhythmHat(t, 0.22);
-    }
-    else if (kind === 'rest') {
-      rhythmNoise(t, 0.3, 'bandpass', 4200, 0.42, 1.2);
-      rhythmTone(720, t, 0.26, 'sine', 0.24, 350);
-    }
-    else if (kind === 'kick') rhythmKick(t, false);
-    else if (kind === 'snare') rhythmSnare(t);
-    else if (kind === 'hat' || kind === 'soft') {
-      rhythmHat(t, kind === 'soft' ? 0.4 : 0.3);
-      if (kind === 'soft') rhythmTone(1250, t, 0.09, 'sine', 0.3);
-    }
-    else { rhythmKick(t, false); rhythmMelody(noteIdx, t, 0.5); } /* normal */
-  } catch (e) {}
-  if (rhythmScheduledNodes.length > 160) rhythmScheduledNodes.splice(0, 80);
-}
-function rhythmEnterGameAudio(kind) {
-  wwCancelVoice();
-  updateWwVoiceButtons();
-  if (isDisplay) ytSuspendForGame(kind);
-}
 
-/* ---- 🥁 跟拍子點 ---- */
-function rhythmCfg(n) {
-  return { beats: n <= 6 ? 24 : (n <= 15 ? 28 : 32) };
+/* ================= 🤥 真假話 / 🎭 比手畫腳猜詞 (v148) =================
+   Light party games. Secrets (which story is fake / the charades
+   word) are never rendered on projector, spectator, feed or other
+   players' phones before reveal. Host-authoritative scoring. */
+var TL_TOPICS = ['我吃過的奇怪食物','我小時候做過的糗事','我去過最遠的地方','我最怕的東西',
+  '我養過或遇過的動物','我最拿手的才藝','我睡過頭的經驗','我最喜歡的零食',
+  '我淋雨的經驗','我迷路的經驗','我最難忘的生日','我學過的運動',
+  '我最喜歡的卡通或電影','我做過的好事','我打破過的東西','我最喜歡的季節',
+  '我去過的夜市或市場','我最討厭的食物','我早起的經驗','我搭過的交通工具',
+  '我看過的表演','我最喜歡的水果','我玩過的遊戲','我最喜歡的顏色',
+  '我爬過的山或走過的步道','我最喜歡的飲料','我忘記帶東西的經驗','我最喜歡的歌曲',
+  '我收集過的東西','我最害怕的昆蟲或動物','我露營的經驗','我最喜歡的早餐',
+  '我學騎車或游泳的經驗','我最喜歡的節日','我遇過的好心人','我最喜歡的玩具',
+  '我做過的家事','我最喜歡的冰淇淋口味','我去過的海邊','我最喜歡的書或故事',
+  '我遲到的經驗','我最喜歡的蔬菜','我看過的星星或月亮','我最喜歡的文具',
+  '我排隊排最久的經驗','我最喜歡的點心','我做過的手作','我最喜歡的動物園動物',
+  '我搭帳篷或野餐的經驗','我最喜歡的湯','我忘記密碼的經驗','我最喜歡的球類',
+  '我去過的圖書館或博物館','我最喜歡的麵食','我被嚇到的經驗','我最喜歡的甜點',
+  '我學過的樂器','我最喜歡的飲料店飲品','我走路走最遠的經驗','我最喜歡的花',
+  '我看過的日出或夕陽','我最喜歡的餅乾','我做過的運動挑戰','我最喜歡的湯圓或餃子'];
+var tlState = null;
+function tlOrder() {
+  return shuffled(game.players.slice(), mulberry32((game.seed ^ 0x746c) | 0)).slice(0, 8);
 }
-/* v130 chart: five sections on an eighth-note grid instead of one
-   straight quarter-note ramp (user: 點拍子有點無聊).
-     熱身 steady -> 切分 syncopation -> 雙擊 doubles ->
-     停頓陷阱 rest trap (✋ do NOT tap) -> 終曲衝刺 faster finale
-   ⭐ star notes score double. The pattern variant is derived from
-   the game seed, so every device (phones, projector, bots,
-   snapshot rebuild) derives the identical chart with no extra
-   protocol: `beats` stays the size tier (24/28/32) on the wire,
-   noteCount is the real number of tap notes. Backing kick/snare/
-   hat fills the gaps so it grooves like music, not a metronome. */
-function rhythmChart(tier, seed) {
-  var variant = ((seed >>> 0) % 3 + 3) % 3;
-  var groove = [
-    ['x..x.x..', 'x..x..*.'],
-    ['x.x..x.x', '.x.xx.*.'],
-    ['.x.x.x..', 'x..x.x*.']
-  ][variant];
-  var rest = ['x.x.R.*.', 'x.R.x.*.', 'xx..R.*.'][variant];
-  var sections = [
-    { label: '熱身', emoji: '🥁', stepMs: 310, bars: ['X.x.x.X.'] },
-    { label: '切分', emoji: '🕺', stepMs: 290, bars: groove },
-    { label: '雙擊連點', emoji: '⚡', stepMs: 280,
-      bars: tier >= 28 ? ['xx.xxx.*', 'x.xx.xx*'] : ['xx.xxx.*'] },
-    { label: '停頓陷阱', emoji: '✋', stepMs: 300, bars: [rest] },
-    { label: '終曲衝刺', emoji: '🔥', stepMs: 245,
-      bars: tier >= 32 ? ['xxx.xx*.', 'x.xxxx**'] : ['xxx.xx*.'] }
-  ];
-  var notes = [], rests = [], audioEvents = [], sectionMarks = [];
-  var t = 0;
-  sections.forEach(function (sec) {
-    sectionMarks.push({ at: t, label: sec.label, emoji: sec.emoji });
-    sec.bars.forEach(function (bar) {
-      for (var step = 0; step < bar.length; step++) {
-        var tok = bar[step];
-        if (tok === 'R') {
-          rests.push({ t: t, kind: 'rest', section: sec.label, emoji: sec.emoji });
-          audioEvents.push({ t: t, kind: 'rest' });
-        } else if (tok === 'x' || tok === 'X' || tok === '*') {
-          var prevTok = step > 0 ? bar[step - 1] : '.';
-          var nextTok = step < bar.length - 1 ? bar[step + 1] : '.';
-          var kind = tok === '*' ? 'star' : tok === 'X' ? 'accent'
-            : (prevTok !== '.' && prevTok !== 'R') ||
-              (nextTok !== '.' && nextTok !== 'R') ? 'double'
-            : step % 2 === 1 ? 'off' : 'normal';
-          var note = { t: t, kind: kind, mult: tok === '*' ? 2 : 1,
-            section: sec.label, emoji: sec.emoji, idx: notes.length };
-          notes.push(note);
-          audioEvents.push({ t: t, kind: kind, noteIdx: note.idx });
-        } else {
-          /* backing groove in the gaps: kick / snare / hat */
-          audioEvents.push({ t: t, kind: step % 4 === 0 ? 'kick'
-            : step % 4 === 2 ? 'snare' : 'hat' });
-        }
-        t += sec.stepMs;
-      }
-    });
-  });
-  var lastT = notes.length ? notes[notes.length - 1].t : 0;
-  audioEvents = audioEvents.filter(function (e) { return e.t <= lastT + 10; });
-  var roadmap = notes.map(function (n) {
-    return { t: n.t, kind: n.kind, idx: n.idx, section: n.section, emoji: n.emoji };
-  }).concat(rests).sort(function (a, b) { return a.t - b.t; });
-  var maxPoints = 0;
-  notes.forEach(function (n, i) { maxPoints += rhythmPointsFor('perfect', i, n.mult); });
-  return { notes: notes, times: notes.map(function (n) { return n.t; }),
-    rests: rests, sections: sectionMarks, audioEvents: audioEvents,
-    roadmap: roadmap, noteCount: notes.length, maxPoints: maxPoints,
-    durationMs: lastT + 750 };
+function tlTopicIdx(round) {
+  var deck = shuffled(TL_TOPICS.map(function (_, i) { return i; }),
+    mulberry32((game.seed ^ 0x746d) | 0));
+  return deck[(round - 1) % deck.length];
 }
-function rhythmBeatTimes(beats, seed) {
-  return rhythmChart(beats, seed || 0).times;
+function newTlState(round, keepScores) {
+  var order = tlOrder();
+  return { phase: 'pick', round: round || 1, totalRounds: order.length,
+    order: order, speaker: order[(round || 1) - 1], topicIdx: tlTopicIdx(round || 1),
+    lie: null, myLie: null, votes: {}, voted: false, pick: null,
+    scores: keepScores || {}, lastResult: null, hostVoters: [],
+    tick: null, timer: null, countRemainMs: 0, lastVoteSentAt: 0, lastPickSentAt: 0 };
 }
-function rhythmJudge(offsetMs) {
-  var a = Math.abs(offsetMs);
-  return a <= 95 ? 'perfect' : (a <= 210 ? 'good' : null);
+function startTruthLie() {
+  if (tlState && tlState.tick) clearInterval(tlState.tick);
+  tlState = newTlState(1, {});
+  showTlPanel();
+  tlArmTimer();
 }
-function rhythmPointsFor(judge, comboBefore, mult) {
-  if (!judge) return 0;
-  return (judge === 'perfect' ? 300 : 150) * (mult || 1) +
-    Math.min(comboBefore, 20) * 5;
+function tlClearTimers() {
+  if (!tlState) return;
+  if (tlState.timer) { cancelAfter(tlState.timer); tlState.timer = null; }
+  if (tlState.tick) { clearInterval(tlState.tick); tlState.tick = null; }
 }
-function rhythmMaxPoints(beats, seed) {
-  return rhythmChart(beats, seed || 0).maxPoints;
+function tlPhaseMs() {
+  if (checkMode) return 9000;
+  return tlState.phase === 'pick' ? 45000 : 60000;
 }
-function rhythmSectionAt(el) {
-  var sec = rhythmState.chart.sections[0];
-  rhythmState.chart.sections.forEach(function (s) { if (el >= s.at) sec = s; });
-  return sec;
-}
-function newRhythmState() {
-  var cfg = rhythmCfg(game.players.length);
-  var chart = rhythmChart(cfg.beats, game.seed);
-  var st = { phase: 'wait', startAt: 0, beats: cfg.beats,
-    chart: chart, notes: chart.notes, times: chart.times,
-    noteCount: chart.noteCount, maxPoints: chart.maxPoints,
-    durationMs: chart.durationMs,
-    progress: {}, combos: {}, hits: {}, seqs: {},
-    myPoints: 0, myCombo: 0, myBestCombo: 0, myHits: 0, myPerfect: 0,
-    judged: {}, nextMiss: 0, seq: 0, lastSent: 0, progressTimer: null, finalSent: false,
-    endGraceAt: 0, scored: false, ended: false, tick: null, raf: null,
-    audioNext: 0, lastJudge: '', listSig: '', uiSig: '' };
-  game.players.forEach(function (id) {
-    st.progress[id] = 0; st.combos[id] = 0; st.hits[id] = 0;
-  });
-  return st;
-}
-function startRhythm() {
-  rhythmState = newRhythmState();
-  showRhythmPanel();
-  requestClockSync(game.hostId);
+function tlArmTimer() {
+  if (!tlState || tlState.phase === 'result' || tlState.phase === 'done') return;
+  tlClearTimers();
+  tlState.countRemainMs = tlPhaseMs();
+  var st = tlState, last = Date.now();
+  st.tick = setInterval(function () {
+    if (tlState !== st) { clearInterval(st.tick); return; }
+    var now = Date.now();
+    if (!paused) st.countRemainMs = Math.max(0, st.countRemainMs - (now - last));
+    last = now;
+    var el = $('tlTimer');
+    if (el) el.innerHTML = '⏱️ <b>' + Math.ceil(st.countRemainMs / 1000) + '</b> 秒' + (paused ? '（已暫停）' : '');
+    /* resend my pick/vote until host phase/roster confirms */
+    if (!paused && game.hostId !== myId && st.phase === 'pick' &&
+        st.speaker === myId && st.myLie && now - st.lastPickSentAt > 2000) {
+      st.lastPickSentAt = now;
+      broadcast({ type: 'tl-pick', round: st.round, lie: st.myLie });
+    }
+    if (!paused && game.hostId !== myId && st.phase === 'vote' && st.voted &&
+        (st.hostVoters || []).indexOf(myId) < 0 && now - st.lastVoteSentAt > 1800) {
+      st.lastVoteSentAt = now;
+      broadcast({ type: 'tl-vote', round: st.round, choice: st.pick });
+    }
+    if (st.countRemainMs <= 0 && !paused && game.hostId === myId) {
+      clearInterval(st.tick); st.tick = null;
+      if (st.phase === 'pick') tlSkipSpeaker();
+      else if (st.phase === 'vote') tlReveal();
+    }
+  }, 250);
   if (game.hostId === myId) {
-    after(1600, function () {
-      if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.phase !== 'wait') return;
-      var startAt = Date.now() + 3200;
-      broadcast({ type: 'rhythm-start', startAt: startAt, beats: rhythmState.beats });
-      applyRhythmStart(startAt, rhythmState.beats, true);
+    var roundAt = st.round, phaseAt = st.phase;
+    st.timer = after(tlPhaseMs() + 600, function () {
+      if (!game || game.kind !== 'truthlie' || game.hostId !== myId ||
+          !tlState || tlState.round !== roundAt || tlState.phase !== phaseAt) return;
+      if (phaseAt === 'pick') tlSkipSpeaker(); else tlReveal();
     });
   }
 }
-function applyRhythmStart(startAt, beats, localClock) {
-  if (!rhythmState) rhythmState = newRhythmState();
-  if (beats && beats !== rhythmState.beats) {
-    rhythmState.beats = beats;
-    rhythmState.chart = rhythmChart(beats, game.seed);
-    rhythmState.notes = rhythmState.chart.notes;
-    rhythmState.times = rhythmState.chart.times;
-    rhythmState.noteCount = rhythmState.chart.noteCount;
-    rhythmState.maxPoints = rhythmState.chart.maxPoints;
-    rhythmState.durationMs = rhythmState.chart.durationMs;
-  }
-  rhythmState.phase = 'count';
-  rhythmState.startAt = localClock ? startAt : hostToLocal(startAt, game.hostId);
-  rhythmState.audioNext = 0;
-  showRhythmPanel();
-  if (rhythmState.tick) clearInterval(rhythmState.tick);
-  rhythmState.tick = setInterval(rhythmTick, 50);
-  rhythmTick();
-  rhythmRingLoop();
-}
-function rhythmElapsed() {
-  if (!rhythmState || !rhythmState.startAt) return -99999;
-  return (paused ? pauseStartedAt : Date.now()) - rhythmState.startAt;
-}
-function showRhythmPanel() {
-  var dots = rhythmState.chart.roadmap.map(function (e) {
-    if (e.kind === 'rest') return '<span class="rhythmDot restDot" title="停頓不要點">✋</span>';
-    var label = e.kind === 'star' ? '★' : e.kind === 'double' ? '⚡' : '';
-    return '<span class="rhythmDot ' + e.kind +
-      (e.kind === 'accent' || e.kind === 'star' ? ' accent' : '') +
-      '" data-rdot="' + e.idx + '">' + label + '</span>';
-  }).join('');
-  var html = '<div class="pTitle">🥁 跟拍子點</div>' +
-    setupLine(rhythmState.noteCount + ' 拍 · 熱身→切分→⚡雙擊→✋停頓不要點→🔥終曲 · ⭐雙倍分') +
-    '<div class="pSub" id="rhythmStatus">準備聽拍子…</div>' +
-    '<div class="rhythmStage" id="rhythmStage">' +
-      '<div class="rhythmRing" id="rhythmRing"></div>' +
-      '<div class="rhythmRingInner"></div>' +
-      '<button id="rhythmPad" type="button" aria-label="跟拍子點"' +
-        ((isDisplay || amSpectator()) ? ' disabled' : '') + '>' +
-        '<span class="rhythmPadEmoji" id="rhythmPadEmoji">🥁</span>' +
-        '<span class="rhythmPadText" id="rhythmPadText">等拍子…</span></button>' +
-      '<div class="rhythmJudge" id="rhythmJudge"></div>' +
-      '<div class="rhythmCombo" id="rhythmCombo"></div>' +
-    '</div>' +
-    '<div class="rhythmDots">' + dots + '</div>' +
-    '<div class="revealList compactList" id="rhythmList"></div>' +
-    spectatorNote() + lobbyBtnHtml();
-  showPanel(html);
-  bindLobbyBtn();
-  rhythmState.listSig = '';
-  rhythmState.uiSig = '';
-  updateRhythmList();
-  var pad = $('rhythmPad');
-  if (pad) {
-    pad.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault();
-      rhythmTap(ev.timeStamp);
-    });
-    pad.addEventListener('click', function (ev) { ev.preventDefault(); });
-  }
-}
-function updateRhythmList() {
-  var el = $('rhythmList');
-  if (!el || !rhythmState) return;
+function tlScoreLine() {
   var ranked = game.players.slice().sort(function (a, b) {
-    return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
-  });
-  var sig = ranked.map(function (id) {
-    return id + ':' + (rhythmState.progress[id] || 0) + ':' +
-      (rhythmState.combos[id] || 0);
-  }).join('|');
-  if (sig === rhythmState.listSig) return;
-  rhythmState.listSig = sig;
-  var medals = ['🥇', '🥈', '🥉'];
-  el.innerHTML = ranked.map(function (id, idx) {
-    var combo = rhythmState.combos[id] || 0;
-    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
-      esc(playerLabel(id)) +
-      (combo >= 4 ? ' <span class="rhythmComboTag">🔥' + combo + ' 連擊</span>' : '') +
-      '<span class="rScore">' + (rhythmState.progress[id] || 0) + ' 分</span></div>';
-  }).join('');
+    return (tlState.scores[b] || 0) - (tlState.scores[a] || 0); });
+  return '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
+    return esc(playerLabel(id)) + ' ' + (tlState.scores[id] || 0) + ' 分';
+  }).join(' · ') + '</div>';
 }
-function rhythmShowJudge(text, cls) {
-  var el = $('rhythmJudge');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'rhythmJudge show ' + cls;
-  /* restart the pop animation */
-  el.style.animation = 'none';
-  void el.offsetWidth;
-  el.style.animation = '';
-  var comboEl = $('rhythmCombo');
-  if (comboEl) {
-    comboEl.textContent = rhythmState.myCombo >= 2
-      ? '🔥 ' + rhythmState.myCombo + ' 連擊' : '';
-    comboEl.classList.toggle('hot', rhythmState.myCombo >= 8);
-  }
+function tlVoters() {
+  return presentPlayers().filter(function (id) { return id !== tlState.speaker; });
 }
-function rhythmRingLoop() {
-  if (!rhythmState || rhythmState.ended) return;
-  if (rhythmState.raf) cancelAnimationFrame(rhythmState.raf);
-  var step = function () {
-    if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.ended) return;
-    var ring = $('rhythmRing');
-    if (ring && rhythmState.startAt) {
-      var el = rhythmElapsed();
-      var road = rhythmState.chart.roadmap;
-      var next = null, prevT = -620;
-      for (var i = 0; i < road.length; i++) {
-        if (road[i].t >= el - 60) { next = road[i]; break; }
-        prevT = road[i].t;
-      }
-      if (next == null || el < -2600) {
-        ring.style.opacity = '0';
-      } else {
-        /* ring shrinks to exactly 1.0x on the event; the shrink
-           window matches the gap so doubles/rest traps read clearly */
-        var win = Math.max(280, Math.min(620, next.t - prevT));
-        var remain = Math.max(0, next.t - el);
-        var f = Math.min(1, remain / win);
-        var scale = 1 + f * 0.9;
-        ring.style.opacity = String(0.35 + 0.65 * (1 - f));
-        ring.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(3) + ')';
-        ring.className = 'rhythmRing kind-' + next.kind +
-          (remain < 70 ? ' onBeat' : '');
-      }
-    }
-    rhythmState.raf = requestAnimationFrame(step);
-  };
-  rhythmState.raf = requestAnimationFrame(step);
-}
-function rhythmScheduleAudio() {
-  if (!audioCtx || paused || !rhythmState.startAt) return;
-  /* lookahead: schedule every chart event (tap notes + backing
-     groove + rest shh) starting within the next 220ms on the
-     WebAudio clock, mapped from the same startAt the ring uses */
-  var el = rhythmElapsed();
-  var audioNow = audioCtx.currentTime;
-  var events = rhythmState.chart.audioEvents;
-  while (rhythmState.audioNext < events.length) {
-    var ev = events[rhythmState.audioNext];
-    var inMs = ev.t - el;
-    if (inMs > 220) break;
-    if (inMs > -120) {
-      rhythmDrum(ev.kind, audioNow + Math.max(0, inMs) / 1000, ev.noteIdx);
-    }
-    rhythmState.audioNext++;
-  }
-}
-function rhythmTick() {
-  if (!game || game.kind !== 'rhythm' || !rhythmState || rhythmState.ended) return;
-  var el = rhythmElapsed();
-  var status = $('rhythmStatus'), padText = $('rhythmPadText');
-  if (el < 0) {
-    if (status) status.innerHTML = '🥁 準備… <b style="font-size:26px;color:#ffd76a">' +
-      Math.ceil(-el / 1000) + '</b> ⭐雙倍拍 · ⚡雙擊 · ✋停頓不要點！' +
-      (isDisplay && (!audioCtx || audioCtx.state === 'suspended')
-        ? '<br>🔊 點一下投影畫面開啟節拍聲' : '');
-    if (padText) padText.textContent = '等拍子…';
-    /* count-in clicks on the last 4 beats before the first beat */
-    if (!paused) rhythmScheduleCountIn(el);
+function showTlPanel() {
+  if (!tlState) return;
+  if (tlState.phase === 'result' || tlState.phase === 'done') {
+    if (tlState.lastResult) showTlResult(tlState.lastResult);
     return;
   }
-  if (rhythmState.phase === 'count') rhythmState.phase = 'go';
-  if (!paused) rhythmScheduleAudio();
-  /* local miss detection: an unjudged note 230ms past = MISS */
-  if (!isDisplay && !amSpectator() && !paused) {
-    while (rhythmState.nextMiss < rhythmState.times.length &&
-        el > rhythmState.times[rhythmState.nextMiss] + 230) {
-      var mi = rhythmState.nextMiss++;
-      if (!rhythmState.judged[mi]) {
-        rhythmState.judged[mi] = 'miss';
-        rhythmState.myCombo = 0;
-        rhythmState.combos[myId] = 0;
-        rhythmShowJudge('MISS', 'miss');
-        markRhythmDot(mi, 'miss');
-        sendRhythmProgress(false);
-      }
-    }
-  }
-  var beatIdx = 0;
-  for (var i = 0; i < rhythmState.times.length; i++) {
-    if (el >= rhythmState.times[i] - 230) beatIdx = i + 1;
-  }
-  var sec = rhythmSectionAt(el);
-  if (status) {
-    var leader = game.players.slice().sort(function (a, b) {
-      return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
-    })[0];
-    status.innerHTML = sec.emoji + ' <b>' + sec.label + '</b> · 第 <b>' +
-      Math.min(beatIdx + 1, rhythmState.noteCount) +
-      ' / ' + rhythmState.noteCount + ' 拍</b> · 目前領先 ' + dotHtml(leader) +
-      '<b>' + esc(playerLabel(leader)) + '</b> ' +
-      (rhythmState.progress[leader] || 0) + ' 分';
-  }
-  /* pad hint follows the next roadmap event (rest = hands off) */
-  var nextEv = null;
-  for (var j = 0; j < rhythmState.chart.roadmap.length; j++) {
-    if (rhythmState.chart.roadmap[j].t >= el - 60) {
-      nextEv = rhythmState.chart.roadmap[j]; break;
-    }
-  }
-  var hint = el >= rhythmState.durationMs ? ['🏁', '完成！']
-    : !nextEv ? ['🏁', '完成！']
-    : nextEv.kind === 'rest' && nextEv.t - el < 950 ? ['✋', '停！不要點']
-    : nextEv.kind === 'star' && nextEv.t - el < 700 ? ['⭐', '大拍雙倍！']
-    : nextEv.kind === 'double' && nextEv.t - el < 700 ? ['⚡', '雙擊！']
-    : nextEv.kind === 'off' && nextEv.t - el < 700 ? ['🕺', '切分拍！']
-    : [sec.emoji, '點！'];
-  var uiSig = hint[0] + hint[1];
-  if (uiSig !== rhythmState.uiSig) {
-    rhythmState.uiSig = uiSig;
-    var padEmoji = $('rhythmPadEmoji');
-    if (padEmoji) padEmoji.textContent = hint[0];
-    if (padText) padText.textContent = hint[1];
-  }
-  updateRhythmList();
-  if (!rhythmState.finalSent && el >= rhythmState.durationMs &&
-      !isDisplay && !amSpectator() && !paused) {
-    rhythmState.finalSent = true;
-    sendRhythmProgress(true);
-  }
-  if (game.hostId === myId && el >= rhythmState.durationMs && !paused) {
-    if (!rhythmState.endGraceAt) {
-      rhythmState.endGraceAt = Date.now() + 900;
-      broadcast({ type: 'rhythm-final-request' });
-    } else if (Date.now() >= rhythmState.endGraceAt) hostEndRhythm();
-  }
-}
-var rhythmCountInDone = {};
-function rhythmScheduleCountIn(el) {
-  /* soft clicks at -4,-3,-2,-1 beats (652ms apart, first tempo) */
-  [-2608, -1956, -1304, -652].forEach(function (at, idx) {
-    var key = ((game && game.seed) | 0) + ':' + idx;
-    if (el >= at - 220 && el < at + 100 && !rhythmCountInDone[key]) {
-      rhythmCountInDone[key] = 1;
-      if (audioCtx) {
-        rhythmDrum(idx === 3 ? 'normal' : 'soft',
-          audioCtx.currentTime + Math.max(0, at - el) / 1000);
-      }
-    }
-  });
-  if (Object.keys(rhythmCountInDone).length > 24) rhythmCountInDone = {};
-}
-function rhythmCountInResume() {
-  if (!rhythmState || !rhythmState.startAt) return;
-  var el = rhythmElapsed();
-  [-2608, -1956, -1304, -652].forEach(function (at, idx) {
-    if (at > el) delete rhythmCountInDone[((game && game.seed) | 0) + ':' + idx];
-  });
-}
-function markRhythmDot(idx, cls) {
-  var dot = document.querySelector('[data-rdot="' + idx + '"]');
-  if (dot) dot.classList.add(cls);
-}
-function sendRhythmProgress(final) {
-  if (!final) {
-    var nowMs = Date.now();
-    var waitMs = 400 - (nowMs - (rhythmState.lastSent || 0));
-    if (waitMs > 0) {
-      if (!rhythmState.progressTimer) {
-        rhythmState.progressTimer = setTimeout(function () {
-          rhythmState.progressTimer = null;
-          if (rhythmState && !rhythmState.ended) sendRhythmProgress(false);
-        }, waitMs);
-      }
-      return;
-    }
-  } else if (rhythmState.progressTimer) {
-    clearTimeout(rhythmState.progressTimer);
-    rhythmState.progressTimer = null;
-  }
-  rhythmState.lastSent = Date.now();
-  rhythmState.seq++;
-  rhythmState.seqs[myId] = rhythmState.seq;
-  var msg = { type: 'rhythm-progress', points: rhythmState.myPoints,
-    combo: rhythmState.myCombo, hits: rhythmState.myHits,
-    perfect: rhythmState.myPerfect, best: rhythmState.myBestCombo,
-    seq: rhythmState.seq };
-  if (final) { msg.final = true; msg.qos = 1; }
-  broadcast(msg);
-}
-function rhythmTap(eventTimeStamp) {
-  if (!rhythmState || (rhythmState.phase !== 'go' &&
-      rhythmState.phase !== 'count') || rhythmState.ended ||
-      paused || isDisplay || amSpectator()) return;
-  /* local judgement: pointerdown time vs this device's beat clock.
-     event.timeStamp and performance.now() share a clock; convert the
-     tap into elapsed-ms on the same axis as rhythmElapsed(). */
-  var tapAt = Date.now();
-  if (typeof eventTimeStamp === 'number' && eventTimeStamp > 0) {
-    var delta = performance.now() - eventTimeStamp;
-    if (delta >= 0 && delta < 1000) tapAt -= delta;
-  }
-  var el = tapAt - rhythmState.startAt;
-  if (el < -230 || el > rhythmState.durationMs) return;
-  var bestIdx = -1, bestOff = 1e9;
-  for (var i = 0; i < rhythmState.times.length; i++) {
-    if (rhythmState.judged[i]) continue;
-    var off = el - rhythmState.times[i];
-    if (Math.abs(off) < Math.abs(bestOff)) { bestOff = off; bestIdx = i; }
-  }
-  var judge = bestIdx >= 0 ? rhythmJudge(bestOff) : null;
-  var stage = $('rhythmStage');
-  if (!judge) {
-    /* stray tap: breaks combo, no points (anti-mash), beat stays open */
-    if (rhythmState.myCombo > 0) {
-      rhythmState.myCombo = 0;
-      rhythmState.combos[myId] = 0;
-      sendRhythmProgress(false);
-    }
-    var inRest = rhythmState.chart.rests.some(function (r) {
-      return Math.abs(el - r.t) <= 230;
-    });
-    rhythmShowJudge(inRest ? '✋ 停頓拍不要點！'
-      : bestOff < 0 ? '太早了！' : '太晚了！', 'stray');
-    if (stage) { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
-    return;
-  }
-  var note = rhythmState.notes[bestIdx];
-  rhythmState.judged[bestIdx] = judge;
-  var pts = rhythmPointsFor(judge, rhythmState.myCombo, note.mult);
-  rhythmState.myPoints += pts;
-  rhythmState.myCombo++;
-  rhythmState.myBestCombo = Math.max(rhythmState.myBestCombo, rhythmState.myCombo);
-  rhythmState.myHits++;
-  if (judge === 'perfect') rhythmState.myPerfect++;
-  rhythmState.progress[myId] = rhythmState.myPoints;
-  rhythmState.combos[myId] = rhythmState.myCombo;
-  rhythmState.hits[myId] = rhythmState.myHits;
-  markRhythmDot(bestIdx, judge);
-  rhythmShowJudge((note.mult > 1 ? '⭐ ' : '') +
-    (judge === 'perfect' ? '✨ PERFECT +' + pts : '👍 GOOD +' + pts), judge);
-  if (stage) {
-    stage.classList.remove('pulsePerfect', 'pulseGood');
-    void stage.offsetWidth;
-    stage.classList.add(judge === 'perfect' ? 'pulsePerfect' : 'pulseGood');
-  }
-  if (navigator.vibrate && judge === 'perfect') { try { navigator.vibrate(25); } catch (e) {} }
-  sendRhythmProgress(false);
-  updateRhythmList();
-}
-function applyRhythmProgress(id, msg) {
-  if (!rhythmState || rhythmState.ended || rhythmState.phase === 'wait' ||
-      !isGamePlayer(id)) return;
-  var seq = msg.seq | 0;
-  if (seq <= (rhythmState.seqs[id] || 0)) return;
-  var cap = rhythmState.maxPoints;
-  rhythmState.seqs[id] = seq;
-  rhythmState.progress[id] = clamp(Math.round(msg.points || 0), 0, cap);
-  rhythmState.combos[id] = clamp(msg.combo | 0, 0, rhythmState.noteCount);
-  rhythmState.hits[id] = clamp(msg.hits | 0, 0, rhythmState.noteCount);
-  rhythmState.perfects = rhythmState.perfects || {};
-  rhythmState.bests = rhythmState.bests || {};
-  rhythmState.perfects[id] = clamp(msg.perfect | 0, 0, rhythmState.noteCount);
-  rhythmState.bests[id] = clamp(msg.best | 0, 0, rhythmState.noteCount);
-  updateRhythmList();
-}
-function hostEndRhythm() {
-  if (!rhythmState || rhythmState.ended || game.hostId !== myId) return;
-  rhythmState.ended = true;
-  if (rhythmState.progressTimer) {
-    clearTimeout(rhythmState.progressTimer); rhythmState.progressTimer = null;
-  }
-  if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
-  broadcast({ type: 'rhythm-end', progress: rhythmState.progress,
-    hits: rhythmState.hits, perfects: rhythmState.perfects || {},
-    bests: rhythmState.bests || {} });
-  showRhythmEnd(rhythmState.progress, rhythmState.hits,
-    rhythmState.perfects || {}, rhythmState.bests || {});
-  if (botOwnerId === myId) botScoreTick();
-}
-function showRhythmEnd(progress, hits, perfects, bests) {
-  if (!rhythmState) rhythmState = newRhythmState();
-  rhythmState.ended = true;
-  rhythmState.phase = 'done';
-  if (rhythmState.progressTimer) {
-    clearTimeout(rhythmState.progressTimer); rhythmState.progressTimer = null;
-  }
-  if (rhythmState.tick) { clearInterval(rhythmState.tick); rhythmState.tick = null; }
-  if (rhythmState.raf) { cancelAnimationFrame(rhythmState.raf); rhythmState.raf = null; }
-  rhythmStopScheduled();
-  var cap = rhythmState.maxPoints;
-  Object.keys(progress || {}).forEach(function (id) {
-    if (isGamePlayer(id)) rhythmState.progress[id] =
-      clamp(Math.round(progress[id] || 0), 0, cap);
-  });
-  if (!isDisplay && !amSpectator() && isGamePlayer(myId) && rhythmState.seq > 0) {
-    rhythmState.progress[myId] = clamp(rhythmState.myPoints, 0, cap);
-    rhythmState.hits[myId] = rhythmState.myHits;
-    perfects[myId] = rhythmState.myPerfect;
-    bests[myId] = rhythmState.myBestCombo;
-  }
-  Object.keys(hits || {}).forEach(function (id) {
-    if (isGamePlayer(id)) rhythmState.hits[id] =
-      clamp(hits[id] | 0, 0, rhythmState.noteCount);
-  });
-  rhythmState.perfects = perfects || {};
-  rhythmState.bests = bests || {};
-  var ranked = game.players.slice().sort(function (a, b) {
-    return (rhythmState.progress[b] || 0) - (rhythmState.progress[a] || 0);
-  });
-  var pts = tiePointsMap(ranked, function (id) { return rhythmState.progress[id] || 0; });
-  var medals = ['🥇', '🥈', '🥉'];
-  var rows = ranked.map(function (id, idx) {
-    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
-      esc(playerLabel(id)) + ' — ' + (rhythmState.progress[id] || 0) + ' 分' +
-      '（✨' + (rhythmState.perfects[id] || 0) + ' · 🔥最高 ' +
-      (rhythmState.bests[id] || 0) + ' 連擊）' +
-      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
-  }).join('');
-  if (!rhythmState.scored && !isDisplay && !amSpectator() && pts[myId] &&
-      !hasScored(scoredKeyFor('rhythm'), myId)) {
-    rhythmState.scored = true;
-    addScore(pts[myId], scoredKeyFor('rhythm'));
-  }
-  showGameEndPanel('rhythm', '🥁 跟拍子點',
-    '🏆 ' + esc(playerLabel(ranked[0])) + ' 節奏感最強！', rows);
-}
-
-/* ---- 👏 節奏傳遞 ---- */
-function rhythmRelayTotalTurns(n) { return n <= 6 ? n * 2 : n; }
-function newRhythmRelayState() {
-  var rnd = mulberry32((game.seed ^ 0x7a17) | 0);
-  var st = { phase: 'wait', turn: 0, totalTurns: rhythmRelayTotalTurns(game.players.length),
-    order: shuffled(game.players, rnd), pattern: [], chain: 0,
-    points: {}, seq: 0, phaseEndsAt: 0, tapTimes: [], tapCount: 0,
-    lastResult: null, scored: false, ended: false, tick: null,
-    playNext: 0, playStartAt: 0, playToken: 0, listSig: '' };
-  game.players.forEach(function (id) { st.points[id] = 0; });
-  return st;
-}
-function rhythmRelayActor() {
-  if (!rhythmRelayState || !rhythmRelayState.order.length) return null;
-  return rhythmRelayState.order[rhythmRelayState.turn % rhythmRelayState.order.length];
-}
-function startRhythmRelay() {
-  rhythmRelayState = newRhythmRelayState();
-  showRhythmRelayPanel();
-  if (game.hostId === myId) {
-    after(1600, function () {
-      if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
-          rhythmRelayState.phase !== 'wait') return;
-      hostRhythmRelayTurn(0, [], 0);
-    });
-  }
-}
-/* host: begin a turn. pattern=[] means creator turn (tap 3). */
-function hostRhythmRelayTurn(turn, pattern, chain) {
-  var st = rhythmRelayState;
-  st.turn = turn; st.pattern = pattern.slice(); st.chain = chain;
-  st.tapTimes = []; st.tapCount = 0;
-  /* skip actors who left / went offline so the chain never stalls */
-  var guard = 0;
-  while (guard++ < st.order.length &&
-      presentPlayers().indexOf(rhythmRelayActor()) < 0 &&
-      turn < st.totalTurns) {
-    turn++; st.turn = turn;
-  }
-  if (turn >= st.totalTurns) { hostEndRhythmRelay(); return; }
-  var listenMs = pattern.length
-    ? Math.round((pattern.reduce(function (a, b) { return a + b; }, 0) + 1100) *
-        (checkMode ? 0.4 : 1))
-    : 0;
-  st.phase = pattern.length ? 'listen' : 'create';
-  var tapMs = pattern.length
-    ? (pattern.length + 2) * 750 + 2000 : 12000;
-  if (checkMode) tapMs = Math.max(2600, Math.round(tapMs * 0.45));
-  st.phaseEndsAt = Date.now() + (pattern.length ? listenMs : tapMs);
-  st.listenMs = listenMs; st.tapMs = tapMs;
-  st.seq++;
-  broadcast(rhythmRelayStateMsg());
-  applyRhythmRelayState(rhythmRelayStateMsg(), true);
-  scheduleRhythmRelayDeadline();
-}
-function rhythmRelayStateMsg() {
-  var st = rhythmRelayState;
-  return { type: 'rhythmrelay-state', seq: st.seq, turn: st.turn,
-    totalTurns: st.totalTurns, order: st.order, pattern: st.pattern,
-    chain: st.chain, phase: st.phase, points: st.points,
-    phaseRemainMs: Math.max(0, st.phaseEndsAt - Date.now()),
-    lastResult: st.lastResult, ended: !!st.ended };
-}
-function scheduleRhythmRelayDeadline() {
-  var st = rhythmRelayState;
-  if (game.hostId !== myId || st.ended) return;
-  var seqAt = st.seq, phaseAt = st.phase;
-  var remain = Math.max(250, st.phaseEndsAt - Date.now());
-  after(remain, function () {
-    if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
-        rhythmRelayState.ended || game.hostId !== myId) return;
-    if (rhythmRelayState.seq !== seqAt || rhythmRelayState.phase !== phaseAt) return;
-    if (phaseAt === 'listen') hostRhythmRelayTapPhase();
-    else hostRhythmRelayJudge(null); /* timeout = fail / empty create */
-  });
-}
-function hostRhythmRelayTapPhase() {
-  var st = rhythmRelayState;
-  st.phase = 'tap';
-  st.tapTimes = []; st.tapCount = 0;
-  st.phaseEndsAt = Date.now() + st.tapMs;
-  st.seq++;
-  broadcast(rhythmRelayStateMsg());
-  applyRhythmRelayState(rhythmRelayStateMsg(), true);
-  scheduleRhythmRelayDeadline();
-}
-function applyRhythmRelayState(msg, local) {
-  if (!rhythmRelayState) rhythmRelayState = newRhythmRelayState();
-  var st = rhythmRelayState;
-  if (!local && (msg.seq | 0) <= st.seq && st.phase !== 'wait') return;
-  st.seq = msg.seq | 0;
-  st.turn = msg.turn | 0;
-  st.totalTurns = msg.totalTurns | 0;
-  if (Array.isArray(msg.order) && msg.order.length) st.order = msg.order.slice();
-  st.pattern = Array.isArray(msg.pattern) ? msg.pattern.slice() : [];
-  st.chain = msg.chain | 0;
-  st.phase = msg.phase || 'wait';
-  if (msg.points) {
-    Object.keys(msg.points).forEach(function (id) {
-      if (isGamePlayer(id)) st.points[id] = clamp(Math.round(msg.points[id] || 0), -999, 99999);
-    });
-  }
-  st.lastResult = msg.lastResult || null;
-  st.phaseEndsAt = Date.now() + clamp(msg.phaseRemainMs || 0, 0, 60000);
-  st.tapTimes = []; st.tapCount = 0;
-  st.playNext = 0;
-  st.playToken = (st.playToken || 0) + 1;
-  /* playback starts 500ms in so every screen flashes together */
-  st.playStartAt = Date.now() + 500;
-  showRhythmRelayPanel();
-  if (st.tick) clearInterval(st.tick);
-  st.tick = setInterval(rhythmRelayTick, 50);
-  rhythmRelayTick();
-}
-function rhythmRelayExpectedTaps() {
-  var st = rhythmRelayState;
-  return st.phase === 'create' ? 3 : st.pattern.length + 2;
-}
-function showRhythmRelayPanel() {
-  var st = rhythmRelayState;
-  var actor = rhythmRelayActor();
-  var mine = actor === myId && !isDisplay && !amSpectator();
-  var patternDots = '';
-  var dotCount = st.phase === 'create' ? 3 : st.pattern.length + 1;
-  for (var i = 0; i < Math.max(3, dotCount); i++) {
-    patternDots += '<span class="rrDot" data-rrdot="' + i + '"></span>';
-  }
-  var chainHtml = st.order.map(function (id, idx) {
-    var turnIdx = st.turn % st.order.length;
-    var cls = idx === turnIdx && st.phase !== 'wait' ? ' current' : '';
-    return '<span class="relayChip' + cls + '">' + dotHtml(id) +
-      esc(playerLabel(id)) + '</span>' +
-      (idx < st.order.length - 1 ? '<span class="relayArrow">→</span>' : '');
-  }).join('');
-  var title = '👏 節奏傳遞';
-  var status;
-  if (st.phase === 'wait') status = '準備中…第一個人先拍 3 下，傳下去越傳越長！';
-  else if (st.phase === 'create') {
-    status = mine ? '🎬 輪到你開頭：隨意拍 <b>3 下</b>（節奏自己定）'
-      : '🎬 ' + esc(playerLabel(actor)) + ' 開頭拍 3 下，大家聽好！';
-  } else if (st.phase === 'listen') {
-    status = mine ? '👂 先聽好這段節奏（' + (st.pattern.length + 1) + ' 下），等一下複誦再加 1 下'
-      : '👂 ' + esc(playerLabel(actor)) + ' 要複誦 ' + (st.pattern.length + 1) +
-        ' 下再加 1 下，大家一起聽';
-  } else {
-    status = mine ? '👏 換你拍：複誦 ' + (st.pattern.length + 1) + ' 下，<b>再多拍 1 下</b>'
-      : '👏 ' + esc(playerLabel(actor)) + ' 拍節奏中…';
-  }
-  var resultHtml = '';
-  if (st.lastResult && st.phase !== 'wait') {
-    var lr = st.lastResult;
-    resultHtml = '<div class="rrResult ' + (lr.ok ? 'ok' : 'bad') + '">' +
-      (lr.ok ? '✅ ' + esc(playerLabel(lr.by)) + ' 接住了！+' + lr.pts + ' 分，節奏變 ' +
-          lr.len + ' 下'
-        : '💥 ' + esc(playerLabel(lr.by)) + ' 沒接住（' + lr.pts + ' 分），換新的一條') +
-      '</div>';
-  }
-  var html = '<div class="pTitle">' + title + ' · 第 ' +
-    Math.min(st.turn + 1, st.totalTurns) + ' / ' + st.totalTurns + ' 棒</div>' +
-    setupLine('複誦成功 +分、拍錯 −30 分換新鏈 · 目前節奏 ' +
-      (st.pattern.length ? (st.pattern.length + 1) + ' 下' : '開頭 3 下')) +
-    '<div class="pSub" id="rrStatus">' + status + '</div>' +
-    resultHtml +
-    '<div class="relayChain">' + chainHtml + '</div>' +
-    '<div class="rrDots">' + patternDots + '</div>' +
-    '<div class="rhythmStage rrStage" id="rrStage">' +
-      '<div class="rhythmRing" id="rrRing"></div>' +
-      '<button id="rrPad" type="button" aria-label="拍節奏"' +
-        (mine && st.phase !== 'listen' ? '' : ' disabled') + '>' +
-        '<span class="rhythmPadEmoji">👏</span>' +
-        '<span class="rhythmPadText" id="rrPadText">' +
-        (st.phase === 'listen' ? '👂 聽…' : mine ? '拍！' : '看 ' +
-          esc(playerLabel(actor)) + ' 拍') + '</span></button>' +
-      '<div class="rhythmJudge" id="rrJudge"></div>' +
-    '</div>' +
-    '<div class="revealList compactList" id="rrList"></div>' +
-    spectatorNote() + lobbyBtnHtml();
-  showPanel(html);
-  bindLobbyBtn();
-  st.listSig = '';
-  updateRhythmRelayList();
-  var pad = $('rrPad');
-  if (pad) {
-    pad.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault();
-      rhythmRelayTap(ev.timeStamp);
-    });
-    pad.addEventListener('click', function (ev) { ev.preventDefault(); });
-  }
-}
-function updateRhythmRelayList() {
-  var el = $('rrList');
-  if (!el || !rhythmRelayState) return;
-  var ranked = game.players.slice().sort(function (a, b) {
-    return (rhythmRelayState.points[b] || 0) - (rhythmRelayState.points[a] || 0);
-  });
-  var sig = ranked.map(function (id) {
-    return id + ':' + (rhythmRelayState.points[id] || 0);
-  }).join('|');
-  if (sig === rhythmRelayState.listSig) return;
-  rhythmRelayState.listSig = sig;
-  var medals = ['🥇', '🥈', '🥉'];
-  el.innerHTML = ranked.map(function (id, idx) {
-    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
-      esc(playerLabel(id)) +
-      '<span class="rScore">' + (rhythmRelayState.points[id] || 0) + ' 分</span></div>';
-  }).join('');
-}
-function rrFlashDot(idx, cls) {
-  var dot = document.querySelector('[data-rrdot="' + idx + '"]');
-  if (dot) {
-    dot.classList.remove('flash');
-    void dot.offsetWidth;
-    dot.classList.add('flash');
-    if (cls) dot.classList.add(cls);
-  }
-  var stage = $('rrStage');
-  if (stage) {
-    stage.classList.remove('pulseGood');
-    void stage.offsetWidth;
-    stage.classList.add('pulseGood');
-  }
-}
-function rhythmRelayTick() {
-  if (!game || game.kind !== 'rhythmrelay' || !rhythmRelayState ||
-      rhythmRelayState.ended) return;
-  var st = rhythmRelayState;
-  /* listen playback: flash + synth each pattern tap on every screen */
-  if (st.phase === 'listen' && !paused) {
-    var offsets = [0];
-    st.pattern.forEach(function (iv) { offsets.push(offsets[offsets.length - 1] + iv); });
-    var scale = checkMode ? 0.4 : 1;
-    while (st.playNext < offsets.length) {
-      var at = st.playStartAt + offsets[st.playNext] * scale;
-      if (Date.now() < at - 160) break;
-      if (audioCtx) {
-        rhythmDrum(st.playNext === 0 ? 'accent' : 'normal',
-          audioCtx.currentTime + Math.max(0, at - Date.now()) / 1000);
-      }
-      (function (idx, delay, token) {
-        setTimeout(function () {
-          if (rhythmRelayState && rhythmRelayState.phase === 'listen' &&
-              rhythmRelayState.playToken === token && !paused) rrFlashDot(idx);
-        }, Math.max(0, delay));
-      })(st.playNext, at - Date.now(), st.playToken);
-      st.playNext++;
-    }
-  }
-  var remain = Math.max(0, st.phaseEndsAt - (paused ? pauseStartedAt : Date.now()));
-  var status = $('rrStatus');
-  if (status && st.phase !== 'wait') {
-    var base = status.getAttribute('data-base');
-    if (!base) { base = status.innerHTML; status.setAttribute('data-base', base); }
-    status.innerHTML = base + ' · ⏱️ <b>' + Math.ceil(remain / 1000) + ' 秒</b>';
-  }
-  updateRhythmRelayList();
-}
-function rhythmRelayTap(eventTimeStamp) {
-  var st = rhythmRelayState;
-  if (!st || st.ended || paused || isDisplay || amSpectator()) return;
-  if (rhythmRelayActor() !== myId) return;
-  if (st.phase !== 'create' && st.phase !== 'tap') return;
-  var tapAt = Date.now();
-  if (typeof eventTimeStamp === 'number' && eventTimeStamp > 0) {
-    var delta = performance.now() - eventTimeStamp;
-    if (delta >= 0 && delta < 1000) tapAt -= delta;
-  }
-  if (st.tapTimes.length && tapAt - st.tapTimes[st.tapTimes.length - 1] < 140) return;
-  st.tapTimes.push(tapAt);
-  st.tapCount = st.tapTimes.length;
-  rhythmDrum('normal');
-  rrFlashDot(st.tapCount - 1, 'mine');
-  /* live tap flash for projector / everyone else */
-  broadcast({ type: 'rhythmrelay-tap', turn: st.turn, count: st.tapCount });
-  var expected = rhythmRelayExpectedTaps();
-  var padText = $('rrPadText');
-  if (padText) padText.textContent = '拍！' + st.tapCount + ' / ' + expected;
-  if (st.tapCount >= expected) {
-    var intervals = [];
-    for (var i = 1; i < st.tapTimes.length; i++) {
-      intervals.push(clamp(Math.round(st.tapTimes[i] - st.tapTimes[i - 1]), 180, 1600));
-    }
-    var msg = { type: 'rhythmrelay-submit', turn: st.turn,
-      phase: st.phase, intervals: intervals };
-    if (game.hostId === myId) hostRhythmRelayJudge(msg);
-    else broadcast(msg);
-    var pad = $('rrPad');
-    if (pad) pad.disabled = true;
-    if (padText) padText.textContent = '✅ 送出…';
-  }
-}
-function rhythmRelayMatches(pattern, intervals) {
-  if (!Array.isArray(intervals) || intervals.length !== pattern.length + 1) return false;
-  for (var i = 0; i < pattern.length; i++) {
-    var tol = Math.max(175, pattern[i] * 0.38);
-    if (Math.abs(intervals[i] - pattern[i]) > tol) return false;
-  }
-  return true;
-}
-/* host only: msg null = timeout */
-function hostRhythmRelayJudge(msg) {
-  var st = rhythmRelayState;
-  if (!st || st.ended || game.hostId !== myId) return;
-  if (msg && (msg.turn !== st.turn || msg.phase !== st.phase)) return;
-  var actor = rhythmRelayActor();
-  var intervals = msg && Array.isArray(msg.intervals)
-    ? msg.intervals.slice(0, 40).map(function (v) {
-        return clamp(Math.round(v || 0), 180, 1600);
-      }) : null;
-  var nextTurn = st.turn + 1;
-  if (st.phase === 'create') {
-    if (intervals && intervals.length === 2) {
-      st.points[actor] = (st.points[actor] || 0) + 50;
-      st.lastResult = { by: actor, ok: true, pts: 50, len: 3, created: true };
-      hostRhythmRelayTurn(nextTurn, intervals, st.chain + 1);
+  var speaker = tlState.speaker, mine = speaker === myId;
+  var topic = TL_TOPICS[tlState.topicIdx];
+  var head = '<div class="pTitle">🤥 真假話 · 第 ' + tlState.round + ' / ' +
+    tlState.totalRounds + ' 輪</div>' +
+    setupLine('講者 ' + playerLabel(speaker) + ' · 共 ' + game.players.length + ' 人') +
+    '<div class="pBody">主題：「' + esc(topic) + '」</div>' +
+    '<div class="pSub" id="tlTimer"></div>';
+  var body = '';
+  if (tlState.phase === 'pick') {
+    if (mine && !isDisplay && !amSpectator()) {
+      body = '<div class="pSub">先私下選哪一件是假的（只有你看得到），選好再現場口頭講 A、B 兩件事</div>' +
+        '<div class="pRow">' +
+        '<button class="pBtn primary" id="tlLieA" type="button">🅰️ A 是假的</button>' +
+        '<button class="pBtn primary" id="tlLieB" type="button">🅱️ B 是假的</button></div>' +
+        (tlState.myLie ? '<div class="pSub">✅ 已選好，可以開始講了</div>' : '');
     } else {
-      st.points[actor] = (st.points[actor] || 0) - 30;
-      st.lastResult = { by: actor, ok: false, pts: -30, len: 3 };
-      hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
+      body = '<div class="pSub">🎤 ' + esc(playerLabel(speaker)) +
+        ' 正在準備，準備好會現場講 A、B 兩件事，一真一假</div>';
     }
+  } else { /* vote */
+    var voters = tlVoters();
+    var done = voters.filter(function (id) {
+      return tlState.votes[id] || (tlState.hostVoters || []).indexOf(id) >= 0; }).length;
+    if (mine || isDisplay || amSpectator()) {
+      body = '<div class="pSub">🗳️ 大家投票猜哪件是假的（已投 ' + done + ' / ' +
+        voters.length + ' 人，全部投完才公布）</div>';
+    } else if (tlState.voted) {
+      body = '<div class="pSub">✅ 已投票（鎖定），等其他人投票…（已投 ' + done +
+        ' / ' + voters.length + ' 人）</div>';
+    } else {
+      body = '<div class="pSub">聽完兩件事，猜哪件是假的？選好按確定就鎖定</div>' +
+        '<div class="pRow">' +
+        '<button class="pBtn' + (tlState.pick === 'A' ? ' primary' : '') + '" id="tlVoteA" type="button">🅰️ A 是假的</button>' +
+        '<button class="pBtn' + (tlState.pick === 'B' ? ' primary' : '') + '" id="tlVoteB" type="button">🅱️ B 是假的</button></div>' +
+        '<div class="pRow"><button class="pBtn primary" id="tlConfirm" type="button"' +
+        (tlState.pick ? '' : ' disabled') + '>✅ 確定投票</button></div>';
+    }
+  }
+  showPanel(head + body + tlScoreLine() + spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('tlLieA', function () { tlPickLie('A'); });
+  panelBtn('tlLieB', function () { tlPickLie('B'); });
+  panelBtn('tlVoteA', function () { if (!tlState.voted) { tlState.pick = 'A'; sfx('click'); showTlPanel(); } });
+  panelBtn('tlVoteB', function () { if (!tlState.voted) { tlState.pick = 'B'; sfx('click'); showTlPanel(); } });
+  panelBtn('tlConfirm', function () {
+    if (!tlState.pick || tlState.voted || paused) return;
+    tlState.voted = true;
+    tlState.lastVoteSentAt = Date.now();
+    sfx('click');
+    if (game.hostId === myId) processTlVote(myId, tlState.round, tlState.pick);
+    else broadcast({ type: 'tl-vote', round: tlState.round, choice: tlState.pick });
+    showTlPanel();
+  });
+}
+function tlPickLie(lie) {
+  if (!tlState || tlState.phase !== 'pick' || tlState.speaker !== myId || paused) return;
+  tlState.myLie = lie;
+  tlState.lastPickSentAt = Date.now();
+  sfx('click');
+  if (game.hostId === myId) processTlPick(myId, tlState.round, lie);
+  else broadcast({ type: 'tl-pick', round: tlState.round, lie: lie });
+  showTlPanel();
+}
+function processTlPick(by, round, lie) {
+  if (!game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return;
+  if (tlState.phase !== 'pick' || round !== tlState.round || by !== tlState.speaker) return;
+  if (lie !== 'A' && lie !== 'B') return;
+  tlState.lie = lie;
+  tlState.phase = 'vote';
+  tlState.votes = {};
+  broadcast({ type: 'tl-phase', phase: 'vote', round: tlState.round });
+  showTlPanel();
+  tlArmTimer();
+  sendPresence();
+}
+function processTlVote(by, round, choice) {
+  if (!game || game.kind !== 'truthlie' || game.hostId !== myId || !tlState) return;
+  if (tlState.phase !== 'vote' || round !== tlState.round) return;
+  if (by === tlState.speaker || game.players.indexOf(by) < 0) return;
+  if (choice !== 'A' && choice !== 'B') return;
+  if (tlState.votes[by]) return; /* locked */
+  tlState.votes[by] = choice;
+  sendPresence();
+  showTlPanel();
+  tlMaybeReveal();
+}
+function tlMaybeReveal() {
+  if (!tlState || tlState.phase !== 'vote' || game.hostId !== myId) return;
+  var voters = tlVoters();
+  if (voters.length && voters.every(function (id) { return tlState.votes[id]; }))
+    tlReveal();
+}
+function tlSkipSpeaker() {
+  if (!tlState || game.hostId !== myId) return;
+  tlState.lie = tlState.lie || 'A';
+  tlReveal(true);
+}
+function tlReveal(skipped) {
+  if (!tlState || game.hostId !== myId || tlState.phase === 'result' ||
+      tlState.phase === 'done') return;
+  tlClearTimers();
+  var lie = tlState.lie || 'A';
+  var points = {}, tally = { A: 0, B: 0 }, fooled = 0;
+  Object.keys(tlState.votes).forEach(function (id) {
+    tally[tlState.votes[id]]++;
+    if (!skipped && tlState.votes[id] === lie) points[id] = 2;
+    else if (!skipped) fooled++;
+  });
+  if (!skipped && fooled) points[tlState.speaker] = fooled;
+  Object.keys(points).forEach(function (id) {
+    tlState.scores[id] = (tlState.scores[id] || 0) + points[id];
+  });
+  var result = { round: tlState.round, lie: lie, skipped: !!skipped,
+    speaker: tlState.speaker, tally: tally, points: points,
+    scores: Object.assign({}, tlState.scores),
+    final: tlState.round >= tlState.totalRounds };
+  tlState.lastResult = result;
+  tlState.phase = result.final ? 'done' : 'result';
+  broadcast({ type: 'tl-result', result: result });
+  showTlResult(result);
+  sendPresence();
+}
+function showTlResult(result) {
+  if (!tlState || !result) return;
+  if (result.round < tlState.round) return;
+  tlClearTimers();
+  tlState.lastResult = result;
+  tlState.round = result.round;
+  tlState.scores = Object.assign({}, result.scores || tlState.scores);
+  tlState.phase = result.final ? 'done' : 'result';
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (tlState.scores[b] || 0) - (tlState.scores[a] || 0); });
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (idx + 1) + '. ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — 本輪 +' + ((result.points || {})[id] || 0) +
+      ' 分 · 累計 <b>' + (tlState.scores[id] || 0) + '</b> 分</div>';
+  }).join('');
+  var head = result.skipped
+    ? '⏭️ ' + esc(playerLabel(result.speaker)) + ' 這輪跳過'
+    : '🤥 假的是 ' + result.lie + '！猜對 +2，講者騙到人 +' +
+      ((result.points || {})[result.speaker] || 0);
+  var action = '';
+  if (result.final && game.hostId === myId)
+    action = '<div class="pRow"><button class="pBtn primary" id="tlAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  else if (!result.final && game.hostId === myId)
+    action = '<div class="pRow"><button class="pBtn primary" id="tlNext" type="button">▶ 下一位講者</button></div>';
+  else action = '<div class="pSub">等主持人' + (result.final ? '按再來一局，或回大廳重新投票' : '開始下一輪…') + '</div>';
+  showPanel('<div class="pTitle">🤥 真假話 · 第 ' + result.round + ' / ' +
+    tlState.totalRounds + ' 輪結果</div>' +
+    '<div class="pBody">' + head + '</div>' +
+    '<div class="pSub">投票：A ' + ((result.tally || {}).A || 0) + ' 票 · B ' +
+    ((result.tally || {}).B || 0) + ' 票</div>' +
+    '<div class="revealList compactList">' + rows + '</div>' + action +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('tlAgain', function () { startGameBroadcast('truthlie'); });
+  panelBtn('tlNext', function () {
+    broadcast({ type: 'tl-next', round: result.round + 1, scores: tlState.scores });
+    tlNextRound(result.round + 1, tlState.scores);
+  });
+  var key = scoredKeyFor('truthlie', 'r' + result.round);
+  if (!hasScored(key, myId) && !amSpectator() && !isDisplay &&
+      game.players.indexOf(myId) >= 0) {
+    var myPts = (result.points || {})[myId] || 0;
+    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
+    else { markScored(key, myId); broadcastScore(key); sfx('reveal'); }
+  }
+  if (!result.final && game.hostId === myId &&
+      (amSpectator() || checkMode || demoMode)) {
+    var rAt = result.round;
+    after(3500, function () {
+      if (!game || game.kind !== 'truthlie' || !tlState ||
+          tlState.phase !== 'result' || tlState.round !== rAt ||
+          game.hostId !== myId) return;
+      broadcast({ type: 'tl-next', round: rAt + 1, scores: tlState.scores });
+      tlNextRound(rAt + 1, tlState.scores);
+    });
+  }
+}
+function tlNextRound(round, scores) {
+  var keep = scores || (tlState && tlState.scores) || {};
+  tlState = newTlState(round, keep);
+  showTlPanel();
+  tlArmTimer();
+  if (game.hostId === myId) sendPresence();
+}
+function tlResumeAsHost() {
+  if (!tlState) { startTruthLie(); return; }
+  if (tlState.phase === 'result' || tlState.phase === 'done') {
+    if (tlState.lastResult) showTlResult(tlState.lastResult);
     return;
   }
-  if (st.phase !== 'tap') return;
-  if (intervals && rhythmRelayMatches(st.pattern, intervals)) {
-    var pts = 100 + (st.pattern.length + 1) * 20;
-    st.points[actor] = (st.points[actor] || 0) + pts;
-    var newPattern = st.pattern.concat([intervals[intervals.length - 1]]);
-    st.lastResult = { by: actor, ok: true, pts: pts, len: newPattern.length + 1 };
-    /* cap the chain at 13 taps so playback/tap windows stay snappy
-       even in a 25-player game; next player starts a fresh chain */
-    if (newPattern.length >= 12) hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
-    else hostRhythmRelayTurn(nextTurn, newPattern, st.chain);
-  } else {
-    st.points[actor] = (st.points[actor] || 0) - 30;
-    st.lastResult = { by: actor, ok: false, pts: -30, len: st.pattern.length + 1 };
-    hostRhythmRelayTurn(nextTurn, [], st.chain + 1);
+  showTlPanel();
+  tlArmTimer();
+  sendPresence();
+  if (tlState.phase === 'vote') tlMaybeReveal();
+}
+
+var CA_WORDS = {
+  '動物': ['大象','猴子','企鵝','兔子','老虎','獅子','長頸鹿','熊貓','青蛙','袋鼠','貓頭鷹','鯊魚','海豚','蝴蝶','蜜蜂','烏龜','馬','豬','雞','蛇'],
+  '動作': ['刷牙','洗頭','游泳','跑步','跳舞','唱歌','畫畫','煮飯','掃地','騎腳踏車','打籃球','踢足球','彈鋼琴','吹氣球','洗澡','睡覺','吃麵','喝水','看書','拍照'],
+  '職業': ['醫生','老師','消防員','警察','廚師','司機','農夫','歌手','畫家','郵差','理髮師','工程師','護士','裁判','魔術師','漁夫','麵包師','攝影師','運動員','園丁'],
+  '食物': ['漢堡','披薩','壽司','冰淇淋','西瓜','香蕉','草莓','蛋糕','麵條','餃子','玉米','蘋果','葡萄','鳳梨','巧克力','餅乾','湯圓','薯條','雞腿','布丁'],
+  '運動': ['游泳','籃球','足球','棒球','桌球','羽球','網球','跳繩','溜冰','滑雪','拳擊','舉重','射箭','划船','爬山','瑜伽','體操','跑步','騎馬','衝浪']
+};
+var caState = null;
+function caOrder() {
+  return shuffled(game.players.slice(), mulberry32((game.seed ^ 0x6361) | 0)).slice(0, 8);
+}
+function caSetup(round) {
+  var cats = Object.keys(CA_WORDS);
+  var flat = [];
+  cats.forEach(function (c) { CA_WORDS[c].forEach(function (w) { flat.push({ w: w, c: c }); }); });
+  var deck = shuffled(flat, mulberry32((game.seed ^ 0x6362) | 0));
+  var item = deck[(round - 1) % deck.length];
+  var rnd = mulberry32((game.seed ^ (round * 7919)) | 0);
+  var same = shuffled(CA_WORDS[item.c].filter(function (w) { return w !== item.w; }), rnd);
+  var options = shuffled([item.w].concat(same.slice(0, 3)), rnd);
+  return { word: item.w, cat: item.c, options: options };
+}
+function newCaState(round, keepScores) {
+  var order = caOrder();
+  var setup = caSetup(round || 1);
+  return { phase: 'perform', round: round || 1, totalRounds: order.length,
+    order: order, performer: order[(round || 1) - 1],
+    word: setup.word, cat: setup.cat, options: setup.options,
+    answers: {}, myAnswer: -1, scores: keepScores || {}, lastResult: null,
+    hostVoters: [], tick: null, timer: null, countRemainMs: 0 };
+}
+function startCharades() {
+  if (caState && caState.tick) clearInterval(caState.tick);
+  caState = newCaState(1, {});
+  showCaPanel();
+  caArmTimer();
+}
+function caClearTimers() {
+  if (!caState) return;
+  if (caState.timer) { cancelAfter(caState.timer); caState.timer = null; }
+  if (caState.tick) { clearInterval(caState.tick); caState.tick = null; }
+}
+function caDurationMs() { return checkMode ? 15000 : 60000; }
+function caArmTimer() {
+  if (!caState || caState.phase !== 'perform') return;
+  caClearTimers();
+  if (!caState.countRemainMs) caState.countRemainMs = caDurationMs();
+  var st = caState, last = Date.now();
+  st.tick = setInterval(function () {
+    if (caState !== st) { clearInterval(st.tick); return; }
+    var now = Date.now();
+    if (!paused) st.countRemainMs = Math.max(0, st.countRemainMs - (now - last));
+    last = now;
+    var el = $('caTimer');
+    if (el) el.innerHTML = '⏱️ <b>' + Math.ceil(st.countRemainMs / 1000) + '</b> 秒' + (paused ? '（已暫停）' : '');
+    if (st.countRemainMs <= 0 && !paused && game.hostId === myId) {
+      clearInterval(st.tick); st.tick = null;
+      caReveal(null);
+    }
+  }, 250);
+  if (game.hostId === myId) {
+    var roundAt = st.round;
+    st.timer = after(st.countRemainMs + 600, function () {
+      if (!game || game.kind !== 'charades' || game.hostId !== myId ||
+          !caState || caState.round !== roundAt || caState.phase !== 'perform') return;
+      caReveal(null);
+    });
   }
 }
-function hostEndRhythmRelay() {
-  var st = rhythmRelayState;
-  if (!st || st.ended || game.hostId !== myId) return;
-  st.ended = true;
-  st.phase = 'done';
-  st.seq++;
-  broadcast({ type: 'rhythmrelay-end', seq: st.seq, points: st.points,
-    lastResult: st.lastResult });
-  showRhythmRelayEnd(st.points);
-  if (botOwnerId === myId) botScoreTick();
+function caGuessers() {
+  return presentPlayers().filter(function (id) { return id !== caState.performer; });
 }
-function showRhythmRelayEnd(points) {
-  if (!rhythmRelayState) rhythmRelayState = newRhythmRelayState();
-  var st = rhythmRelayState;
-  st.ended = true;
-  st.phase = 'done';
-  if (st.tick) { clearInterval(st.tick); st.tick = null; }
-  rhythmStopScheduled();
-  Object.keys(points || {}).forEach(function (id) {
-    if (isGamePlayer(id)) st.points[id] =
-      clamp(Math.round(points[id] || 0), -999, 99999);
-  });
+function showCaPanel() {
+  if (!caState) return;
+  if (caState.phase === 'result' || caState.phase === 'done') {
+    if (caState.lastResult) showCaResult(caState.lastResult);
+    return;
+  }
+  var performer = caState.performer, mine = performer === myId;
+  var head = '<div class="pTitle">🎭 比手畫腳猜詞 · 第 ' + caState.round + ' / ' +
+    caState.totalRounds + ' 輪</div>' +
+    setupLine('表演者 ' + playerLabel(performer) + ' · 類別：' + caState.cat +
+      ' · 共 ' + game.players.length + ' 人') +
+    '<div class="pSub" id="caTimer"></div>';
+  var body = '';
+  if (mine && !isDisplay && !amSpectator()) {
+    body = '<div class="pSub">按住看你的詞，現場比動作、不能出聲！</div>' +
+      '<div class="ucWordWrap"><button class="ucWordCard" id="caCard" type="button" aria-label="按住查看你的詞">' +
+      '<span class="ucWordInner">' +
+      '<span class="ucWordFace ucWordCover"><b>按住查看你的詞</b><small>放開就遮住 · 不要給別人看</small></span>' +
+      '<span class="ucWordFace ucWordReveal"><small>你要比的詞</small>' +
+      '<b id="caWord"></b></span></span></button></div>';
+  } else if (isDisplay || amSpectator() || game.players.indexOf(myId) < 0) {
+    body = '<div class="pSub">🎭 ' + esc(playerLabel(performer)) + ' 表演中，大家猜猜看！</div>' +
+      '<div class="pOpts">' + caState.options.map(function (w) {
+        return '<button class="pBtn" type="button" disabled>' + esc(w) + '</button>';
+      }).join('') + '</div>';
+  } else if (caState.myAnswer >= 0) {
+    body = '<div class="pSub">✅ 已作答，等結果…（猜錯就不能再猜這輪）</div>' +
+      '<div class="pOpts">' + caState.options.map(function (w, i) {
+        return '<button class="pBtn' + (i === caState.myAnswer ? ' primary' : '') +
+          '" type="button" disabled>' + esc(w) + '</button>';
+      }).join('') + '</div>';
+  } else {
+    body = '<div class="pSub">看表演四選一搶答，每人只能猜一次！</div>' +
+      '<div class="pOpts">' + caState.options.map(function (w, i) {
+        return '<button class="pBtn" id="caOpt' + i + '" type="button">' + esc(w) + '</button>';
+      }).join('') + '</div>';
+  }
   var ranked = game.players.slice().sort(function (a, b) {
-    return (st.points[b] || 0) - (st.points[a] || 0);
+    return (caState.scores[b] || 0) - (caState.scores[a] || 0); });
+  body += '<div class="pSub">🏆 目前積分：' + ranked.map(function (id) {
+    return esc(playerLabel(id)) + ' ' + (caState.scores[id] || 0) + ' 分';
+  }).join(' · ') + '</div>';
+  showPanel(head + body + spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  caState.options.forEach(function (w, i) {
+    panelBtn('caOpt' + i, function () { caAnswer(i); });
   });
-  var pts = tiePointsMap(ranked, function (id) { return st.points[id] || 0; });
-  var medals = ['🥇', '🥈', '🥉'];
-  var rows = ranked.map(function (id, idx) {
-    return '<div>' + (medals[idx] || (idx + 1) + '.') + ' ' + dotHtml(id) +
-      esc(playerLabel(id)) + ' — ' + (st.points[id] || 0) + ' 分' +
-      ' <b style="color:#ffd76a">+' + pts[id] + ' 分</b></div>';
-  }).join('');
-  if (!st.scored && !isDisplay && !amSpectator() && pts[myId] &&
-      !hasScored(scoredKeyFor('rhythmrelay'), myId)) {
-    st.scored = true;
-    addScore(pts[myId], scoredKeyFor('rhythmrelay'));
+  var card = $('caCard');
+  if (card) {
+    var wordEl = $('caWord');
+    var show = function (ev) {
+      ev.preventDefault();
+      if (wordEl) wordEl.textContent = caState.word;
+      card.classList.add('held');
+    };
+    var hide = function () {
+      if (wordEl) wordEl.textContent = '';
+      card.classList.remove('held');
+    };
+    card.addEventListener('pointerdown', show);
+    card.addEventListener('pointerup', hide);
+    card.addEventListener('pointerleave', hide);
+    card.addEventListener('pointercancel', hide);
+    card.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   }
-  showGameEndPanel('rhythmrelay', '👏 節奏傳遞',
-    '🏆 ' + esc(playerLabel(ranked[0])) + ' 節奏傳得最穩！', rows);
 }
-function rhythmRelayResumeAsHost() {
-  var st = rhythmRelayState;
-  if (!st || st.ended) return;
-  if (st.phase === 'wait') {
-    hostRhythmRelayTurn(0, [], 0);
-  } else if (st.phase === 'listen') {
-    hostRhythmRelayTapPhase();
-  } else {
-    /* tap/create: give the actor a fresh window, pattern unchanged */
-    st.phaseEndsAt = Date.now() + (st.tapMs || 10000);
-    st.seq++;
-    broadcast(rhythmRelayStateMsg());
-    applyRhythmRelayState(rhythmRelayStateMsg(), true);
-    scheduleRhythmRelayDeadline();
+function caAnswer(idx) {
+  if (!caState || caState.phase !== 'perform' || paused) return;
+  if (caState.performer === myId || caState.myAnswer >= 0) return;
+  caState.myAnswer = idx;
+  sfx('click');
+  if (game.hostId === myId) processCaAnswer(myId, caState.round, idx);
+  else broadcast({ type: 'ca-answer', round: caState.round, idx: idx });
+  showCaPanel();
+}
+function processCaAnswer(by, round, idx) {
+  if (!game || game.kind !== 'charades' || game.hostId !== myId || !caState) return;
+  if (caState.phase !== 'perform' || round !== caState.round) return;
+  if (by === caState.performer || game.players.indexOf(by) < 0) return;
+  if (caState.answers[by] != null) return;
+  if (idx < 0 || idx >= caState.options.length) return;
+  caState.answers[by] = idx;
+  sendPresence();
+  if (caState.options[idx] === caState.word) { caReveal(by); return; }
+  var guessers = caGuessers();
+  if (guessers.length && guessers.every(function (id) {
+    return caState.answers[id] != null; })) caReveal(null);
+}
+function caReveal(correctBy) {
+  if (!caState || game.hostId !== myId || caState.phase !== 'perform') return;
+  caClearTimers();
+  var points = {};
+  if (correctBy) { points[correctBy] = 300; points[caState.performer] = 200; }
+  Object.keys(points).forEach(function (id) {
+    caState.scores[id] = (caState.scores[id] || 0) + points[id];
+  });
+  var result = { round: caState.round, word: caState.word,
+    performer: caState.performer, correctBy: correctBy || null,
+    points: points, scores: Object.assign({}, caState.scores),
+    final: caState.round >= caState.totalRounds };
+  caState.lastResult = result;
+  caState.phase = result.final ? 'done' : 'result';
+  broadcast({ type: 'ca-result', result: result });
+  showCaResult(result);
+  sendPresence();
+}
+function showCaResult(result) {
+  if (!caState || !result) return;
+  if (result.round < caState.round) return;
+  caClearTimers();
+  caState.lastResult = result;
+  caState.round = result.round;
+  caState.scores = Object.assign({}, result.scores || caState.scores);
+  caState.phase = result.final ? 'done' : 'result';
+  var ranked = game.players.slice().sort(function (a, b) {
+    return (caState.scores[b] || 0) - (caState.scores[a] || 0); });
+  var rows = ranked.map(function (id, idx) {
+    return '<div>' + (idx + 1) + '. ' + dotHtml(id) + esc(playerLabel(id)) +
+      ' — 本輪 +' + ((result.points || {})[id] || 0) +
+      ' 分 · 累計 <b>' + (caState.scores[id] || 0) + '</b> 分</div>';
+  }).join('');
+  var head = result.correctBy
+    ? '🎉 ' + esc(playerLabel(result.correctBy)) + ' 猜對了「' + esc(result.word) + '」！'
+    : '⏰ 沒人猜對，答案是「' + esc(result.word) + '」';
+  var action = '';
+  if (result.final && game.hostId === myId)
+    action = '<div class="pRow"><button class="pBtn primary" id="caAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  else if (!result.final && game.hostId === myId)
+    action = '<div class="pRow"><button class="pBtn primary" id="caNext" type="button">▶ 下一位表演者</button></div>';
+  else action = '<div class="pSub">等主持人' + (result.final ? '按再來一局，或回大廳重新投票' : '開始下一輪…') + '</div>';
+  showPanel('<div class="pTitle">🎭 比手畫腳猜詞 · 第 ' + result.round + ' / ' +
+    caState.totalRounds + ' 輪結果</div>' +
+    '<div class="pBody">' + head + '</div>' +
+    '<div class="revealList compactList">' + rows + '</div>' + action +
+    spectatorNote() + lobbyBtnHtml());
+  bindLobbyBtn();
+  panelBtn('caAgain', function () { startGameBroadcast('charades'); });
+  panelBtn('caNext', function () {
+    broadcast({ type: 'ca-next', round: result.round + 1, scores: caState.scores });
+    caNextRound(result.round + 1, caState.scores);
+  });
+  var key = scoredKeyFor('charades', 'r' + result.round);
+  if (!hasScored(key, myId) && !amSpectator() && !isDisplay &&
+      game.players.indexOf(myId) >= 0) {
+    var myPts = (result.points || {})[myId] || 0;
+    if (myPts > 0) { addScore(myPts, key); sfx('win'); confetti(); }
+    else { markScored(key, myId); broadcastScore(key); sfx('reveal'); }
   }
+  if (!result.final && game.hostId === myId &&
+      (amSpectator() || checkMode || demoMode)) {
+    var rAt = result.round;
+    after(3500, function () {
+      if (!game || game.kind !== 'charades' || !caState ||
+          caState.phase !== 'result' || caState.round !== rAt ||
+          game.hostId !== myId) return;
+      broadcast({ type: 'ca-next', round: rAt + 1, scores: caState.scores });
+      caNextRound(rAt + 1, caState.scores);
+    });
+  }
+}
+function caNextRound(round, scores) {
+  var keep = scores || (caState && caState.scores) || {};
+  caState = newCaState(round, keep);
+  showCaPanel();
+  caArmTimer();
+  if (game.hostId === myId) sendPresence();
+}
+function caResumeAsHost() {
+  if (!caState) { startCharades(); return; }
+  if (caState.phase === 'result' || caState.phase === 'done') {
+    if (caState.lastResult) showCaResult(caState.lastResult);
+    return;
+  }
+  showCaPanel();
+  caArmTimer();
+  sendPresence();
 }
 
 
@@ -16335,6 +16020,14 @@ function botScoreTick() {
         svState.lastResult && svState.lastResult.points) {
       botAward(id, svState.lastResult.points[id] || 0,
         seedKey + 'svr' + svState.lastResult.round + ':' + id);
+    } else if (game.kind === 'truthlie' && tlState && tlState.lastResult &&
+        tlState.lastResult.points) {
+      botAward(id, tlState.lastResult.points[id] || 0,
+        seedKey + 'tlr' + tlState.lastResult.round + ':' + id);
+    } else if (game.kind === 'charades' && caState && caState.lastResult &&
+        caState.lastResult.points) {
+      botAward(id, caState.lastResult.points[id] || 0,
+        seedKey + 'car' + caState.lastResult.round + ':' + id);
     } else if (game.kind === 'draw' && drawState &&
         drawState.phase === 'reveal' && drawState.points) {
       botAward(id, drawState.points[id] || 0,
@@ -16506,7 +16199,7 @@ function botActTick() {
         }
       } else if (ucState.phase === 'vote' && ucAlive().indexOf(id) >= 0 &&
           !(ucState.hostVoters && ucState.hostVoters.indexOf(id) >= 0) &&
-          !(game.hostId === myId && ucState.votes[id])) {
+          !(game.hostId === myId && ucState.votes[id] && ucState.votes[id] !== '?')) {
         var ucVoteKey = keyBase + 'ucv' + ucState.round;
         if (botVoteReady(ucVoteKey, 500 + bIdx * 450 + Math.random() * 900)) {
           var targets = ucAlive().filter(function (x) { return x !== id; });
@@ -16528,7 +16221,7 @@ function botActTick() {
         }
       } else if (svState.phase === 'vote' &&
           !(svState.hostVoters && svState.hostVoters.indexOf(id) >= 0) &&
-          !(game.hostId === myId && svState.votes[id])) {
+          !(game.hostId === myId && svState.votes[id] && svState.votes[id] !== '?')) {
         var svVoteKey = keyBase + 'svv' + svState.round;
         if (botVoteReady(svVoteKey, 500 + bIdx * 450 + Math.random() * 900)) {
           var svTargets = game.players.filter(function (x) { return x !== id; });
@@ -16565,6 +16258,27 @@ function botActTick() {
           botEmit(id, { type: 'relay-guess', round: drawState.round,
             choice: relayChoice });
         }
+      }
+    } else if (kind === 'truthlie' && tlState) {
+      if (tlState.phase === 'pick' && tlState.speaker === id) {
+        if (botDue(keyBase + 'tlpick' + tlState.round, 900 + Math.random() * 900))
+          botEmit(id, { type: 'tl-pick', round: tlState.round,
+            lie: Math.random() < 0.5 ? 'A' : 'B' });
+      } else if (tlState.phase === 'vote' && tlState.speaker !== id &&
+          !(tlState.hostVoters && tlState.hostVoters.indexOf(id) >= 0) &&
+          !(game.hostId === myId && tlState.votes[id])) {
+        if (botDue(keyBase + 'tlvote' + tlState.round, 700 + bIdx * 350 + Math.random() * 1200))
+          botEmit(id, { type: 'tl-vote', round: tlState.round,
+            choice: Math.random() < 0.5 ? 'A' : 'B' });
+      }
+    } else if (kind === 'charades' && caState && caState.phase === 'perform' &&
+        caState.performer !== id && caState.answers[id] == null &&
+        !(caState.hostVoters && caState.hostVoters.indexOf(id) >= 0)) {
+      if (botDue(keyBase + 'ca' + caState.round, 1200 + bIdx * 500 + Math.random() * 2500)) {
+        var rightIdx = caState.options.indexOf(caState.word);
+        var guessIdx = Math.random() < 0.4 ? rightIdx
+          : (Math.random() * caState.options.length) | 0;
+        botEmit(id, { type: 'ca-answer', round: caState.round, idx: guessIdx });
       }
     } else if (kind === 'traffic' && trafficState && trafficState.phase === 'go' &&
         !trafficState.ended && trafficElapsed() >= trafficState.durationMs) {
@@ -16604,6 +16318,10 @@ function botActTick() {
       } else {
         botMem[keyBase + 'tcarry'] = 0;
       }
+    } else if (kind === 'mole' && moleState && moleState.phase === 'wait' &&
+        !(moleState.introReady && moleState.introReady[id])) {
+      if (botDue(keyBase + 'moleready', 400 + Math.random() * 900))
+        botEmit(id, { type: 'mole-ready' });
     } else if (kind === 'mole' && moleState && moleState.phase === 'go' && !moleState.ended &&
         moleElapsed() >= moleState.durationMs) {
       if (!botMem[keyBase + 'mfinal']) {
@@ -17102,7 +16820,7 @@ function checkSignature() {
   var parts = [game.kind, game.finished ? 'fin' : ''];
   var states = [quizState, rpsState, pwState, diceState, ucState, svState,
     drawState, trafficState, moleState, bombState,
-    arrowState, memState, wwState, heartsState,
+    arrowState, memState, wwState, heartsState, tlState, caState,
     (typeof rhythmState !== 'undefined' ? rhythmState : null),
     (typeof rhythmRelayState !== 'undefined' ? rhythmRelayState : null)];
   states.forEach(function (s) {
@@ -17137,6 +16855,10 @@ function checkGameDone() {
       ucState.lastResult.final) return true;
   if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
       svState.lastResult && svState.lastResult.final) return true;
+  if (game.kind === 'truthlie' && tlState && tlState.lastResult &&
+      tlState.lastResult.final) return true;
+  if (game.kind === 'charades' && caState && caState.lastResult &&
+      caState.lastResult.final) return true;
   if (game.kind === 'werewolf' && wwState && wwState.winner) return true;
   var endedStates = [trafficState, moleState, bombState,
     arrowState, memState, diceState, heartsState,
@@ -17471,22 +17193,14 @@ var ytAutoPauseKind = null; /* 'werewolf' | 'hearts' -- music auto-pauses */
 function ytAutoPauseText() {
   return ytAutoPauseKind === 'hearts'
     ? '♥️ 紙牌心臟病中 · 音樂已自動暫停，回大廳自動繼續'
-    : ytAutoPauseKind === 'rhythm'
-    ? '🥁 跟拍子點中 · 音樂已自動暫停，回大廳自動繼續'
-    : ytAutoPauseKind === 'rhythmrelay'
-    ? '👏 節奏傳遞中 · 音樂已自動暫停，回大廳自動繼續'
     : '🐺 狼人殺中 · 音樂已自動暫停，回大廳自動繼續';
 }
 function ytAutoPauseShortFor(kind) {
   return kind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
-    : kind === 'rhythm' ? '🥁 跟拍子點中 · 音樂自動暫停'
-    : kind === 'rhythmrelay' ? '👏 節奏傳遞中 · 音樂自動暫停'
     : '🐺 狼人殺中 · 音樂自動暫停';
 }
 function ytAutoPauseShort() {
   return ytAutoPauseKind === 'hearts' ? '♥️ 紙牌心臟病中 · 音樂自動暫停'
-    : ytAutoPauseKind === 'rhythm' ? '🥁 跟拍子點中 · 音樂自動暫停'
-    : ytAutoPauseKind === 'rhythmrelay' ? '👏 節奏傳遞中 · 音樂自動暫停'
     : '🐺 狼人殺中 · 音樂自動暫停';
 }
 var remoteYt = null, pendingYtRemote = null;
@@ -17553,7 +17267,7 @@ function applyRemoteYtState(yt, msg) {
   if (!yt || typeof yt !== 'object') return;
   remoteYt = { on: !!yt.on, state: (typeof yt.state === 'number' ? yt.state : -1),
     idx: yt.idx | 0, label: String(yt.label || ''), wwPaused: !!yt.wwPaused,
-    autoPauseKind: ['hearts', 'rhythm', 'rhythmrelay'].indexOf(yt.autoPauseKind) >= 0 ? yt.autoPauseKind : (yt.wwPaused ? 'werewolf' : null),
+    autoPauseKind: ['hearts'].indexOf(yt.autoPauseKind) >= 0 ? yt.autoPauseKind : (yt.wwPaused ? 'werewolf' : null),
     wantPlay: !!yt.wantPlay, ad: false, at: Date.now() };
   updateYtRemoteButtons();
   if (msg && msg.ackUid && pendingYtRemote && msg.ackUid === pendingYtRemote.uid) {
@@ -18115,6 +17829,7 @@ function setPaused(on, byId, ts) {
     if (trafficState && trafficState.startAt && !trafficState.ended) trafficState.startAt += duration;
     if (trafficState && trafficState.endGraceAt && !trafficState.ended) trafficState.endGraceAt += duration;
     if (moleState && moleState.startAt && !moleState.ended) moleState.startAt += duration;
+    if (moleState && moleState.introAt && !moleState.ended) moleState.introAt += duration;
     if (moleState && moleState.endGraceAt && !moleState.ended) moleState.endGraceAt += duration;
     if (bombState && bombState.fakeUntil && !bombState.ended) bombState.fakeUntil += duration;
     if (arrowState && arrowState.phase === 'q' && arrowState.deadlineAt) {
@@ -18199,6 +17914,7 @@ function setPaused(on, byId, ts) {
       } else if (diceState.phase === 'reveal') liarCheckReveals();
       else if (diceState.phase === 'roll') liarCheckCommits();
     }
+    hostRecheckDenominators(null);
     sfx('click');
     if (game && game.kind === 'werewolf') wwAnnouncePhase(true);
   }
@@ -18446,7 +18162,7 @@ var QUEUE_TYPES = { bots: 1, vote: 1, settle: 1, 'game-start': 1, lobby: 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'rhythm-start': 1, 'score': 1, };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
 var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'quiz-q': 1, 'quiz-reveal': 1, 'rps-round': 1, 'rps-reveal': 1, 'game-end': 1,
   'uc-result': 1, 'sv-result': 1, 'pw-end': 1,
@@ -18454,7 +18170,7 @@ var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'sv-to-vote': 1, 'sv-phase': 1, 'sv-vote': 1, 'sv-next': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
-  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'rhythm-start': 1, 'score': 1, };
+  'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
 var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
@@ -18463,11 +18179,14 @@ var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 300
   'sv-to-vote': 20000, 'sv-phase': 30000, 'sv-vote': 30000, 'sv-next': 30000,
   'relay-state': 30000, 'relay-submit': 30000, 'relay-guess': 30000,
   'rhythmrelay-state': 30000, 'rhythmrelay-submit': 20000,
-  'rhythmrelay-end': 30000, 'rhythm-end': 30000 };
+  'rhythmrelay-end': 30000, 'rhythm-end': 30000, 'mole-ready': 15000,
+  'liar-commit': 30000, 'rps-ready-wait': 30000 };
 function queuedMsgStale(obj) {
   if (!obj) return true;
   var ttl = QUEUE_TTL_MS[obj.type] || 60000;
   if (obj.sentAt && Date.now() - obj.sentAt > ttl) return true;
+  if (obj.type === 'game-start')
+    return !(game && game.kind === obj.kind && game.seed === obj.seed && !game.finished);
   if (obj.gameSeed == null) return false;
   if (!game || game.seed !== obj.gameSeed || game.kind !== obj.gameKind) return true;
   var round = obj.round | 0;
@@ -18482,6 +18201,11 @@ function queuedMsgStale(obj) {
     if (effType === 'rps-ready' && round === rpsState.round &&
         !rpsState.readyPhase && rpsState.round > 0 && !rpsState.revealed) return true;
   }
+  if (game.kind === 'dice' && diceState && round &&
+      (round !== diceState.round || diceState.phase !== 'roll') &&
+      effType === 'liar-commit') return true;
+  if (effType === 'rps-ready-wait' && game.kind === 'rps' && rpsState &&
+      (round !== rpsState.round || !rpsState.readyPhase)) return true;
   return false;
 }
 function broadcast(obj) {
@@ -18544,11 +18268,11 @@ function gameSyncState() {
     r = diceState.round || 0; ph = diceState.phase || '';
   } else if (k === 'undercover' && typeof ucState !== 'undefined' && ucState) {
     r = ucState.round || 0; ph = ucState.phase || '';
-    v = Object.keys(ucState.votes || {}); sc = ucState.scores || {};
+    v = Object.keys(ucState.votes || {}).filter(function (id) { return ucState.votes[id] !== '?'; }); sc = ucState.scores || {}; /* v148 ? placeholder must not stop resend */
   } else if ((k === 'spy' || k === 'spotdiff') &&
       typeof svState !== 'undefined' && svState) {
     r = svState.round || 0; ph = svState.phase || '';
-    v = Object.keys(svState.votes || {}); sc = svState.scores || {};
+    v = Object.keys(svState.votes || {}).filter(function (id) { return svState.votes[id] !== '?'; }); sc = svState.scores || {};
   } else if (k === 'draw' && typeof drawState !== 'undefined' && drawState) {
     r = drawState.round || 0; ph = (drawState.phase || '') + ':' + (drawState.step || 0);
   } else if (k === 'traffic' && typeof trafficState !== 'undefined' && trafficState) {
@@ -18567,6 +18291,12 @@ function gameSyncState() {
     ph = memState.phase || ''; /* seq excluded: transient +1 must not resync */
   } else if (k === 'hearts' && typeof heartsState !== 'undefined' && heartsState) {
     ph = heartsState.ended ? 'end' : 'play';
+  } else if (k === 'truthlie' && typeof tlState !== 'undefined' && tlState) {
+    r = tlState.round || 0; ph = tlState.phase || '';
+    v = Object.keys(tlState.votes || {}); sc = tlState.scores || {};
+  } else if (k === 'charades' && typeof caState !== 'undefined' && caState) {
+    r = caState.round || 0; ph = caState.phase || '';
+    v = Object.keys(caState.answers || {}); sc = caState.scores || {};
   } else if (k === 'werewolf' && typeof wwState !== 'undefined' && wwState) {
     r = wwState.night | 0; ph = wwState.phase || '';
   } else return null;
@@ -18590,6 +18320,8 @@ function snapshotSyncSig(snap) {
   else if (k === 'bomb' || k === 'arrow') { r = snap.round || 0; ph = snap.phase || ''; }
   else if (k === 'memory') { ph = snap.phase || ''; }
   else if (k === 'hearts' && snap.hearts) { ph = snap.hearts.ended ? 'end' : 'play'; }
+  else if (k === 'truthlie' && snap.tl) { r = snap.tl.round || 0; ph = snap.tl.phase || ''; }
+  else if (k === 'charades' && snap.ca) { r = snap.ca.round || 0; ph = snap.ca.phase || ''; }
   else if (k === 'werewolf' && snap.ww) { r = snap.ww.night | 0; ph = snap.ww.phase || ''; }
   else return null;
   return { r: r, ph: ph };
@@ -18656,10 +18388,60 @@ function reconcileVoteSync(kind, gs) {
     resendMyVoteNow(kind);
   }
 }
+function adoptHostAuthority(hostId, epoch, kind, seed) {
+  /* v148: host authority in presence; higher epoch wins, old host
+     returning yields to the successor, ties by organizer order */
+  if (!game || !hostId || kind !== game.kind || (seed | 0) !== (game.seed | 0)) return false;
+  if (game.players.indexOf(hostId) < 0 && hostId !== game.organizerId) return false;
+  epoch = epoch | 0;
+  var myEpoch = game.hostEpoch || 0;
+  if (epoch < myEpoch) {
+    if (game.hostId === myId) sendPresence();
+    return false;
+  }
+  if (epoch === myEpoch && hostId !== game.hostId) {
+    if (organizerOrder([game.hostId, hostId])[0] !== hostId) return false;
+  }
+  if (hostId === game.hostId && epoch === myEpoch) return false;
+  var wasHost = game.hostId === myId;
+  game.hostId = hostId;
+  game.hostEpoch = epoch;
+  updateScoreboard();
+  if (wasHost && hostId !== myId) {
+    showToast('👑 主持權已由 ' + esc(playerLabel(hostId)) +
+      ' 接任<span class="sub">遊戲繼續，不用回大廳</span>', 3600);
+    requestGameResync();
+  } else if (hostId === myId && !game.finished && !paused) {
+    setTimeout(resumeAsHost, 300);
+  }
+  sendPresence();
+  return true;
+}
 function reconcileHostSync(gs) {
   if (!game || !gs || gs.k !== game.kind || (gs.seed | 0) !== (game.seed | 0)) return;
   if (game.kind === 'undercover' || game.kind === 'spy' || game.kind === 'spotdiff') {
     reconcileVoteSync(game.kind, gs);
+    return;
+  }
+  if (game.kind === 'truthlie' && tlState) {
+    if ((gs.r | 0) === tlState.round) {
+      tlState.hostVoters = Array.isArray(gs.v) ? gs.v.slice() : [];
+      if (gs.sc) tlState.scores = gs.sc;
+      if (gs.ph === 'vote' && tlState.phase === 'pick') {
+        tlState.phase = 'vote'; showTlPanel(); tlArmTimer();
+      } else if (tlState.phase === 'vote') showTlPanel();
+      if ((gs.ph === 'result' || gs.ph === 'done') && tlState.phase !== gs.ph)
+        requestGameResync();
+    } else if ((gs.r | 0) > tlState.round) requestGameResync();
+    return;
+  }
+  if (game.kind === 'charades' && caState) {
+    if ((gs.r | 0) === caState.round) {
+      caState.hostVoters = Array.isArray(gs.v) ? gs.v.slice() : [];
+      if (gs.sc) caState.scores = gs.sc;
+      if ((gs.ph === 'result' || gs.ph === 'done') && caState.phase !== gs.ph)
+        requestGameResync();
+    } else if ((gs.r | 0) > caState.round) requestGameResync();
     return;
   }
   var local = gameSyncState();
@@ -18667,7 +18449,9 @@ function reconcileHostSync(gs) {
   if ((gs.r | 0) !== (local.r | 0) || gs.ph !== local.ph) {
     /* projector/spectator screens heal from a host snapshot; players
        keep their local state (their own inputs must not reset) */
-    if (isDisplay || amSpectator()) requestGameResync();
+    if (isDisplay || amSpectator() ||
+        (game.kind === 'rps' && gs.ph === 'ready' && rpsState && !rpsState.readyPhase))
+      requestGameResync();
   }
 }
 function sendPresence() {
@@ -18675,6 +18459,9 @@ function sendPresence() {
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
     lobbyAt: lastLobbyAt, lobbySeed: lastLobbySeed, gameKind: game ? game.kind : null,
     gameSeed: game ? game.seed : null,
+    host: game ? game.hostId : null,
+    hostEpoch: game ? (game.hostEpoch || 0) : 0,
+    voteAll: voteWasAllVoted, voteFull: voteFullEndsAt,
     display: isDisplay, name: isDisplay ? '' : myName, voteDeadline: voteEndsAt, score: myScore,
     bots: botOwnerId === myId ? bots : undefined, botOwner: botOwnerId,
     botVotes: botOwnerId === myId ? (function () {
@@ -18866,6 +18653,8 @@ document.addEventListener('keydown', function (e) {
 var lastJoinSync = {};
 function gameSnapshot() {
   var snap = { kind: game.kind, host: game.hostId, organizer: game.organizerId || game.hostId, seed: game.seed, finished: !!game.finished,
+    hostEpoch: game.hostEpoch || 0, startedAt: game.startedAt || 0,
+    demo: !!demoMode, check: !!checkMode,
     paused: !!paused, pauseBy: pauseById,
     hostOnline: game.hostId === myId || peers.has(game.hostId), scores: {} };
   scoreEntries().forEach(function (e) { snap.scores[e.id] = e.score; });
@@ -18940,6 +18729,9 @@ function gameSnapshot() {
     snap.progress = moleState.progress; snap.hits = moleState.hits;
     snap.ended = !!moleState.ended; snap.seqs = moleState.seqs;
     snap.doneSlots = moleState.doneSlots || {};
+    snap.introReady = moleState.introReady || {};
+    snap.introElapsedMs = moleState.phase === 'wait'
+      ? Math.max(0, (paused ? pauseStartedAt : now) - (moleState.introAt || now)) : 0;
     snap.startInMs = moleState.startAt ? moleState.startAt - (paused ? pauseStartedAt : now) : 0;
   } else if (game.kind === 'rhythm' && rhythmState) {
     snap.phase = rhythmState.phase; snap.beats = rhythmState.beats;
@@ -19003,13 +18795,27 @@ function gameSnapshot() {
       totalRounds: svState.totalRounds, scores: svState.scores || {},
       votes: svState.votes || {}, result: svState.lastResult };
   }
+  else if (game.kind === 'truthlie' && tlState) {
+    snap.tl = { phase: tlState.phase, round: tlState.round,
+      totalRounds: tlState.totalRounds, scores: tlState.scores || {},
+      votes: tlState.votes || {}, lie: tlState.lie, result: tlState.lastResult };
+  } else if (game.kind === 'charades' && caState) {
+    snap.ca = { phase: caState.phase, round: caState.round,
+      totalRounds: caState.totalRounds, scores: caState.scores || {},
+      answers: caState.answers || {}, result: caState.lastResult,
+      remainMs: Math.round(caState.countRemainMs || 0) };
+  }
   snap.leftGameIds = Object.keys(game.leftIds || {});
   return snap;
 }
 function joinResponderId() {
   if (!game) return null;
   if (game.hostId === myId) return myId;
-  if (peers.has(game.hostId)) return game.hostId;
+  var hostPeer = peers.get(game.hostId);
+  /* v148: host online but not in this game (missed game-start) must
+     not be handed snapshot duty; an in-game player answers instead */
+  if (hostPeer && hostPeer.inGame && hostPeer.gameKind === game.kind &&
+      (hostPeer.gameSeed | 0) === (game.seed | 0)) return game.hostId;
   var candidates = [];
   if (!isDisplay && game.players.indexOf(myId) >= 0) candidates.push(myId);
   peers.forEach(function (peer, id) {
@@ -19020,6 +18826,7 @@ function joinResponderId() {
 }
 function maybeSyncJoiner(id, force) {
   if (!game || !id || id === myId) return;
+  if (force && game.leftIds) delete game.leftIds[id];
   var peer = peers.get(id);
   if (joinResponderId() !== myId) return;
   var now = Date.now();
@@ -19056,8 +18863,11 @@ function initLateJoin(msg) {
     organizerId: snap.organizer || snap.host,
     players: (msg.players || []).slice(0, 40),
     spectators: (msg.spectators || []).slice(),
-    seed: snap.seed | 0, finished: !!snap.finished, leftIds: {} };
+    seed: snap.seed | 0, finished: !!snap.finished, leftIds: {},
+    hostEpoch: snap.hostEpoch | 0, startedAt: snap.startedAt || Date.now() };
+  demoMode = !!snap.demo; checkMode = !!snap.check;
   (snap.leftGameIds || []).forEach(function (id) { game.leftIds[id] = 1; });
+  syncGameBodyClasses();
   /* an original player reconnecting gets their score back from the
      snapshot (scoreEntries includes every roster player); a true
      spectator starts at 0 */
@@ -19196,7 +19006,10 @@ function initLateJoin(msg) {
       doneSlots: snap.doneSlots || {},
       myPoints: 0, myHits: 0, seq: 0, lastSlot: -1, doneSlot: -1, wrongCell: -1,
       scored: spectating || hasScored(scoredKeyFor('mole'), myId),
-      ended: !!snap.ended, tick: null, listSig: '' };
+      ended: !!snap.ended, tick: null, listSig: '',
+      introAt: Date.now() - Math.min(10000, Math.max(0, snap.introElapsedMs || 0)),
+      introReady: snap.introReady || {},
+      myIntroReady: !!(snap.introReady && snap.introReady[myId]), introTick: null };
     if (!spectating) {
       moleState.myPoints = Math.round((snap.progress || {})[myId] || 0);
       moleState.myHits = Math.round((snap.hits || {})[myId] || 0);
@@ -19206,7 +19019,7 @@ function initLateJoin(msg) {
     }
     if (snap.ended) showMoleEnd(snap.progress || {}, snap.hits || {});
     else if (snap.startInMs != null && snap.phase !== 'wait') applyMoleStart(Date.now() + snap.startInMs, snap.durationMs, true);
-    else showMolePanel();
+    else { showMolePanel(); if (moleState.phase === 'wait') startMoleIntroTick(); }
   } else if (game.kind === 'rhythm') {
     rhythmState = newRhythmState();
     rhythmState.phase = snap.phase || 'wait';
@@ -19386,6 +19199,32 @@ function initLateJoin(msg) {
     if (svState.phase === 'vote') showSvVote();
     else if ((svState.phase === 'done' || svState.phase === 'result') && svSnap.result) showSvResult(svSnap.result);
     else showSvDescribe();
+  } else if (game.kind === 'truthlie') {
+    var tlSnap = snap.tl || {};
+    tlState = newTlState(tlSnap.round || 1, tlSnap.scores || {});
+    tlState.totalRounds = tlSnap.totalRounds || tlState.totalRounds;
+    tlState.phase = tlSnap.phase || 'pick';
+    tlState.votes = tlSnap.votes || {};
+    tlState.lie = tlSnap.lie || null;
+    tlState.voted = !!(tlSnap.votes && tlSnap.votes[myId]);
+    tlState.pick = (tlSnap.votes && tlSnap.votes[myId]) || null;
+    tlState.lastResult = tlSnap.result || null;
+    if ((tlState.phase === 'result' || tlState.phase === 'done') && tlSnap.result)
+      showTlResult(tlSnap.result);
+    else { showTlPanel(); tlArmTimer(); }
+  } else if (game.kind === 'charades') {
+    var caSnap = snap.ca || {};
+    caState = newCaState(caSnap.round || 1, caSnap.scores || {});
+    caState.totalRounds = caSnap.totalRounds || caState.totalRounds;
+    caState.phase = caSnap.phase || 'perform';
+    caState.answers = caSnap.answers || {};
+    caState.myAnswer = caSnap.answers && caSnap.answers[myId] != null
+      ? caSnap.answers[myId] : -1;
+    caState.lastResult = caSnap.result || null;
+    caState.countRemainMs = caSnap.remainMs || caDurationMs();
+    if ((caState.phase === 'result' || caState.phase === 'done') && caSnap.result)
+      showCaResult(caSnap.result);
+    else { showCaPanel(); caArmTimer(); }
   } else {
     showJoinWait(spectating ? '👀 觀戰中' : '🎉 已加入遊戲');
   }
@@ -19397,6 +19236,8 @@ function initLateJoin(msg) {
   }
   if (snap.paused && !snap.finished) setPaused(true, snap.pauseBy || snap.host, Date.now());
   sendPresence();
+  if (game.hostId === myId && !snap.finished && !paused)
+    setTimeout(resumeAsHost, 300); /* host healed via snapshot drives progression */
 }
 function applyPlayerJoin(msg) {
   if (!msg || !msg.player || !msg.snapshot || !gameMeta(msg.snapshot.kind)) return;
@@ -19410,7 +19251,7 @@ function applyPlayerJoin(msg) {
          a stale round. Identical sig = duplicate, ignore as before. */
       var snapSig = snapshotSyncSig(snap), localSig = gameSyncState();
       var voteKind = snap.kind === 'undercover' || snap.kind === 'spy' ||
-        snap.kind === 'spotdiff';
+        snap.kind === 'spotdiff' || snap.kind === 'truthlie' || snap.kind === 'charades';
       if (snapSig && localSig &&
           (snapSig.r !== localSig.r || snapSig.ph !== localSig.ph) &&
           (isDisplay || isSpectator(myId) || voteKind)) {
@@ -19424,6 +19265,7 @@ function applyPlayerJoin(msg) {
   var joinPeer = peers.get(msg.player);
   if (joinPeer && joinPeer.display) return; /* display sync is for the display only */
   if (!game || game.kind !== snap.kind || game.seed !== (snap.seed | 0)) return;
+  adoptHostAuthority(snap.host, snap.hostEpoch, snap.kind, snap.seed);
   var already = game.players.indexOf(msg.player) >= 0 || isSpectator(msg.player);
   (msg.players || []).forEach(function (id) {
     if (game.players.indexOf(id) < 0 && !isSpectator(id) && game.players.length < 40) game.players.push(id);
@@ -19433,6 +19275,7 @@ function applyPlayerJoin(msg) {
   });
   var role = addToGameRoster(msg.player);
   if (peerScores[msg.player] == null) peerScores[msg.player] = 0;
+  syncGameBodyClasses();
   updateScoreboard();
   updateQrCard();
   updateRoomPill();
@@ -19506,6 +19349,11 @@ function handleMessage(msg) {
         peerScores[msg.id] = clamp(Math.round(msg.score), 0, 99999);
       }
       if (!game && !settling) {
+        if (msg.voteAll) {
+          voteWasAllVoted = true;
+          if (msg.voteFull && (!voteFullEndsAt || msg.voteFull > voteFullEndsAt))
+            voteFullEndsAt = msg.voteFull;
+        }
         if (!msg.display && !msg.inGame && msg.vote && gameMeta(msg.vote) && gameVisible(msg.vote)) {
           votes.set(msg.id, msg.vote);
           ensureVoteClock(msg.voteDeadline || null);
@@ -19513,7 +19361,10 @@ function handleMessage(msg) {
           votes.delete(msg.id);
         }
         renderLobby();
+        checkAllVoted(); /* newcomer restores deadline immediately */
       }
+      if (!game && !settling && msg.inGame && msg.host === myId &&
+          !leftGameMatches(msg.gameKind, msg.gameSeed)) requestGameResync();
       /* v43 presence heal: if the host (or bot operator) is back in the
          lobby after this game started, follow them even if every lobby
          message was lost — projector must never stay on a dead game */
@@ -19524,6 +19375,8 @@ function handleMessage(msg) {
         toLobby(true);
         return;
       }
+      if (game && msg.inGame)
+        adoptHostAuthority(msg.host, msg.hostEpoch, msg.gameKind, msg.gameSeed);
       if (msg.gs && game && msg.id === game.hostId) reconcileHostSync(msg.gs);
       if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
       if (msg.display && msg.yt) applyRemoteYtState(msg.yt, null);
@@ -19552,7 +19405,11 @@ function handleMessage(msg) {
       } else if (msg.display && lastCheckReport && !game) {
         broadcastCheckStatus('report', lastCheckReport);
       }
-      if (game && game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) {
+      if (game && ((game.players.indexOf(msg.id) < 0 && !isSpectator(msg.id)) ||
+          (msg.id === game.hostId &&
+           (!msg.inGame || msg.gameKind !== game.kind ||
+            (msg.gameSeed | 0) !== (game.seed | 0)) &&
+           !(game.leftIds && game.leftIds[msg.id])))) {
         maybeSyncJoiner(msg.id, false);
       }
       break;
@@ -19627,7 +19484,7 @@ function handleMessage(msg) {
         paused = false; pauseById = null; pauseWrap.style.display = 'none';
         initGame(msg.kind, msg.host || msg.id, msg.seed | 0,
           Array.isArray(msg.players) && msg.players.length ? msg.players.slice(0, 40) : allPlayerIds(),
-          { demo: !!msg.demo, check: !!msg.check,
+          { demo: !!msg.demo, check: !!msg.check, epoch: msg.epoch | 0,
             wwVoice: msg.wwVoice, wwVoiceManual: !!msg.wwVoiceManual });
       }
       break;
@@ -19666,7 +19523,8 @@ function handleMessage(msg) {
     case 'rps-reveal': if (game && game.kind === 'rps' && msg.id === game.hostId && rpsState && msg.round === rpsState.round && !rpsState.revealed) showRpsReveal(msg.round, msg.picks || {}); break;
     case 'rps-ready-wait':
       if (game && game.kind === 'rps' && rpsState && msg.round === rpsState.round && msg.id === game.hostId) {
-        showRpsReady(msg.round, msg.ready || {});
+        if (!rpsState.readyPhase) showRpsReady(msg.round, msg.ready || {});
+        else { rpsState.ready = msg.ready || rpsState.ready; updateRpsReadyUi(); }
       }
       break;
     case 'rps-ready': registerRpsReady(msg.round, msg.id); break;
@@ -19842,6 +19700,38 @@ function handleMessage(msg) {
         applyMoleStart(msg.startAt || Date.now() + 3000, msg.durationMs | 0);
       }
       break;
+    case 'mole-ready': registerMoleReady(msg.id); break;
+    case 'tl-pick':
+      if (game && game.kind === 'truthlie') processTlPick(msg.id, msg.round, msg.lie);
+      break;
+    case 'tl-vote':
+      if (game && game.kind === 'truthlie') processTlVote(msg.id, msg.round, msg.choice);
+      break;
+    case 'tl-phase':
+      if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
+          msg.round === tlState.round && tlState.phase === 'pick') {
+        tlState.phase = 'vote'; showTlPanel(); tlArmTimer();
+      }
+      break;
+    case 'tl-result':
+      if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
+          msg.result) showTlResult(msg.result);
+      break;
+    case 'tl-next':
+      if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
+          msg.round === tlState.round + 1) tlNextRound(msg.round, msg.scores);
+      break;
+    case 'ca-answer':
+      if (game && game.kind === 'charades') processCaAnswer(msg.id, msg.round, msg.idx);
+      break;
+    case 'ca-result':
+      if (game && game.kind === 'charades' && caState && msg.id === game.hostId &&
+          msg.result) showCaResult(msg.result);
+      break;
+    case 'ca-next':
+      if (game && game.kind === 'charades' && caState && msg.id === game.hostId &&
+          msg.round === caState.round + 1) caNextRound(msg.round, msg.scores);
+      break;
     case 'mole-progress': if (game && game.kind === 'mole') applyMoleProgress(msg.id, msg.points, msg.hits, msg.seq, msg.doneSlot); break;
     case 'mole-final-request':
       if (game && game.kind === 'mole' && moleState && !moleState.ended &&
@@ -19922,6 +19812,8 @@ function handleMessage(msg) {
             relayActorId() === msg.id) {
           relayHostTimeout();
         }
+        if (msg.id === game.hostId) electNewHost();
+        hostRecheckDenominators(msg.id);
       }
       break;
     }
@@ -20082,12 +19974,87 @@ function handleMessage(msg) {
     }
   }
 }
+function hostRecheckDenominators(leftId) {
+  /* v148: shared denominator recheck for leave-game / resume /
+     removePeer -- last non-voter leaving or pause must not stall */
+  if (!game || game.finished || paused || game.hostId !== myId) return;
+  var present = presentPlayers();
+  if (isQuizKind(game.kind) && quizState && quizState.round && !quizState.resolved) {
+    var qDone = present.filter(function (id) {
+      return quizState.answeredIds && quizState.answeredIds[id]; }).length;
+    if (qDone >= Math.max(1, present.length)) {
+      var qRound = quizState.round;
+      after(350, function () {
+        if (quizState && quizState.round === qRound && !quizState.resolved)
+          hostRevealQuiz(qRound);
+      });
+    }
+  } else if (game.kind === 'rps' && rpsState) {
+    if (rpsState.readyPhase) rpsMaybeNextRound(); else rpsMaybeReveal();
+  } else if (game.kind === 'undercover' && ucState && ucState.phase === 'vote') {
+    ucMaybeReveal();
+  } else if ((game.kind === 'spy' || game.kind === 'spotdiff') &&
+      svState && svState.phase === 'vote') {
+    svMaybeReveal();
+  } else if (game.kind === 'arrow' && arrowState) {
+    arrowMaybeReveal();
+  } else if (game.kind === 'password' && pwState && !pwState.over) {
+    var pwTurnId = game.players[pwState.turn % game.players.length];
+    if (pwPresentIds().length <= 1) pwEndAlone();
+    else if (present.indexOf(pwTurnId) < 0 && pwAdvanceTurn()) {
+      showPassword(); broadcastPwState();
+    }
+  } else if (game.kind === 'draw' && drawState &&
+      (drawState.phase === 'draw' || drawState.phase === 'guess') &&
+      relayActorAbsent(relayActorId())) {
+    relayHostTimeout();
+  } else if (game.kind === 'dice' && diceState && !diceState.ended) {
+    if (diceState.phase === 'roll') liarCheckCommits();
+    else if (diceState.phase === 'reveal') liarCheckReveals();
+    else if (diceState.phase === 'result') liarMaybeAdvanceFromResult();
+    else if (diceState.phase === 'bid' &&
+        !liarTeamPresentMembers(diceState.turnTeam).length) {
+      diceState.turnOfflineSince = Date.now() - 2000; liarTick();
+    }
+  } else if (game.kind === 'werewolf' && wwState && !wwState.winner &&
+      wwState.phase === 'vote') {
+    var wwPresentAlive = wwState.alive.filter(function (id) {
+      return present.indexOf(id) >= 0 || isBot(id); });
+    var wwDone = Object.keys(wwState.votes || {}).filter(function (id) {
+      return wwPresentAlive.indexOf(id) >= 0; }).length;
+    if (wwPresentAlive.length && wwDone >= wwPresentAlive.length) {
+      var wwSeq = wwState.seq;
+      setTimeout(function () {
+        if (game && game.kind === 'werewolf' && wwState &&
+            wwState.seq === wwSeq && wwState.phase === 'vote' &&
+            game.hostId === myId && !wwState.winner) wwAdvance();
+      }, 800);
+    }
+  } else if (game.kind === 'bomb' && bombState && !bombState.ended &&
+      bombState.phase === 'pass') {
+    hostBombCheckPresent();
+  } else if (game.kind === 'hearts' && heartsState && !heartsState.ended) {
+    heartsHostCheckPresent();
+  } else if (game.kind === 'memory' && memState && !memState.ended) {
+    memTick();
+  } else if (game.kind === 'truthlie' && tlState) {
+    if (tlState.phase === 'vote') tlMaybeReveal();
+    else if (tlState.phase === 'pick' &&
+        presentPlayers().indexOf(tlState.speaker) < 0) tlSkipSpeaker();
+  } else if (game.kind === 'charades' && caState && caState.phase === 'perform') {
+    var caG = caGuessers();
+    if (caG.length && caG.every(function (id) { return caState.answers[id] != null; }))
+      caReveal(null);
+  }
+}
 function electNewHost() {
   if (!game) return;
+  game.hostEpoch = (game.hostEpoch || 0) + 1;
   if (game.finished) {
     var finCandidates = organizerOrder(presentPlayers().filter(function (id) { return !isBot(id); }));
     if (!finCandidates.length) return;
     game.hostId = finCandidates[0];
+    sendPresence();
     if (game.hostId === myId && !isDisplay && !$('againBtn')) {
       var panelEl = $('panel');
       if (panelEl && $('panelWrap').classList.contains('show')) {
@@ -20105,12 +20072,14 @@ function electNewHost() {
   var candidates = organizerOrder(presentPlayers().filter(function (id) { return !isBot(id); }));
   if (!candidates.length) return;
   game.hostId = candidates[0];
+  sendPresence(); /* announce new authority; old host yields by epoch */
   showToast('👑 主持人離開，' + esc(playerLabel(game.hostId)) + ' 接任主持<span class="sub">遊戲繼續，不用回大廳</span>', 4200);
-  if (game.hostId !== myId) { updateScoreboard(); return; }
-  /* I am the new host: resume whatever progression the old host owned */
-  var kind = game.kind;
-  after(1200, function () {
+  if (game.hostId === myId) after(1200, resumeAsHost);
+  updateScoreboard();
+}
+function resumeAsHost() {
     if (!game || game.finished || game.hostId !== myId) return;
+    var kind = game.kind;
     if (isQuizKind(kind) && quizState) {
       var qRoundAt = quizState.round;
       if (!qRoundAt || quizState.resolved) quizNextRound();
@@ -20155,13 +20124,17 @@ function electNewHost() {
         }
       }
     } else if (kind === 'undercover' && ucState) {
-      if (ucState.phase === 'vote') { showUcVote(); ucMaybeReveal(); }
+      if (ucState.phase === 'vote') { showUcVote(true); ucMaybeReveal(); sendPresence(); }
       else if ((ucState.phase === 'result' || ucState.phase === 'done') && ucState.lastResult) showUcResult(ucState.lastResult);
       else showUndercover();
     } else if ((kind === 'spy' || kind === 'spotdiff') && svState) {
-      if (svState.phase === 'vote') { showSvVote(); svMaybeReveal(); }
+      if (svState.phase === 'vote') { showSvVote(true); svMaybeReveal(); sendPresence(); }
       else if ((svState.phase === 'result' || svState.phase === 'done') && svState.lastResult) showSvResult(svState.lastResult);
       else showSvDescribe();
+    } else if (kind === 'truthlie') {
+      tlResumeAsHost();
+    } else if (kind === 'charades') {
+      caResumeAsHost();
     } else if (kind === 'traffic' && trafficState && !trafficState.ended) {
       if (trafficState.phase === 'wait') {
         var trAt = Date.now() + 3200;
@@ -20170,9 +20143,8 @@ function electNewHost() {
       } else trafficTick();
     } else if (kind === 'mole' && moleState && !moleState.ended) {
       if (moleState.phase === 'wait') {
-        var moAt = Date.now() + 3200;
-        broadcast({ type: 'mole-start', startAt: moAt, durationMs: moleState.durationMs });
-        applyMoleStart(moAt, moleState.durationMs, true);
+        moleState.introAt = Date.now();
+        showMolePanel(); startMoleIntroTick();
       } else moleTick();
     } else if (kind === 'rhythm' && rhythmState && !rhythmState.ended) {
       if (rhythmState.phase === 'wait') {
@@ -20250,8 +20222,6 @@ function electNewHost() {
         scheduleMemTurnTimeout();
       }
     }
-  });
-  updateScoreboard();
 }
 function removePeer(id) {
   if (isBot(id)) return;
@@ -20268,58 +20238,7 @@ function removePeer(id) {
   }
   if (!game) { renderLobby(); checkAllVoted(); }
   if (game && game.hostId === id) electNewHost(); /* v134: finished games too, else nobody can 再來一局/回大廳 */
-  if (game && !game.finished && game.hostId === myId) {
-      /* a player left: re-check denominators so the round cannot stall */
-      if (isQuizKind(game.kind) && quizState && !quizState.resolved &&
-          Object.keys(Object.assign({}, quizState.answers || {},
-            quizState.answeredIds || {})).length >= Math.max(1, presentPlayers().length)) {
-        var qRoundLeft = quizState.round;
-        after(350, function () {
-          if (quizState && quizState.round === qRoundLeft && !quizState.resolved) {
-            hostRevealQuiz(qRoundLeft);
-          }
-        });
-      }
-      if (game.kind === 'rps') rpsMaybeReveal();
-      if (game.kind === 'undercover' && ucState && ucState.phase === 'vote') {
-        ucMaybeReveal();
-      }
-      if ((game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
-          svState.phase === 'vote') {
-        svMaybeReveal();
-      }
-      if (game.kind === 'draw' && drawState && drawState.round > 0 &&
-          (drawState.phase === 'draw' || drawState.phase === 'guess') &&
-          relayActorId() === id) {
-        after(600, function () {
-          if (game && game.kind === 'draw' && game.hostId === myId &&
-              drawState && relayActorId() === id &&
-              !drawPresent(id)) relayHostTimeout();
-        });
-      }
-      if (game.kind === 'password' && pwState && !pwState.over) {
-        if (pwPresentIds().length <= 1) pwEndAlone();
-        else if (game.players[pwState.turn % game.players.length] === id) {
-          if (pwAdvanceTurn()) { showPassword(); broadcastPwState(); }
-        }
-      }
-      if (game.kind === 'bomb' && bombState && !bombState.ended && bombState.phase === 'pass') {
-        hostBombCheckPresent(); /* holder offline -> next in-game; <2 -> end */
-      }
-      if (game.kind === 'arrow' && arrowState) arrowMaybeReveal();
-      if (game.kind === 'memory' && memState) memTick();
-      if (game.kind === 'hearts' && heartsState) heartsHostCheckPresent();
-      if (game.kind === 'dice' && diceState && !diceState.ended) {
-        if (diceState.phase === 'roll') liarCheckCommits();
-        else if (diceState.phase === 'reveal') liarCheckReveals();
-        else if (diceState.phase === 'bid' &&
-            liarTeamOf(id) === diceState.turnTeam &&
-            !liarTeamPresentMembers(diceState.turnTeam).length) {
-          diceState.turnOfflineSince = Date.now() - 2000; /* tick auto-開/skip next pass */
-          liarTick();
-        }
-      }
-  }
+  hostRecheckDenominators(id);
   updateScoreboard();
 }
 
