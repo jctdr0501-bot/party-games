@@ -3989,6 +3989,27 @@
   body.display #rpsReadyBtn, body.display #rpsForceBtn,
   body.display #liarReadyBtn, body.display #liarForceBtn { display: none !important; }
   body.display #panel { overflow: visible; transform-origin: center center; }
+
+  /* v136 werewolf scene restore: manyPlayers (>6 players) hid
+     .wwScene on projector AND phones to save height, so at 12
+     players the night had no moon/wolf-eyes picture at all (user
+     TV screenshot). The scene is the phase picture -- never hide
+     it; shrink it instead. fitDisplayPanel() scales the whole
+     projector panel if content still exceeds its budget. */
+  body.display.manyPlayers .wwScene { display: block; }
+  body.manyPlayers:not(.display) .wwScene {
+    display: block; height: 54px; margin: 2px auto 6px; }
+  body.manyPlayers:not(.display) .wwOrb { font-size: 30px; top: 8px; }
+  body.manyPlayers:not(.display) .wwIcon { font-size: 34px; bottom: 5px; }
+  body.manyPlayers:not(.display) .wwEyes { font-size: 17px; top: 16px; }
+  body.manyPlayers:not(.display) .wwRoleCards { bottom: 4px; }
+  body.manyPlayers:not(.display) .wwRoleCards i {
+    width: 32px; height: 44px; font-size: 19px; margin-left: -9px; }
+  /* v136: a spent potion button is disabled for EVERYONE (the
+     potion state is public after the dawn report), so screens
+     stay identical and nobody can tell who the witch is. */
+  #panel .pBtn[data-ww-act]:disabled, #panel .pBtn[data-ww-toggle]:disabled { opacity: .38; filter: grayscale(.9);
+    cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -4096,7 +4117,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v135 · 2026-12-18</div>
+<div id="version">v136 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4973,7 +4994,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v135'];
+    'v136'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -12776,7 +12797,7 @@ function heartsAnimateEvent() {
 var WW_ROLES = {
   wolf: { emoji: '🐺', name: '狼人', desc: '夜晚和同伴一起選一位玩家襲擊，白天隱藏身分帶風向' },
   seer: { emoji: '🔮', name: '預言家', desc: '每晚查驗一位玩家是狼人還是好人' },
-  witch: { emoji: '🧪', name: '女巫', desc: '有一瓶解藥救人、一瓶毒藥毒人，各只能用一次' },
+  witch: { emoji: '🧪', name: '女巫', desc: '有一瓶解藥救人、一瓶毒藥毒人，各只能用一次，同晚可以救人又毒人' },
   hunter: { emoji: '🏹', name: '獵人', desc: '被淘汰時可以開槍帶走一位玩家（被毒死不能開槍）' },
   guard: { emoji: '🛡️', name: '守衛', desc: '每晚守護一位玩家免於狼人襲擊，不能連續守同一人' },
   villager: { emoji: '🧑‍🌾', name: '村民', desc: '白天發言投票，找出並淘汰所有狼人' }
@@ -12830,7 +12851,7 @@ var WW_PROMPTS = {
   role: '遊戲開始，請長按手機上的按鈕查看自己的身分，不要讓別人看到',
   wolf: '天黑請閉眼。狼人請睜眼，請選擇今晚要襲擊的玩家',
   seer: '狼人請閉眼。預言家請睜眼，請選擇要查驗的玩家',
-  witch: '預言家請閉眼。女巫請睜眼，請決定是否使用解藥或毒藥',
+  witch: '預言家請閉眼。女巫請睜眼，請決定是否使用解藥或毒藥，同晚可以救人又毒人',
   guard: '女巫請閉眼。守衛請睜眼，請選擇今晚要守護的玩家',
   dawn: '天亮了',
   speech: '請依序發言',
@@ -13320,7 +13341,7 @@ function newWwState() {
     night: 1, seq: 0, actions: {}, votes: {}, witch: { save: 1, poison: 1 },
     guardLast: null, lastDeaths: [], lastNight: null, voteResult: null, speechOrder: [], speechIdx: 0,
     winner: null, scored: false, deadlineAt: 0, tick: null, myActed: false,
-    myTarget: undefined, myAct: null, nightActions: {}, phaseStartedAt: 0,
+    myTarget: undefined, myAct: null, mySaveSel: null, myPoisonSel: null, nightActions: {}, phaseStartedAt: 0,
     seerNote: '', seerChecks: [], seerCheckedNight: 0,
     hunterReturn: null, pendingHunter: null, announced: '', tutorialReady: {},
     voiceWait: false, voiceSkipped: false };
@@ -13445,6 +13466,7 @@ function wwSetPhase(phase) {
   wwState.seq++;
   wwState.myActed = false;
   wwState.myTarget = undefined; wwState.myAct = null;
+  wwState.mySaveSel = null; wwState.myPoisonSel = null;
   if (phase === 'wolf' || phase === 'role') { wwState.seerNote = ''; wwState.nightActions = {}; wwState.lastNight = null; wwState.votes = {}; } /* v62: clear daytime votes or bots stall night 2+ */
   wwState.actions = {};
   if (phase === 'tutorial') wwState.tutorialReady = {};
@@ -13500,7 +13522,8 @@ function applyWwState(msg, local) {
   wwState.deadlineAt = wwState.voiceWait ? 0
     : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
   if (phaseChanged) { wwState.myActed = false; wwState.myTarget = undefined;
-    wwState.myAct = null; wwState.phaseStartedAt = Date.now();
+    wwState.myAct = null; wwState.mySaveSel = null; wwState.myPoisonSel = null;
+    wwState.phaseStartedAt = Date.now();
     if (msg.phase === 'wolf' || msg.phase === 'role') { wwState.seerNote = ''; wwState.votes = {}; } }
   showWerewolf();
   wwAnnouncePhase(false);
@@ -13548,8 +13571,8 @@ function wwResolveNight(actions, alive, roles, witch, guardLast) {
     if (alive.indexOf(id) < 0) return;
     var a = actions[id] || {};
     if (roles[id] === 'witch') {
-      if (a.act === 'save' && witch.save && kill) save = true;
-      if (a.act === 'poison' && witch.poison && a.target && alive.indexOf(a.target) >= 0) poison = a.target;
+      if ((a.act === 'save' || a.act === 'both') && witch.save && kill) save = true;
+      if ((a.act === 'poison' || a.act === 'both') && witch.poison && a.target && alive.indexOf(a.target) >= 0) poison = a.target;
     }
     if (roles[id] === 'guard' && a.target && alive.indexOf(a.target) >= 0 && a.target !== guardLast) {
       guard = a.target;
@@ -13757,13 +13780,17 @@ function wwProcessAct(by, msg) {
   if (wwState.phase === 'wolf' && wwState.roles[by] === 'wolf' &&
       target && wwState.roles[target] === 'wolf') target = null;
   var act = msg.act || null;
-  /* v50 host validation: antidote only when someone was wolf-killed
-     and the antidote remains; poison only while it remains. One act
-     per night, so save + poison the same night is impossible. */
+  /* v136 host validation (user rule): save + poison the SAME
+     night is allowed; each potion is once per game. Validate the
+     two halves independently -- an invalid half (no victim /
+     antidote spent / poison spent / no poison target) is dropped
+     without consuming anything, the valid half still works. */
   if (wwState.phase === 'witch' && wwState.roles[by] === 'witch') {
     var victimNow = wwWolfTarget(wwState.nightActions || {}, wwState.alive, wwState.roles);
-    if (act === 'save' && (!victimNow || !wwState.witch.save)) act = 'none';
-    if (act === 'poison' && (!wwState.witch.poison || !target)) act = 'none';
+    var wantSave = (act === 'save' || act === 'both') && !!victimNow && !!wwState.witch.save;
+    var wantPoison = (act === 'poison' || act === 'both') && !!wwState.witch.poison && !!target;
+    act = wantSave && wantPoison ? 'both' : wantSave ? 'save'
+      : wantPoison ? 'poison' : 'none';
   }
   if (wwState.phase === 'vote') {
     wwState.votes[by] = target; /* v49: can change until phase ends */
@@ -13875,7 +13902,7 @@ function wwSceneHtml() {
   /* v46: role check happens before nightfall -> daytime sun; the moon
      only appears once it is actually night. v61: fanned role cards
      (wolf / ? / seer) instead of the ID-card-looking thumbnail. */
-  var night = ['wolf', 'seer', 'witch', 'guard', 'hunter'].indexOf(phase) >= 0;
+  var night = ['wolf', 'seer', 'witch', 'guard'].indexOf(phase) >= 0; /* v136 hunter shoots by day */
   var icon = phase === 'tutorial' ? '📖' : phase === 'voiceWait' ? '🔊' : phase === 'wolf' ? '🐺' : phase === 'seer' ? '🔮' : phase === 'witch' ? '🧪'
     : phase === 'guard' ? '🛡️' : phase === 'hunter' ? '🏹' : night ? '🌙' : '☀️';
   return '<div class="wwScene ' + (night ? 'wwNight' : 'wwDay') + '">' +
@@ -14036,7 +14063,7 @@ function showWerewolf() {
     sub = '全員身分公布在下方。';
   }
   var html = '<div class="pTitle">' + title + '</div>' + setupLine(cfgText) +
-    (phase === 'tutorial' || phase === 'vote' ? '' : wwSceneHtml()) +
+    wwSceneHtml() + /* v136: scene icon every phase, day sun / night moon */
     '<div class="pBody wwHead">' + head + '</div>' +
     '<div class="pSub wwSub">' + sub + '</div>' +
     (phase === 'voiceWait'
@@ -14081,15 +14108,51 @@ function showWerewolf() {
         (chosen ? '✅ ' : '') + dotHtml(id) + esc(playerLabel(id)) + '</button>';
     }).join('') + '</div>';
     if (phase === 'witch') {
-      /* anti-peek: identical enabled buttons + generic hint for
-         everyone; who was wolf-killed / potions left are long-press
-         identity only, and invalid save/poison is ignored by host */
-      var witchHint = wwState.myTarget && !wwState.myActed
-        ? '已選 ' + esc(playerLabel(wwState.myTarget)) + '，再點毒藥毒他，或點不用藥（全員介面相同）'
-        : '先點一位玩家，再點要用什麼；長按身分看自己的資訊（全員介面相同）';
+      /* v136: the real witch gets an explicit prompt naming
+         tonight's victim (user asked: does it pop up who was
+         killed and ask to save?). Everyone else keeps the generic
+         hint in the same slot and never sees the victim's name;
+         clicking save does not jump their highlight (v132).
+         A spent potion disables that button for everyone alike
+         (potion state is public after dawn), one save + one
+         poison per game; host validation also blocks reuse. */
+      var iAmWitch = wwRoleOf(myId) === 'witch';
+      var wwVictim = iAmWitch
+        ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles)
+        : null;
+      var witchHint;
+      /* v136 rule: save + poison the same night is allowed, so
+         two independent toggles + confirm. Everyone gets the same
+         toggles; only the witch's hint names the victim. */
+      var saveSel = wwState.mySaveSel !== null && wwState.mySaveSel !== undefined
+        ? !!wwState.mySaveSel
+        : (wwState.myAct === 'save' || wwState.myAct === 'both');
+      var poisonSel = wwState.myPoisonSel !== null && wwState.myPoisonSel !== undefined
+        ? !!wwState.myPoisonSel
+        : (wwState.myAct === 'poison' || wwState.myAct === 'both');
+      if (iAmWitch && wwVictim && wwState.witch.save) {
+        witchHint = '🧪 今晚 <b>' + esc(playerLabel(wwVictim)) +
+          '</b> 被狼人襲擊，要用解藥救他嗎？把「解藥」開關打開救他；' +
+          '同晚也可以再選一位玩家打開「毒藥」毒他，最後按確認。' +
+          '（解藥、毒藥整局各一次）';
+      } else if (iAmWitch && wwVictim) {
+        witchHint = '🧪 今晚 <b>' + esc(playerLabel(wwVictim)) +
+          '</b> 被狼人襲擊，但解藥已用完，救不了。' +
+          (wwState.witch.poison ? '要毒人先選一位玩家、打開毒藥開關再按確認，或點不用藥。'
+            : '毒藥也已用完，點不用藥。');
+      } else if (iAmWitch) {
+        witchHint = '🧪 今晚沒有人被狼殺，不用救人，解藥不會消耗。' +
+          (wwState.witch.poison ? '要毒人先選一位玩家、打開毒藥開關再按確認，或點不用藥。'
+            : '毒藥已用完，點不用藥。');
+      } else {
+        witchHint = '解藥、毒藥是兩個開關，可以只開一個、兩個都開，或都不用；' +
+          '毒人要先點一位玩家，選好按確認（全員介面相同）';
+      }
       html += '<div class="pRow">' +
-        '<button class="pBtn' + (wwState.myAct === 'save' ? ' wwActSel' : '') + '" type="button" data-ww-act="save">' + (wwState.myAct === 'save' ? '✅ ' : '') + '🧪 解藥救人</button>' +
-        '<button class="pBtn' + (wwState.myAct === 'poison' ? ' wwActSel' : '') + '" type="button" data-ww-act="poison">' + (wwState.myAct === 'poison' ? '✅ ' : '') + '☠️ 毒藥毒人</button>' +
+        '<button class="pBtn' + (saveSel ? ' wwActSel' : '') + '" type="button" data-ww-toggle="save"' + (wwState.witch.save ? '' : ' disabled') + '>' + (wwState.witch.save ? ('🧪 解藥救人：' + (saveSel ? '開 ✅' : '關')) : '🧪 解藥已用完') + '</button>' +
+        '<button class="pBtn' + (poisonSel ? ' wwActSel' : '') + '" type="button" data-ww-toggle="poison"' + (wwState.witch.poison ? '' : ' disabled') + '>' + (wwState.witch.poison ? ('☠️ 毒藥毒人：' + (poisonSel ? '開 ✅' : '關')) : '☠️ 毒藥已用完') + '</button></div>' +
+        '<div class="pRow">' +
+        '<button class="pBtn primary" type="button" id="wwWitchConfirm">✅ 確認</button>' +
         '<button class="pBtn' + (wwState.myAct === 'none' ? ' wwActSel' : '') + '" type="button" data-ww-act="none">' + (wwState.myAct === 'none' ? '✅ ' : '') + '⏭️ 不用藥</button></div>' +
         '<div class="pSub" id="wwWitchHint">' + witchHint + '</div>';
     } else if (phase === 'vote') {
@@ -14105,7 +14168,7 @@ function showWerewolf() {
     }
     html += '<div class="pSub" id="wwMyStatus">' +
       (wwState.myActed ? '✅ 已選（亮框），時間到前可以改選其他人'
-        : phase === 'witch' ? '先點一位玩家，再點解藥／毒藥／不用藥確認'
+        : phase === 'witch' ? '開關選好（可救又毒）按確認，或點不用藥'
         : phase === 'seer' ? '點一位玩家查驗（每晚只能查一位，選定後鎖定；長按身分看結果）'
         : '點一位玩家確認') + '</div>';
   } else if (nightAct || phase === 'vote') {
@@ -14117,10 +14180,11 @@ function showWerewolf() {
       return '<button class="pBtn" type="button" disabled>' + dotHtml(id) + esc(playerLabel(id)) + '</button>';
     }).join('') + '</div>';
     if (phase === 'witch') {
-      html += '<div class="pRow"><button class="pBtn" type="button" disabled>🧪 解藥救人</button>' +
-        '<button class="pBtn" type="button" disabled>☠️ 毒藥毒人</button>' +
+      html += '<div class="pRow"><button class="pBtn" type="button" disabled>' + (wwState.witch.save ? '🧪 解藥救人：關' : '🧪 解藥已用完') + '</button>' +
+        '<button class="pBtn" type="button" disabled>' + (wwState.witch.poison ? '☠️ 毒藥毒人：關' : '☠️ 毒藥已用完') + '</button></div>' +
+        '<div class="pRow"><button class="pBtn" type="button" disabled>✅ 確認</button>' +
         '<button class="pBtn" type="button" disabled>⏭️ 不用藥</button></div>' +
-        '<div class="pSub">先點一位玩家，再點要用什麼；長按身分看自己的資訊（全員介面相同）</div>';
+        '<div class="pSub">解藥、毒藥是兩個開關，可以只開一個、兩個都開，或都不用；毒人要先點一位玩家，選好按確認（全員介面相同）</div>';
     } else if (phase === 'vote') {
       html += '<div class="pRow"><button class="pBtn" type="button" disabled>🙊 棄票</button></div>';
     } else if (phase === 'hunter') {
@@ -14219,7 +14283,11 @@ function showWerewolf() {
       /* wolf-on-wolf clicks look identical; host records no target */
       if (phase === 'witch') {
         selTarget = t; wwState.myTarget = t;
-        if (wwState.myActed && wwState.myAct === 'poison') { wwConfirm(t, 'poison'); return; }
+        /* changing the poison target after confirming re-sends the
+           same combined act (save half preserved), never double-use */
+        if (wwState.myActed && (wwState.myAct === 'poison' || wwState.myAct === 'both')) {
+          wwConfirm(t, wwState.myAct); return;
+        }
         if (!wwState.myActed) wwState.myAct = null;
         sfx('click');
         showWerewolf();
@@ -14228,27 +14296,58 @@ function showWerewolf() {
       wwConfirm(t, null);
     });
   });
+  /* v136 witch toggles: save and poison are independent switches
+     (same night both allowed); confirm sends one combined act:
+     save / poison / both / none. Non-witches get identical
+     toggles and their act is ignored at dawn resolution. */
+  function wwToggleState() {
+    return {
+      save: wwState.mySaveSel !== null && wwState.mySaveSel !== undefined
+        ? !!wwState.mySaveSel
+        : (wwState.myAct === 'save' || wwState.myAct === 'both'),
+      poison: wwState.myPoisonSel !== null && wwState.myPoisonSel !== undefined
+        ? !!wwState.myPoisonSel
+        : (wwState.myAct === 'poison' || wwState.myAct === 'both')
+    };
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ww-toggle]'), function (b) {
+    b.addEventListener('click', function () {
+      if (paused) return;
+      var cur = wwToggleState();
+      if (b.getAttribute('data-ww-toggle') === 'save') cur.save = !cur.save;
+      else cur.poison = !cur.poison;
+      wwState.mySaveSel = cur.save; wwState.myPoisonSel = cur.poison;
+      sfx('click');
+      showWerewolf();
+    });
+  });
+  panelBtn('wwWitchConfirm', function () {
+    if (paused || phase !== 'witch') return;
+    var cur = wwToggleState();
+    if (cur.poison && !selTarget) {
+      var hint = $('wwWitchHint');
+      if (hint) hint.textContent = '毒藥開關已打開：先點一位要毒的玩家，再按確認';
+      sfx('wrong');
+      return;
+    }
+    wwState.mySaveSel = cur.save; wwState.myPoisonSel = cur.poison;
+    var act = cur.save && cur.poison ? 'both' : cur.save ? 'save'
+      : cur.poison ? 'poison' : 'none';
+    /* v132: only the real witch may auto-target tonight's victim;
+       for everyone else the broadcast target stays their own manual
+       selection, so it cannot leak who was killed. With poison on,
+       target is the poison target (save target is implicit). */
+    var saveTarget = wwRoleOf(myId) === 'witch'
+      ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles)
+      : selTarget;
+    wwConfirm(cur.poison ? selTarget : cur.save ? saveTarget : selTarget, act);
+  });
   Array.prototype.forEach.call(document.querySelectorAll('[data-ww-act]'), function (b) {
     b.addEventListener('click', function () {
       if (paused) return;
-      var act = b.getAttribute('data-ww-act');
-      /* save with nobody to save / no antidote: clickable for
-         everyone, host validation turns it into no-op */
-      if (act === 'poison' && !selTarget) {
-        var hint = $('wwWitchHint');
-        if (hint) hint.textContent = '先點一位要毒的玩家，再點毒藥';
-        sfx('wrong');
-        return;
-      }
-      /* v132: only the real witch may auto-target tonight's victim.
-         For everyone else the save button must keep their own manual
-         selection (or none): jumping the highlight to the victim
-         told villagers exactly who the wolves killed. The broadcast
-         target follows the same rule, so it cannot leak either. */
-      var saveTarget = wwRoleOf(myId) === 'witch'
-        ? wwWolfTarget(wwState.nightActions || wwState.actions, wwState.alive, wwState.roles)
-        : selTarget;
-      wwConfirm(act === 'save' ? saveTarget : selTarget, act);
+      /* only 不用藥 remains here: both switches off + confirm none */
+      wwState.mySaveSel = false; wwState.myPoisonSel = false;
+      wwConfirm(selTarget, 'none');
     });
   });
   if (wwState.tick) clearInterval(wwState.tick);
@@ -16175,8 +16274,13 @@ function botWerewolfAct(b, keyBase) {
   } else if (phase === 'witch' && role === 'witch') {
     var victim = wwWolfTarget(wwState.nightActions || wwState.actions, alive, wwState.roles);
     var r = Math.random();
-    if (wwState.witch.save && victim && r < 0.55) { act = 'save'; target = victim; }
-    else if (wwState.witch.poison && r < 0.75) {
+    if (wwState.witch.save && victim && wwState.witch.poison && r < 0.2) {
+      act = 'both'; /* v136: same-night save + poison */
+      target = botPick(alive.filter(function (x) { return x !== id && x !== victim; }));
+      if (!target) { act = 'save'; target = victim; }
+    }
+    else if (wwState.witch.save && victim && r < 0.6) { act = 'save'; target = victim; }
+    else if (wwState.witch.poison && r < 0.8) {
       act = 'poison';
       target = botPick(alive.filter(function (x) { return x !== id; }));
     } else act = 'none';
