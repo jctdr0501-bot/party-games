@@ -3985,7 +3985,9 @@
   @media (max-width: 640px) {
     #ucConfirmVote, #svConfirmVote, #liarBidBtn, #relaySubmit {
       position: sticky; bottom: 6px; z-index: 5; }
-    .relayChain { display: none; }
+    .relayChain { display: flex; gap: 4px; margin: 2px 0 8px; }
+    .relayChip { font-size: 12px; padding: 4px 7px; }
+    .relayChip small { font-size: 10px; }
     #quizWho { max-height: 3.4em; overflow: hidden; }
   }
 
@@ -4312,7 +4314,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v148 · 2026-12-19</div>
+<div id="version">v149 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5218,7 +5220,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v148'];
+    'v149'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -9529,17 +9531,26 @@ function relaySanitizeOps(ops) {
   }
   return out;
 }
+function relayPrevOps(st) {
+  st = st || drawState;
+  if (!st) return [];
+  /* v149: host keeps drawings locally and never received prevOps via
+     applyRelayState, so host-as-actor saw a blank previous drawing.
+     Always derive from drawings first, prevOps only as fallback. */
+  if (st.phase === 'draw' && st.step > 0 && st.drawings[st.step - 1]) {
+    return st.drawings[st.step - 1].ops || [];
+  }
+  if (st.phase === 'guess' && st.drawings.length) {
+    return st.drawings[st.drawings.length - 1].ops || [];
+  }
+  return st.prevOps || [];
+}
 function relayPublicState() {
   var st = drawState;
-  var prev = null;
-  if (st.phase === 'draw' && st.step > 0 && st.drawings[st.step - 1]) {
-    prev = st.drawings[st.step - 1].ops;
-  } else if (st.phase === 'guess' && st.drawings.length) {
-    prev = st.drawings[st.drawings.length - 1].ops;
-  }
+  var prev = relayPrevOps(st);
   return { round: st.round, total: st.total, phase: st.phase, step: st.step,
     order: st.order.slice(), wordIdx: st.wordIdx, options: st.options.slice(),
-    prevOps: prev || [], drawingsCount: st.drawings.length, seq: st.seq,
+    prevOps: prev, drawingsCount: st.drawings.length, seq: st.seq,
     remainMs: st.deadlineAt ? Math.max(0, Math.round(st.deadlineAt - performance.now())) : 0,
     guess: st.guess, correct: !!st.correct, points: st.points || {},
     drawings: st.phase === 'reveal' ? st.drawings : undefined,
@@ -9607,6 +9618,7 @@ function relayNextRound() {
   drawState.step = 0;
   drawState.phase = 'draw';
   drawState.drawings = [];
+  drawState.prevOps = [];
   drawState.guess = null;
   drawState.correct = false;
   drawState.points = {};
@@ -9682,6 +9694,7 @@ function relayHostAcceptDrawing(actorId, ops, timedOut) {
     timeout: !!timedOut };
   st.step++;
   st.phase = st.step >= st.order.length - 1 ? 'guess' : 'draw';
+  st.prevOps = relayPrevOps(st);
   relayArmStep();
   relayBroadcastState();
   showRelay();
@@ -9757,6 +9770,7 @@ function applyRelayState(msg, force) {
     /* non-host clients only need prevOps until reveal */
     drawState.drawings = [];
   }
+  drawState.prevOps = relayPrevOps(drawState);
   drawState.guess = msg.guess == null ? null : msg.guess | 0;
   drawState.correct = !!msg.correct;
   drawState.points = msg.points || {};
@@ -9779,7 +9793,8 @@ function relayChainHtml() {
   var st = drawState;
   return '<div class="relayChain">' + st.order.map(function (id, idx) {
     var cls = 'relayChip';
-    var tag = idx === st.order.length - 1 ? '猜' : '畫' + (idx + 1);
+    var tag = idx === st.order.length - 1 ? '第' + (idx + 1) + '棒·猜'
+      : idx === 0 ? '第1棒·看詞畫' : '第' + (idx + 1) + '棒·重畫';
     if (st.phase === 'reveal' || idx < st.step ||
         (st.phase === 'guess' && idx < st.order.length - 1)) cls += ' done';
     if ((st.phase === 'draw' || st.phase === 'guess') && idx === st.step) {
@@ -9796,9 +9811,19 @@ function relayPaint(canvas, ops) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.fillStyle = DRAW_BG;
   ctx.fillRect(0, 0, 800, 600);
-  relaySanitizeOps(ops || []).forEach(function (s) {
+  var clean = relaySanitizeOps(ops || []);
+  if (!clean.length) {
+    ctx.fillStyle = '#8a93b8';
+    ctx.font = '700 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('（空白圖）', 400, 312);
+    return;
+  }
+  clean.forEach(function (s) {
     ctx.strokeStyle = s.color;
-    ctx.lineWidth = s.w;
+    /* v149: reveal/prev canvases display far smaller than 800px wide;
+       raw w=7 shrank to ~1px on projector and looked blank. */
+    ctx.lineWidth = Math.max(9, s.w * 1.7);
     ctx.beginPath();
     ctx.moveTo(s.x0 * 800, s.y0 * 600);
     ctx.lineTo(s.x1 * 800, s.y1 * 600);
@@ -9849,22 +9874,23 @@ function showRelay() {
   if (st.phase === 'reveal') { showRelayReveal(title); return; }
   var head, body = '';
   if (st.phase === 'draw' && iAmActor && st.step === 0) {
-    head = '你看詞畫（不要說出來）';
+    head = '第 1 棒：你看詞畫（不要說出來）';
     body = '<div class="bigWord">' +
       esc(DRAW_WORDS[st.wordIdx] || '神秘物品') + '</div>';
   } else if (st.phase === 'draw' && iAmActor) {
-    head = '看上一張圖，照著重畫';
+    head = '第 ' + (st.step + 1) + ' 棒：看上一張圖，照著重畫';
     body = '<div class="pSub">上一位畫的（只能看這張）：</div>' +
       '<canvas class="relayCanvas relayPrev" id="relayPrevCanvas" width="800" height="600"></canvas>' +
       '<div class="pSub">在下面重畫，畫完傳給下一位：</div>';
   } else if (st.phase === 'guess' && iAmActor) {
-    head = '最後一張圖，猜猜原詞是什麼？';
+    head = '第 ' + (st.step + 1) + ' 棒（最後一棒）：看最後一張圖，猜猜原詞是什麼？';
     body = '<canvas class="relayCanvas" id="relayPrevCanvas" width="800" height="600"></canvas>';
   } else if (st.phase === 'guess') {
     head = esc(playerLabel(actor)) + ' 正在猜原詞…';
     body = '<div class="pSub">投影不偷看，等揭曉整條傳遞鏈 🎉</div>';
   } else {
-    head = esc(playerLabel(actor)) + ' 正在' +
+    head = '第 ' + (st.step + 1) + ' / ' + st.order.length + ' 棒：' +
+      esc(playerLabel(actor)) + ' 正在' +
       (st.step === 0 ? '看詞畫畫' : '重畫上一張圖') + '…';
     body = '<div class="pSub">投影只顯示進度，不露詞也不露圖；' +
       '輪到你時手機會出現上一張圖。</div>';
@@ -9896,7 +9922,11 @@ function showRelay() {
   bindLobbyBtn();
   relayStartTick();
   if (iAmActor && (st.step > 0 || st.phase === 'guess')) {
-    relayPaint($('relayPrevCanvas'), st.prevOps || []);
+    var prevOpsNow = relayPrevOps(st);
+    relayPaint($('relayPrevCanvas'), prevOpsNow);
+    requestAnimationFrame(function () {
+      if (drawState === st) relayPaint($('relayPrevCanvas'), prevOpsNow);
+    });
   }
   if (st.phase === 'draw' && iAmActor) setupRelayCanvas();
   if (st.phase === 'guess' && iAmActor) {
@@ -10079,11 +10109,15 @@ function showRelayReveal(title) {
     '<div class="revealList">' + rows + '</div>' + action +
     spectatorNote() + lobbyBtnHtml());
   bindLobbyBtn();
-  Array.prototype.forEach.call(
-    document.querySelectorAll('[data-relay-reveal]'), function (c) {
-      var idx = Number(c.getAttribute('data-relay-reveal'));
-      relayPaint(c, (st.drawings[idx] || {}).ops || []);
-    });
+  var paintReveal = function () {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-relay-reveal]'), function (c) {
+        var idx = Number(c.getAttribute('data-relay-reveal'));
+        relayPaint(c, (st.drawings[idx] || {}).ops || []);
+      });
+  };
+  paintReveal();
+  requestAnimationFrame(function () { if (drawState === st) paintReveal(); });
   panelBtn('relayNext', function () {
     if (game.hostId === myId && drawState === st && st.phase === 'reveal') {
       relayNextRound();
@@ -10150,14 +10184,14 @@ function relayBotOps(seedNum) {
     var p = { x: cx + Math.cos(a) * (0.16 + rnd() * 0.05),
       y: cy + Math.sin(a) * (0.18 + rnd() * 0.05) };
     if (prev) ops.push({ g: 1, x0: prev.x, y0: prev.y, x1: p.x, y1: p.y,
-      color: color, w: 7 });
+      color: color, w: 11 });
     prev = p;
   }
   for (var j = 0; j < 24; j++) {
     var x = 0.2 + rnd() * 0.6, y = 0.2 + rnd() * 0.6;
     ops.push({ g: 2, x0: x, y0: y, x1: x + (rnd() - 0.5) * 0.24,
       y1: y + (rnd() - 0.5) * 0.24,
-      color: DRAW_COLORS[(rnd() * 10) | 0][0], w: 7 });
+      color: DRAW_COLORS[(rnd() * 10) | 0][0], w: 11 });
   }
   return relaySanitizeOps(ops);
 }
