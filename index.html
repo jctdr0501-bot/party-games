@@ -4010,6 +4010,59 @@
      stay identical and nobody can tell who the witch is. */
   #panel .pBtn[data-ww-act]:disabled, #panel .pBtn[data-ww-toggle]:disabled { opacity: .38; filter: grayscale(.9);
     cursor: not-allowed; }
+
+  /* v137 projector live feed bigger (user TV screenshot: feed covered
+     the room/diag strip while the left column sat mostly empty).
+     Landscape display: feed moves below room pill + diag (and below
+     the scoreboard row when shown), widened 212 -> 264ds, font
+     16 -> 19ds, latest 4 items; panel column shifts right to match.
+     Left-column bands at 1280x720 (ds=1): room pill 10-54, diag
+     58-78, feed 122-440 (scoreboard shown: top 104+sbH, capped to
+     the same bottom), voice-ok 448-492, toast 498-560, music bar
+     ~600-692, QR right column untouched. Portrait/phone unchanged
+     except portrait display keeps latest 3. */
+  @media (orientation: landscape) {
+    body.display #panelWrap {
+      padding-left: calc(292px * var(--ds, 1)); }
+    body.display #panel, body.display.feedOn #panel {
+      width: min(920px, calc(100vw - 488px * var(--ds, 1) - 48px)); }
+    body.display #liveFeed:not(.feedLobby) {
+      left: calc(12px * var(--ds, 1)); right: auto; transform: none;
+      top: calc(122px * var(--ds, 1)); bottom: auto;
+      width: calc(264px * var(--ds, 1));
+      max-width: calc(264px * var(--ds, 1));
+      max-height: calc(100dvh - 402px * var(--ds, 1));
+      overflow: hidden; display: none;
+      flex-direction: column; justify-content: flex-end;
+      padding: calc(12px * var(--ds, 1)) calc(16px * var(--ds, 1));
+      border-radius: calc(20px * var(--ds, 1)); }
+    body.display #liveFeed:not(.feedLobby).show { display: flex; }
+    body.display:has(#scoreboard.show) #liveFeed:not(.feedLobby) {
+      top: calc(104px * var(--ds, 1) + var(--sbH, 40px));
+      max-height: calc(100dvh - 384px * var(--ds, 1) - var(--sbH, 40px)); }
+    body.display #liveFeed:not(.feedLobby) .feedTitle {
+      font-size: calc(15px * var(--ds, 1)); margin-bottom: calc(4px * var(--ds, 1)); }
+    body.display #liveFeed:not(.feedLobby) .feedItem {
+      display: block; white-space: normal; overflow: visible;
+      text-overflow: clip; font-size: calc(19px * var(--ds, 1));
+      line-height: 1.45; margin-top: calc(7px * var(--ds, 1)); }
+    body.display #liveFeed:not(.feedLobby) .feedItem .dot {
+      width: calc(11px * var(--ds, 1)); height: calc(11px * var(--ds, 1)); }
+    body.display #wwVoiceOk {
+      left: calc(12px * var(--ds, 1));
+      width: calc(264px * var(--ds, 1));
+      max-width: calc(264px * var(--ds, 1)); }
+    body.display #toast {
+      left: calc(12px * var(--ds, 1)); right: auto; transform: none;
+      top: calc(100dvh - 222px * var(--ds, 1)); bottom: auto;
+      width: calc(264px * var(--ds, 1));
+      max-width: calc(264px * var(--ds, 1)); }
+    body.display #toast.show { transform: none; }
+  }
+  @media (orientation: portrait) {
+    body.display #liveFeed:not(.feedLobby) .feedItem:nth-last-child(n+4) {
+      display: none; }
+  }
 </style>
 </head>
 <body>
@@ -4117,7 +4170,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v136 · 2026-12-18</div>
+<div id="version">v138 · 2026-12-18</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4465,7 +4518,7 @@ function renderFeed() {
   if (!el) return;
   if (!feedVisible()) { el.innerHTML = ''; updateFeedVisibility(); return; } /* v134 */
   el.innerHTML = '<div class="feedTitle">👀 即時動態</div>' +
-    feedItems.slice(-3).map(function (it) {
+    feedItems.slice(isDisplay ? -4 : -3).map(function (it) { /* v137 */
       return '<div class="feedItem">' +
         (it.id ? '<span class="dot" style="background:' + playerColor(it.id) + '"></span>' : '') +
         esc(it.text) + '</div>';
@@ -4994,7 +5047,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v136'];
+    'v138'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -12834,8 +12887,26 @@ function wwWinnerFor(alive, roles) {
   if (wolves >= good) return 'wolf';
   return null;
 }
+/* v137: demo/check fast-forward is ONLY for bot-only games. A real
+   game with a human player (even filled with bots) must never inherit
+   a leaked demo/check flag and skip night phases. */
+function wwFastMode() {
+  if (!(typeof checkMode !== 'undefined' && checkMode) &&
+      !(typeof demoMode !== 'undefined' && demoMode)) return false;
+  if (!game || !game.players || !game.players.length) return true;
+  return !game.players.some(function (id) {
+    return !(typeof bots !== 'undefined' && bots &&
+      bots.some(function (b) { return b.id === id; }));
+  });
+}
+function wwNightMinRemainMs() {
+  if (!wwState || wwFastMode()) return 0;
+  if (['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) < 0) return 0;
+  if (!wwState.phaseStartedAt) return 0;
+  return Math.max(0, wwState.phaseStartedAt + wwPhaseMs(wwState.phase) - 600 - Date.now());
+}
 function wwPhaseMs(phase) {
-  if (typeof checkMode !== 'undefined' && checkMode) {
+  if (typeof checkMode !== 'undefined' && checkMode && wwFastMode()) {
     return { tutorial: 6000, role: 2500, wolf: 3500, seer: 3000, witch: 3500, guard: 3000,
       dawn: 1800, speech: 1200, vote: 4000, voteResult: 1800, hunter: 3000 }[phase] || 2500;
   }
@@ -12955,7 +13026,7 @@ var wwUtterance = null, wwSpeakToken = 0, wwResumeTimer = null, wwVoiceWarnedKey
 var WW_AUDIO = {
   voiceWait: ['audio/voice-wait.mp3'],
   role: ['audio/role.mp3'],
-  wolf: ['audio/wolf-howl.mp3'], /* v115: 只留天黑狼叫，不播狼人語音 */
+  wolf: ['audio/wolf-howl.mp3', 'audio/wolf.mp3'], /* v138: 每晚狼叫後接天黑語音（第二晚只有狼叫沒語音的根因是 v115 把語音檔拿掉了） */
   seer: ['audio/seer.mp3'],
   witch: ['audio/witch.mp3'],
   guard: ['audio/guard.mp3'],
@@ -12969,7 +13040,7 @@ function wwSharedAudio() {
   return wwAudioEl;
 }
 try {
-  ['unlock','voice-wait','role','wolf-howl','seer','witch','guard',
+  ['unlock','voice-wait','role','wolf-howl','wolf','seer','witch','guard',
    'birds','dawn-peace','dawn-death','speech','next-speech',
    'vote','vote-tie','vote-elim','hunter','end-good','end-wolf'].forEach(function (n) {
     var a = new Audio('audio/' + n + '.mp3'); a.preload = 'auto';
@@ -13011,7 +13082,7 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
      the previous phase (vote-result names ran into night 2 and could
      mask the wolf howl). afterText TTS starts only after the files. */
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
-  var idx = 0;
+  var idx = 0, retried = {};
   function next() {
     if (token !== wwSpeakToken) return;
     if (idx >= files.length) {
@@ -13031,7 +13102,10 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
     a.onended = next;
     a.onerror = function () {
       if (token !== wwSpeakToken) return;
-      if (fallbackText) wwSpeakRaw(fallbackText, false, false);
+      /* v138: one bad file must not kill the rest of the sequence
+         (e.g. howl ok, voice file hiccup -> still try / fall back) */
+      if (idx < files.length) next();
+      else if (fallbackText) wwSpeakRaw(fallbackText, false, false);
     };
     var pr = a.play();
     if (pr && pr.then) pr.then(function () {
@@ -13043,7 +13117,14 @@ function wwPlayAudioSeq(files, fallbackText, afterText) {
            no button again this game; the shared element plays the
            next phase. Only a never-authorized page shows the button. */
         if (!wwVoiceEverUnlocked) { wwVoiceUnlocked = false; updateWwVoiceButtons(); }
-      } else if (fallbackText) wwSpeakRaw(fallbackText, false, false);
+      } else if (!retried[file]) {
+        /* v138: transient AbortError when switching src on the shared
+           element (night 2+ file change): retry this file once
+           instead of dropping the spoken line for the whole phase */
+        retried[file] = 1; idx--;
+        setTimeout(next, 250);
+      } else if (idx < files.length) next();
+      else if (fallbackText) wwSpeakRaw(fallbackText, false, false);
     });
   }
   next();
@@ -13519,8 +13600,13 @@ function applyWwState(msg, local) {
   if (Array.isArray(msg.tutorialReady)) { wwState.tutorialReady = {};
     msg.tutorialReady.forEach(function (id) { if (isGamePlayer(id)) wwState.tutorialReady[id] = 1; }); }
   wwState.voiceSkipped = !!msg.voiceSkipped;
-  wwState.deadlineAt = wwState.voiceWait ? 0
+  var nextDeadline = wwState.voiceWait ? 0
     : Date.now() + clamp(msg.remainMs || 0, 0, 120000);
+  /* v137: echoed/stale same-seq state never shortens a night phase */
+  if (!phaseChanged && game.hostId === myId &&
+      ['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0 &&
+      wwState.deadlineAt > nextDeadline) nextDeadline = wwState.deadlineAt;
+  wwState.deadlineAt = nextDeadline;
   if (phaseChanged) { wwState.myActed = false; wwState.myTarget = undefined;
     wwState.myAct = null; wwState.mySaveSel = null; wwState.myPoisonSel = null;
     wwState.phaseStartedAt = Date.now();
@@ -13619,10 +13705,46 @@ function wwHunterPending(deaths) {
     return wwState.roles[d.id] === 'hunter' && d.cause !== 'poison';
   });
 }
+/* v137 speech order (user rule): the player AFTER last night's dead
+   speaks first, then seat order (join order) wrapping around.
+   Multiple night deaths (wolf + poison, hunter shot at dawn): the
+   seat-order LAST dead player's next living neighbour starts --
+   one consistent anchor everyone can follow on the order list.
+   Peaceful night (no deaths): seed-derived random start, identical
+   on every device. Daytime vote deaths never anchor the next day:
+   only deaths recorded for the current night count. */
+function wwSpeechOrderFor(players, alive, nightDeadIds, seed, night) {
+  var seats = (players || []).filter(function (id) {
+    return (alive || []).indexOf(id) >= 0;
+  });
+  if (!seats.length) seats = (alive || []).slice();
+  if (!seats.length) return [];
+  var deadSeats = (nightDeadIds || []).map(function (id) {
+    return (players || []).indexOf(id);
+  }).filter(function (i) { return i >= 0; });
+  var startSeat = null;
+  if (deadSeats.length) {
+    var anchor = Math.max.apply(null, deadSeats);
+    for (var step = 1; step <= players.length; step++) {
+      var cand = players[(anchor + step) % players.length];
+      if (seats.indexOf(cand) >= 0) { startSeat = cand; break; }
+    }
+  }
+  if (!startSeat) {
+    var off = Math.abs((seed | 0) + (night | 0) * 131) % seats.length;
+    startSeat = seats[off];
+  }
+  var at = seats.indexOf(startSeat);
+  return seats.slice(at).concat(seats.slice(0, at));
+}
+function wwNightDeadIds() {
+  return (wwState.dead || []).filter(function (d) {
+    return d && d.night === wwState.night && d.cause !== 'vote';
+  }).map(function (d) { return d.id; });
+}
 function wwStartSpeech() {
-  var alive = wwState.alive.slice();
-  var off = alive.length ? Math.abs(game.seed + wwState.night * 131) % alive.length : 0;
-  wwState.speechOrder = alive.slice(off).concat(alive.slice(0, off));
+  wwState.speechOrder = wwSpeechOrderFor(game.players, wwState.alive,
+    wwNightDeadIds(), game.seed, wwState.night);
   wwState.speechIdx = 0;
   wwSetPhase('speech');
 }
@@ -13667,14 +13789,11 @@ function wwAdvance() {
   /* v49: a night phase can never be skipped/shortened in a real game,
      even if a duplicate/stale timer fires: wolf -> seer -> witch ->
      guard each run their full time so the seer always sees the phase. */
-  if (!checkMode && !demoMode &&
-      ['wolf', 'seer', 'witch', 'guard'].indexOf(wwState.phase) >= 0 &&
-      wwState.phaseStartedAt) {
-    var elapsed = Date.now() - wwState.phaseStartedAt;
-    var need = wwPhaseMs(wwState.phase) - 600;
-    if (elapsed < need) {
+  var nightRemain = wwNightMinRemainMs();
+  if (nightRemain > 0) {
+    {
       var seqHold = wwState.seq;
-      after(need - elapsed, function () {
+      after(nightRemain, function () {
         if (game && game.kind === 'werewolf' && wwState &&
             wwState.seq === seqHold && game.hostId === myId) wwAdvance();
       });
@@ -13817,7 +13936,7 @@ function wwProcessAct(by, msg) {
   if (el) el.textContent = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
   if (wwState.phase === 'vote') wwUpdateVoteTally(); /* v61: instant tally */
   if (wwState.phase === 'wolf') wwUpdateWolfPicks(); /* v63: mates' picks, wolves only */
-  if (game.hostId === myId && (checkMode || demoMode) && !wwState.winner) {
+  if (game.hostId === myId && wwFastMode() && !wwState.winner) { /* v137 */
     var actedN = Object.keys(wwState.phase === 'vote' ? wwState.votes : wwState.actions).length;
     /* v90: hunter phase early-advance must wait for the hunter's own
        act. Every alive bot clicks in hunter phase (anti-peek), so
@@ -13997,7 +14116,7 @@ function wwTutorialHtml(cfg) {
   var order = '🌙 夜晚順序：🐺 狼人襲擊 → 🔮 預言家查驗' +
     (cfg.witch ? ' → 🧪 女巫救／毒' : '') +
     (cfg.guard ? ' → 🛡️ 守衛守護' : '') +
-    ' → ☀️ 天亮公布 → 🎤 依序發言 → 🗳️ 投票淘汰' +
+    ' → ☀️ 天亮公布 → 🎤 死者下一位先發言（平安夜隨機一位開始） → 🗳️ 投票淘汰' +
     (cfg.hunter ? '（獵人被狼殺／被票出時可開槍，被毒死不能）' : '');
   var ready = wwState.tutorialReady || {};
   var readyN = game.players.filter(function (id) { return ready[id]; }).length;
@@ -14046,7 +14165,8 @@ function showWerewolf() {
   } else if (phase === 'speech') {
     var sp = wwState.speechOrder[wwState.speechIdx];
     head = '🎤 請 ' + (sp ? esc(playerLabel(sp)) : '') + ' 發言';
-    sub = '第 ' + (wwState.speechIdx + 1) + ' / ' + wwState.speechOrder.length +
+    sub = (wwNightDeadIds().length ? '死者下一位先發言 · ' : '平安夜隨機起點 · ') +
+      '第 ' + (wwState.speechIdx + 1) + ' / ' + wwState.speechOrder.length +
       ' 位 · 發言順序：' + wwState.speechOrder.map(function (id) {
         return esc(playerLabel(id));
       }).join(' → ');
@@ -14359,6 +14479,14 @@ function showWerewolf() {
     if (game.hostId === myId && !paused && wwState.deadlineAt &&
         wwState.phase !== 'voiceWait' && wwState.phase !== 'end' && !wwState.winner &&
         Date.now() > wwState.deadlineAt + 1500) {
+      /* v137: a stale/shortened deadlineAt (snapshot remainMs, host
+         takeover) must not eat a night phase -- push the deadline
+         out to the phase minimum instead of advancing. */
+      var nightRemainWd = wwNightMinRemainMs();
+      if (nightRemainWd > 0) {
+        wwState.deadlineAt = Date.now() + nightRemainWd + 600;
+        return;
+      }
       var seqWd = wwState.seq;
       wwState.deadlineAt = Date.now() + 60000; /* one shot per phase */
       if (wwState.seq === seqWd) wwAdvance();
@@ -14381,7 +14509,8 @@ function wwResumeAsHost() {
   if (wwState.phase === 'voiceWait') return; /* gate holds until ready/skip */
   if (wwState.phase === 'tutorial' && wwTutorialAllReady()) { wwAdvance(); return; }
   var seqAt = wwState.seq;
-  var remain = Math.max(1500, wwState.deadlineAt - Date.now());
+  var remain = Math.max(1500, wwState.deadlineAt - Date.now(),
+    wwNightMinRemainMs() + 600); /* v137 */
   after(remain, function () {
     if (!game || game.kind !== 'werewolf' || game.hostId !== myId || !wwState) return;
     if (wwState.seq !== seqAt || wwState.winner) return;
