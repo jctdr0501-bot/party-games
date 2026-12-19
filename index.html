@@ -4240,6 +4240,7 @@
     <button class="toolPill" id="ytRemoteBtn" type="button">▶ 播放投影音樂</button>
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
+    <button class="toolPill" id="ownerBtn" type="button">👑 我要當房主</button>
     <button class="toolPill" id="settingsBtn" type="button" aria-expanded="false">⚙️ 設定</button>
   </div>
   <div id="settingsPanel" aria-label="設定">
@@ -4314,7 +4315,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v153 · 2026-12-19</div>
+<div id="version">v154 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4595,12 +4596,72 @@ function organizerOrder(ids) {
     return (ja - jb) || String(a).localeCompare(String(b));
   });
 }
+/* v154: claimed room owner (房主) with lock. First claim wins and
+   locks; others cannot steal it. Only the owner can unlock. The
+   claim rides presence (relayed by everyone) + sessionStorage so
+   late joiners and refreshes agree. If the owner is offline the
+   earliest-joined human temporarily holds controls; the locked
+   claim resumes when the owner returns. */
+var ownerClaim = null;
+try {
+  var ocRaw = sessionStorage.getItem('partyOwnerClaim:' + (room || ''));
+  if (ocRaw) { var ocParsed = JSON.parse(ocRaw);
+    if (ocParsed && ocParsed.id) ownerClaim = ocParsed; }
+} catch (e) {}
+function saveOwnerClaim() {
+  try {
+    if (ownerClaim) sessionStorage.setItem('partyOwnerClaim:' + (room || ''), JSON.stringify(ownerClaim));
+    else sessionStorage.removeItem('partyOwnerClaim:' + (room || ''));
+  } catch (e) {}
+}
+function applyOwnerClaim(claim, fromId) {
+  if (!claim || !claim.id || claim.id.indexOf('bot-') === 0) return false;
+  if (ownerClaim && ownerClaim.locked && ownerClaim.id !== claim.id) return false;
+  if (ownerClaim && ownerClaim.id === claim.id && (ownerClaim.at || 0) <= (claim.at || 0)) {
+    ownerClaim = { id: claim.id, at: claim.at || ownerClaim.at, locked: true };
+    saveOwnerClaim(); return true;
+  }
+  if (ownerClaim && (ownerClaim.at || 0) < (claim.at || 0)) return false;
+  ownerClaim = { id: claim.id, at: claim.at || Date.now(), locked: true };
+  saveOwnerClaim();
+  if (typeof updateRoomPill === 'function') updateRoomPill();
+  return true;
+}
+function claimOwner() {
+  if (isDisplay) return;
+  if (ownerClaim && ownerClaim.locked && ownerClaim.id !== myId) return;
+  if (ownerClaim && ownerClaim.id === myId) {
+    /* owner taps again: unlock, back to earliest-joined */
+    ownerClaim = null; saveOwnerClaim();
+    broadcast({ type: 'owner-unlock' });
+    sendPresence(); updateRoomPill();
+    showToast('👑 已解除房主鎖定', 2200);
+    return;
+  }
+  ownerClaim = { id: myId, at: Date.now(), locked: true };
+  saveOwnerClaim();
+  broadcast({ type: 'owner-claim', claim: ownerClaim });
+  setTimeout(function () { broadcast({ type: 'owner-claim', claim: ownerClaim }); }, 700);
+  sendPresence(); updateRoomPill();
+  showToast('👑 你是房主了（已鎖定，別人搶不走）', 2600);
+}
 function organizerId() {
   var cand = isDisplay ? [] : [myId];
   peers.forEach(function (peer, id) {
     if (!peer.display && !peer.bot && String(id).indexOf('bot-') !== 0) cand.push(id);
   });
   cand = organizerOrder(cand);
+  /* v154: Ben is always the room owner. Name match is
+     case/space-insensitive; multiple Bens -> earliest joined wins,
+     so a kid renaming to Ben cannot steal it from the real Ben
+     who was already here. No Ben present -> locked claim, then
+     earliest-joined human. */
+  var bens = cand.filter(function (id) {
+    var nm = id === myId ? myName : (peers.get(id) && peers.get(id).name);
+    return String(nm || '').trim().toLowerCase() === 'ben';
+  });
+  if (bens.length) return bens[0];
+  if (ownerClaim && cand.indexOf(ownerClaim.id) >= 0) return ownerClaim.id;
   return cand.length ? cand[0] : null;
 }
 function isOrganizerId(id) { return !!id && organizerId() === id; }
@@ -4616,6 +4677,22 @@ function updateOrganizerControls() {
     if (panel) panel.classList.remove('show');
     var btn = $('settingsBtn');
     if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  var ob = $('ownerBtn');
+  if (ob) {
+    ob.style.display = isDisplay ? 'none' : '';
+    if (amOrganizer() && String(myName || '').trim().toLowerCase() === 'ben') {
+      ob.textContent = '👑 我是房主 Ben'; ob.disabled = true;
+    } else if (organizerId() && organizerId() !== myId &&
+        String((peers.get(organizerId()) || {}).name || '').trim().toLowerCase() === 'ben') {
+      ob.textContent = '👑 房主：Ben（已鎖定）'; ob.disabled = true;
+    } else if (ownerClaim && ownerClaim.id === myId) {
+      ob.textContent = '👑 我是房主（已鎖定，點按解除）'; ob.disabled = false;
+    } else if (ownerClaim && ownerClaim.locked) {
+      ob.textContent = '👑 房主：' + playerLabel(ownerClaim.id) + '（已鎖定）'; ob.disabled = true;
+    } else {
+      ob.textContent = '👑 我要當房主'; ob.disabled = false;
+    }
   }
   var pt = $('pauseYtToggle'), pn = $('pauseYtNext');
   if (pt) pt.style.display = show ? '' : 'none';
@@ -18307,6 +18384,7 @@ function setSettingsOpen(open) {
   var btn = $('settingsBtn');
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
+$('ownerBtn').addEventListener('click', claimOwner);
 $('settingsBtn').addEventListener('click', function () {
   if (!amOrganizer()) return;
   setSettingsOpen(!$('settingsPanel').classList.contains('show'));
@@ -18664,6 +18742,7 @@ function sendPresence() {
     scoredMarks: game ? scoredMarksForGame() : undefined,
     gs: (game && game.hostId === myId) ? gameSyncState() : undefined,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked,
+    ownerClaim: ownerClaim || undefined,
     yt: isDisplay ? ytStatePayload() : undefined });
 }
 function updateRoomPill() {
@@ -18677,7 +18756,8 @@ function updateRoomPill() {
       ? '🎄 舊連結已失效 · 掃投影 QR 加入'
       : '🎄 露營派對房 · 掃投影 QR 加入';
   } else if (isDisplay) {
-    $('roomText').textContent = '🎄 露營派對房 · 📽️ 投影模式 · ' + n + ' 人已加入';
+    $('roomText').textContent = '🎄 露營派對房 · 📽️ 投影模式 · ' + n + ' 人已加入' +
+      (ownerClaim ? ' · 👑 房主 ' + playerLabel(ownerClaim.id) : '');
   } else {
     $('roomText').textContent = netOnline
       ? ('🎄 露營派對房 · ' + n + ' 人在線' + (displayOnline() ? ' · 📽️ 大螢幕' : ''))
@@ -18750,6 +18830,9 @@ function renderRoster() {
     if (e.display) tags += '<span class="rosterTag proj">📽️ 投影</span>';
     if (e.bot) tags += '<span class="rosterTag bot">🤖 機器人</span>';
     if (e.spectator) tags += '<span class="rosterTag spec">👀 觀戰</span>';
+    if (ownerClaim && ownerClaim.id === e.id && !e.display) {
+      tags += '<span class="rosterTag">👑 房主</span>';
+    }
     if (game && game.hostId === e.id && !e.display) {
       tags += '<span class="rosterTag">👑 主持</span>';
     }
@@ -19502,6 +19585,18 @@ function handleMessage(msg) {
   if (msg.id === myId) return;
   feedFromMessage(msg);
   switch (msg.type) {
+    case 'owner-claim': {
+      if (applyOwnerClaim(msg.claim, msg.id) && msg.claim && msg.claim.id !== myId)
+        showToast('👑 房主：' + esc(playerLabel(msg.claim.id)) + '（已鎖定）', 2400);
+      updateRoomPill();
+      break;
+    }
+    case 'owner-unlock': {
+      if (ownerClaim && ownerClaim.id === msg.id) {
+        ownerClaim = null; saveOwnerClaim(); updateRoomPill();
+      }
+      break;
+    }
     case 'presence': {
       var isNew = !peers.has(msg.id);
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
@@ -19520,6 +19615,7 @@ function handleMessage(msg) {
       if (game && msg.inGame && msg.gameSeed === game.seed && game.leftIds) delete game.leftIds[msg.id];
       if (game && game.kind === 'bomb' && bombState && msg.inGame &&
           msg.gameSeed === game.seed && bombState.left) delete bombState.left[msg.id];
+      if (msg.ownerClaim) applyOwnerClaim(msg.ownerClaim, msg.id);
       if (msg.display) votes.delete(msg.id);
       if (isOrganizerId(msg.id) && Array.isArray(msg.bots)) applyBots(msg.bots, msg.botOwner || msg.id);
       if (msg.botVotes && !game && !settling) {
