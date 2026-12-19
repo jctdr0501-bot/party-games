@@ -4233,7 +4233,7 @@
 
 <main id="lobby">
   <h1>🎉 派對遊戲大廳</h1>
-  <p class="lede" id="lede">點卡片投票選想玩的遊戲，每人一票、可以改票。第一票投下後倒數 30 秒讓大家加入，時間到從有人選的遊戲中選票數最高者，平票隨機抽。</p>
+  <p class="lede" id="lede">👑 房主決定遊戲：房主點卡片直接開始，其他人等待房主選。房主也可以切換觀戰，只主持不下場。</p>
   <div class="lobbyTools">
     <button class="toolPill" id="nameBtn" type="button">✏️ 我的名字</button>
     <button class="toolPill" id="projBtn" type="button">🔗 分享遊戲連結</button>
@@ -4241,6 +4241,7 @@
     <button class="toolPill" id="ytRemoteNextBtn" type="button">⏭ 投影換歌</button>
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
     <button class="toolPill" id="ownerBtn" type="button">👑 我要當房主</button>
+    <button class="toolPill" id="spectateBtn" type="button" style="display:none">👀 我觀戰：關</button>
     <button class="toolPill" id="settingsBtn" type="button" aria-expanded="false">⚙️ 設定</button>
   </div>
   <div id="settingsPanel" aria-label="設定">
@@ -4315,7 +4316,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v154 · 2026-12-19</div>
+<div id="version">v155 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4407,7 +4408,7 @@ function gameMeta(id) { return GAMES.filter(function (g) { return g.id === id; }
    (1-player games stay playable as practice) so no game can start short
    and print undefined/NaN */
 function minPlayersFor(id) { var g = gameMeta(id); return g && g.min ? g.min : 1; }
-function gameLocked(id, n) { return (n == null ? playerCount() : n) < minPlayersFor(id); }
+function gameLocked(id, n) { return (n == null ? eligibleCount() : n) < minPlayersFor(id); }
 function gameVisible(id) { return !!gameMeta(id); }
 function eligibleGames(n) {
   return GAMES.filter(function (g) {
@@ -4666,6 +4667,35 @@ function organizerId() {
 }
 function isOrganizerId(id) { return !!id && organizerId() === id; }
 function amOrganizer() { return !isDisplay && isOrganizerId(myId); }
+/* v155: host picks the game; host may spectate (host/settlement/
+   whole-room lobby rights kept, just not in the player list) */
+var ownerSpectate = false;
+try { ownerSpectate = sessionStorage.getItem('partyOwnerSpectate:' + (room || '')) === '1'; } catch (e) {}
+function organizerSpectating() {
+  var oid = organizerId();
+  if (!oid) return false;
+  if (oid === myId) return ownerSpectate;
+  var peer = peers.get(oid);
+  return !!(peer && peer.ownerSpectate);
+}
+function eligiblePlayerIds() {
+  var ids = allPlayerIds();
+  if (organizerSpectating()) {
+    var oid = organizerId();
+    ids = ids.filter(function (id) { return id !== oid; });
+  }
+  return ids;
+}
+function eligibleCount() { return eligiblePlayerIds().length; }
+function toggleOwnerSpectate() {
+  if (!amOrganizer()) return;
+  ownerSpectate = !ownerSpectate;
+  try { sessionStorage.setItem('partyOwnerSpectate:' + (room || ''), ownerSpectate ? '1' : '0'); } catch (e) {}
+  broadcast({ type: 'owner-spectate', spectate: ownerSpectate });
+  sendPresence(); updateOrganizerControls(); renderLobby();
+  showToast(ownerSpectate ? '👀 房主觀戰中<span class="sub">你主持但不下場</span>'
+    : '🎮 房主下場一起玩', 2400);
+}
 function updateOrganizerControls() {
   var show = amOrganizer();
   ['ytRemoteBtn', 'ytRemoteNextBtn', 'wwVoiceBtn', 'settingsBtn'].forEach(function (id) {
@@ -4693,6 +4723,11 @@ function updateOrganizerControls() {
     } else {
       ob.textContent = '👑 我要當房主'; ob.disabled = false;
     }
+  }
+  var sb = $('spectateBtn');
+  if (sb) {
+    sb.style.display = show ? '' : 'none';
+    sb.textContent = ownerSpectate ? '👀 我觀戰：開（點按下場）' : '👀 我觀戰：關（點按觀戰）';
   }
   var pt = $('pauseYtToggle'), pn = $('pauseYtNext');
   if (pt) pt.style.display = show ? '' : 'none';
@@ -5296,23 +5331,18 @@ var voteTick = null;
 
 var lobbySig = '';
 function renderLobby() {
-  var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v153'];
+  var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v155'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
   lobbySig = sig;
   var grid = $('grid');
-  var here = playerCount();
+  var here = eligibleCount();
   /* v20: projector shows only games somebody voted for (all cards before
      the first vote); phones always show every card so people can vote */
   var shown = GAMES.filter(function (g) { return gameVisible(g.id); });
-  if (isDisplay && votes.size) {
-    var counts0 = voteCounts();
-    shown = shown.filter(function (g) { return counts0[g.id]; })
-      .sort(function (a, b) { return counts0[b.id] - counts0[a.id]; });
-  }
-  grid.classList.toggle('votedOnly', !!(isDisplay && votes.size));
+  grid.classList.toggle('votedOnly', false);
   grid.innerHTML = shown.map(function (g) {
     var voters = [];
     votes.forEach(function (gameId, pid) { if (gameId === g.id) voters.push(pid); });
@@ -5327,12 +5357,12 @@ function renderLobby() {
     var locked = gameLocked(g.id, here);
     return '<button class="card' + (myVote === g.id && !locked ? ' mine' : '') + (locked ? ' locked' : '') +
       '" type="button" data-game="' + g.id + '"' + (locked ? ' aria-disabled="true"' : '') + '>' +
-      '<span class="minTag">最少 ' + g.min + ' 人</span>' + (myVote === g.id && !locked ? '<span class="myTag">我的票 ✓</span>' : '') +
+      '<span class="minTag">最少 ' + g.min + ' 人</span>' +
       '<span class="emoji">' + g.emoji + '</span>' +
       '<div class="name">' + g.name + '</div>' +
       '<div class="desc">' + g.desc + '</div>' +
       '<div class="voteRow"><span class="voteCount' + (locked ? ' needMore' : '') + '">' +
-      (locked ? '還差 ' + (g.min - here) + ' 人' : (voters.length ? voters.length + ' 票' : '尚無票')) + '</span>' +
+      (locked ? '還差 ' + (g.min - here) + ' 人' : (amOrganizer() ? '👑 點選開始' : '等待房主選')) + '</span>' +
       '<span class="voters">' + dots + '</span></div>' + names + '</button>';
   }).join('');
   Array.prototype.forEach.call(grid.querySelectorAll('.card'), function (card) {
@@ -5368,6 +5398,13 @@ function updateVoteInfo() {
   var cd = $('voteCountdown');
   var total = playerCount();
   if (game) { info.innerHTML = '遊戲進行中'; if (cd) cd.className = ''; return; }
+  if (cd) cd.className = '';
+  info.innerHTML = isDisplay
+    ? '👑 等待房主選遊戲 · 已加入 <b>' + total + '</b> 人' + (organizerSpectating() ? '（房主觀戰）' : '')
+    : amOrganizer()
+      ? '👑 你是房主，點卡片直接開始' + (ownerSpectate ? ' · 👀 你觀戰主持' : '')
+      : '👑 等待房主選遊戲…';
+  return;
   if (!votes.size) {
     if (cd) cd.className = '';
     info.innerHTML = isDisplay
@@ -5448,6 +5485,7 @@ function ensureVoteClock(deadline) {
   updateVoteInfo();
 }
 function trySettleExpired() {
+  return; /* v155 host picks, no vote settlement */
   if (isDisplay || game || settling || !votes.size || !voteEndsAt) return;
   maybeAdjustVoteDeadline();
   if (Date.now() < voteEndsAt) return; /* v46: 30s window, shortened to 5s once everyone voted */
@@ -5466,6 +5504,12 @@ function someoneElseInGame() {
 }
 function castVote(gameId) {
   if (isDisplay) return;
+  if (!amOrganizer()) {
+    showToast('👑 等待房主選遊戲<span class="sub">房主點卡片就會開始</span>', 2200);
+    return;
+  }
+  startGameBroadcast(gameId);
+  return;
   if (!game && someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票，不會中斷進行中的遊戲</span>', 2800);
     return;
@@ -5495,6 +5539,7 @@ function checkAllVoted() {
   trySettleExpired();
 }
 function settleVote(reason) {
+  return; /* v155 host picks, no vote settlement */
   if (isDisplay || game || settling || someoneElseInGame()) return;
   if (!votes.size) { showToast('還沒人投票<span class="sub">先點卡片投票，第一票起倒數 30 秒</span>', 2400); return; }
   if (voteEndsAt && Date.now() < voteEndsAt) {
@@ -5562,6 +5607,10 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
 function startGameBroadcast(kind, opts) {
   opts = opts || {};
   if (isDisplay) return;
+  if (!opts.demo && !opts.check && !amOrganizer()) {
+    showToast('👑 房主決定遊戲<span class="sub">等房主選好就會開始</span>', 2200);
+    return;
+  }
   if (!game && someoneElseInGame()) {
     showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票</span>', 2600);
     if (settling) { settling = false; hidePanel(); renderLobby(); }
@@ -5570,13 +5619,13 @@ function startGameBroadcast(kind, opts) {
   if (gameLocked(kind)) {
     var gm2 = gameMeta(kind);
     showToast('👥 人數不足<span class="sub">' + (gm2 ? gm2.name : '這個遊戲') + '最少需要 ' +
-      minPlayersFor(kind) + ' 人，目前 ' + playerCount() + ' 人</span>', 2800);
+      minPlayersFor(kind) + ' 人，目前 ' + eligibleCount() + ' 人</span>', 2800);
     if (settling) { settling = false; hidePanel(); renderLobby(); }
     return;
   }
   if (amSpectator() && game && !game.finished) { showToast('觀戰中<span class="sub">這局結束回大廳就能一起玩</span>', 2200); return; }
   var seed = (Math.random() * 1e9) | 0;
-  var players = (opts.players && opts.players.length ? opts.players : allPlayerIds()).slice(0, 40);
+  var players = (opts.players && opts.players.length ? opts.players : eligiblePlayerIds()).slice(0, 40);
   /* v145: the lobby organizer is the host of EVERY game, whoever
      settled the vote / tapped again. Authority messages, snapshots,
      settlement and whole-room lobby all run on the organizer's
@@ -18385,6 +18434,7 @@ function setSettingsOpen(open) {
   if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 $('ownerBtn').addEventListener('click', claimOwner);
+$('spectateBtn').addEventListener('click', toggleOwnerSpectate);
 $('settingsBtn').addEventListener('click', function () {
   if (!amOrganizer()) return;
   setSettingsOpen(!$('settingsPanel').classList.contains('show'));
@@ -18742,7 +18792,7 @@ function sendPresence() {
     scoredMarks: game ? scoredMarksForGame() : undefined,
     gs: (game && game.hostId === myId) ? gameSyncState() : undefined,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked,
-    ownerClaim: ownerClaim || undefined,
+    ownerClaim: ownerClaim || undefined, ownerSpectate: ownerSpectate,
     yt: isDisplay ? ytStatePayload() : undefined });
 }
 function updateRoomPill() {
@@ -19597,6 +19647,13 @@ function handleMessage(msg) {
       }
       break;
     }
+    case 'owner-spectate': {
+      var osp = peers.get(msg.id);
+      if (osp) osp.ownerSpectate = !!msg.spectate;
+      if (!game) renderLobby();
+      updateRoomPill();
+      break;
+    }
     case 'presence': {
       var isNew = !peers.has(msg.id);
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
@@ -19610,7 +19667,7 @@ function handleMessage(msg) {
         joined: joinedSeen, lastSeen: Date.now(), inGame: !!msg.inGame,
         display: !!msg.display, name: sanitizeName(msg.name || ''),
         gameSeed: msg.gameSeed, gameKind: msg.gameKind, lobbyAt: msg.lobbyAt || 0,
-        wwUnlocked: !!msg.wwUnlocked });
+        wwUnlocked: !!msg.wwUnlocked, ownerSpectate: !!msg.ownerSpectate });
       mergeScoredMarks(msg.scoredMarks);
       if (game && msg.inGame && msg.gameSeed === game.seed && game.leftIds) delete game.leftIds[msg.id];
       if (game && game.kind === 'bomb' && bombState && msg.inGame &&
