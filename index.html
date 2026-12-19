@@ -4242,6 +4242,7 @@
     <button class="toolPill" id="wwVoiceBtn" type="button">🐺 狼人殺語音：主持手機</button>
     <button class="toolPill" id="ownerBtn" type="button">👑 我要當房主</button>
     <button class="toolPill" id="spectateBtn" type="button" style="display:none">👀 我觀戰：關</button>
+    <button class="toolPill" id="resetBtn" type="button" style="display:none">🏠 結束殘局回大廳</button>
     <button class="toolPill" id="settingsBtn" type="button" aria-expanded="false">⚙️ 設定</button>
   </div>
   <div id="settingsPanel" aria-label="設定">
@@ -4316,7 +4317,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v155 · 2026-12-19</div>
+<div id="version">v156 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4729,6 +4730,8 @@ function updateOrganizerControls() {
     sb.style.display = show ? '' : 'none';
     sb.textContent = ownerSpectate ? '👀 我觀戰：開（點按下場）' : '👀 我觀戰：關（點按觀戰）';
   }
+  var rb = $('resetBtn');
+  if (rb) rb.style.display = show ? '' : 'none';
   var pt = $('pauseYtToggle'), pn = $('pauseYtNext');
   if (pt) pt.style.display = show ? '' : 'none';
   if (pn) pn.style.display = show ? '' : 'none';
@@ -4847,7 +4850,7 @@ function feedFromMessage(msg) {
       addFeed('🏁 ' + (meta ? meta.name : '遊戲') + ' 結束，看最終排名', null,
         'end:' + msg.kind + ':' + Date.now());
       break;
-    case 'lobby': feedStartKey = ''; addFeed('🏠 回到大廳，重新投票', null, 'lobby:' + Date.now()); break;
+    case 'lobby': feedStartKey = ''; addFeed('🏠 回到大廳，等房主選遊戲', null, 'lobby:' + Date.now()); break;
     case 'pause':
       if (game && game.players.indexOf(id) >= 0)
         addFeed('⏸ ' + name + ' 按了暫停', id, 'pause:' + Date.now());
@@ -5332,7 +5335,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v155'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v156'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5508,10 +5511,10 @@ function castVote(gameId) {
     showToast('👑 等待房主選遊戲<span class="sub">房主點卡片就會開始</span>', 2200);
     return;
   }
-  startGameBroadcast(gameId);
+  startGameBroadcast(gameId, { fromLobby: true });
   return;
   if (!game && someoneElseInGame()) {
-    showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票，不會中斷進行中的遊戲</span>', 2800);
+    showToast('👀 這局還在進行<span class="sub">等大家回大廳後由房主選遊戲，不會中斷進行中的遊戲</span>', 2800);
     return;
   }
   if (gameLocked(gameId)) {
@@ -5604,6 +5607,25 @@ function showSettleReveal(winner, counts, tie, noVotes, lockedOnly) {
   sfx('win');
   confetti();
 }
+/* v156: stale game state (someone's device still flagged inGame
+   while everyone is actually back in the lobby) must not lock the
+   host out of starting. The host force-ends the leftover game:
+   broadcast a forced lobby clear, drop stale inGame flags locally,
+   then start. Receivers accept a forced lobby/game-start from the
+   organizer even if the seed does not match their stale game. */
+function forceEndStaleGame() {
+  if (!amOrganizer()) return false;
+  lastLobbyAt = Date.now();
+  if (game) lastLobbySeed = game.seed;
+  var msg = { type: 'lobby', lobbyAt: lastLobbyAt, seed: game ? game.seed : null,
+    kind: game ? game.kind : null, force: true };
+  broadcast(msg);
+  setTimeout(function () { broadcast(msg); }, 700);
+  peers.forEach(function (peer) { peer.inGame = false; });
+  if (game) toLobby(false);
+  else { settling = false; sendPresence(); renderLobby(); }
+  return true;
+}
 function startGameBroadcast(kind, opts) {
   opts = opts || {};
   if (isDisplay) return;
@@ -5611,8 +5633,15 @@ function startGameBroadcast(kind, opts) {
     showToast('👑 房主決定遊戲<span class="sub">等房主選好就會開始</span>', 2200);
     return;
   }
-  if (!game && someoneElseInGame()) {
-    showToast('👀 這局還在進行<span class="sub">等大家回大廳後一起投票</span>', 2600);
+  var forcedStart = false;
+  if (!opts.demo && !opts.check && amOrganizer() &&
+      (someoneElseInGame() || (game && !game.finished && opts.fromLobby))) {
+    /* v156: host tapping a lobby card force-ends any leftover game
+       instead of being locked out by stale inGame flags */
+    forceEndStaleGame();
+    forcedStart = true;
+  } else if (!game && someoneElseInGame()) {
+    showToast('👀 這局還在進行<span class="sub">等大家回大廳後由房主選遊戲</span>', 2600);
     if (settling) { settling = false; hidePanel(); renderLobby(); }
     return;
   }
@@ -5634,7 +5663,7 @@ function startGameBroadcast(kind, opts) {
   var hostId = organizerId() || myId;
   var startMsg = { type: 'game-start', kind: kind, seed: seed, players: players, host: hostId,
     organizer: hostId, epoch: 0,
-    demo: !!opts.demo, check: !!opts.check, bots: bots, botOwner: botOwnerId,
+    demo: !!opts.demo, check: !!opts.check, force: forcedStart, bots: bots, botOwner: botOwnerId,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual };
   broadcast(startMsg);
   /* v148: resend until the host confirms in presence (host missing
@@ -18435,6 +18464,10 @@ function setSettingsOpen(open) {
 }
 $('ownerBtn').addEventListener('click', claimOwner);
 $('spectateBtn').addEventListener('click', toggleOwnerSpectate);
+$('resetBtn').addEventListener('click', function () {
+  if (forceEndStaleGame())
+    showToast('🏠 已結束殘局<span class="sub">全員回大廳，房主點卡片選遊戲</span>', 2600);
+});
 $('settingsBtn').addEventListener('click', function () {
   if (!amOrganizer()) return;
   setSettingsOpen(!$('settingsPanel').classList.contains('show'));
@@ -19175,7 +19208,7 @@ function showJoinWait(body) {
   var meta = gameMeta(game.kind);
   showPanel('<div class="pTitle">' + (meta ? meta.emoji + ' ' + meta.name : '🎉 派對遊戲') + '</div>' +
     '<div class="pBody">' + body + '</div>' +
-    '<div class="pSub">本局已鎖定不能中途加入；回大廳後自動成為玩家一起投票</div>');
+    '<div class="pSub">本局已鎖定不能中途加入；回大廳後自動成為玩家，等房主選遊戲</div>');
 }
 function initLateJoin(msg) {
   if (typeof rosterOpen !== 'undefined' && rosterOpen) setRosterOpen(false);
@@ -19233,7 +19266,7 @@ function initLateJoin(msg) {
       showQuizQuestion(snap.round, snap.qi, snap.remainMs, snap.total, snap.answeredIds || []);
       showToast('👀 本局已開始，觀戰等下一局<span class="sub">可以看題目，但不能作答計分</span>', 3600);
     } else {
-      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後等房主選遊戲一起玩</span>');
     }
   } else if (game.kind === 'draw') {
     if (snap.relay && snap.relay.round > 0) {
@@ -19256,7 +19289,7 @@ function initLateJoin(msg) {
         correct: false, points: {}, used: {}, seq: 0, shownAt: 0,
         deadlineAt: 0, timeMs: RELAY_DRAW_MS, tick: null, myOps: [],
         scoredReveal: spectating, revealAt: 0, submitted: false };
-      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後等房主選遊戲一起玩</span>');
     }
   } else if (game.kind === 'rps') {
     rpsState = { round: snap.round || 0, total: snap.total || tierRounds(game.players.length),
@@ -19273,7 +19306,7 @@ function initLateJoin(msg) {
       showRpsRound(snap.round, snap.total, snap.pickedIds || []);
       showToast('👀 本局已開始，觀戰等下一局', 3600);
     } else {
-      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+      showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後等房主選遊戲一起玩</span>');
     }
   } else if (game.kind === 'dice') {
     diceState = newLiarState();
@@ -19455,7 +19488,7 @@ function initLateJoin(msg) {
       showArrowReveal({ round: snap.round, total: snap.total, dir: snap.dir,
         results: snap.results, seq: snap.seq });
       arrowState.phaseAt = snapPhaseAt; /* keep true reveal age for watchdog/nudge */
-    } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後自動一起投票玩</span>');
+    } else showJoinWait('👀 本局已開始，觀戰等下一局<br><span style="font-size:17px">回大廳後等房主選遊戲一起玩</span>');
   } else if (game.kind === 'memory') {
     memSeenCards = {};
     memState = newMemState();
@@ -19554,7 +19587,7 @@ function initLateJoin(msg) {
     showJoinWait(spectating ? '👀 觀戰中' : '🎉 已加入遊戲');
   }
   if (spectating && !snap.finished) {
-    showToast('👀 本局已開始，觀戰等下一局<span class="sub">結束回大廳自動一起投票玩</span>', 3600);
+    showToast('👀 本局已開始，觀戰等下一局<span class="sub">結束回大廳等房主選遊戲一起玩</span>', 3600);
   }
   if (!snap.hostOnline && !snap.finished) {
     showToast('⚠️ 主持人目前離線<span class="sub">先觀戰，等主持人回來或回大廳重新投票</span>', 4200);
@@ -19823,7 +19856,8 @@ function handleMessage(msg) {
       /* demo/check and bot games must override a stale local game on the
          projector, otherwise it stays on the old screen forever */
       if (game && !game.finished && game.players.indexOf(msg.id) < 0 &&
-          !msg.demo && !msg.check && !(msg.bots && msg.bots.length)) break;
+          !msg.demo && !msg.check && !(msg.bots && msg.bots.length) &&
+          !(msg.force && isOrganizerId(msg.id))) break;
       if (!game && leftGameMatches(msg.kind, msg.seed)) break;
       if (gameMeta(msg.kind) && !(game && game.kind === msg.kind && game.seed === (msg.seed | 0) && !game.finished)) {
         paused = false; pauseById = null; pauseWrap.style.display = 'none';
@@ -19841,7 +19875,8 @@ function handleMessage(msg) {
       /* v52: ignore lobby from anyone but host/operator; also ignore
          when no game here (would wipe local votes/settling) */
       if (game && canEndWholeGame(msg.id) &&
-          (msg.seed == null || (msg.seed | 0) === (game.seed | 0))) toLobby(true);
+          (msg.seed == null || (msg.seed | 0) === (game.seed | 0) ||
+           (msg.force && isOrganizerId(msg.id)))) toLobby(true);
       break;
     case 'pause':
       if (game && game.players.indexOf(msg.id) >= 0) setPaused(true, msg.id, msg.ts);
