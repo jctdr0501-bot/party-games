@@ -4322,7 +4322,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v159 · 2026-12-19</div>
+<div id="version">v160 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4525,6 +4525,9 @@ function startPhaseWatchdog() {
       }
     } else if (game.kind === 'draw' && drawState) {
       if ((drawState.phase === 'draw' || drawState.phase === 'guess') &&
+          relayActorAbsent(relayActorId())) {
+        relayHostTimeout(); /* v160 ghost/offline leg: skip now */
+      } else if ((drawState.phase === 'draw' || drawState.phase === 'guess') &&
           drawState.deadlineAt && performance.now() > drawState.deadlineAt + 800) {
         relayHostTimeout();
       } else if (drawState.phase === 'reveal' && drawState.revealAt &&
@@ -4755,7 +4758,12 @@ function organizerSpectating() {
   return !!(peer && peer.ownerSpectate);
 }
 function eligiblePlayerIds() {
-  var ids = allPlayerIds();
+  var ids = allPlayerIds().filter(function (id) {
+    if (id === myId || isBot(id)) return true;
+    var peer = peers.get(id);
+    return !!peer && !isKicked(id) &&
+      Date.now() - (peer.lastSeen || 0) < 9000; /* v160 ghost */
+  });
   if (organizerSpectating()) {
     var oid = organizerId();
     ids = ids.filter(function (id) { return id !== oid; });
@@ -5443,7 +5451,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v159'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v160'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -9799,8 +9807,13 @@ var drawState = null;
 function relayRoundsFor(n) { return n <= 6 ? 3 : (n <= 15 ? 2 : 4); }
 function relayChainLen(n) { return Math.max(3, Math.min(n, 8)); }
 function drawPresent(id) {
-  return id === myId || peers.has(id) ||
-    (typeof isBot === 'function' && isBot(id));
+  if (id === myId) return true;
+  if (typeof isBot === 'function' && isBot(id)) return true;
+  var peer = peers.get(id);
+  /* v160: a ghost tab (no heartbeat) must not be picked as a relay
+     leg -- it has no word and no canvas, the chain just waits. */
+  return !!peer && !peer.display && !isKicked(id) &&
+    Date.now() - (peer.lastSeen || 0) < 9000;
 }
 function clearDrawTick(st) {
   st = st || drawState;
@@ -9856,13 +9869,30 @@ function relayPublicState() {
     usedWords: Object.keys(st.used || {}).map(Number),
     allOrder: st.allOrder ? st.allOrder.slice() : [] };
 }
-function relayBroadcastState() {
+function relayBroadcastState(isResend) {
   if (!drawState) return;
-  drawState.seq = (drawState.seq | 0) + 1;
+  if (!isResend) drawState.seq = (drawState.seq | 0) + 1;
   var msg = relayPublicState();
   msg.type = 'relay-state';
   broadcast(msg);
   sendPresence();
+  if (!isResend && game && game.hostId === myId) {
+    /* v160: relay-state was sent ONCE; if the first leg's phone
+       missed it (camp wifi), they sat on 準備傳遞 with no word and
+       no canvas for the whole step. Resend the SAME seq twice:
+       receivers who got it drop it (seq check), the missed phone
+       accepts and renders word+canvas. */
+    var rAt = drawState.round, sAt = drawState.step, pAt = drawState.phase;
+    [1200, 3000].forEach(function (ms) {
+      setTimeout(function () {
+        if (!game || game.kind !== 'draw' || game.hostId !== myId ||
+            !drawState || paused) return;
+        if (drawState.round !== rAt || drawState.step !== sAt ||
+            drawState.phase !== pAt) return;
+        relayBroadcastState(true);
+      }, ms);
+    });
+  }
 }
 function startDraw() {
   clearDrawTick();
@@ -10173,9 +10203,10 @@ function showRelay() {
   if (st.phase === 'reveal') { showRelayReveal(title); return; }
   var head, body = '';
   if (st.phase === 'draw' && iAmActor && st.step === 0) {
-    head = '第 1 棒：你看詞畫（不要說出來）';
-    body = '<div class="bigWord">' +
-      esc(DRAW_WORDS[st.wordIdx] || '神秘物品') + '</div>';
+    head = '👉 輪到你！第 1 棒：看詞畫（不要說出來）';
+    body = '<div class="pSub">你的詞是：</div><div class="bigWord">' +
+      esc(DRAW_WORDS[st.wordIdx] || '神秘物品') +
+      '</div><div class="pSub">在下面畫板畫出來：</div>';
   } else if (st.phase === 'draw' && iAmActor) {
     head = '第 ' + (st.step + 1) + ' 棒：看上一張圖，照著重畫';
     body = '<div class="pSub">上一位畫的（只能看這張）：</div>' +
@@ -18961,6 +18992,17 @@ function reconcileHostSync(gs) {
   }
   var local = gameSyncState();
   if (!local) return;
+  if (game.kind === 'draw' && drawState) {
+    /* v160: a player (esp. first leg) who missed relay-state heals
+       from host presence; only when BEHIND host, never reset a
+       player who is already ahead/drawing. */
+    var gsStep = Number(String(gs.ph || '').split(':')[1] || 0);
+    var behind = (gs.r | 0) > (local.r | 0) ||
+      ((gs.r | 0) === (local.r | 0) &&
+        (drawState.phase === 'wait' || gsStep > (drawState.step || 0)));
+    if (behind) requestGameResync();
+    return;
+  }
   if ((gs.r | 0) !== (local.r | 0) || gs.ph !== local.ph) {
     /* projector/spectator screens heal from a host snapshot; players
        keep their local state (their own inputs must not reset) */
