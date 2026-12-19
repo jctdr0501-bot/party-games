@@ -4314,7 +4314,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v152 · 2026-12-19</div>
+<div id="version">v153 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5220,7 +5220,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [playerCount(), myVote || '', isDisplay ? 'D' : 'P',
-    'v152'];
+    'v153'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5999,11 +5999,14 @@ function showQuizQuestion(round, qi, remainMs, total, answeredIds) {
         }).join('　')
       : '還沒有人作答') + '</div>' +
     '<div class="pBody">' + esc(quizCfg().bank[qi][0]) + '</div><div class="pOpts">';
+  var quizSpectating = !isDisplay && amSpectator();
   opts.forEach(function (o, idx) {
     html += '<button class="pBtn" type="button" data-idx="' + idx + '"' +
-      (quizState.answered ? ' disabled' : '') + '>' + esc(o.t) + '</button>';
+      ((quizState.answered || quizSpectating) ? ' disabled' : '') + '>' + esc(o.t) + '</button>';
   });
-  html += '</div>' + (isDisplay ? '<div class="pSub">📱 用手機作答，越快答對分越高！</div>' : lobbyBtnHtml());
+  html += '</div>' + (quizSpectating
+    ? '<div class="pSub">👀 你是觀戰身分，本局已開始，下一局加入</div>'
+    : '') + (isDisplay ? '<div class="pSub">📱 用手機作答，越快答對分越高！</div>' : lobbyBtnHtml());
   showPanel(html);
   bindLobbyBtn();
   sfx('count');
@@ -6142,6 +6145,7 @@ function showQuizReveal(round, results) {
     '<div class="pSub">' + fastHtml + '<br>' + esc(myHtml) + '</div>' +
     '<div class="pTitle">🏆 目前排行榜</div>' +
     '<div class="rankList quizRank">' + topRows + '</div>' +
+    (!isDisplay && amSpectator() ? '<div class="pSub">👀 你是觀戰身分，本局已開始，下一局加入</div>' : '') +
     (isDisplay ? '' : lobbyBtnHtml()));
   bindLobbyBtn();
   if (!isDisplay && mine && mine.points > 0 && !quizState.scored) {
