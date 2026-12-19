@@ -4322,7 +4322,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v161 · 2026-12-19</div>
+<div id="version">v162 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4360,7 +4360,7 @@ var kickedIds = {}; /* v158: id -> kick time; ghost presence from a
 var kickedOut = false; /* v158: I was removed by the host */
 var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
-var lastLobbyAt = 0;   /* v43: when we last returned everyone to lobby */
+var lastLobbyAt = 0; var pendingLobbyMsg = null; /* v162 offline force-lobby resend */   /* v43: when we last returned everyone to lobby */
 var lastLobbySeed = null; /* v144: seed of the game we ended for everyone */
 var leftGameSeed = null, leftGameKind = null; /* in-memory only: I chose
    to leave this game alone, so join-request/player-join for the same
@@ -4757,7 +4757,17 @@ function organizerSpectating() {
   var peer = peers.get(oid);
   return !!(peer && peer.ownerSpectate);
 }
+function purgeGhostPeers() {
+  /* v162: offline ghosts (old Canny etc.) never enter a new game */
+  var nowG = Date.now(), dead = [];
+  peers.forEach(function (peer, id) {
+    if (!peer.display && !peer.bot && !isBot(id) && nowG - (peer.lastSeen || 0) > 9000) dead.push(id);
+  });
+  dead.forEach(function (id) { peers.delete(id); votes.delete(id); });
+  return dead.length;
+}
 function eligiblePlayerIds() {
+  purgeGhostPeers();
   var ids = allPlayerIds().filter(function (id) {
     if (id === myId || isBot(id)) return true;
     var peer = peers.get(id);
@@ -5480,7 +5490,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v161'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v162'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5764,7 +5774,9 @@ function forceEndStaleGame() {
   if (game) lastLobbySeed = game.seed;
   var msg = { type: 'lobby', lobbyAt: lastLobbyAt, seed: game ? game.seed : null,
     kind: game ? game.kind : null, force: true };
-  broadcast(msg);
+  pendingLobbyMsg = msg;
+  try { sessionStorage.setItem('partyPendingLobby:' + (room || ''), JSON.stringify(msg)); } catch (e) {}
+  try { broadcast(msg); } catch (e) {}
   var staleLobbyAt = lastLobbyAt;
   [700, 1800, 3500].forEach(function (ms) {
     setTimeout(function () {
@@ -5922,14 +5934,22 @@ function toLobby(remote, selfOnly) {
      receivers and the presence heal match this exact game (clock
      skew between phone and TV must not veto the heal). */
   var wholeRoom = !remote && !selfOnly && !isDisplay && (!!game || isHostAuthorityId(myId));
-  var endedSeed = wholeRoom ? game.seed : null;
-  var endedKind = wholeRoom ? game.kind : null;
+  var endedSeed = wholeRoom && game ? game.seed : null;
+  var endedKind = wholeRoom && game ? game.kind : null;
   if (wholeRoom) {
     lastLobbyAt = Date.now();
     lastLobbySeed = endedSeed;
     var lobbyMsg = { type: 'lobby', lobbyAt: lastLobbyAt,
       seed: endedSeed, kind: endedKind, force: true };
-    broadcast(lobbyMsg);
+    /* v162: offline end must work locally NOW and resend on reconnect.
+       Keep a pending copy (also sessionStorage) until a broker is up;
+       local teardown below runs regardless of broadcast success. */
+    pendingLobbyMsg = lobbyMsg;
+    try { sessionStorage.setItem('partyPendingLobby:' + (room || ''), JSON.stringify(lobbyMsg)); } catch (e) {}
+    try { broadcast(lobbyMsg); } catch (e) {}
+    if (!netOnline) setTimeout(function () {
+      showToast('🏠 已回大廳<span class="sub">連線重連中，恢復後自動通知全房</span>', 3200);
+    }, 50);
     /* v159: fresh uid per resend -- reusing the object kept the same
        uid, so receivers that rejected/lost the first copy deduped
        every retry away and stayed on the game screen */
@@ -5994,8 +6014,17 @@ function toLobby(remote, selfOnly) {
   $('lobby').style.display = '';
   $('voteBar').style.display = '';
   document.querySelector('.lobbyTools').style.display = '';
+  /* v162: lobby cards + QR must come back on phone AND projector;
+     clear settling/vote/panel residue and re-render twice (now +
+     next frame) so a stale panel cannot hide the game cards */
+  settling = false;
+  hidePanel();
+  lobbySig = '';
   renderLobby();
   updateQrCard();
+  setTimeout(function () {
+    if (!game) { settling = false; hidePanel(); lobbySig = ''; renderLobby(); updateQrCard(); updateRoomPill(); }
+  }, 60);
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
   /* v144: whole-room lobby already broadcast at entry (see above);
      presence below carries lobbyAt+lobbySeed for the heal path */
@@ -18750,20 +18779,22 @@ var SEED_STAMP_TYPES = { 'quiz-answer': 1, 'rps-pick': 1, 'rps-ready': 1,
   'relay-state': 1, 'relay-submit': 1, 'relay-guess': 1,
   'rhythmrelay-state': 1, 'rhythmrelay-submit': 1, 'rhythmrelay-end': 1,
   'rhythm-end': 1, 'pw-guess': 1, 'pw-state': 1, 'liar-bid': 1, 'liar-challenge': 1, 'liar-reveal': 1, 'liar-state': 1, 'liar-result': 1, 'liar-ready': 1, 'ww-state': 1, 'ww-act': 1, 'ww-acted': 1, 'ww-ready': 1, 'bomb-state': 1, 'bomb-pass': 1, 'bomb-item': 1, 'bomb-boom': 1, 'bomb-end': 1, 'arrow-q': 1, 'arrow-answer': 1, 'arrow-reveal': 1, 'arrow-end': 1, 'memory-flip': 1, 'memory-state': 1, 'memory-end': 1, 'hearts-flip': 1, 'hearts-slap': 1, 'hearts-state': 1, 'hearts-end': 1, 'traffic-start': 1, 'traffic-end': 1, 'mole-start': 1, 'mole-end': 1, 'mole-ready': 1, 'tl-pick': 1, 'tl-vote': 1, 'tl-speak-done': 1, 'tl-phase': 1, 'tl-result': 1, 'tl-next': 1, 'ca-answer': 1, 'ca-result': 1, 'ca-next': 1, 'liar-commit': 1, 'rps-ready-wait': 1, 'rhythm-start': 1, 'score': 1, };
-var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 30000,
+var QUEUE_TTL_MS = { vote: 35000, settle: 20000, 'game-start': 20000, lobby: 600000,
   pause: 20000, resume: 20000, 'yt-remote': 15000, 'quiz-answer': 20000,
   'rps-pick': 20000, 'rps-ready': 30000, 'quiz-q': 20000, 'quiz-reveal': 20000,
   'rps-round': 20000, 'rps-reveal': 20000, 'uc-result': 30000, 'sv-result': 30000, 'pw-end': 30000,
-  'uc-to-vote': 20000, 'uc-phase': 30000, 'uc-vote': 30000, 'uc-next': 30000,
-  'sv-to-vote': 20000, 'sv-phase': 30000, 'sv-vote': 30000, 'sv-next': 30000,
+  'uc-to-vote': 20000, 'uc-phase': 30000, 'uc-vote': 30000, 'uc-next': 180000,
+  'sv-to-vote': 20000, 'sv-phase': 30000, 'sv-vote': 30000, 'sv-next': 180000,
   'relay-state': 30000, 'relay-submit': 30000, 'relay-guess': 30000,
   'rhythmrelay-state': 30000, 'rhythmrelay-submit': 20000,
   'rhythmrelay-end': 30000, 'rhythm-end': 30000, 'mole-ready': 15000,
-  'liar-commit': 30000, 'rps-ready-wait': 30000 };
+  'liar-commit': 30000, 'rps-ready-wait': 30000, 'tl-next': 180000, 'ca-next': 180000, 'game-end': 180000 };
 function queuedMsgStale(obj) {
   if (!obj) return true;
   var ttl = QUEUE_TTL_MS[obj.type] || 60000;
   if (obj.sentAt && Date.now() - obj.sentAt > ttl) return true;
+  if (obj.type === 'lobby' && obj.force)
+    return !!(game && obj.lobbyAt && (game.startedAt || 0) > obj.lobbyAt + 5000);
   if (obj.type === 'game-start')
     return !(game && game.kind === obj.kind && game.seed === obj.seed && !game.finished);
   if (obj.gameSeed == null) return false;
@@ -18797,7 +18828,7 @@ function broadcast(obj) {
   }
   if (!obj.sentAt) obj.sentAt = Date.now();
   if (!obj.uid) obj.uid = myId + ':' + Date.now() + ':' + (++msgUidSeq);
-  feedFromMessage(obj);
+  try { feedFromMessage(obj); } catch (e) {}
   var payload = JSON.stringify(obj);
   var sent = false;
   netClients.forEach(function (c) {
@@ -19102,7 +19133,7 @@ function updateRoomPill() {
   /* v38 diagnostics: compare room tail / state / count across devices */
   var diagCode = room || roomParam || '';
   var diagState = needsRoom ? '斷線'
-    : netOnline ? '已連線' : netEverOnline ? '斷線' : '連線中';
+    : netOnline ? '已連線' : netEverOnline ? '重連中' : '連線中';
   $('netDiag').textContent = '房間 …' + (diagCode ? diagCode.slice(-4) : '----') +
     ' · ' + diagState + ' · 在線 ' + (netOnline ? n : 0) + ' 人';
   if (typeof rosterOpen !== 'undefined' && rosterOpen) renderRoster();
@@ -20186,7 +20217,7 @@ function handleMessage(msg) {
           !(game && msg.seed != null && (msg.seed | 0) !== (game.seed | 0) &&
             msg.lobbyAt && msg.lobbyAt < (game.startedAt || 0) - 5000)) {
         if (game) toLobby(true);
-        else { settling = false; hidePanel(); lobbySig = ''; renderLobby(); updateQrCard(); updateRoomPill(); }
+        else { settling = false; votes.clear(); myVote = null; hidePanel(); lobbySig = ''; renderLobby(); updateQrCard(); updateRoomPill(); setTimeout(function(){ if(!game){ lobbySig=''; renderLobby(); updateQrCard(); } },60); }
       } else if (game && canEndWholeGame(msg.id) &&
           (msg.seed == null || (msg.seed | 0) === (game.seed | 0))) toLobby(true);
       break;
@@ -20951,14 +20982,32 @@ function connectNet() {
   netClients = brokers.map(function (url, bi) {
     var client = window.mqtt.connect(url, {
       clientId: 'party-' + myId + '-' + bi + '-' + Math.random().toString(36).slice(2, 6),
-      clean: true, connectTimeout: 7000, reconnectPeriod: 4000, keepalive: 30,
+      clean: true, connectTimeout: 7000, reconnectPeriod: 2000, keepalive: 30,
       will: { topic: TOPIC, payload: JSON.stringify({ type: 'bye', id: myId }), qos: 0, retain: false }
     });
     client.on('connect', function () {
       netOnline = true; netEverOnline = true;
       client.subscribe(TOPIC, { qos: 1 }); /* v65: QoS0 sub downgraded QoS1 commands (yt-remote could drop) */
-      sendPresence();
       flushNetOutbox();
+      /* v162: resend offline force-lobby with fresh uid on reconnect */
+      try {
+        if (!pendingLobbyMsg) {
+          var savedLobby = sessionStorage.getItem('partyPendingLobby:' + (room || ''));
+          if (savedLobby) pendingLobbyMsg = JSON.parse(savedLobby);
+        }
+      } catch (e) {}
+      if (pendingLobbyMsg && !game) {
+        var pl = Object.assign({}, pendingLobbyMsg, { uid: undefined, sentAt: undefined });
+        broadcast(pl);
+        setTimeout(function () {
+          if (!game && pendingLobbyMsg)
+            broadcast(Object.assign({}, pendingLobbyMsg, { uid: undefined, sentAt: undefined }));
+        }, 900);
+        setTimeout(function () { pendingLobbyMsg = null;
+          try { sessionStorage.removeItem('partyPendingLobby:' + (room || '')); } catch (e) {}
+        }, 2500);
+      } else if (pendingLobbyMsg && game) pendingLobbyMsg = null;
+      sendPresence();
       if (bots.length && botOwnerId === myId) broadcastBots();
       updateRoomPill();
     });
@@ -20968,10 +21017,12 @@ function connectNet() {
     client.on('close', function () {
       netOnline = netClients.some(function (c) { return c && c.connected; });
       updateRoomPill();
+      setTimeout(function () { try { if (!client.connected) client.reconnect(); } catch (e) {} }, 1500);
     });
     client.on('offline', function () {
       netOnline = netClients.some(function (c) { return c && c.connected; });
       updateRoomPill();
+      setTimeout(function () { try { if (!client.connected) client.reconnect(); } catch (e) {} }, 1500);
     });
     client.on('error', function () { /* mqtt.js reconnects; other broker covers */ });
     return client;
