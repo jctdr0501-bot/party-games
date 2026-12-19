@@ -4322,7 +4322,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v160 · 2026-12-19</div>
+<div id="version">v161 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5244,13 +5244,26 @@ function fitDisplayPanel() {
    spectators and the projector, who also receive demo/check=true in
    game-start, must never see it. Ordinary/dead/spectator players
    leaving only affects themselves. */
+function isHostAuthorityId(id) {
+  /* v161: one authority test for every end/restart/next path.
+     Stale game.hostId / organizer disagreement (ghost Ben, host
+     spectating, takeover) must not strand phones or projector. */
+  if (!id) return false;
+  if (game && (id === game.hostId || id === game.organizerId)) return true;
+  if (isOrganizerId(id)) return true;
+  var nm = id === myId ? myName : (peers.get(id) && peers.get(id).name);
+  var peer = peers.get(id);
+  return isBenName(nm) && !(peer && (peer.display || peer.bot)) &&
+    String(id).indexOf('bot-') !== 0;
+}
+function canRestartGame() { return !isDisplay && !!game && isHostAuthorityId(myId); }
 function canEndWholeGame(id) {
   id = id || myId;
   /* v144: the organizer (主辦人, earliest joined) may also end the
      whole game -- the game host is whoever settled the vote, which
      is often not the person running the party, and their lobby tap
      silently only removed themselves. */
-  if (!game) return false;
+  if (!game) return isHostAuthorityId(id);
   if (id === game.hostId || id === game.organizerId || isOrganizerId(id)) return true;
   /* v159: Ben is always host -- a ghost/earlier Ben (or a stale
      game.hostId) made organizerId() disagree across devices, so the
@@ -5261,11 +5274,9 @@ function canEndWholeGame(id) {
   return isBenName(nm) && !(peer && (peer.display || peer.bot));
 }
 function lobbyForceSenderOk(id) {
-  /* v159: forced lobby from the room host is accepted regardless of
-     seed / stale hostId -- projector included */
-  return canEndWholeGame(id) || isOrganizerId(id) ||
-    !!(peers.get(id) && !peers.get(id).display && !peers.get(id).bot &&
-       isBenName(peers.get(id).name));
+  /* v159/v161: forced lobby from room host accepted regardless of
+     seed / stale hostId -- projector included, even with no local game */
+  return isHostAuthorityId(id);
 }
 function lobbyBtnHtml() {
   return canEndWholeGame()
@@ -5394,13 +5405,31 @@ function addScore(n, scoredKey) {
 function resetScores() { myScore = 0; peerScores = {}; broadcastScore(); }
 
 function finishGame() {
-  if (!game || game.finished) return;
+  if (!game) return;
+  if (game.finished) {
+    /* v161: game-end re-delivery / panel overwritten: re-show podium
+       instead of leaving a dead game screen with no buttons */
+    if (!$('againBtn') && !$('panelWrap').classList.contains('show')) {
+      game.finished = false; finishGame();
+    }
+    return;
+  }
   game.finished = true;
   clearTimers();
   if (quizState && quizState.tick) { clearInterval(quizState.tick); quizState.tick = null; }
   clearNewGameTicks();
   if (typeof updatePauseBtn === 'function') updatePauseBtn();
-  if (game.hostId === myId) broadcast({ type: 'game-end', kind: game.kind });
+  if (isHostAuthorityId(myId)) {
+    var endMsg = { type: 'game-end', kind: game.kind, seed: game.seed };
+    broadcast(endMsg);
+    var endSeed = game.seed, endKind = game.kind;
+    [700, 1800, 3500].forEach(function (ms) {
+      setTimeout(function () {
+        if (game && game.kind === endKind && game.seed === endSeed && game.finished)
+          broadcast(Object.assign({}, endMsg, { uid: undefined, sentAt: undefined }));
+      }, ms);
+    });
+  }
   var kind = game.kind;
   var finishSeed = game.seed;
   setTimeout(function () {
@@ -5429,9 +5458,9 @@ function finishGame() {
     showPanel('<div class="pTitle">' + (meta ? meta.emoji + ' ' + meta.name : '') + ' · 最終排名</div>' +
       '<div class="pBody">' + esc(head) + '</div><div class="pSub">' + esc(sub) + '</div>' +
       podium + '<div class="rankList">' + rows + '</div>' +
-      (game.hostId === myId
-        ? '<div class="pRow"><button class="pBtn primary" id="againBtn" type="button">🔁 再來一局（主持人）</button></div>'
-        : '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>') + lobbyBtnHtml());
+      (canRestartGame()
+        ? '<div class="pRow"><button class="pBtn primary" id="againBtn" type="button">🔁 再來一局（房主）</button></div>'
+        : '<div class="pSub">等房主按再來一局，或回大廳等房主選遊戲</div>') + lobbyBtnHtml());
     bindLobbyBtn();
     panelBtn('againBtn', function () { startGameBroadcast(kind); });
     confetti();
@@ -5451,7 +5480,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v160'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v161'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5736,9 +5765,13 @@ function forceEndStaleGame() {
   var msg = { type: 'lobby', lobbyAt: lastLobbyAt, seed: game ? game.seed : null,
     kind: game ? game.kind : null, force: true };
   broadcast(msg);
-  [700, 1800].forEach(function (ms) {
+  var staleLobbyAt = lastLobbyAt;
+  [700, 1800, 3500].forEach(function (ms) {
     setTimeout(function () {
-      broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+      /* v161: never resend a stale-lobby force after a new game has
+         started -- it used to kill the fresh game on other screens */
+      if (!game && lastLobbyAt === staleLobbyAt)
+        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
     }, ms);
   });
   peers.forEach(function (peer) { peer.inGame = false; });
@@ -5888,7 +5921,7 @@ function toLobby(remote, selfOnly) {
      or rendering can throw and swallow it; stamp the game seed so
      receivers and the presence heal match this exact game (clock
      skew between phone and TV must not veto the heal). */
-  var wholeRoom = !remote && !selfOnly && !isDisplay && !!game;
+  var wholeRoom = !remote && !selfOnly && !isDisplay && (!!game || isHostAuthorityId(myId));
   var endedSeed = wholeRoom ? game.seed : null;
   var endedKind = wholeRoom ? game.kind : null;
   if (wholeRoom) {
@@ -5939,7 +5972,7 @@ function toLobby(remote, selfOnly) {
   votes.clear();
   myVote = null;
   voteEndsAt = null; voteFullEndsAt = null; voteWasAllVoted = false;
-  quizState = rpsState = pwState = diceState = ucState = drawState = null;
+  quizState = rpsState = pwState = diceState = ucState = svState = drawState = null;
   trafficState = moleState = bombState = arrowState = memState = heartsState = null;
   if (typeof tlState !== 'undefined' && tlState && tlState.tick) clearInterval(tlState.tick);
   if (typeof caState !== 'undefined' && caState && caState.tick) clearInterval(caState.tick);
@@ -5949,9 +5982,10 @@ function toLobby(remote, selfOnly) {
   wwState = null;
   demoMode = false;
   checkMode = false; /* checkAdvance re-enters via initGame(check:true) */
-  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig');
-  wwExitGameAudio(); /* v40: back in lobby -> YouTube resumes if it was playing */
+  document.body.classList.remove('manyPlayers', 'wwGame', 'wwMid', 'wwBig', 'memOpen');
+  try { wwExitGameAudio(); } catch (e) {} /* v161: teardown must not throw mid-way */
   hidePanel();
+  lobbySig = ''; /* v161: force lobby re-render, no residual cards/panel */
   if (remote && isDisplay && remoteReportRun && Date.now() - remoteReportAt < 5000) {
     showCheckReport(remoteReportRun, true);
   }
@@ -6461,7 +6495,7 @@ function rpsNextRound() {
   if (rpsState.round > 0 && !rpsState.revealed) return;
   rpsState.readyPhase = false; rpsState.ready = {}; rpsState.myReady = false;
   if (rpsState.readyTick) { clearInterval(rpsState.readyTick); rpsState.readyTick = null; }
-  if (rpsState.round >= (rpsState.total || 3)) { broadcast({ type: 'game-end', kind: 'rps' }); hidePanel(); finishGame(); return; }
+  if (rpsState.round >= (rpsState.total || 3)) { broadcast({ type: 'game-end', kind: 'rps', seed: game.seed }); hidePanel(); finishGame(); return; }
   rpsState.round++;
   broadcast({ type: 'rps-round', round: rpsState.round, total: rpsState.total });
   showRpsRound(rpsState.round);
@@ -7097,8 +7131,8 @@ function showPasswordEnd(loser, secret, alone) {
         '<div class="pBody">密碼是 ' + secret + '</div>' +
         '<div class="pSub">受罰：做 15 下深蹲或表演一個才藝，大家監督！</div>') +
     (amSpectator() || isDisplay ? '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>'
-      : game.hostId === myId ? '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局（主持人）</button></div>'
-      : '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>') + lobbyBtnHtml());
+      : canRestartGame() ? '<div class="pRow"><button class="pBtn primary" id="pwAgain" type="button">🔁 再來一局（主持人）</button></div>'
+      : '<div class="pSub">等房主按再來一局，或回大廳等房主選遊戲</div>') + lobbyBtnHtml());
   bindLobbyBtn();
   var panel = $('panel');
   panel.classList.remove('boomShake');
@@ -8990,7 +9024,7 @@ function ucReveal() {
   sendPresence();
 }
 function canAdvanceVoteGame() {
-  return !!game && (game.hostId === myId || amOrganizer());
+  return !!game && isHostAuthorityId(myId);
 }
 function forceAdvanceVoteGame(kind) {
   /* v157: host/organizer pressing next round MUST advance everyone:
@@ -9084,9 +9118,9 @@ function showUcResult(result) {
   var action = '';
   if (amSpectator() && !canAdvanceVoteGame()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   else if (result.final && canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
-  else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
+  else if (result.final) action = '<div class="pSub">等房主按再來一局，或回大廳等房主選遊戲</div>';
   else if (canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪（換新詞）</button></div>';
-  else action = '<div class="pSub">等主持人開始下一輪…</div>';
+  else action = '<div class="pSub">等房主開始下一輪…</div>';
   if (!result.final && game.hostId === myId &&
       (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
        (typeof demoMode !== 'undefined' && demoMode))) {
@@ -9741,9 +9775,9 @@ function showSvResult(result) {
   var action = '';
   if (amSpectator() && !canAdvanceVoteGame()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
   else if (result.final && canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="svAgain" type="button">🔁 再來一局（主持人）</button></div>';
-  else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
+  else if (result.final) action = '<div class="pSub">等房主按再來一局，或回大廳等房主選遊戲</div>';
   else if (canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="svContinue" type="button">▶ 下一輪</button></div>';
-  else action = '<div class="pSub">等主持人開始下一輪…</div>';
+  else action = '<div class="pSub">等房主開始下一輪…</div>';
   if (!result.final && game.hostId === myId &&
       (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
        (typeof demoMode !== 'undefined' && demoMode))) {
@@ -9934,12 +9968,12 @@ function relayNextRound() {
   if (drawState.round > 0 && drawState.phase !== 'reveal' &&
       drawState.phase !== 'wait') return;
   if (drawState.round >= drawState.total) {
-    broadcast({ type: 'game-end', kind: 'draw' });
+    broadcast({ type: 'game-end', kind: 'draw', seed: game.seed });
     hidePanel(); finishGame(); return;
   }
   var chain = relayChainFor(drawState.round + 1);
   if (chain.length < 3) {
-    broadcast({ type: 'game-end', kind: 'draw' });
+    broadcast({ type: 'game-end', kind: 'draw', seed: game.seed });
     hidePanel(); finishGame(); return;
   }
   drawState.round++;
@@ -15281,7 +15315,7 @@ function showWerewolf() {
             return esc(playerLabel(id));
           }).join('、') + '</span></div>';
       }).join('') + '</div>' + wwReviewHtml() + '</div>';
-    if (game.hostId === myId && !amSpectator()) {
+    if (canRestartGame()) {
       html += '<div class="pRow"><button class="pBtn primary" id="wwAgain" type="button">🔁 再來一局（主持人）</button></div>';
     }
   } else if (canAct) {
@@ -15944,9 +15978,9 @@ function showTlResult(result) {
     : '🤥 假的是 ' + result.lie + '！猜對 +2，講者騙到人 +' +
       ((result.points || {})[result.speaker] || 0);
   var action = '';
-  if (result.final && game.hostId === myId)
+  if (result.final && canRestartGame())
     action = '<div class="pRow"><button class="pBtn primary" id="tlAgain" type="button">🔁 再來一局（主持人）</button></div>';
-  else if (!result.final && game.hostId === myId)
+  else if (!result.final && canRestartGame())
     action = '<div class="pRow"><button class="pBtn primary" id="tlNext" type="button">▶ 下一位講者</button></div>';
   else action = '<div class="pSub">等主持人' + (result.final ? '按再來一局，或回大廳重新投票' : '開始下一輪…') + '</div>';
   showPanel('<div class="pTitle">🤥 真假話 · 第 ' + result.round + ' / ' +
@@ -15959,7 +15993,13 @@ function showTlResult(result) {
   bindLobbyBtn();
   panelBtn('tlAgain', function () { startGameBroadcast('truthlie'); });
   panelBtn('tlNext', function () {
-    broadcast({ type: 'tl-next', round: result.round + 1, scores: tlState.scores });
+    var tlNextMsg = { type: 'tl-next', round: result.round + 1, scores: tlState.scores, force: true };
+    broadcast(tlNextMsg);
+    [700, 1800, 3500].forEach(function (ms) { setTimeout(function () {
+      if (game && tlState && tlState.round === result.round + 1)
+        broadcast(Object.assign({}, tlNextMsg, { uid: undefined, sentAt: undefined }));
+    }, ms); });
+    if (game) game.hostId = myId;
     tlNextRound(result.round + 1, tlState.scores);
   });
   var key = scoredKeyFor('truthlie', 'r' + result.round);
@@ -16244,9 +16284,9 @@ function showCaResult(result) {
     ? '🎉 ' + esc(playerLabel(result.correctBy)) + ' 猜對了「' + esc(result.word) + '」！'
     : '⏰ 沒人猜對，答案是「' + esc(result.word) + '」';
   var action = '';
-  if (result.final && game.hostId === myId)
+  if (result.final && canRestartGame())
     action = '<div class="pRow"><button class="pBtn primary" id="caAgain" type="button">🔁 再來一局（主持人）</button></div>';
-  else if (!result.final && game.hostId === myId)
+  else if (!result.final && canRestartGame())
     action = '<div class="pRow"><button class="pBtn primary" id="caNext" type="button">▶ 下一位表演者</button></div>';
   else action = '<div class="pSub">等主持人' + (result.final ? '按再來一局，或回大廳重新投票' : '開始下一輪…') + '</div>';
   showPanel('<div class="pTitle">🤸 比手畫腳猜詞 · 第 ' + result.round + ' / ' +
@@ -16257,7 +16297,13 @@ function showCaResult(result) {
   bindLobbyBtn();
   panelBtn('caAgain', function () { startGameBroadcast('charades'); });
   panelBtn('caNext', function () {
-    broadcast({ type: 'ca-next', round: result.round + 1, scores: caState.scores });
+    var caNextMsg = { type: 'ca-next', round: result.round + 1, scores: caState.scores, force: true };
+    broadcast(caNextMsg);
+    [700, 1800, 3500].forEach(function (ms) { setTimeout(function () {
+      if (game && caState && caState.round === result.round + 1)
+        broadcast(Object.assign({}, caNextMsg, { uid: undefined, sentAt: undefined }));
+    }, ms); });
+    if (game) game.hostId = myId;
     caNextRound(result.round + 1, caState.scores);
   });
   var key = scoredKeyFor('charades', 'r' + result.round);
@@ -18444,8 +18490,8 @@ $('pauseResume').addEventListener('click', function () {
   setPaused(false, myId, ts);
 });
 $('pauseRestart').addEventListener('click', function () {
-  if (isDisplay || amSpectator() || !game || !canEndWholeGame()) {
-    showToast('只有主持人可以重新開始<span class="sub">你可以離開本局回大廳，只影響自己</span>', 2600);
+  if (isDisplay || !game || !canEndWholeGame()) {
+    showToast('只有房主可以重新開始<span class="sub">你可以離開本局回大廳，只影響自己</span>', 2600);
     return;
   }
   var kind = game.kind;
@@ -18833,7 +18879,7 @@ function gameSyncState() {
   } else if (k === 'werewolf' && typeof wwState !== 'undefined' && wwState) {
     r = wwState.night | 0; ph = wwState.phase || '';
   } else return null;
-  var out = { k: k, seed: game.seed, r: r, ph: ph };
+  var out = { k: k, seed: game.seed, r: r, ph: ph, fin: game.finished ? 1 : 0 };
   if (v) out.v = v;
   if (sc) out.sc = sc;
   return out;
@@ -18957,6 +19003,7 @@ function adoptHostAuthority(hostId, epoch, kind, seed) {
 }
 function reconcileHostSync(gs) {
   if (!game || !gs || gs.k !== game.kind || (gs.seed | 0) !== (game.seed | 0)) return;
+  if (gs.fin && !game.finished) { hidePanel(); finishGame(); return; } /* v161 missed game-end heal */
   if (game.kind === 'undercover' || game.kind === 'spy' || game.kind === 'spotdiff') {
     reconcileVoteSync(game.kind, gs);
     return;
@@ -19029,7 +19076,7 @@ function sendPresence() {
       return m;
     })() : undefined,
     scoredMarks: game ? scoredMarksForGame() : undefined,
-    gs: (game && game.hostId === myId) ? gameSyncState() : undefined,
+    gs: (game && (game.hostId === myId || isHostAuthorityId(myId))) ? gameSyncState() : undefined,
     wwVoice: wwVoiceMode, wwVoiceManual: wwVoiceManual, wwUnlocked: wwVoiceUnlocked,
     ownerClaim: ownerClaim || undefined, ownerSpectate: ownerSpectate,
     yt: isDisplay ? ytStatePayload() : undefined });
@@ -20003,7 +20050,7 @@ function handleMessage(msg) {
          message was lost — projector must never stay on a dead game */
       if (game && !msg.display && !msg.inGame && msg.lobbyAt &&
           (canEndWholeGame(msg.id) || (msg.lobbyForce && lobbyForceSenderOk(msg.id))) &&
-          ((msg.lobbyForce && msg.lobbyAt > (game.startedAt || 0) - 60000) ||
+          ((msg.lobbyForce && msg.lobbyAt > (game.startedAt || 0) - 5000) ||
            (msg.lobbySeed != null && (msg.lobbySeed | 0) === (game.seed | 0)) ||
            msg.lobbyAt > (game.startedAt || 0))) {
         toLobby(true);
@@ -20011,7 +20058,7 @@ function handleMessage(msg) {
       }
       if (game && msg.inGame)
         adoptHostAuthority(msg.host, msg.hostEpoch, msg.gameKind, msg.gameSeed);
-      if (msg.gs && game && msg.id === game.hostId) reconcileHostSync(msg.gs);
+      if (msg.gs && game && (msg.id === game.hostId || (isHostAuthorityId(msg.id) && msg.gs.fin))) reconcileHostSync(msg.gs);
       if (msg.display && msg.wwUnlocked) wwMaybeReleaseVoiceWait('ready');
       if (msg.display && msg.yt) applyRemoteYtState(msg.yt, null);
       if (msg.display && pendingYtRemote && amOrganizer() && Date.now() < pendingYtRemote.expiresAt) {
@@ -20113,7 +20160,7 @@ function handleMessage(msg) {
          projector, otherwise it stays on the old screen forever */
       if (game && !game.finished && game.players.indexOf(msg.id) < 0 &&
           !msg.demo && !msg.check && !(msg.bots && msg.bots.length) &&
-          !(msg.force && isOrganizerId(msg.id))) break;
+          !(msg.force && isHostAuthorityId(msg.id)) && !game.finished) break;
       if (!game && leftGameMatches(msg.kind, msg.seed)) break;
       if (gameMeta(msg.kind) && !(game && game.kind === msg.kind && game.seed === (msg.seed | 0) && !game.finished)) {
         paused = false; pauseById = null; pauseWrap.style.display = 'none';
@@ -20124,8 +20171,9 @@ function handleMessage(msg) {
       }
       break;
     case 'game-end':
-      if (game && game.kind === msg.kind && !game.finished &&
-          msg.id === game.hostId) { hidePanel(); finishGame(); }
+      if (game && game.kind === msg.kind &&
+          (msg.seed == null || (msg.seed | 0) === (game.seed | 0)) &&
+          isHostAuthorityId(msg.id)) { hidePanel(); finishGame(); }
       break;
     case 'lobby':
       /* v52: ignore lobby from anyone but host/operator; also ignore
@@ -20136,9 +20184,9 @@ function handleMessage(msg) {
          and re-renders lobby (big QR + cards). */
       if (msg.force && lobbyForceSenderOk(msg.id) &&
           !(game && msg.seed != null && (msg.seed | 0) !== (game.seed | 0) &&
-            msg.lobbyAt && msg.lobbyAt < (game.startedAt || 0) - 60000)) {
+            msg.lobbyAt && msg.lobbyAt < (game.startedAt || 0) - 5000)) {
         if (game) toLobby(true);
-        else if (isDisplay) { hidePanel(); renderLobby(); updateQrCard(); updateRoomPill(); }
+        else { settling = false; hidePanel(); lobbySig = ''; renderLobby(); updateQrCard(); updateRoomPill(); }
       } else if (game && canEndWholeGame(msg.id) &&
           (msg.seed == null || (msg.seed | 0) === (game.seed | 0))) toLobby(true);
       break;
@@ -20188,7 +20236,7 @@ function handleMessage(msg) {
       }
       break;
     case 'pw-end':
-      if (game && game.kind === 'password' && msg.id === game.hostId) {
+      if (game && game.kind === 'password' && isHostAuthorityId(msg.id)) {
         if (Array.isArray(msg.history) && pwState) pwState.history = msg.history;
         showPasswordEnd(msg.loser, msg.secret, !!msg.alone);
       }
@@ -20238,11 +20286,11 @@ function handleMessage(msg) {
       }
       break;
     case 'uc-result':
-      if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId) showUcResult(msg.result || { votes: msg.votes || {} });
+      if (game && game.kind === 'undercover' && ucState && isHostAuthorityId(msg.id)) showUcResult(msg.result || { votes: msg.votes || {} });
       break;
     case 'uc-next':
       if (game && game.kind === 'undercover' && ucState &&
-          (msg.id === game.hostId || isOrganizerId(msg.id)) &&
+          isHostAuthorityId(msg.id) &&
           Number.isInteger(msg.round) && msg.round === ucState.round + 1 &&
           msg.round <= ucState.totalRounds &&
           (msg.scores == null || (typeof msg.scores === 'object' &&
@@ -20250,7 +20298,7 @@ function handleMessage(msg) {
               return game.players.indexOf(id) >= 0 &&
                 Number.isFinite(msg.scores[id]);
             })))) {
-        if (isOrganizerId(msg.id)) game.hostId = msg.id;
+        game.hostId = msg.id;
         ucNextRound(msg.round, msg.scores, !!msg.force);
       }
       break;
@@ -20298,14 +20346,14 @@ function handleMessage(msg) {
       break;
     case 'sv-result':
       if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
-          svState.kind === game.kind && msg.id === game.hostId) {
+          svState.kind === game.kind && isHostAuthorityId(msg.id)) {
         showSvResult(msg.result || { votes: msg.votes || {} });
       }
       break;
     case 'sv-next':
       if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
           svState.kind === game.kind &&
-          (msg.id === game.hostId || isOrganizerId(msg.id)) &&
+          isHostAuthorityId(msg.id) &&
           Number.isInteger(msg.round) && msg.round === svState.round + 1 &&
           msg.round <= svState.totalRounds &&
           (msg.scores == null || (typeof msg.scores === 'object' &&
@@ -20313,7 +20361,7 @@ function handleMessage(msg) {
               return game.players.indexOf(id) >= 0 &&
                 Number.isFinite(msg.scores[id]);
             })))) {
-        if (isOrganizerId(msg.id)) game.hostId = msg.id;
+        game.hostId = msg.id;
         svNextRound(msg.round, msg.scores, !!msg.force);
       }
       break;
@@ -20339,7 +20387,7 @@ function handleMessage(msg) {
           msg.id === game.hostId && !isDisplay && !amSpectator()) sendTrafficProgress(true);
       break;
     case 'traffic-end':
-      if (game && game.kind === 'traffic' && trafficState && !trafficState.ended && msg.id === game.hostId) {
+      if (game && game.kind === 'traffic' && trafficState && !trafficState.ended && isHostAuthorityId(msg.id)) {
         showTrafficEnd(msg.progress || {}, msg.order || []);
       }
       break;
@@ -20367,23 +20415,23 @@ function handleMessage(msg) {
       }
       break;
     case 'tl-result':
-      if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
+      if (game && game.kind === 'truthlie' && tlState && isHostAuthorityId(msg.id) &&
           msg.result) showTlResult(msg.result);
       break;
     case 'tl-next':
-      if (game && game.kind === 'truthlie' && tlState && msg.id === game.hostId &&
-          msg.round === tlState.round + 1) tlNextRound(msg.round, msg.scores);
+      if (game && game.kind === 'truthlie' && tlState && isHostAuthorityId(msg.id) &&
+          msg.round > tlState.round) { game.hostId = msg.id; tlNextRound(msg.round, msg.scores); }
       break;
     case 'ca-answer':
       if (game && game.kind === 'charades') processCaAnswer(msg.id, msg.round, msg.idx);
       break;
     case 'ca-result':
-      if (game && game.kind === 'charades' && caState && msg.id === game.hostId &&
+      if (game && game.kind === 'charades' && caState && isHostAuthorityId(msg.id) &&
           msg.result) showCaResult(msg.result);
       break;
     case 'ca-next':
-      if (game && game.kind === 'charades' && caState && msg.id === game.hostId &&
-          msg.round === caState.round + 1) caNextRound(msg.round, msg.scores);
+      if (game && game.kind === 'charades' && caState && isHostAuthorityId(msg.id) &&
+          msg.round > caState.round) { game.hostId = msg.id; caNextRound(msg.round, msg.scores); }
       break;
     case 'mole-progress': if (game && game.kind === 'mole') applyMoleProgress(msg.id, msg.points, msg.hits, msg.seq, msg.doneSlot); break;
     case 'mole-final-request':
@@ -20391,7 +20439,7 @@ function handleMessage(msg) {
           msg.id === game.hostId && !isDisplay && !amSpectator()) sendMoleProgress(true);
       break;
     case 'mole-end':
-      if (game && game.kind === 'mole' && moleState && !moleState.ended && msg.id === game.hostId) {
+      if (game && game.kind === 'mole' && moleState && !moleState.ended && isHostAuthorityId(msg.id)) {
         showMoleEnd(msg.progress || {}, msg.hits || {});
       }
       break;
@@ -20490,7 +20538,7 @@ function handleMessage(msg) {
       if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) applyBombBoom(msg);
       break;
     case 'bomb-end':
-      if (game && game.kind === 'bomb' && bombState && !bombState.ended && msg.id === game.hostId) showBombEnd(msg);
+      if (game && game.kind === 'bomb' && bombState && !bombState.ended && isHostAuthorityId(msg.id)) showBombEnd(msg);
       break;
     case 'arrow-q':
       if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId &&
@@ -20511,7 +20559,7 @@ function handleMessage(msg) {
            arrowState.phase === 'reveal')) showArrowReveal(msg);
       break;
     case 'arrow-end':
-      if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && msg.id === game.hostId) showArrowEnd(msg);
+      if (game && game.kind === 'arrow' && arrowState && !arrowState.ended && isHostAuthorityId(msg.id)) showArrowEnd(msg);
       break;
     case 'liar-rolling':
       if (game && game.kind === 'dice') processLiarRolling(msg.id, msg.round | 0);
@@ -20543,7 +20591,7 @@ function handleMessage(msg) {
       }
       break;
     case 'liar-result':
-      if (game && game.kind === 'dice' && diceState && !diceState.ended && msg.id === game.hostId) {
+      if (game && game.kind === 'dice' && diceState && !diceState.ended && isHostAuthorityId(msg.id)) {
         applyLiarResult(msg);
       }
       break;
@@ -20564,7 +20612,7 @@ function handleMessage(msg) {
       }
       break;
     case 'memory-end':
-      if (game && game.kind === 'memory' && memState && !memState.ended && msg.id === game.hostId) showMemEnd(msg);
+      if (game && game.kind === 'memory' && memState && !memState.ended && isHostAuthorityId(msg.id)) showMemEnd(msg);
       break;
     case 'hearts-flip':
       if (game && game.kind === 'hearts') processHeartsFlip(msg.id, msg.seq | 0);
@@ -20578,7 +20626,7 @@ function handleMessage(msg) {
       }
       break;
     case 'hearts-end':
-      if (game && game.kind === 'hearts' && heartsState && !heartsState.ended && msg.id === game.hostId) showHeartsEnd(msg);
+      if (game && game.kind === 'hearts' && heartsState && !heartsState.ended && isHostAuthorityId(msg.id)) showHeartsEnd(msg);
       break;
     case 'check-status': applyCheckStatus(msg); break;
     case 'bots':
