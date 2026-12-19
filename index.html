@@ -4322,7 +4322,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v158 · 2026-12-19</div>
+<div id="version">v159 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -5242,8 +5242,22 @@ function canEndWholeGame(id) {
      whole game -- the game host is whoever settled the vote, which
      is often not the person running the party, and their lobby tap
      silently only removed themselves. */
-  return !!(game && (id === game.hostId || id === game.organizerId ||
-    isOrganizerId(id)));
+  if (!game) return false;
+  if (id === game.hostId || id === game.organizerId || isOrganizerId(id)) return true;
+  /* v159: Ben is always host -- a ghost/earlier Ben (or a stale
+     game.hostId) made organizerId() disagree across devices, so the
+     real Ben's whole-room lobby tap was rejected on other screens
+     (incl. the projector). Any Ben-named human may end the game. */
+  var nm = id === myId ? myName : (peers.get(id) && peers.get(id).name);
+  var peer = peers.get(id);
+  return isBenName(nm) && !(peer && (peer.display || peer.bot));
+}
+function lobbyForceSenderOk(id) {
+  /* v159: forced lobby from the room host is accepted regardless of
+     seed / stale hostId -- projector included */
+  return canEndWholeGame(id) || isOrganizerId(id) ||
+    !!(peers.get(id) && !peers.get(id).display && !peers.get(id).bot &&
+       isBenName(peers.get(id).name));
 }
 function lobbyBtnHtml() {
   return canEndWholeGame()
@@ -5429,7 +5443,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v158'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v159'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -5714,7 +5728,11 @@ function forceEndStaleGame() {
   var msg = { type: 'lobby', lobbyAt: lastLobbyAt, seed: game ? game.seed : null,
     kind: game ? game.kind : null, force: true };
   broadcast(msg);
-  setTimeout(function () { broadcast(msg); }, 700);
+  [700, 1800].forEach(function (ms) {
+    setTimeout(function () {
+      broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+    }, ms);
+  });
   peers.forEach(function (peer) { peer.inGame = false; });
   if (game) toLobby(false);
   else { settling = false; sendPresence(); renderLobby(); }
@@ -5869,10 +5887,17 @@ function toLobby(remote, selfOnly) {
     lastLobbyAt = Date.now();
     lastLobbySeed = endedSeed;
     var lobbyMsg = { type: 'lobby', lobbyAt: lastLobbyAt,
-      seed: endedSeed, kind: endedKind };
+      seed: endedSeed, kind: endedKind, force: true };
     broadcast(lobbyMsg);
-    setTimeout(function () { if (!game) broadcast(lobbyMsg); }, 700);
-    setTimeout(function () { if (!game) broadcast(lobbyMsg); }, 1800);
+    /* v159: fresh uid per resend -- reusing the object kept the same
+       uid, so receivers that rejected/lost the first copy deduped
+       every retry away and stayed on the game screen */
+    [700, 1800, 3500].forEach(function (ms) {
+      setTimeout(function () {
+        if (!game) broadcast(Object.assign({}, lobbyMsg,
+          { uid: undefined, sentAt: undefined }));
+      }, ms);
+    });
   }
   if (!remote && selfOnly && game && !isDisplay) {
     leftGameSeed = game.seed | 0; leftGameKind = game.kind;
@@ -18236,7 +18261,7 @@ pauseWrap.innerHTML =
 document.body.appendChild(pauseWrap);
 
 function updatePauseBtn() {
-  pauseBtn.style.display = (!isDisplay && game && !game.finished && !amSpectator()) ? 'block' : 'none';
+  pauseBtn.style.display = (!isDisplay && game && !game.finished && (!amSpectator() || canEndWholeGame())) ? 'block' : 'none';
 }
 function refreshPauseLabels() {
   updateOrganizerControls();
@@ -18253,7 +18278,7 @@ function setPaused(on, byId, ts) {
     freezeTimers();
     $('pauseBy').innerHTML = dotHtml(byId || myId) + esc(playerLabel(byId || myId)) + ' 按了暫停 · 全房間同步凍結';
     refreshPauseLabels();
-    if (isDisplay || amSpectator()) {
+    if (isDisplay || (amSpectator() && !canEndWholeGame())) {
       pauseWrap.style.display = 'none';
       showToast('⏸ 已暫停<span class="sub">' + esc(playerLabel(byId || myId)) + ' 按了暫停，等玩家繼續</span>', 3000);
     } else {
@@ -18374,16 +18399,15 @@ function setPaused(on, byId, ts) {
   }
 }
 pauseBtn.addEventListener('click', function () {
-  if (isDisplay || !game || paused || amSpectator() ||
-      game.players.indexOf(myId) < 0) return;
+  if (isDisplay || !game || paused) return;
+  if ((amSpectator() || game.players.indexOf(myId) < 0) && !canEndWholeGame()) return;
   var ts = Date.now();
   broadcast({ type: 'pause', ts: ts });
   setPaused(true, myId, ts);
 });
 $('pauseResume').addEventListener('click', function () {
   if (isDisplay || !game) return;
-  if (amSpectator()) return;
-  if (game.players.indexOf(myId) < 0) return;
+  if ((amSpectator() || game.players.indexOf(myId) < 0) && !canEndWholeGame()) return;
   var ts = Date.now();
   broadcast({ type: 'resume', ts: ts });
   setPaused(false, myId, ts);
@@ -18949,7 +18973,8 @@ function sendPresence() {
   if (kickedOut) return; /* v158: removed tab must not heartbeat back in */
   broadcast({ type: 'presence', kicked: canKick() ? kickedIds : undefined, color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
-    lobbyAt: lastLobbyAt, lobbySeed: lastLobbySeed, gameKind: game ? game.kind : null,
+    lobbyAt: lastLobbyAt, lobbySeed: lastLobbySeed, lobbyForce: !game && lastLobbyAt > 0,
+    gameKind: game ? game.kind : null,
     gameSeed: game ? game.seed : null,
     host: game ? game.hostId : null,
     hostEpoch: game ? (game.hostEpoch || 0) : 0,
@@ -19935,8 +19960,9 @@ function handleMessage(msg) {
          lobby after this game started, follow them even if every lobby
          message was lost — projector must never stay on a dead game */
       if (game && !msg.display && !msg.inGame && msg.lobbyAt &&
-          canEndWholeGame(msg.id) &&
-          ((msg.lobbySeed != null && (msg.lobbySeed | 0) === (game.seed | 0)) ||
+          (canEndWholeGame(msg.id) || (msg.lobbyForce && lobbyForceSenderOk(msg.id))) &&
+          ((msg.lobbyForce && msg.lobbyAt > (game.startedAt || 0) - 60000) ||
+           (msg.lobbySeed != null && (msg.lobbySeed | 0) === (game.seed | 0)) ||
            msg.lobbyAt > (game.startedAt || 0))) {
         toLobby(true);
         return;
@@ -20061,16 +20087,24 @@ function handleMessage(msg) {
       break;
     case 'lobby':
       /* v52: ignore lobby from anyone but host/operator; also ignore
-         when no game here (would wipe local votes/settling) */
-      if (game && canEndWholeGame(msg.id) &&
-          (msg.seed == null || (msg.seed | 0) === (game.seed | 0) ||
-           (msg.force && isOrganizerId(msg.id)))) toLobby(true);
+         when no game here (would wipe local votes/settling).
+         v159: host force lobby is accepted on every screen incl.
+         the projector, whatever seed/hostId this device has stale;
+         projector with no local game still clears a leftover panel
+         and re-renders lobby (big QR + cards). */
+      if (msg.force && lobbyForceSenderOk(msg.id) &&
+          !(game && msg.seed != null && (msg.seed | 0) !== (game.seed | 0) &&
+            msg.lobbyAt && msg.lobbyAt < (game.startedAt || 0) - 60000)) {
+        if (game) toLobby(true);
+        else if (isDisplay) { hidePanel(); renderLobby(); updateQrCard(); updateRoomPill(); }
+      } else if (game && canEndWholeGame(msg.id) &&
+          (msg.seed == null || (msg.seed | 0) === (game.seed | 0))) toLobby(true);
       break;
     case 'pause':
-      if (game && game.players.indexOf(msg.id) >= 0) setPaused(true, msg.id, msg.ts);
+      if (game && (game.players.indexOf(msg.id) >= 0 || canEndWholeGame(msg.id))) setPaused(true, msg.id, msg.ts);
       break;
     case 'resume':
-      if (game && game.players.indexOf(msg.id) >= 0) setPaused(false, msg.id, msg.ts);
+      if (game && (game.players.indexOf(msg.id) >= 0 || canEndWholeGame(msg.id))) setPaused(false, msg.id, msg.ts);
       break;
     case 'score': peerScores[msg.id] = clamp(Math.round(msg.score || 0), 0, 99999); if (msg.scoredKey) markScored(msg.scoredKey, msg.id); updateScoreboard(); break;
     case 'quiz-q': if (game && isQuizKind(game.kind) && msg.id === game.hostId) showQuizQuestion(msg.round, msg.qi, null, msg.total); break;
