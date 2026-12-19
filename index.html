@@ -4317,7 +4317,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v156 · 2026-12-19</div>
+<div id="version">v157 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4751,11 +4751,30 @@ function displayOnline() {
   });
   return found;
 }
+function rawNameOf(id) {
+  if (id === myId) return myName || '';
+  var p = peers.get(id);
+  return (p && p.name) || '';
+}
+function displayNameOf(id) {
+  /* v157: duplicate names (two Canny) get a stable number by join
+     order on every screen: earliest keeps Canny, next Canny2... */
+  var base = rawNameOf(id);
+  if (!base) return '';
+  var same = [];
+  if (!isDisplay && myName === base) same.push(myId);
+  peers.forEach(function (peer, pid) {
+    if (!peer.display && peer.name === base) same.push(pid);
+  });
+  if (same.length < 2) return base;
+  var idx = organizerOrder(same).indexOf(id);
+  return idx > 0 ? base + (idx + 1) : base;
+}
 function playerLabel(id) {
   if (!id) return '玩家';
-  if (id === myId) return myName ? myName + '（你）' : '你';
-  var p = peers.get(id);
-  if (p && p.name) return p.name;
+  if (id === myId) return myName ? displayNameOf(id) + '（你）' : '你';
+  var nm = displayNameOf(id);
+  if (nm) return nm;
   return '玩家·' + String(id).slice(0, 3).toUpperCase();
 }
 function playerColor(id) {
@@ -5335,7 +5354,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v156'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v157'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -8862,11 +8881,38 @@ function ucReveal() {
   showUcResult(result);
   sendPresence();
 }
-function ucNextRound(round, scores) {
+function canAdvanceVoteGame() {
+  return !!game && (game.hostId === myId || amOrganizer());
+}
+function forceAdvanceVoteGame(kind) {
+  /* v157: host/organizer pressing next round MUST advance everyone:
+     organizer takes over hosting if needed, message resent, and
+     receivers accept even if their phase lagged behind result. */
+  if (!game || game.kind !== kind || !canAdvanceVoteGame()) return;
+  var st = kind === 'undercover' ? ucState : svState;
+  if (!st || st.phase !== 'result') return;
+  if (game.hostId !== myId) {
+    game.hostId = myId;
+    game.hostEpoch = (game.hostEpoch || 0) + 1;
+  }
+  var msg = { type: kind === 'undercover' ? 'uc-next' : 'sv-next',
+    round: st.round + 1, scores: st.scores, force: true };
+  broadcast(msg);
+  [700, 1800, 3500].forEach(function (ms) {
+    setTimeout(function () {
+      if (game && game.kind === kind && game.hostId === myId)
+        broadcast(Object.assign({}, msg, { uid: undefined, sentAt: undefined }));
+    }, ms);
+  });
+  if (kind === 'undercover') ucNextRound(msg.round, msg.scores, true);
+  else svNextRound(msg.round, msg.scores, true);
+  sendPresence();
+}
+function ucNextRound(round, scores, force) {
   if (!ucState) return;
   /* v83: only from the result gate — a double-clicked continue (which
      re-reads ucState.round+1) must not skip a whole round */
-  if (ucState.phase !== 'result' || round !== ucState.round + 1) return;
+  if ((!force && ucState.phase !== 'result') || round !== ucState.round + 1) return;
   ucClearPhaseTimers();
   if (scores && typeof scores === 'object') ucState.scores = Object.assign({}, scores);
   ucState.round = round;
@@ -8928,10 +8974,10 @@ function showUcResult(result) {
     sub += ' · 不淘汰，下一輪換新詞、重新分配臥底';
   }
   var action = '';
-  if (amSpectator()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  else if (result.final && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  if (amSpectator() && !canAdvanceVoteGame()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
+  else if (result.final && canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="ucAgain" type="button">🔁 再來一局（主持人）</button></div>';
   else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
-  else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪（換新詞）</button></div>';
+  else if (canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="ucContinue" type="button">▶ 下一輪（換新詞）</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
   if (!result.final && game.hostId === myId &&
       (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
@@ -8952,10 +8998,7 @@ function showUcResult(result) {
     '<div class="revealList">' + rows + '</div>' + action + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('ucAgain', function () { startGameBroadcast('undercover'); });
-  panelBtn('ucContinue', function () {
-    broadcast({ type: 'uc-next', round: ucState.round + 1, scores: ucState.scores });
-    ucNextRound(ucState.round + 1, ucState.scores);
-  });
+  panelBtn('ucContinue', function () { forceAdvanceVoteGame('undercover'); });
   /* v148: scoring keyed by scoredMarks, not seenResult -- snapshot
      heal into result must still pay out exactly once */
   if (!hasScored(ucScoreKey, myId) && !amSpectator() && !isDisplay &&
@@ -9519,9 +9562,9 @@ function svReveal() {
   showSvResult(result);
   sendPresence();
 }
-function svNextRound(round, scores) {
+function svNextRound(round, scores, force) {
   if (!svState) return;
-  if (svState.phase !== 'result' || round !== svState.round + 1) return;
+  if ((!force && svState.phase !== 'result') || round !== svState.round + 1) return;
   svClearTimers();
   var kind = svState.kind;
   var keepScores = (scores && typeof scores === 'object') ? Object.assign({}, scores) : svState.scores;
@@ -9588,10 +9631,10 @@ function showSvResult(result) {
     sub += ' · 不淘汰，下一輪換新' + (svState.kind === 'spy' ? '詞' : '圖') + '、重新分配';
   }
   var action = '';
-  if (amSpectator()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
-  else if (result.final && game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="svAgain" type="button">🔁 再來一局（主持人）</button></div>';
+  if (amSpectator() && !canAdvanceVoteGame()) action = '<div class="pSub">👀 觀戰中，這局結束回大廳自動一起玩</div>';
+  else if (result.final && canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="svAgain" type="button">🔁 再來一局（主持人）</button></div>';
   else if (result.final) action = '<div class="pSub">等主持人按再來一局，或回大廳重新投票</div>';
-  else if (game.hostId === myId) action = '<div class="pRow"><button class="pBtn primary" id="svContinue" type="button">▶ 下一輪</button></div>';
+  else if (canAdvanceVoteGame()) action = '<div class="pRow"><button class="pBtn primary" id="svContinue" type="button">▶ 下一輪</button></div>';
   else action = '<div class="pSub">等主持人開始下一輪…</div>';
   if (!result.final && game.hostId === myId &&
       (amSpectator() || (typeof checkMode !== 'undefined' && checkMode) ||
@@ -9612,10 +9655,7 @@ function showSvResult(result) {
     '<div class="revealList">' + rows + '</div>' + action + lobbyBtnHtml());
   bindLobbyBtn();
   panelBtn('svAgain', function () { startGameBroadcast(svState.kind); });
-  panelBtn('svContinue', function () {
-    broadcast({ type: 'sv-next', round: svState.round + 1, scores: svState.scores });
-    svNextRound(svState.round + 1, svState.scores);
-  });
+  panelBtn('svContinue', function () { forceAdvanceVoteGame(svState.kind); });
   if (!hasScored(svScoreKey, myId) && !amSpectator() && !isDisplay &&
       game.players.indexOf(myId) >= 0) {
     var myPts = points[myId] || 0;
@@ -18422,7 +18462,25 @@ function showNamePrompt() {
   setTimeout(function () { try { $('nameInput').focus(); } catch (e) {} }, 60);
 }
 function closeNamePrompt(save) {
-  if (save) myName = sanitizeName($('nameInput').value);
+  if (save) {
+    myName = sanitizeName($('nameInput').value);
+    /* v157: name already taken in this room -> auto-number it */
+    if (myName) {
+      var taken = {};
+      peers.forEach(function (peer) {
+        if (!peer.display && peer.name) taken[peer.name] = 1;
+      });
+      if (taken[myName]) {
+        var n = 2, cand = '';
+        do {
+          var suffix = String(n++);
+          cand = Array.from(myName).slice(0, 8 - suffix.length).join('') + suffix;
+        } while (taken[cand]);
+        myName = cand;
+        showToast('✏️ 名字有人用了，自動改成 ' + esc(myName), 2600);
+      }
+    }
+  }
   try { localStorage.setItem('partyName', myName); } catch (e) {}
   $('nameWrap').classList.remove('show');
   updateNameBtn();
@@ -18705,6 +18763,11 @@ function reconcileVoteSync(kind, gs) {
       svState.totalRounds = total;
       svState.scores = gs.sc || state.scores || {};
       state = svState;
+    }
+    /* v157: state rebuilt to host's later round -- render it, or the
+       screen stays on the old result page forever (stuck) */
+    if (gs.ph === 'describe' || !gs.ph) {
+      if (kind === 'undercover') showUndercover(); else showSvDescribe();
     }
   }
   state.hostVoters = Array.isArray(gs.v) ? gs.v.slice() : [];
@@ -19977,7 +20040,8 @@ function handleMessage(msg) {
       if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId) showUcResult(msg.result || { votes: msg.votes || {} });
       break;
     case 'uc-next':
-      if (game && game.kind === 'undercover' && ucState && msg.id === game.hostId &&
+      if (game && game.kind === 'undercover' && ucState &&
+          (msg.id === game.hostId || isOrganizerId(msg.id)) &&
           Number.isInteger(msg.round) && msg.round === ucState.round + 1 &&
           msg.round <= ucState.totalRounds &&
           (msg.scores == null || (typeof msg.scores === 'object' &&
@@ -19985,7 +20049,8 @@ function handleMessage(msg) {
               return game.players.indexOf(id) >= 0 &&
                 Number.isFinite(msg.scores[id]);
             })))) {
-        ucNextRound(msg.round, msg.scores);
+        if (isOrganizerId(msg.id)) game.hostId = msg.id;
+        ucNextRound(msg.round, msg.scores, !!msg.force);
       }
       break;
     case 'sv-to-vote':
@@ -20038,7 +20103,8 @@ function handleMessage(msg) {
       break;
     case 'sv-next':
       if (game && (game.kind === 'spy' || game.kind === 'spotdiff') && svState &&
-          svState.kind === game.kind && msg.id === game.hostId &&
+          svState.kind === game.kind &&
+          (msg.id === game.hostId || isOrganizerId(msg.id)) &&
           Number.isInteger(msg.round) && msg.round === svState.round + 1 &&
           msg.round <= svState.totalRounds &&
           (msg.scores == null || (typeof msg.scores === 'object' &&
@@ -20046,7 +20112,8 @@ function handleMessage(msg) {
               return game.players.indexOf(id) >= 0 &&
                 Number.isFinite(msg.scores[id]);
             })))) {
-        svNextRound(msg.round, msg.scores);
+        if (isOrganizerId(msg.id)) game.hostId = msg.id;
+        svNextRound(msg.round, msg.scores, !!msg.force);
       }
       break;
     case 'relay-state':
