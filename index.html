@@ -2031,6 +2031,11 @@
     background: linear-gradient(92deg,#ff6ec7,#ffd76a);
     box-shadow: 0 8px 22px rgba(255,110,199,.4); }
   #rosterCopy:active { transform: scale(.98); }
+  .rosterKick { flex: none; min-width: 64px; min-height: 44px; padding: 6px 10px;
+    border-radius: 12px; border: 1px solid rgba(255,107,129,.65);
+    background: rgba(255,77,94,.18); color: #ffb3bd; font: inherit;
+    font-size: 13px; font-weight: 900; cursor: pointer; }
+  .rosterKick:active { transform: scale(.95); }
   .rosterNote { margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700;
     color: rgba(208,224,255,.8); }
   body.display #rosterPanel { left: max(10px, calc(14px * var(--ds, 1)));
@@ -4317,7 +4322,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div id="version">v157 · 2026-12-19</div>
+<div id="version">v158 · 2026-12-19</div>
 <div id="netDiag" aria-label="連線診斷"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -4350,6 +4355,9 @@ var joinedAt = (function () {
 })();
 var organizerSeenJoined = {}; /* first observed joined wins; later presence cannot rewrite it */
 var peers = new Map(); // id -> {color, cam, mic, joined, lastSeen}
+var kickedIds = {}; /* v158: id -> kick time; ghost presence from a
+   kicked old tab is ignored so it cannot re-occupy a seat */
+var kickedOut = false; /* v158: I was removed by the host */
 var netClient = null, netOnline = false, netEverOnline = false;
 var game = null;       // {kind, hostId, players, finished}
 var lastLobbyAt = 0;   /* v43: when we last returned everyone to lobby */
@@ -4668,6 +4676,73 @@ function organizerId() {
 }
 function isOrganizerId(id) { return !!id && organizerId() === id; }
 function amOrganizer() { return !isDisplay && isOrganizerId(myId); }
+/* v158: ghost-player removal. Same person re-opening the page left
+   an old connection in the room (8 real people showed as 9, two
+   Canny), inflating the roster and every vote denominator. The
+   host can kick from the roster; the kick is broadcast + relayed
+   in presence, the kicked tab stops heartbeating and shows a
+   re-scan message, and kicked ids are ignored if their old tab
+   keeps sending presence. A second Ben (ghost Ben joined first)
+   can still kick: any Ben-named sender counts as host here. */
+function isBenName(nm) { return String(nm || '').trim().toLowerCase() === 'ben'; }
+function canKick() { return !isDisplay && (amOrganizer() || isBenName(myName)); }
+function kickSenderOk(id) {
+  if (isOrganizerId(id)) return true;
+  var peer = peers.get(id);
+  return !!(peer && !peer.display && !peer.bot && isBenName(peer.name));
+}
+function isKicked(id) {
+  var at = kickedIds[id];
+  if (!at) return false;
+  if (Date.now() - at > 30 * 60 * 1000) { delete kickedIds[id]; return false; }
+  return true;
+}
+function applyKick(targetId) {
+  if (!targetId || targetId === undefined) return;
+  kickedIds[targetId] = Date.now();
+  if (game && game.leftIds) game.leftIds[targetId] = true;
+  if (targetId === myId) {
+    if (kickedOut) return;
+    kickedOut = true;
+    try { broadcast({ type: 'bye' }); } catch (e) {}
+    setTimeout(function () {
+      try { netClients.forEach(function (c) { try { c.end(true); } catch (e) {} }); } catch (e) {}
+      netOnline = false; updateRoomPill();
+    }, 300);
+    game = null; hidePanel();
+    showPanel('<div class="pTitle">🚫 你已被房主移除</div>' +
+      '<div class="pSub">這可能是舊分頁／重複連線被清掉。<br>' +
+      '要重新加入，請重新掃投影大螢幕 QR，或按下面按鈕以新身分加入。</div>' +
+      '<div class="pRow"><button class="pBtn primary" id="kickRejoinBtn" type="button">重新加入（新身分）</button></div>');
+    var rb = $('kickRejoinBtn');
+    if (rb) rb.addEventListener('click', function () {
+      try {
+        sessionStorage.removeItem('partyMyId');
+        Object.keys(sessionStorage).filter(function (k) {
+          return k.indexOf('partyJoinedAt:') === 0;
+        }).forEach(function (k) { sessionStorage.removeItem(k); });
+      } catch (e) {}
+      location.reload();
+    });
+    updateRoomPill();
+    return;
+  }
+  if (peers.has(targetId)) removePeer(targetId);
+  else { updateRoomPill(); if (!game) renderLobby(); hostRecheckDenominators(targetId); }
+}
+function kickPlayer(targetId) {
+  if (!canKick() || !targetId || targetId === myId) return;
+  var peer = peers.get(targetId);
+  if (!peer || peer.display || peer.bot) return;
+  var label = playerLabel(targetId);
+  if (!window.confirm('把「' + label + '」移出房間？\n幽靈／重複連線用這個清掉，真人被移出可重新掃 QR 加入。')) return;
+  broadcast({ type: 'kick', target: targetId });
+  setTimeout(function () { broadcast({ type: 'kick', target: targetId }); }, 700);
+  setTimeout(function () { broadcast({ type: 'kick', target: targetId }); }, 1800);
+  applyKick(targetId);
+  showToast('🚫 已移除 ' + esc(label) + '<span class="sub">現在 ' + playerCount() + ' 人</span>', 2800);
+  if (rosterOpen) renderRoster();
+}
 /* v155: host picks the game; host may spectate (host/settlement/
    whole-room lobby rights kept, just not in the player list) */
 var ownerSpectate = false;
@@ -5354,7 +5429,7 @@ var voteTick = null;
 var lobbySig = '';
 function renderLobby() {
   var sigParts = [eligibleCount(), organizerId() || '', amOrganizer() ? 'H' : '',
-    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v157'];
+    organizerSpectating() ? 'S' : '', isDisplay ? 'D' : 'P', 'v158'];
   votes.forEach(function (g, pid) { sigParts.push(pid + ':' + g + ':' + playerLabel(pid)); });
   var sig = sigParts.sort().join('|');
   if (sig === lobbySig && $('grid').children.length) { updateVoteInfo(); return; }
@@ -18871,7 +18946,8 @@ function reconcileHostSync(gs) {
   }
 }
 function sendPresence() {
-  broadcast({ type: 'presence', color: myColor,
+  if (kickedOut) return; /* v158: removed tab must not heartbeat back in */
+  broadcast({ type: 'presence', kicked: canKick() ? kickedIds : undefined, color: myColor,
     joined: joinedAt, vote: isDisplay ? null : myVote, inGame: !!game,
     lobbyAt: lastLobbyAt, lobbySeed: lastLobbySeed, gameKind: game ? game.kind : null,
     gameSeed: game ? game.seed : null,
@@ -18939,11 +19015,11 @@ function rosterEntries() {
     if (id === myId) return;
     var bot = !!peer.bot || isBot(id);
     var name = peer.display ? '投影大螢幕'
-      : (peer.name || ('玩家·' + String(id).slice(0, 3).toUpperCase()));
+      : (displayNameOf(id) || peer.name || ('玩家·' + String(id).slice(0, 3).toUpperCase())); /* v158: Canny vs Canny2 */
     if (bot) name = name.replace(/^🤖\s*/, '') || '機器人';
     entries.push({ id: id, name: name, color: safeColor(peer.color),
       joined: peer.joined || 0, self: false, display: !!peer.display,
-      bot: bot, spectator: !peer.display && isSpectator(id) });
+      bot: bot, spectator: !peer.display && isSpectator(id), lastSeen: peer.lastSeen || 0 });
   });
   function rank(e) {
     if (e.self && !e.display) return 0;
@@ -18982,16 +19058,29 @@ function renderRoster() {
     if (game && game.hostId === e.id && !e.display) {
       tags += '<span class="rosterTag">👑 主持</span>';
     }
+    if (!e.self && !e.display && !e.bot && e.lastSeen &&
+        Date.now() - e.lastSeen > 5000) {
+      tags += '<span class="rosterTag">⚠️ 無回應 ' +
+        Math.round((Date.now() - e.lastSeen) / 1000) + ' 秒</span>'; /* v158 ghost hint */
+    }
+    var kickBtn = (canKick() && !e.self && !e.display && !e.bot)
+      ? '<button class="rosterKick" type="button" data-kick="' + esc(e.id) + '">🚫 移除</button>' : '';
     return '<div class="rosterRow' + (e.self && !e.display ? ' me' : '') +
       (e.display ? ' displayRow' : '') + '">' +
       '<span class="rosterDot" style="background:' + safeColor(e.color) + '"></span>' +
       '<span class="rosterName">' + esc(e.name) + '</span>' +
-      (tags ? '<span class="rosterTags">' + tags + '</span>' : '') + '</div>';
+      (tags ? '<span class="rosterTags">' + tags + '</span>' : '') + kickBtn + '</div>';
   }).join('');
   if (!players.length) {
     html += '<div class="rosterEmpty">還沒有玩家加入<br>請大家掃 QR code 進來一起玩</div>';
   }
   $('rosterList').innerHTML = html;
+  Array.prototype.forEach.call($('rosterList').querySelectorAll('[data-kick]'), function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      kickPlayer(b.getAttribute('data-kick'));
+    });
+  });
 }
 function setRosterOpen(open) {
   rosterOpen = !!open;
@@ -19729,8 +19818,20 @@ function handleMessage(msg) {
     }
   }
   if (msg.id === myId) return;
+  if (kickedOut) return; /* v158: removed tab stays out until rejoin */
+  if (msg.type !== 'kick' && isKicked(msg.id)) return; /* ghost tab traffic */
   feedFromMessage(msg);
   switch (msg.type) {
+    case 'kick': {
+      if (msg.target && kickSenderOk(msg.id)) {
+        var wasHere = peers.has(msg.target);
+        applyKick(msg.target);
+        if (wasHere && msg.target !== myId)
+          showToast('🚫 房主移除了 ' + esc(playerLabel(msg.target)) +
+            '<span class="sub">現在 ' + playerCount() + ' 人</span>', 2600);
+      }
+      break;
+    }
     case 'owner-claim': {
       if (applyOwnerClaim(msg.claim, msg.id) && msg.claim && msg.claim.id !== myId)
         showToast('👑 房主：' + esc(playerLabel(msg.claim.id)) + '（已鎖定）', 2400);
@@ -19751,7 +19852,31 @@ function handleMessage(msg) {
       break;
     }
     case 'presence': {
+      if (msg.kicked && kickSenderOk(msg.id)) {
+        Object.keys(msg.kicked).forEach(function (kid) {
+          if (!isKicked(kid)) applyKick(kid);
+        });
+        if (kickedOut) break;
+      }
       var isNew = !peers.has(msg.id);
+      /* v158: a fresh connection with the same name while the old
+         same-name connection has stopped heartbeating (>7s, presence
+         is every 3s) is the same person re-opening: clear the ghost.
+         An active namesake heartbeats, so real duplicates are safe. */
+      if (isNew && !msg.display && msg.name) {
+        var ghostIds = [];
+        peers.forEach(function (peer, pid) {
+          if (!peer.display && !peer.bot && peer.name === sanitizeName(msg.name) &&
+              Date.now() - (peer.lastSeen || 0) > 7000) ghostIds.push(pid);
+        });
+        ghostIds.forEach(function (gid) {
+          if (canKick()) {
+            broadcast({ type: 'kick', target: gid });
+            setTimeout(function () { broadcast({ type: 'kick', target: gid }); }, 700);
+          }
+          applyKick(gid);
+        });
+      }
       var wasDisplay = !!(peers.get(msg.id) && peers.get(msg.id).display);
       var joinedSeen = organizerSeenJoined[msg.id];
       if (!joinedSeen) {
@@ -19863,7 +19988,7 @@ function handleMessage(msg) {
       setTimeout(function () {
         var peerNow = peers.get(byeId);
         if (peerNow && !peerNow.bot && peerNow.lastSeen <= byeSeenAt) removePeer(byeId);
-      }, 6500);
+      }, 3500); /* v158: shorter bye grace */
       break;
     }
     case 'join-request': if (game) maybeSyncJoiner(msg.id, true); break;
@@ -20680,6 +20805,7 @@ function removePeer(id) {
   if (!peers.has(id)) return;
   peers.delete(id);
   votes.delete(id);
+  if (game && game.leftIds) game.leftIds[id] = true; /* v158: denominator drops now */
   updateRoomPill(); refreshDisplayAudio();
   var endedByOwnerLoss = purgeBotsOfOwner(id);
   if (endedByOwnerLoss) { updateScoreboard(); return; }
@@ -20727,7 +20853,7 @@ function connectNet() {
     return client;
   });
   netClient = netClients[0];
-  setInterval(function () { if (netOnline) sendPresence(); }, 4000);
+  setInterval(function () { if (netOnline) sendPresence(); }, 3000); /* v158: faster heartbeat, ghosts expire sooner */
   setInterval(function () {
     if (game || !netOnline) return;
     var someoneInGame = false;
@@ -20748,21 +20874,21 @@ function connectNet() {
         var ownerId = kv[1].owner || botOwnerId;
         if (ownerId === myId) { kv[1].lastSeen = now; return; }
         var ownerPeer = ownerId ? peers.get(ownerId) : null;
-        if (ownerPeer && now - ownerPeer.lastSeen <= 11000) {
+        if (ownerPeer && now - ownerPeer.lastSeen <= 8000) {
           kv[1].lastSeen = Math.max(kv[1].lastSeen, ownerPeer.lastSeen);
           return;
         }
         /* owner missing/stale: bots only live as long as the owner's
            last presence (applyBots refreshes lastSeen on each one) */
-        if (now - kv[1].lastSeen > 11000) {
+        if (now - kv[1].lastSeen > 8000) {
           if (ownerPeer) removePeer(ownerId);
           else purgeBotsOfOwner(ownerId);
         }
         return;
       }
-      if (now - kv[1].lastSeen > 11000) removePeer(kv[0]);
+      if (now - kv[1].lastSeen > 8000) removePeer(kv[0]); /* v158: was 11s */
     });
-  }, 2500);
+  }, 1000); /* v158: sweep every 1s */
 }
 window.addEventListener('resize', function () { fitDisplayScale(); updateScoreboard(); fitDisplayPanel(); });
 window.addEventListener('orientationchange', function () {
